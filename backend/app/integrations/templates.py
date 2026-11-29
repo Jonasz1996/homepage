@@ -62,6 +62,12 @@ TEMPLATES: dict[str, dict] = {
     "vaultx": {"label": "VaultX", "category": "Overig", "kind": "vaultx", "match": ["vaultx"],
                "hint": "Adres: rechtstreeks op IP, bv. http://192.168.0.50 (Debian-container, poort 80) of :8080 met Docker, "
                        "zonder /api. Sleutel: in VaultX je account → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…)."},
+    "projectstatus": {"label": "Projectstatus (GitHub)", "category": "Overig", "kind": "projectstatus",
+                      "match": ["github", "projectstatus"], "url": "https://api.github.com",
+                      "hint": "Instelling repos: eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, "
+                              "Jonasz1996/vaultx). Token: een read-only fine-grained token van GitHub (Settings → Developer "
+                              "settings → Fine-grained tokens) met leesrecht op Metadata, Contents, Pull requests, "
+                              "Deployments en Actions."},
     "agenda": {"label": "Agenda (ICS)", "category": "Overig", "kind": "ics", "match": ["agenda", "calendar", "kalender", "ics"],
                "hint": "Adres: de ICS-feed, bv. https://agenda.jbogaert.be/ics (webcal:// mag ook). Een sleutel in de url "
                        "(?token=...) blijft staan. Config: days (dagen vooruit, 14), refresh (minuten, 15), tz."},

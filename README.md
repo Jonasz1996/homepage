@@ -687,6 +687,22 @@ Later, deel 3 (Authentik en gsm):
   per soort, gebruikers, appcatalogus, NPM-koppelingen, notities en links. De check (soort **api**) wordt rood als de
   database van VaultX weg is, de sleutel verlopen of ingetrokken is, of een NPM-sync in VaultX mislukt.
   `link` (optioneel): het adres waarmee je VaultX in de browser opent (bv. `https://vaultx.jbogaert.be`)
+- **projectstatus** (een tegel of API van soort `projectstatus`, sjabloon *Projectstatus (GitHub)*): per GitHub-repo
+  de laatste release (of zonder release de laatste merge), het aantal open pull requests en de laatste uitrol. Adres
+  `https://api.github.com` (een adres `https://github.com/<eigenaar>` of `…/<eigenaar>/<repo>` mag ook; GitHub
+  Enterprise: `https://<server>/api/v3`). `repos`: `eigenaar/naam`, gescheiden door komma's (bv.
+  `Jonasz1996/homepage, Jonasz1996/vaultx`, hoogstens 20); of `owner` zonder `repos`: de laatst bijgewerkte repo's van
+  die gebruiker of organisatie. Geheim `token`: een read-only token van GitHub (Settings → Developer settings →
+  **Fine-grained tokens**, repository access = de gekozen repo's, enkel **Read-only** op Metadata, Contents, Pull
+  requests, Deployments en Actions; of een klassiek token zonder scopes voor publieke repo's). Zonder token werkt het
+  voor publieke repo's, maar dan geeft GitHub maar 60 verzoeken per uur. "Laatste uitrol" is de laatste deployment
+  van de repo (GitHub Deployments, bv. environment `production`) en anders de laatste run van GitHub Actions op de
+  standaardbranch; met `workflow` (bv. `deploy.yml`) telt alleen die workflow. GitHub wordt niet bij elke verversing
+  gevraagd maar om de `refresh` minuten (standaard 10); is GitHub even weg, dan blijft tot een dag lang de vorige kopie
+  staan met een oranje waarschuwing. Alleen GET-verzoeken, geen acties. De tegel toont per repo één regel (met één repo
+  de velden apart), het mini dashboard de repo's met links, alle open pull requests (concept of klaar voor review),
+  de laatste uitrol per repo en de resterende limiet van GitHub. De check (soort **api**) wordt rood als het token niet
+  (meer) werkt, een repo niet te lezen is of de laatste uitrol mislukte (`alert_failed` = false zet dat laatste uit)
 - **ics** (een tegel of API van soort `ics`, sjabloon *Agenda (ICS)*): een agenda uit een ICS-feed, zoals de
   kalender-widget van homepage.dev: de eigen agenda op `https://agenda.jbogaert.be/ics`, of een iCal-link van
   Nextcloud, Google of Outlook. Adres: de url van de feed (`webcal://` mag ook; een sleutel in de url, `?token=…`,
