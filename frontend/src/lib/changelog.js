@@ -13,6 +13,7 @@ export const CHANGELOG = [
       'Nieuwe service "alleen thuis" vraagt een toegangslijst als OPNsense poort 443 voor iedereen naar NPM doorstuurt, ook als de naam nergens in DNS staat.',
       'SSH vastzetten zet alleen nog de eigen IP\'s van de dashboard-container in from=, niet wat een machine over zichzelf meldt.',
     ],
+    instellen: [],
   },
   {
     nr: 57,
