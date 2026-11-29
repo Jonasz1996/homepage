@@ -46,7 +46,7 @@ export const WINDOWS = [
     load: () => import('./PushDevices.svelte') },
   { id: 'setup', menu: 'instellingen', label: 'Instellingen-checklist', hint: 'wat werkt, half of nog niet ingesteld',
     to: { id: 'attention', tab: 'instellingen' } },
-  { id: 'weergave', menu: 'instellingen', label: 'Weergave', hint: 'eigen achtergrond, met of zonder effecten erboven',
+  { id: 'weergave', menu: 'instellingen', label: 'Weergave', hint: 'eigen achtergrond, met of zonder effecten erboven, thema uit cssthema',
     load: () => import('./Weergave.svelte') },
   { id: 'fabrieksreset', menu: 'instellingen', label: 'Fabrieksreset', hint: 'alles wissen en opnieuw beginnen (alleen thuis)',
     load: () => import('./Fabrieksreset.svelte') },

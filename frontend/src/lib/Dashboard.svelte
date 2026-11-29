@@ -14,6 +14,7 @@
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
   import { loadWall } from './wall.js'
+  import { loadThema } from './thema.js'
 
   // Het hoofdscherm. De onderdelen staan elk in een eigen bestand; de gedeelde toestand in dash.svelte.js en welke
   // vensters er zijn in windows.js.
@@ -155,6 +156,7 @@
     openFromUrl()
     checkNews()
     loadWall()
+    loadThema()
     const stop = dash.start()
     const t = setInterval(() => (now = new Date()), 15000)
     return () => { stop(); clearInterval(t) }

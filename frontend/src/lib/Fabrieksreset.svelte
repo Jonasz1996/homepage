@@ -4,6 +4,7 @@
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
   import { forgetWall } from './wall.js'
+  import { forgetThema } from './thema.js'
 
   // Instellingen → Fabrieksreset: alles wissen en terug naar de eerste start. Eerst een back-up aanbieden, dan de
   // zin WIS ALLES laten typen, dan nog eens vragen. Alleen thuis (de server weigert het van buitenaf hoe dan ook).
@@ -80,6 +81,7 @@
       const r = await withReauth(() => api('/fabrieksreset', { method: 'POST', body: { zin: zin.trim() } }))
       try { if (r.setup_code) sessionStorage.setItem('hp-setup-code', r.setup_code) } catch { /* privévenster */ }
       forgetWall()
+      forgetThema()
       location.replace('/')
     } catch (e) {
       error = e.message

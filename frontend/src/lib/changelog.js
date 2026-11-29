@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 54,
+    datum: '2026-11-29',
+    titel: 'Thema uit cssthema: dezelfde stijl als je andere apps',
+    items: [
+      'Instellingen → Weergave → Thema uit cssthema: het dashboard neemt de kleuren, randen, vormen en het lettertype over van een thema dat cssthema publiceert (een kleurvariant zoals Nord of Dracula, alg-kern, of /host/<naam>.css om te volgen wat je op de pagina Hosts koppelt). Ook de zwevende punten krijgen het accent van het thema.',
+      'De container haalt het thema op en kijkt elk uur opnieuw, zodat een nieuwe versie in cssthema vanzelf doorkomt. Is cssthema even weg, dan blijven de laatste kleuren staan. Je eigen achtergrond en de effecten blijven werken zoals voordien.',
+    ],
+    instellen: ['Instellingen → Weergave → vul het adres van het thema in (bv. https://css.jbogaert.be/alg-var-nord.css) en klik Aanzetten.'],
+  },
+  {
     nr: 53,
     datum: '2026-11-23',
     titel: 'Je agenda op het dashboard (ICS-feed)',

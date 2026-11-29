@@ -1,6 +1,7 @@
 // Achtergrond zoals in aiverslag: een netwerk van zwevende punten en enkele knipperende 0/1-tekens.
 // Punten wijken voor de muis uit en de muis trekt lijntjes naar de punten in de buurt.
 import { fxEnabled } from './fx.js'
+import { fxRgb } from './thema.js'
 
 // Een eigen achtergrond zonder effecten erboven (wall.js): dan ook geen punten.
 const plain = () => document.documentElement.classList.contains('wall-plain')
@@ -44,6 +45,9 @@ export function startBackground(canvas) {
     {
       c.clearRect(0, 0, W, H)
       c.font = '11px monospace'
+      // Met een thema uit cssthema: de punten in het accent van dat thema.
+      const rgb = fxRgb()
+      const dot = rgb || '220,220,220', bit = rgb || '200,200,200', line = rgb || '200,200,200', ms = rgb || '255,255,255'
       for (const p of P) {
         p.x += p.vx; p.y += p.vy
         if (p.x < 0 || p.x > W) p.vx *= -1
@@ -52,9 +56,9 @@ export function startBackground(canvas) {
         if (d < 130 && d > 0) { p.x += (dx / d) * 1.2; p.y += (dy / d) * 1.2 }
         if (p.ch) {
           if (++p.t > 120) { p.t = 0; p.ch = Math.random() < 0.5 ? '0' : '1' }
-          c.fillStyle = 'rgba(200,200,200,.35)'; c.fillText(p.ch, p.x, p.y)
+          c.fillStyle = `rgba(${bit},.35)`; c.fillText(p.ch, p.x, p.y)
         } else {
-          c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fillStyle = 'rgba(220,220,220,.55)'; c.fill()
+          c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fillStyle = `rgba(${dot},.55)`; c.fill()
         }
       }
       c.lineWidth = 1
@@ -69,13 +73,13 @@ export function startBackground(canvas) {
         }
         const d = Math.hypot(P[i].x - mouse.x, P[i].y - mouse.y)
         if (d < 170) {
-          c.strokeStyle = `rgba(255,255,255,${(1 - d / 170) * 0.5})`
+          c.strokeStyle = `rgba(${ms},${(1 - d / 170) * 0.5})`
           c.beginPath(); c.moveTo(P[i].x, P[i].y); c.lineTo(mouse.x, mouse.y); c.stroke()
         }
       }
       buckets.forEach((pts, b) => {
         if (!pts.length) return
-        c.strokeStyle = `rgba(200,200,200,${((b + 0.5) / 4) * 0.22})`
+        c.strokeStyle = `rgba(${line},${((b + 0.5) / 4) * 0.22})`
         c.beginPath()
         for (let k = 0; k < pts.length; k += 2) { c.moveTo(pts[k].x, pts[k].y); c.lineTo(pts[k + 1].x, pts[k + 1].y) }
         c.stroke()

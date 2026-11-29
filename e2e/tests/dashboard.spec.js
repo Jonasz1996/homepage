@@ -710,6 +710,43 @@ test('weergave: eigen achtergrond, met en zonder effecten', async () => {
   expect(await page.evaluate(() => getComputedStyle(document.getElementById('bg')).display)).toBe('none')
 })
 
+test('weergave: thema uit cssthema', async () => {
+  // De container haalt het thema op (backend/tests/test_thema.py); hier alleen wat de browser ermee doet.
+  const NORD = { '--alg-tekst': '#e4e9ef', '--alg-glas': 'rgba(59, 66, 82, 0.8)', '--alg-accent': '136, 192, 208',
+    '--alg-achtergrond-kleur': '#2e3440', '--alg-ok': '#aec699', '--alg-radius-groot': '12px' }
+  let cfg = { aan: false, adres: '', tokens: {}, opgehaald: null, fout: null }
+  await page.route('**/api/thema', (route) => {
+    if (route.request().method() === 'PUT') {
+      const b = route.request().postDataJSON()
+      cfg = b.aan ? { aan: true, adres: b.adres, tokens: NORD, opgehaald: new Date().toISOString(), fout: null }
+        : { ...cfg, aan: false, adres: b.adres }
+    }
+    return route.fulfill({ json: cfg })
+  })
+  const css = (v) => page.evaluate((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim(), v)
+  const before = await css('--text')
+  await menu('Instellingen', 'Weergave')
+  const win = page.getByRole('dialog', { name: 'weergave' })
+  await win.getByLabel('adres van het thema').fill('https://css.example.org/host/x.css')
+  await win.getByRole('button', { name: 'Nord' }).click()
+  await expect(win.getByLabel('adres van het thema')).toHaveValue('https://css.example.org/alg-var-nord.css')
+  await win.getByRole('button', { name: 'Aanzetten' }).click()
+  await expect(win.getByText(/Aan: 6 tokens/)).toBeVisible()
+  expect(await css('--text')).toBe('#e4e9ef')
+  expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(228, 233, 239)')
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.card')).borderRadius)).toBe('12px')
+  // Tokens die het thema niet heeft, houden de standaard; de eigen achtergrond blijft zoals ze was.
+  expect(await css('--line')).toBe('rgba(255, 255, 255, .08)')
+  // Na herladen meteen terug (dit toestel onthoudt het), en uit = de eigen stijl.
+  await page.reload()
+  expect(await css('--text')).toBe('#e4e9ef')
+  await menu('Instellingen', 'Weergave')
+  await page.getByRole('dialog', { name: 'weergave' }).getByRole('button', { name: 'Uit (eigen stijl)' }).click()
+  await expect.poll(() => css('--text')).toBe(before)
+  await page.unroute('**/api/thema')
+  await page.getByRole('dialog', { name: 'weergave' }).getByRole('button', { name: 'Sluiten' }).click()
+})
+
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
