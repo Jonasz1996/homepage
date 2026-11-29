@@ -124,7 +124,7 @@ async def koppelen(data: KoppelIn, request: Request, user: User = Depends(curren
     except ValueError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Dat adres is geen ClusterForge (geen JSON)") from None
     conns = (await db.execute(select(ApiConnection).where(ApiConnection.kind == "clusterforge"))).scalars().all()
-    conn = next((c for c in conns if (c.url or "").rstrip("/").lower() == url.lower()), None)
+    conn = next((c for c in sorted(conns, key=lambda c: c.id) if (c.url or "").rstrip("/").lower() == url.lower()), None)
     if conn is None:
         conn = ApiConnection(name="ClusterForge", category="Monitoring", kind="clusterforge", template="clusterforge",
                              url=url, config={})
@@ -132,7 +132,9 @@ async def koppelen(data: KoppelIn, request: Request, user: User = Depends(curren
     conn.secrets = probe.secrets
     await db.flush()
     pve = await cfapps.proxmox_nodes(db, integ_router.clients)
-    stats = await cfapps.apply(db, conn, layout or {}, pve)
+    same = cfapps.same_clusterforge([*conns, conn] if conn not in conns else list(conns))
+    also = {i for i, j in same.items() if j == conn.id and i != conn.id}
+    stats = await cfapps.apply(db, conn, layout or {}, pve, also)
     # De worker past de indeling bij zijn volgende ronde opnieuw toe (zonder ETag): dan klopt ook zijn toestand.
     st = await ensure_state(db, cfapps.STATE_KEY)
     st.value = {**(st.value or {}), str(conn.id): {"error": None}}
@@ -159,13 +161,16 @@ async def ordenen(request: Request, user: User = Depends(current_user), db: Asyn
     pve = await cfapps.proxmox_nodes(db, integ_router.clients)
     total = {"added": 0, "updated": 0, "removed": 0, "archived": 0}
     errors = []
+    same = cfapps.same_clusterforge(list(conns))
+    conns = [c for c in conns if same[c.id] == c.id]  # twee API's naar dezelfde ClusterForge: de eerste beheert
     for conn in conns:
         try:
             layout, _ = await cfapps.fetch_layout(conn, integ_router.clients, None)
         except (IntegrationError, ValueError) as e:
             errors.append(f"{conn.name}: {e}")
             continue
-        for k, v in (await cfapps.apply(db, conn, layout or {}, pve)).items():
+        also = {i for i, j in same.items() if j == conn.id and i != conn.id}
+        for k, v in (await cfapps.apply(db, conn, layout or {}, pve, also)).items():
             total[k] += v
     if errors and len(errors) == len(conns):
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "; ".join(errors)[:300])

@@ -138,14 +138,24 @@ def address(href: str | None) -> str | None:
     return f"{host}{':' + str(port) if port else ''}{p.path.rstrip('/')}"
 
 
-def name_from_href(href: str | None, slug: str) -> str | None:
-    """Een naam uit de link: ai.jbogaert.be → AI, home-assistant.x → Home Assistant; een IP → de app."""
+def _says_something(word: str | None) -> bool:
+    """Is dit een bruikbare naam: geen lege paginatitel ("302 Found"), geen IP, niet alleen cijfers?"""
+    w = (word or "").strip()
+    if not w or _EMPTY_TITLE.match(w.replace("-", " ").replace("_", " ")):
+        return False
+    return not _is_ip(w.split(":")[0]) and not re.fullmatch(r"[\d.:_\- ]+", w)
+
+
+def name_from_href(href: str | None, slug: str, key: str = "", description: str | None = None) -> str | None:
+    """Een naam uit de link: ai.jbogaert.be → AI, home-assistant.x → Home Assistant; een IP → de app, de sleutel
+    (truenas@npm) of de omschrijving, en pas als niets iets zegt het IP zelf."""
     host = _host(href)
     if not host:
         return None
     if _is_ip(host):
-        if slug and not _is_ip(slug) and not re.fullmatch(r"[\d.:_-]+", slug):
-            return _pretty(slug)
+        for cand in (slug, key.split("@", 1)[0], (description or "").split(" · ")[0]):
+            if _says_something(cand) and len(cand) <= 40:
+                return _pretty(cand)
         try:
             port = urlsplit(href or "").port
         except ValueError:
@@ -154,18 +164,26 @@ def name_from_href(href: str | None, slug: str) -> str | None:
     return _pretty(host.split(".")[0])
 
 
+_KNOWN = {"truenas": "TrueNAS", "adguard": "AdGuard", "pbs": "PBS", "pve": "PVE", "npm": "NPM", "opnsense": "OPNsense",
+          "homeassistant": "Home Assistant", "vaultx": "VaultX", "clusterforge": "ClusterForge"}
+
+
 def _pretty(word: str) -> str:
     word = word.strip()
+    if word.lower() in _KNOWN:
+        return _KNOWN[word.lower()]
     if len(word) <= 2:
         return word.upper()
     return " ".join(w[:1].upper() + w[1:] for w in re.split(r"[-_ ]+", word) if w)
 
 
-def clean_name(name: str, href: str | None, slug: str) -> str:
+def clean_name(name: str, href: str | None, slug: str, key: str = "", description: str | None = None) -> str:
     """De naam van ClusterForge, tenzij die niets zegt; "X (X)" wordt X."""
     name = (name or "").strip()
     if not name or _EMPTY_TITLE.match(name) or _is_ip(name.split(":")[0]):
-        name = name_from_href(href, slug) or name or slug
+        name = name_from_href(href, slug, key, description) or name or slug
+        if not _says_something(name):  # geen link: dan de app of de sleutel
+            name = next((_pretty(c) for c in (slug, key.split("@", 1)[0]) if _says_something(c)), name)
     m = _SUFFIX.match(name)
     if m and m.group(1) and m.group(1).strip().lower() == m.group(2).strip().lower():
         name = m.group(1).strip()
@@ -268,7 +286,7 @@ def prepare(layout: dict) -> list[dict]:
         slug = str(t["app"])
         href = (str(t.get("href") or "")[:500]) or None
         icon = (str(t.get("icon") or "")[:500]) or None
-        name = clean_name(str(t.get("name") or slug), href, slug)
+        name = clean_name(str(t.get("name") or slug), href, slug, str(t["key"]), t.get("description"))
         if is_overig(gname):
             cat = guess_group(name, slug, icon, href)
             gname = groups_named.get(cat.lower(), cat) if cat else OVERIG
@@ -327,9 +345,27 @@ def _same_app(out: list[dict], raw) -> list[dict]:
             continue
         hosts = {_named_host(out[i]["href"]) for i in idx} - {None}
         if len(hosts) > 1:
+            # Twee publieke namen: twee instanties, behalve de kopie via NPM van een app die er ook zelf staat.
+            if any(not npm.get(out[i]["key"], False) for i in idx):
+                drop |= {i for i in idx if npm.get(out[i]["key"], False)}
             continue
         keep = min(idx, key=lambda i: (_named_host(out[i]["href"]) is None, npm.get(out[i]["key"], False), i))
         drop |= set(idx) - {keep}
+    # "Authentik (npm)" naast "Authentik" uit het cluster, ook als ClusterForge de NPM-host een andere app-naam gaf
+    # (auth ↔ authentik): de NPM-kopie gaat weg als er een tegel met dezelfde naam is die niet via NPM kwam.
+    own: dict[str, dict] = {}
+    for i, o in enumerate(out):
+        if i not in drop and not npm.get(o["key"], False):
+            own.setdefault(base_name(o["name"]), o)
+    for i, o in enumerate(out):
+        slug = o["slug"].lower()
+        twin = own.get(base_name(o["name"]))
+        if not npm.get(o["key"], False) or twin is None or is_proxmox(slug, o["icon"]) or "backup" in slug or "pbs" in slug:
+            continue
+        drop.add(i)
+        # De link blijft de publieke naam (klikken opent de naam, niet het IP).
+        if _named_host(o["href"]) and not _named_host(twin["href"]):
+            twin["href"] = o["href"]
     return [o for i, o in enumerate(out) if i not in drop]
 
 
@@ -387,7 +423,20 @@ def match_node(tile: dict, pve: list[tuple[int, list[dict]]]) -> tuple[int, str]
 
 def is_managed(svc: Service, conn_id: int | None = None) -> bool:
     cfg = svc.config or {}
-    return cfg.get("managed_by") == MANAGED and (conn_id is None or cfg.get("cf_api", svc.api_id) == conn_id)
+    # managed_by kan wegvallen (een tegel met de hand bewerkt): een cf_key met een cf_api is ook van de sync.
+    mine = cfg.get("managed_by") == MANAGED or bool(cfg.get("cf_key") and cfg.get("cf_api"))
+    return mine and (conn_id is None or cfg.get("cf_api", svc.api_id) == conn_id)
+
+
+def same_clusterforge(conns: list[ApiConnection]) -> dict[int, int]:
+    """Twee API's naar dezelfde ClusterForge (bv. één teruggezet uit een back-up): {id: id van de eerste}. Alleen de
+    eerste beheert de tegels, anders staat elke tegel er twee keer met dezelfde sleutel."""
+    first: dict[str, int] = {}
+    out: dict[int, int] = {}
+    for c in sorted(conns, key=lambda c: c.id):
+        base = (c.url or "").strip().rstrip("/").lower()
+        out[c.id] = first.setdefault(base, c.id)
+    return out
 
 
 def _own_check(check: dict | None) -> bool:
@@ -415,6 +464,33 @@ async def fetch_layout(conn: ApiConnection, http: HttpClients, etag: str | None)
     return r.json(), r.headers.get("ETag")
 
 
+def _successor(t: dict, orphans: dict[str, Service]) -> Service | None:
+    """De tegel van een sleutel die verdween en die bij deze tegel hoort (readarr@npm → readarr@docker): dezelfde
+    app met hetzelfde adres of dezelfde naam; anders, als er maar één is, een tegel met hetzelfde publieke adres of
+    dezelfde naam (ClusterForge gaf de app een andere slug)."""
+    def app(s):
+        return str((s.config or {}).get("app") or "").lower()
+
+    def same_addr(s):
+        return address(s.url) is not None and address(s.url) == address(t["href"])
+
+    def same_name(s):
+        return base_name(s.name) == base_name(t["name"]) or base_name((s.config or {}).get("cf_name") or "") == base_name(t["name"])
+
+    slug = t["slug"].lower()
+    if is_proxmox(slug, t["icon"]) or "backup" in slug or "pbs" in slug:
+        tests = [lambda s: app(s) == slug and same_addr(s)]  # elke node zijn eigen tegel: alleen op adres
+    else:
+        tests = [lambda s: app(s) == slug and (same_addr(s) or same_name(s)), same_addr, same_name]
+    for test in tests:
+        hits = [s for s in orphans.values() if test(s)]
+        if len(hits) == 1:
+            return hits[0]
+        if hits:
+            return None  # meer dan één past: liever niets dan de verkeerde
+    return None
+
+
 ARCHIVE = "Archief (weg in ClusterForge)"
 _ARCHIVE_NAMES = ("archief", "opruimen")
 
@@ -424,7 +500,7 @@ def _archive_group(groups: list[Group]) -> Group | None:
 
 
 async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,
-                pve: list[tuple[int, list[dict]]] | None = None) -> dict:
+                pve: list[tuple[int, list[dict]]] | None = None, also: set[int] | frozenset = frozenset()) -> dict:
     """Maakt, wijzigt en archiveert de beheerde tegels van deze verbinding. Geeft de aantallen terug.
 
     Jouw indeling wint: een bestaande tegel blijft in de groep waar hij staat, en een naam die je zelf gaf blijft.
@@ -440,7 +516,8 @@ async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,
     stats = {"added": 0, "updated": 0, "removed": 0, "archived": 0}
     by_key: dict[str, Service] = {}
     for s in services:
-        if is_managed(s) and (is_managed(s, conn.id) or (s.config or {}).get("cf_api", s.api_id) not in alive):
+        cf_api = (s.config or {}).get("cf_api", s.api_id)
+        if is_managed(s) and (cf_api == conn.id or cf_api in also or cf_api not in alive):
             key = (s.config or {}).get("cf_key")
             if key in by_key:  # dezelfde sleutel twee keer (bv. een oude worker tijdens een update): de oudste blijft
                 await db.delete(s)
@@ -463,13 +540,26 @@ async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,
     for t in tiles:
         if t["key"] in by_key or not orphans:
             continue
-        for k, s in list(orphans.items()):
-            same_app = str((s.config or {}).get("app") or "").lower() == t["slug"].lower()
-            same_addr = address(s.url) is not None and address(s.url) == address(t["href"])
-            if same_app and (same_addr or base_name(s.name) == base_name(t["name"])):
-                by_key[t["key"]] = s
-                del orphans[k], by_key[k]
+        s = _successor(t, orphans)
+        if s is not None:
+            old_key = (s.config or {}).get("cf_key")
+            by_key[t["key"]] = s
+            del orphans[old_key], by_key[old_key]
+    # Wat dan nog overblijft en toch bij een levende tegel hoort (vroeger naast de oude gemaakt, de oude staat nu in het
+    # archief of op "weg?"): dezelfde app, dus één tegel. De levende blijft; de oude gaat weg. Een andere publieke naam
+    # is een tweede instantie die echt weg is: die gaat gewoon naar het archief.
+    for t in tiles:
+        while orphans:
+            s = _successor(t, orphans)
+            if s is None:
                 break
+            a, b = _named_host(s.url), _named_host(t["href"])
+            if a and b and a != b:
+                break
+            old_key = (s.config or {}).get("cf_key")
+            await db.delete(s)
+            stats["removed"] += 1
+            del orphans[old_key], by_key[old_key]
     archive = _archive_group(groups)
     seen = set()
     for t in tiles:
@@ -574,10 +664,16 @@ async def run_sync(db: AsyncSession, http: HttpClients) -> None:
     # Kwam er een Proxmox-API bij (of ging er een weg), dan de indeling opnieuw toepassen, ook zonder wijziging.
     pve_ids = sorted(c for c in (await db.execute(select(ApiConnection.id).where(ApiConnection.kind == "proxmox"))).scalars())
     pve: list[tuple[int, list[dict]]] | None = None
+    same = same_clusterforge(list(conns))
     for conn in conns:
         if str((conn.config or {}).get("sync", True)).lower() in ("false", "0", "nee", "no"):
             continue
         cur = dict(state.get(str(conn.id)) or {})
+        if same[conn.id] != conn.id:
+            cur["error"] = f"Zelfde ClusterForge als API {same[conn.id]}: die beheert de tegels"
+            state[str(conn.id)] = cur
+            continue
+        also = {i for i, j in same.items() if j == conn.id and i != conn.id}
         etag = cur.get("etag") if cur.get("pve") == pve_ids and cur.get("regels") == RULES else None
         try:
             layout, etag = await fetch_layout(conn, http, etag)
@@ -590,7 +686,7 @@ async def run_sync(db: AsyncSession, http: HttpClients) -> None:
         if layout is not None:
             if pve is None:
                 pve = await proxmox_nodes(db, http) if pve_ids else []
-            stats = await apply(db, conn, layout, pve)
+            stats = await apply(db, conn, layout, pve, also)
             cur.update(etag=etag, version=layout.get("version"), last=stats, pve=pve_ids, regels=RULES)
             if any(stats.values()):
                 log.info("ClusterForge %s: %s nieuw, %s bijgewerkt, %s weg", conn.name, stats["added"], stats["updated"],
@@ -600,4 +696,4 @@ async def run_sync(db: AsyncSession, http: HttpClients) -> None:
 
 
 # Versie van de regels hierboven: verandert ze, dan past de volgende ronde de indeling opnieuw toe (ook bij 304).
-RULES = 5
+RULES = 7
