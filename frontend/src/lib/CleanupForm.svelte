@@ -95,7 +95,8 @@
     </div>
   {/if}
 {:else}
-  <div class="grid">
+  <!-- Alleen een naam om op te zoeken: geen wijzigingen die je bij sluiten kwijt kan. -->
+  <div class="grid" data-nodirty>
     <label>Tegel
       <select id="nc-tile" bind:value={tile}>
         <option value="">— een naam typen —</option>

@@ -12,7 +12,7 @@ export const CHANGELOG = [
       'Een CT of VM afsluiten, herstarten of stoppen vanuit de Proxmox-tegel noemt nu welke (bv. "herstart: CT 105 plex op pve50?"). De knoppen zijn groter, "forceer stop" staat apart.',
       '"API niet bereikbaar" bij het opstarten probeert vanzelf opnieuw (met een knop), en zegt dat de login van Access of Authentik verlopen kan zijn.',
       'Een venster sluit niet meer als je tekst selecteert en de muis erbuiten loslaat, en vraagt eerst of je wijzigingen weg mogen.',
-      'Een punt uit Aandacht openen en sluiten brengt je terug in Aandacht. Tab blijft in het venster, en / of Ctrl+K springen niet meer naar de zoekbalk erachter.',
+      'Een punt uit Aandacht openen en sluiten brengt je terug in Aandacht. Tab blijft in het venster, en / springt niet meer naar de zoekbalk erachter.',
     ],
     instellen: [],
   },

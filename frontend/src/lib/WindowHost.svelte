@@ -34,7 +34,9 @@
       case 'news':
         return { entries: m.entries, version: m.version ?? dash.version, onclose: () => { close(); onnews?.() } }
       case 'detail':
-        return { service: m.service, groups: dash.groupOptions, onchanged: reload, onclose: close,
+        // De tegel uit de actuele lijst: als je terugkomt na bewerken, toont het venster wat er nu staat (pauze, ...).
+        return { service: dash.services.find((s) => s.id === m.service?.id) ?? m.service, groups: dash.groupOptions,
+                 onchanged: reload, onclose: close,
                  onterminal: (hostId) => dash.open('terminal', { hostId }),
                  onfiles: (hostId) => dash.open('terminal', { hostId, files: true }),
                  onedit: (svc) => dash.open('service', { service: svc }),

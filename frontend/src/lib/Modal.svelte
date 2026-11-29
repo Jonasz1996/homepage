@@ -23,7 +23,8 @@
 
   function edited(e) {
     const t = e.target
-    if (!(t instanceof HTMLElement) || t.closest('[data-nodirty]')) return
+    // Alleen velden van dit venster zelf: een venster dat erin genest is (bv. bewerken vanuit de details), telt apart.
+    if (!(t instanceof HTMLElement) || t.closest('[data-nodirty]') || t.closest('[role="dialog"]') !== box) return
     if (t instanceof HTMLInputElement && ['search', 'button', 'submit'].includes(t.type)) return
     if (t.matches('input, textarea, select, [contenteditable]')) dirty = true
   }

@@ -85,10 +85,9 @@
 
   function keydown(e) {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)
-    // Een venster ligt over het dashboard: de zoekbalk erachter is niet te zien, dus niet ernaartoe springen (een Enter
-    // zou anders een tegel openen die je niet ziet).
+    // Een venster ligt over het dashboard: / is dan gewoon een teken (Ctrl+K blijft de weg naar een ander venster).
     const covered = !!dash.modal || dash.order.length > 0 || !!document.querySelector('.ov')
-    if (covered && (e.key === '/' || (e.key === 'k' && (e.ctrlKey || e.metaKey)))) return
+    if (covered && e.key === '/') return
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
       e.preventDefault()
       searchEl?.focus()
