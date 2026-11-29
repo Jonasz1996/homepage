@@ -32,8 +32,8 @@ def make_client() -> httpx.AsyncClient:
 
 class InstellingenIn(BaseModel):
     aan: bool = False
-    url: str = Field(default="https://ntfy.sh", max_length=300)
-    topic: str = Field(default="", max_length=64)
+    url: str = Field(default=ntfy.DEFAULT_URL, max_length=300)
+    topic: str = Field(default=ntfy.DEFAULT_TOPIC, max_length=64)
     # None: het bewaarde token blijft; "": het token wissen.
     token: str | None = Field(default=None, max_length=300)
     uur: int = Field(default=8, ge=0, le=23)
@@ -76,7 +76,7 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
     topic = data.topic.strip()
     link = data.link.strip().rstrip("/")
     if not ntfy.url_ok(url):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "De server moet een http(s)-adres zijn, bv. https://ntfy.sh")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "De server moet een http(s)-adres zijn, bv. http://192.168.105.172:8093")
     if topic and not ntfy.TOPIC_RE.match(topic):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Een topic is 1 tot 64 letters, cijfers, - of _")
     if data.aan and not topic:

@@ -32,8 +32,11 @@ from .push import TZ
 log = logging.getLogger("homepage.ntfy")
 
 STATE_KEY = "ntfy"
+# Jonas' eigen ntfy-server, zoals de rest van het homelab (aanpasbaar in het venster).
+DEFAULT_URL = "http://192.168.105.172:8093"
+DEFAULT_TOPIC = "jonas-alerts"
 LEVELS = {"info": 0, "warn": 1, "err": 2}
-DEFAULT = {"aan": False, "url": "https://ntfy.sh", "topic": "", "uur": 8, "niveau": "warn", "rustig": False,
+DEFAULT = {"aan": False, "url": DEFAULT_URL, "topic": DEFAULT_TOPIC, "uur": 8, "niveau": "warn", "rustig": False,
            "beveiliging": True, "link": ""}
 TOPIC_RE = re.compile(r"^[-_A-Za-z0-9]{1,64}$")
 TIMEOUT = 10.0

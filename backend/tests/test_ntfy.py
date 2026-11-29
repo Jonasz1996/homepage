@@ -83,6 +83,7 @@ def _at(hour: int, day: int = 0) -> datetime:
 async def test_settings_hide_token_and_validate(authed):
     r = await authed.get("/api/ntfy")
     assert r.json()["aan"] is False and r.json()["token"] is False
+    assert r.json()["url"] == "http://192.168.105.172:8093" and r.json()["topic"] == "jonas-alerts"
     out = await _enable(authed)
     assert out["token"] is True and "tk_geheim" not in json.dumps(out)
     assert decrypt((await _state())["token"]) == "tk_geheim"

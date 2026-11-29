@@ -9,9 +9,9 @@ export const CHANGELOG = [
     items: [
       'Instellingen → ntfy-samenvatting: elke dag op het uur dat je kiest één bericht in de ntfy-app met alles sinds de vorige samenvatting, per storing samengevat ("NAS down (14:02, 2×), hersteld 14:20"), open storingen bovenaan. Kies of er alleen storingen, ook waarschuwingen of alles in komt, en of er op een rustige dag ook een bericht komt.',
       'Kritieke diensten (vink ze aan in hetzelfde venster): een storing en het herstel komen meteen op ntfy, met hoge prioriteit. Ook beveiligingsmeldingen kunnen meteen. Een stortvloed wordt hoogstens vijf berichten.',
-      'Je eigen ntfy-server of ntfy.sh, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
+      'Standaard je eigen ntfy-server (http://192.168.105.172:8093, topic jonas-alerts), zoals de rest van het homelab; een andere server kan ook, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
     ],
-    instellen: ['Instellingen → ntfy-samenvatting: server, topic en eventueel token invullen, ntfy gebruiken aanvinken, Bewaren, dan Testbericht. Abonneer je in de ntfy-app op hetzelfde topic.'],
+    instellen: ['Instellingen → ntfy-samenvatting: server en topic staan al ingevuld (eventueel een token toevoegen), ntfy gebruiken aanvinken, Bewaren, dan Testbericht. Abonneer je in de ntfy-app op hetzelfde topic.'],
   },
   {
     nr: 53,

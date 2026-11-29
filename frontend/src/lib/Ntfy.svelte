@@ -74,11 +74,11 @@
     <label class="chk"><input type="checkbox" bind:checked={cfg.aan} /> ntfy gebruiken</label>
 
     <label class="lbl" for="nt-url">server</label>
-    <input id="nt-url" type="url" placeholder="https://ntfy.sh" bind:value={cfg.url} />
+    <input id="nt-url" type="url" placeholder="http://192.168.105.172:8093" bind:value={cfg.url} />
     <label class="lbl" for="nt-topic">topic</label>
-    <input id="nt-topic" placeholder="bv. homelab_x7k2p9" bind:value={cfg.topic} autocomplete="off" />
-    <p class="hint small">Op ntfy.sh kan iedereen die het topic kent meelezen: kies een lange, willekeurige naam, of
-      gebruik je eigen server met een token.</p>
+    <input id="nt-topic" placeholder="jonas-alerts" bind:value={cfg.topic} autocomplete="off" />
+    <p class="hint small">Standaard je eigen ntfy-server, zoals de rest van het homelab. De container moet die kunnen
+      bereiken (firewall). Op een openbare server zoals ntfy.sh leest iedereen die het topic kent mee.</p>
     <label class="lbl" for="nt-token">token {cfg.token ? '(ingevuld)' : '(optioneel)'}</label>
     <input id="nt-token" type="password" autocomplete="new-password" bind:value={token}
       placeholder={cfg.token ? 'leeg laten = ongewijzigd' : 'tk_… of gebruiker:wachtwoord'} />
