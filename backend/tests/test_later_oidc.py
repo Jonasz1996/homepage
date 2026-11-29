@@ -159,7 +159,8 @@ async def _jonas() -> User:
 
 
 async def test_oidc_login(authed, provider):
-    assert (await authed.get("/api/auth/oidc")).json() == {"enabled": False, "label": "Authentik"}
+    assert (await authed.get("/api/auth/oidc")).json() == {"enabled": False, "label": "Authentik",
+                                                          "buiten": False, "voorkeur": False}
     r = await authed.put("/api/auth/oidc/settings", json=SETTINGS)
     assert r.status_code == 200, r.text
     assert r.json()["has_secret"] and "client_secret" not in r.json()

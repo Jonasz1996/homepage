@@ -75,6 +75,8 @@
     boom()
     // Ook als de server niet antwoordt: lokaal uitloggen.
     try { await api('/auth/logout', { method: 'POST' }) } catch { /* sessie is dan toch weg of onbereikbaar */ }
+    // Het loginscherm stuurt je van buitenaf meteen naar Authentik; na afmelden niet (dan logde je zo weer in).
+    try { sessionStorage.setItem('hp-afgemeld', '1') } catch { /* privévenster */ }
     setTimeout(onlogout, dash.fx ? 600 : 0)
   }
 

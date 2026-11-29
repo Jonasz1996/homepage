@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import zonderlogin
+from .. import outside, zonderlogin
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, notify, recent_auth, secure_cookie
 from ..models import AppState, Session, User
@@ -80,10 +80,13 @@ def _name(cfg: dict, claims: dict) -> str:
 
 
 @router.get("")
-async def public_config(db: AsyncSession = Depends(get_db)):
-    """Voor het loginscherm: staat de knop aan, en met welk opschrift."""
+async def public_config(request: Request, db: AsyncSession = Depends(get_db)):
+    """Voor het loginscherm: staat de knop aan, met welk opschrift, en komt dit bezoek van buitenaf. Van buitenaf is
+    Authentik de gewone weg (het loginscherm stuurt je er meteen heen) en je eigen login de noodweg."""
     cfg = await _settings(db)
-    return {"enabled": _enabled(cfg), "label": cfg.get("label") or "Authentik"}
+    on = _enabled(cfg)
+    buiten = bool((await outside.where(request, db))["outside"])
+    return {"enabled": on, "label": cfg.get("label") or "Authentik", "buiten": buiten, "voorkeur": on and buiten}
 
 
 class SettingsIn(BaseModel):
@@ -204,9 +207,8 @@ async def link(request: Request, response: Response, sess: Session = Depends(cur
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Zet inloggen via Authentik eerst aan en sla op")
     if getattr(sess, "vluchtig", False):
         # De terugkeer van Authentik zoekt deze sessie weer op; zonder login is er geen.
-        raise HTTPException(status.HTTP_409_CONFLICT, "Koppelen vraagt een echte login: zet in ⚿ → van buitenaf → "
-                            "Aanmelden op 'altijd met 2FA', meld je aan en koppel dan (losser zetten kan daarna alleen "
-                            "thuis)")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Koppelen vraagt een echte login: meld je eerst aan met je eigen "
+                            "wachtwoord en 2FA (knop 'aanmelden om te koppelen' hieronder) en koppel dan")
     await zonderlogin.need_login_outside(request, db, sess)
     try:
         url, cookie = await _authorize(request, db, cfg, m="link", u=user.id, sid=sess.id)

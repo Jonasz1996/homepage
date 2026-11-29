@@ -67,8 +67,12 @@ async def check_2fa(db: AsyncSession) -> dict:
                     "Authentik of je wachtwoord. Zet Authentik ervoor, of zet aanmelden terug aan in ⚿ → van buitenaf.",
                     fix=fix)
     if mode == "thuis":
-        return item("2fa", "2FA voor elk account", "info", "Thuis zonder login: van buitenaf vraagt het dashboard nog "
-                    "login en 2FA.", fix=fix)
+        if oidc.get("enabled"):
+            return item("2fa", "2FA voor elk account", "ok", "Thuis zonder login; van buitenaf via Authentik, met je eigen "
+                        "wachtwoord en 2FA als noodweg.", fix=fix)
+        return item("2fa", "2FA voor elk account", "info", "Thuis zonder login; van buitenaf vraagt het dashboard je eigen "
+                    "wachtwoord en 2FA. Zet inloggen via Authentik aan en koppel je account, dan stuurt het loginscherm "
+                    "je van buitenaf meteen naar Authentik.", fix={"window": "security", "tab": "sso"})
     via = " Authentik moet ook 2FA melden." if oidc.get("enabled") else ""
     return item("2fa", "2FA voor elk account", "ok", f"Staat aan voor {len(users)} account{'s' if len(users) != 1 else ''}.{via}")
 
