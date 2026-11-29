@@ -168,6 +168,8 @@ a, button { -webkit-tap-highlight-color: transparent }
 #wall::after { content: ""; position: absolute; inset: 0;
                background: rgba(0, 0, 0, var(--wall-dim, .35)) }
 html.wall body { background: #000 }
+/* Thema uit cssthema (thema.js): de effen kleur onder de gradiënt, voor het overscrollen en de adresbalk. */
+html.thema { background-color: var(--alg-achtergrond-kleur, #000) }
 html.wall #wall { display: block }
 html.wall:not(.wall-plain) #wall::after {
   background: radial-gradient(circle, rgba(58, 58, 58, .18), rgba(20, 20, 20, .55) 70%, rgba(0, 0, 0, .85)),

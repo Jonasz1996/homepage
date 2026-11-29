@@ -119,6 +119,8 @@ def test_welke_routes_van_buitenaf_uit_staan():
         "PUT /api/nieuweservice/echt": "acties",
         # Een achtergrond van een adres: de container haalt dat op (van buitenaf zou dat je LAN laten aftasten).
         "POST /api/achtergrond/url": "acties",
+        # Het thema uit cssthema: ook dat haalt de container op.
+        "PUT /api/thema": "acties", "POST /api/thema/vernieuwen": "acties",
     }
     ws = {r.path for r in _routes() if isinstance(r, WebSocketRoute)}
     assert ws == {"/api/ssh/ws/{host_id}", "/api/cron/ws/run/{job_id}", "/api/cron/ws/tail/{target}"}
