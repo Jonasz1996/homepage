@@ -40,6 +40,27 @@ class Dash {
   lastOk = $state(null)
   offline = $state(null)
   offlineWhy = $state('')
+  // Per deel van /api/overzicht: wanneer het laatst lukte, en hoeveel keer op rij het daarna mislukte (op de server
+  // of onderweg). Lukt de status 2 keer niet, dan staan de tegels grijs: liever "onbekend" dan een oude kleur.
+  partOk = $state.raw({})
+  partFails = $state.raw({})
+  get statusLost() {
+    return (this.partFails.status || 0) >= 2
+  }
+
+  #mark(parts, failed) {
+    const ok = { ...this.partOk }
+    const fails = { ...this.partFails }
+    for (const p of parts) {
+      if (failed(p)) fails[p] = (fails[p] || 0) + 1
+      else {
+        fails[p] = 0
+        ok[p] = new Date()
+      }
+    }
+    this.partOk = ok
+    this.partFails = fails
+  }
 
   // Vensters: één gewoon venster tegelijk (modal), en de grote vensters die geladen blijven (big, in volgorde van
   // openen: het laatste ligt bovenaan).
@@ -119,6 +140,7 @@ class Dash {
         // Een deel dat mislukte: bij de volgende tik opnieuw, niet pas na zijn eigen termijn.
         this.#last[p] = !failed[p] ? now : Number.isFinite(PARTS[p]) ? now - PARTS[p] + TICK : 0
       }
+      this.#mark(parts, (p) => !!failed[p])
       this.lastOk = new Date()
       // Alleen als dit verzoek begon na de laatste mislukte: een traag antwoord van ervoor zegt niets over nu.
       if (now >= this.#failedAt) {
@@ -129,6 +151,7 @@ class Dash {
       if (gen !== this.#active) return
       // Uitgelogd: App.svelte toont het loginscherm. Anders is de homepage zelf (of de weg ernaartoe) weg.
       if (!(e instanceof ApiError && (e.status === 401 || e.status === 403))) {
+        this.#mark(parts, () => true)
         this.#failedAt = Date.now()
         this.offline ??= new Date()
         this.offlineWhy = e instanceof ApiError ? e.message : 'geen antwoord'
@@ -177,6 +200,7 @@ class Dash {
     this.#last = {}
     this.#lanes = newLanes()
     this.#failedAt = 0
+    this.partFails = {}
     this.loadLayout()
     this.#tick()
     const vis = () => { if (!document.hidden) this.refresh() }
@@ -205,7 +229,9 @@ class Dash {
     const w = byId[o.id]
     if (!w) return false
     if (w.big) {
-      // Een groot venster komt bovenop; een gewoon venster dat openstond, zou het bedekken: dat sluit.
+      // Een groot venster komt bovenop; een gewoon venster dat openstond, zou het bedekken: dat sluit (en komt terug
+      // als het grote venster weer dicht gaat).
+      this.#remember()
       this.modal = null
       // Alleen dit venster bijwerken: met een nieuw big-object zouden de andere grote vensters hun startpunt opnieuw
       // krijgen (hun tab, filter of open vraag), ook als ze dicht zijn.
@@ -219,18 +245,40 @@ class Dash {
       }
       this.order = [...this.order.filter((x) => x !== o.id), o.id]
     } else {
+      if (this.modal?.id !== o.id) this.#remember()
       this.modal = o
     }
     return true
+  }
+
+  // Het gewone venster waar je vandaan kwam (bv. Aandacht, toen je er een punt in opende): na het sluiten van wat
+  // erboven kwam, ga je daarheen terug. Hoogstens een paar stappen.
+  #back = []
+  #remember() {
+    if (!this.modal) return
+    this.#back = [...this.#back.filter((m) => m.id !== this.modal.id), this.modal].slice(-4)
+  }
+
+  #restore() {
+    const prev = this.#back.pop()
+    if (prev && !this.order.length) this.modal = prev
   }
 
   close(id) {
     if (byId[id]?.big) {
       if (this.big[id]) this.big[id].open = false
       this.order = this.order.filter((x) => x !== id)
+      if (!this.modal && !this.order.length) this.#restore()
     } else if (!id || this.modal?.id === id) {
       this.modal = null
+      this.#restore()
     }
+  }
+
+  /** Alle gewone vensters dicht, zonder terug te keren (bv. bij uitloggen of een nieuwe start). */
+  closeAll() {
+    this.#back = []
+    this.modal = null
   }
 
   /** Een knop uit Aandacht, de instellingen-checklist of de veiligheidscheck: het venster dat het oplost. */

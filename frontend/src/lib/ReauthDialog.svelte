@@ -40,7 +40,7 @@
 </script>
 
 {#if pending}
-  <Modal title="sudo -v" onclose={cancel}>
+  <Modal title="sudo -v" guard={false} onclose={cancel}>
     <form onsubmit={submit}>
       <p class="hint">Bevestig met je 2FA-code. Daarna vraagt het dashboard 15 minuten niets meer.</p>
       <label class="lbl" for="ra-code">Code</label>

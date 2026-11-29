@@ -37,7 +37,8 @@
   })
 
   async function run(a) {
-    if (a.confirm && !(await ask(`${a.label}?`, { ok: 'Uitvoeren', danger: true }))) return
+    if (a.confirm && !(await ask(a.subject ? `${a.label}: ${a.subject}?` : `${a.label}?`,
+      { ok: a.subject ? `${a.label} ${a.subject.split(' op ')[0]}` : 'Uitvoeren', danger: true }))) return
     busy = true
     msg = ''
     try {
@@ -206,7 +207,10 @@
   .acts { text-align: right }
   .tbl td a { color: inherit; text-decoration: underline dotted }
   .open { font-size: 11.5px; color: var(--muted) }
-  .acts .mini { padding: 2px 7px; font-size: 11px }
+  /* Groot genoeg om op de gsm niet naast te tikken, en "forceer stop" apart van de rest. */
+  .acts .mini { padding: 5px 10px; font-size: 12px; min-height: 30px; margin-left: 4px }
+  .acts .mini.x { margin-left: 14px }
+  @media (pointer: coarse) { .acts .mini { min-height: 36px } }
   pre { max-height: 300px; overflow: auto; font-size: 11.5px; background: rgba(0, 0, 0, .35); padding: 10px; border-radius: 8px; color: var(--text) }
   .reauth { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px; border: 1px solid var(--mid); border-radius: 10px; font-size: 12.5px }
   .reauth input { width: 110px; padding: 5px 8px }

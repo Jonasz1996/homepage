@@ -3,6 +3,20 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 59,
+    datum: '2026-11-30',
+    titel: 'Interface: eerlijker als er iets niet lukt',
+    items: [
+      'Lukt het ophalen van de status 2 keer op rij niet, dan staan de tegels grijs ("status onbekend") met een balk bovenaan, in plaats van hun laatste kleur. "bijgewerkt" toont wanneer de status het laatst lukte.',
+      'Tikken op een pushbericht herlaadt het open dashboard niet meer: je SSH-tabbladen en halve formulieren blijven, de melding opent in het venster dat al open stond.',
+      'Een CT of VM afsluiten, herstarten of stoppen vanuit de Proxmox-tegel noemt nu welke (bv. "herstart: CT 105 plex op pve50?"). De knoppen zijn groter, "forceer stop" staat apart.',
+      '"API niet bereikbaar" bij het opstarten probeert vanzelf opnieuw (met een knop), en zegt dat de login van Access of Authentik verlopen kan zijn.',
+      'Een venster sluit niet meer als je tekst selecteert en de muis erbuiten loslaat, en vraagt eerst of je wijzigingen weg mogen.',
+      'Een punt uit Aandacht openen en sluiten brengt je terug in Aandacht. Tab blijft in het venster, en / of Ctrl+K springen niet meer naar de zoekbalk erachter.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 58,
     datum: '2026-11-30',
     titel: 'Veiligheid: vier gaten uit het verbeterplan dicht',
@@ -435,13 +449,13 @@ export const CHANGELOG = [
     items: [
       'hw → back-ups: per VM/CT in welke back-upjob hij zit, op hoeveel PBS\'en een kopie staat, hoe oud de nieuwste is en wanneer hij hersteld getest is. Rood als hij in geen enkele job zit of nergens een kopie heeft, oranje als hij maar op één PBS staat.',
       'PBS-sync: het dashboard stelt voor welke PBS elke nacht een kopie ophaalt van de andere, op welk uur, en of het past. Commando\'s om te plakken, of één knop die het via SSH zelf instelt.',
-      'hw → cluster toont de Proxmox-versie per node en waarschuwt als ze verschillen.',
+      'Infrastructuur → Gezondheid → cluster toont de Proxmox-versie per node en waarschuwt als ze verschillen.',
       'Een even aantal stemmen zonder QDevice: het tabblad cluster legt uit waarom dat riskant is en hoe je in drie commando\'s een QDevice op de PBS-Pi zet.',
     ],
     instellen: [
       'Open hw → back-ups en los op wat rood staat.',
       'Neem de voorgestelde PBS-sync over (commando\'s of de knop; voor de knop moeten beide PBS\'en als SSH-host in de terminal staan).',
-      'Optioneel: een QDevice op de PBS-Pi (hw → cluster).',
+      'Optioneel: een QDevice op de PBS-Pi (Infrastructuur → Gezondheid → cluster).',
     ],
   },
   {

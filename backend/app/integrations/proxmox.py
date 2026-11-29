@@ -157,11 +157,15 @@ class Proxmox(Integration):
             running = g.get("status") == "running"
             mem = pct(g.get("mem"), g.get("maxmem")) if running else None
             params = {"node": g.get("node"), "type": g.get("type"), "vmid": g.get("vmid")}
-            acts = ([{"id": "shutdown", "label": "afsluiten", "params": params, "confirm": True},
-                     {"id": "reboot", "label": "herstart", "params": params, "confirm": True},
-                     {"id": "stop", "label": "forceer stop", "params": params, "confirm": True, "danger": True}]
+            # Wie de bevestiging leest, moet zien welke CT/VM het is (de knoppen staan in een lange tabel).
+            subject = (f"{'VM' if g.get('type') == 'qemu' else 'CT'} {g.get('vmid')}"
+                       f"{' ' + str(g.get('name')) if g.get('name') else ''} op {g.get('node')}")
+            acts = ([{"id": "shutdown", "label": "afsluiten", "params": params, "confirm": True, "subject": subject},
+                     {"id": "reboot", "label": "herstart", "params": params, "confirm": True, "subject": subject},
+                     {"id": "stop", "label": "forceer stop", "params": params, "confirm": True, "danger": True,
+                      "subject": subject}]
                     if running else
-                    [{"id": "start", "label": "start", "params": params}])
+                    [{"id": "start", "label": "start", "params": params, "subject": subject}])
             guest_rows.append({
                 "cells": [
                     cell(g.get("vmid")),

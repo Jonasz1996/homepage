@@ -85,6 +85,10 @@
 
   function keydown(e) {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)
+    // Een venster ligt over het dashboard: de zoekbalk erachter is niet te zien, dus niet ernaartoe springen (een Enter
+    // zou anders een tegel openen die je niet ziet).
+    const covered = !!dash.modal || dash.order.length > 0 || !!document.querySelector('.ov')
+    if (covered && (e.key === '/' || (e.key === 'k' && (e.ctrlKey || e.metaKey)))) return
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
       e.preventDefault()
       searchEl?.focus()
@@ -150,7 +154,7 @@
   }
 
   onMount(() => {
-    dash.modal = null
+    dash.closeAll()
     dash.big = {}
     dash.order = []
     dash.editing = false
@@ -161,7 +165,19 @@
     loadThema()
     const stop = dash.start()
     const t = setInterval(() => (now = new Date()), 15000)
-    return () => { stop(); clearInterval(t) }
+    // Tik op een pushbericht terwijl het dashboard al open is: de service worker herlaadt niet meer (open terminals
+    // en formulieren blijven), maar stuurt het adres hierheen.
+    const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null
+    const fromPush = (e) => {
+      if (e.data?.type !== 'hp-open' || typeof e.data.url !== 'string') return
+      const u = new URL(e.data.url, location.origin)
+      if (u.origin !== location.origin) return
+      history.replaceState(null, '', u.pathname + u.search)
+      openFromUrl()
+    }
+    sw?.addEventListener('message', fromPush)
+    sw?.startMessages?.()
+    return () => { stop(); clearInterval(t); sw?.removeEventListener('message', fromPush) }
   })
 </script>
 
@@ -181,7 +197,7 @@
             {' · '}<span class="ok">{summary.up} up</span>{#if summary.down}{' · '}<button class="down" onclick={() => (dash.problemsOnly = true)}
               title="Alleen de tegels met een probleem tonen, van alle pagina's">{summary.down} down</button>{/if}{#if summary.maint}{' · '}<span class="maint">{summary.maint} in onderhoud</span>{/if}{#if summary.paused}{' · '}<span class="maint">{summary.paused} gepauzeerd</span>{/if}
           {/if}
-          {#if dash.lastOk}{' · '}<span class="upd" class:old={stale} title="Wanneer het dashboard de toestand laatst ophaalde">bijgewerkt {hm(dash.lastOk)}</span>{/if}<span class="cur"></span>
+          {#if dash.partOk.status || dash.lastOk}{' · '}<span class="upd" class:old={stale || dash.statusLost} title="Wanneer het dashboard de status van je services laatst kon ophalen">bijgewerkt {hm(dash.partOk.status || dash.lastOk)}</span>{/if}<span class="cur"></span>
         </p>
       </div>
       <input
@@ -195,6 +211,13 @@
         autocomplete="off"
       />
     </div>
+    {#if dash.statusLost && !dash.offline}
+      <div class="offline" role="alert">
+        <i></i>
+        <span>De status van je services lukte {dash.partFails.status} keer op rij niet{dash.partOk.status ? `, laatst gelukt om ${hm(dash.partOk.status)}` : ''}. De tegels staan grijs tot het weer lukt; kijk in <b>Infrastructuur → Gezondheid → homepage</b> of de API en de worker draaien.</span>
+        <button class="mini" onclick={() => dash.retry()}>opnieuw proberen</button>
+      </div>
+    {/if}
     {#if dash.offline}
       <div class="offline" role="alert">
         <i></i>

@@ -69,7 +69,12 @@ self.addEventListener('notificationclick', (e) => {
     const own = wins.find((c) => new URL(c.url).origin === self.location.origin)
     if (own) {
       try {
+        // Niet herladen: dat sluit open SSH-tabbladen en halve formulieren. Het dashboard opent de melding zelf.
         await own.focus()
+        if (own.url && new URL(own.url).pathname === '/') {
+          own.postMessage({ type: 'hp-open', url: target })
+          return
+        }
         if (await own.navigate(target)) return
       } catch { /* niet door deze service worker geladen: dan een nieuw venster */ }
     }
