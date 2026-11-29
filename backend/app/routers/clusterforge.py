@@ -167,7 +167,7 @@ async def ordenen(request: Request, user: User = Depends(current_user), db: Asyn
         except (IntegrationError, ValueError) as e:
             errors.append(f"{conn.name}: {e}")
             continue
-        for k, v in (await cfapps.apply(db, conn, layout or {}, pve, probe)).items():
+        for k, v in (await cfapps.apply(db, conn, layout or {}, pve, probe=probe)).items():
             total[k] += v
     if errors and len(errors) == len(conns):
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "; ".join(errors)[:300])

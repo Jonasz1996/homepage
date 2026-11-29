@@ -431,7 +431,7 @@ PROBE_PARALLEL = 8
 
 
 async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,
-                pve: list[tuple[int, list[dict]]] | None = None, probe: Probe | None = None) -> dict:
+                pve: list[tuple[int, list[dict]]] | None = None, *, probe: Probe | None = None) -> dict:
     """Maakt, wijzigt en archiveert de beheerde tegels van deze verbinding. Geeft de aantallen terug.
 
     Jouw indeling wint: een bestaande tegel blijft in de groep waar hij staat, en een naam die je zelf gaf blijft.
@@ -658,7 +658,7 @@ async def run_sync(db: AsyncSession, http: HttpClients) -> None:
             if probe is None:
                 from . import routes
                 probe = make_probe(http, await routes.load(db))
-            stats = await apply(db, conn, layout, pve, probe)
+            stats = await apply(db, conn, layout, pve, probe=probe)
             cur.update(etag=etag, version=layout.get("version"), last=stats, pve=pve_ids, regels=RULES)
             if any(stats.values()):
                 log.info("ClusterForge %s: %s nieuw, %s bijgewerkt, %s weg", conn.name, stats["added"], stats["updated"],

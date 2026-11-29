@@ -105,7 +105,7 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
         return url in alive
 
     # Homepage weg in ClusterForge, het adres antwoordt nog: blijft in zijn groep, check loopt, label bron kwijt.
-    stats = await clusterforge.apply(db, conn, layout(("Media", tile("plex@plex1", "plex", "Plex"))), [], probe)
+    stats = await clusterforge.apply(db, conn, layout(("Media", tile("plex@plex1", "plex", "Plex"))), [], probe=probe)
     await db.commit()
     s = await _services(db)
     home = s["Homepage"]
@@ -115,7 +115,7 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
 
     # Antwoordt niet meer: dan toch naar het archief, zonder label.
     alive.clear()
-    stats = await clusterforge.apply(db, conn, layout(("Media", tile("plex@plex1", "plex", "Plex"))), [], probe)
+    stats = await clusterforge.apply(db, conn, layout(("Media", tile("plex@plex1", "plex", "Plex"))), [], probe=probe)
     await db.commit()
     home = (await _services(db))["Homepage"]
     assert stats["archived"] == 1 and "cf_kwijt" not in home.config and home.check["paused"] is True
@@ -123,7 +123,7 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
 
     # Stond al in het archief en leeft weer (H20): terug naar zijn groep, check weer aan, bron kwijt.
     alive.add("https://homepage.jbogaert.be")
-    await clusterforge.apply(db, conn, layout(("Media", tile("plex@plex1", "plex", "Plex"))), [], probe)
+    await clusterforge.apply(db, conn, layout(("Media", tile("plex@plex1", "plex", "Plex"))), [], probe=probe)
     await db.commit()
     home = (await _services(db))["Homepage"]
     assert (await db.get(Group, home.group_id)).name == "Infrastructuur"
@@ -133,7 +133,7 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
     await clusterforge.apply(db, conn, layout(
         ("Media", tile("plex@plex1", "plex", "Plex")),
         ("Infrastructuur", tile("homepage@hp", "homepage", "Homepage", "homepage.png", "https://homepage.jbogaert.be"))),
-        [], probe)
+        [], probe=probe)
     await db.commit()
     assert "cf_kwijt" not in (await _services(db))["Homepage"].config
     await agen.aclose()
