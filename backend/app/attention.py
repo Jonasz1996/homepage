@@ -456,6 +456,10 @@ async def homepage(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
                         "Zet een kopie op je NAS, PBS-opslag of USB-schijf: anders is ze mee weg met de container."
                         + (" Bewaar ook secret.key ergens anders." if level == "warn" else ""),
                         {"window": "health", "tab": "homepage", "label": "kopie instellen"}, sig=level))
+    conns = s.get("connections") or {}
+    if conns.get("level"):
+        out.append(item("db-verbindingen", conns["level"], "homepage", "PostgreSQL laat te weinig verbindingen toe",
+                        str(conns.get("why") or ""), fix, sig=f"{conns.get('max')}|{conns.get('need')}"))
     disk = sc.disk_alert(s)
     if disk:
         pct = max((d.get("pct") or 0 for d in s.get("disks") or []), default=0)

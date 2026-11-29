@@ -3,6 +3,15 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 64,
+    datum: '2026-11-30',
+    titel: 'Genoeg databaseverbindingen',
+    items: [
+      'De zelfcontrole kijkt na of PostgreSQL genoeg verbindingen toelaat voor wat API, worker en syslog kunnen openen (standaard 65, plus 10 marge voor psql en back-ups). Is max_connections te krap, dan zegt Aandacht hoe hoog het moet; zijn er nu bijna geen meer vrij, dan ook.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 63,
     datum: '2026-11-30',
     titel: 'Runbooks: een reeks commando\'s over je machines met één knop',

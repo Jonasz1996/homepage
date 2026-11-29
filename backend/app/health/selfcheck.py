@@ -399,6 +399,42 @@ async def _key_stale(db: AsyncSession, key: dict, path: Path) -> bool:
 
 # --- alles samen ----------------------------------------------------------------------------------------------
 
+# Naast de pools van API, worker en syslog: psql, pg_dump, terugzetten.sh en een migratie moeten er nog bij kunnen.
+CONN_MARGIN = 10
+CONN_BUSY = 0.8
+
+
+async def db_connections(db: AsyncSession) -> dict | None:
+    """Laat PostgreSQL genoeg verbindingen toe voor wat het dashboard kan openen (verbeterplan ronde 3, stap 2)?
+    Te weinig geeft bij drukte "too many clients": valse down-meldingen, en zelfherstel kan een gezonde service
+    herstarten. {max, reserved, need, used, level, why}; None zonder PostgreSQL of als het niet te lezen is."""
+    from ..db import pool_max
+
+    if db.bind.dialect.name != "postgresql":
+        return None
+    try:
+        mx = int((await db.execute(text("SELECT current_setting('max_connections')"))).scalar() or 0)
+        reserved = int((await db.execute(text("SELECT current_setting('superuser_reserved_connections')"))).scalar() or 0)
+        used = int((await db.execute(text("SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend'")))
+                   .scalar() or 0)
+    except Exception:  # noqa: BLE001 - zonder rechten op pg_settings: niets zeggen
+        return None
+    need = sum(pool_max(r) for r in ("api", "worker", "syslog")) + CONN_MARGIN
+    room = mx - reserved
+    level, why = None, None
+    if room < need:
+        level = "warn"
+        why = (f"PostgreSQL laat {room} verbindingen toe (max_connections {mx}, waarvan {reserved} voor de beheerder), "
+               f"het dashboard kan er tot {need - CONN_MARGIN} openen, plus {CONN_MARGIN} marge voor psql en back-ups. "
+               f"Zet max_connections op minstens {need + reserved} in postgresql.conf en herstart PostgreSQL, of "
+               "verklein HOMEPAGE_DB_POOL_WORKER en HOMEPAGE_DB_POOL_API.")
+    elif used >= room * CONN_BUSY:
+        level = "warn"
+        why = (f"Er zijn nu {used} van de {room} verbindingen in gebruik. Draait er nog iets anders op deze database, "
+               "of meer dan één dashboard (ClusterForge-nodes), zet max_connections dan hoger.")
+    return {"max": mx, "reserved": reserved, "need": need, "used": used, "level": level, "why": why}
+
+
 async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     s = get_settings()
     now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -408,6 +444,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
     key = dict(ks.value or {}) if ks else {}
     guard = await db.get(AppState, GUARD_KEY)
     hourly = await rollup.lag(db, now)
+    conns = await db_connections(db)
     versions = await db_versions(db) if offsite_on else {}
     # Alles gelezen: geen transactie open tijdens het nakijken en kopiëren van de dumps (kan minuten duren). Tot de
     # kopie hieronder dus niets meer lezen: dat opent een nieuwe transactie die tijdens de kopie blijft openstaan.
@@ -429,6 +466,12 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
                "\nKijk na: systemctl status homepage-backup.timer homepage-backup.service", level="err",
                source="homepage")
     alerts["stale"] = stale
+    # Melden alleen als de instelling te krap is (blijft zo tot je ze aanpast); druk op een moment staat in Aandacht.
+    c = conns or {}
+    conn_why = c.get("why") if c and c["max"] - c["reserved"] < c["need"] else None
+    if conn_why and not alerts.get("connections"):
+        notify(db, "PostgreSQL laat te weinig verbindingen toe", conn_why, level="warn", source="homepage")
+    alerts["connections"] = bool(conn_why)
 
     # De maandelijkse test van de back-up: één melding per mislukte test.
     restore = restore_state(read_restore(s.backup_dir), prev.get("restore") or {}, now)
@@ -482,7 +525,7 @@ async def run_selfcheck(db: AsyncSession, offsite_on: bool) -> dict:
 
     value = {"checked_at": now.isoformat(), "backups": dumps[:14], "backup_dir": str(s.backup_dir),
              "verified": verified, "stale": stale, "restore": restore, "db": await db_size(db), "disks": disks,
-             "offsite": offsite, "rollup": hourly, "alerts": alerts}
+             "offsite": offsite, "rollup": hourly, "connections": conns, "alerts": alerts}
     if state:
         state.value = value
     else:
