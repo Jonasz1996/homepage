@@ -10,13 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from . import logring
 from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
-from .deps import COOKIE, csrf_guard, secure_cookie
+from .deps import COOKIE, csrf_guard, secure_cookie, viewer_guard
 from .monitoring import watchdog
 from .routers import (apis, attention, auth, backups, bestanden, buitencheck, capacity, configs, cron, diagnose, exposure, heal, health, hooks, importexport, integrations, layout, logs, monitoring, network, notifications,
                       netmap, nieuweservice, noodplan, npmroutes, oidc, outside, overzicht, planning, restoretest, search, securitycheck, ssh, timeline, upgrade, versie,
                       webpush, zabbix)
 from .routers import push
-from .routers import fabrieksreset, ntfy as ntfy_router, thema, weergave
+from .routers import fabrieksreset, gebruikers, ntfy as ntfy_router, thema, weergave
 from .routers import clusterforge as clusterforge_router
 
 log = logging.getLogger("homepage.api")
@@ -66,7 +66,7 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
-    dependencies=[Depends(csrf_guard)],
+    dependencies=[Depends(csrf_guard), Depends(viewer_guard)],
 )
 
 app.include_router(auth.router)
@@ -113,6 +113,7 @@ app.include_router(weergave.router)
 app.include_router(thema.router)
 app.include_router(ntfy_router.router)
 app.include_router(fabrieksreset.router)
+app.include_router(gebruikers.router)
 
 
 @app.middleware("http")

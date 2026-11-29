@@ -93,6 +93,8 @@ class Dash {
   #active = 0
   // Twee rijen, elk met hoogstens één verzoek tegelijk: de tegels (en Aandacht, dat op de tegels wacht) apart, zodat
   // een integratie die niet antwoordt de status, de meldingen en de rest niet tot 8 s ophoudt.
+  // Alleen-lezen account (role kijker): alleen de tegels en hun status, geen vensters of acties.
+  viewer = $state(false)
   #lanes = newLanes()
   #failedAt = 0
 
@@ -111,7 +113,9 @@ class Dash {
   refresh(force = null) {
     if (!this.#active) return Promise.resolve()
     const now = Date.now()
-    const due = force || Object.keys(PARTS).filter((p) => !this.#last[p] || now - this.#last[p] >= PARTS[p] - 2000)
+    let due = force || Object.keys(PARTS).filter((p) => !this.#last[p] || now - this.#last[p] >= PARTS[p] - 2000)
+    // Een alleen-lezen account krijgt van de server alleen de status van de tegels.
+    if (this.viewer) due = due.filter((p) => p === 'status')
     return Promise.all([
       this.#fetch(this.#lanes.snel, due.filter((p) => !SLOW.has(p)), !!force),
       this.#fetch(this.#lanes.traag, due.filter((p) => SLOW.has(p)), !!force),

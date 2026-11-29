@@ -219,7 +219,9 @@ async def state(request: Request, response: Response, db: AsyncSession = Depends
         "setup_required": await _user_count(db) == 0,
         "user": {"username": user.username, "totp_enabled": user.totp_enabled,
                  # Na accountherstel: eerst een eigen wachtwoord kiezen, dan 2FA opnieuw.
-                 "nieuw_wachtwoord": user.password_temp_until is not None} if user else None,
+                 "nieuw_wachtwoord": user.password_temp_until is not None,
+                 # "kijker": alleen-lezen account (viewer.py), de frontend toont dan alleen de tegels.
+                 "role": user.role or "admin"} if user else None,
         "mfa_ok": mfa_ok,
         "site_name": get_settings().site_name,
         # Zonder login (zonderlogin.py): sessie = er is ook een echte login op dit toestel.

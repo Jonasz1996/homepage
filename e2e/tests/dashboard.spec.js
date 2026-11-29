@@ -753,6 +753,47 @@ test('weergave: thema uit cssthema', async () => {
   await page.getByRole('dialog', { name: 'weergave' }).getByRole('button', { name: 'Sluiten' }).click()
 })
 
+test('alleen-lezen account: aanmaken, eerste login, alleen de tegels', async ({ browser }) => {
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'gebruikers' }).click()
+  await page.fill('#us-name', 'gast')
+  await sec.getByRole('button', { name: 'Alleen-lezen account maken' }).click()
+  await confirm2fa(sec.locator('.made code'))
+  const tijdelijk = (await sec.locator('.made code').textContent()).trim()
+  expect(tijdelijk).toMatch(/^([a-z2-9]{4}-){3}[a-z2-9]{4}$/)
+  await expect(sec.getByText('wacht op eerste login')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sec).toHaveCount(0)
+
+  const ctx = await browser.newContext()
+  const gast = await ctx.newPage()
+  try {
+    await gast.goto('/')
+    await gast.fill('#u', 'gast')
+    await gast.fill('#p', tijdelijk)
+    await gast.getByRole('button', { name: 'Inloggen', exact: true }).click()
+    await gast.fill('#np', 'gast-eigen-wachtwoord')
+    await gast.fill('#np2', 'gast-eigen-wachtwoord')
+    await gast.getByRole('button', { name: 'Opslaan en verder' }).click()
+    const gs = (await gast.locator('#s').textContent()).trim()
+    await gast.fill('#c', (await freshCode(gs)).code)
+    await gast.getByRole('button', { name: 'Activeren' }).click()
+    await expect(gast.getByText('alleen lezen')).toBeVisible()
+    await expect(gast.locator('.tile').first()).toBeVisible()
+    // Geen menu's, Aandacht, zoekbalk of details van een tegel.
+    await expect(gast.getByRole('button', { name: /^Infrastructuur/ })).toHaveCount(0)
+    await expect(gast.getByRole('button', { name: /Aandacht/ })).toHaveCount(0)
+    await expect(gast.getByRole('searchbox', { name: 'Zoeken' })).toHaveCount(0)
+    await expect(gast.getByRole('button', { name: /^Details van/ })).toHaveCount(0)
+    expect((await gast.request.get('/api/apis')).status()).toBe(403)
+    await gast.getByRole('button', { name: 'uitloggen' }).click()
+    await expect(gast.locator('#u')).toBeVisible()
+  } finally {
+    await ctx.close()
+  }
+})
+
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')

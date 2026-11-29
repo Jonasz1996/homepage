@@ -121,6 +121,11 @@
 {/snippet}
 
 <span class="clock">{clock}</span>
+{#if dash.viewer}
+  <!-- Alleen-lezen account: geen Aandacht, meldingen of menu's, alleen uitloggen. -->
+  <span class="ro" title="Je ziet de tegels en hun status. Acties, terminal en instellingen zijn voor de beheerder.">alleen lezen</span>
+  {#if uitloggen}<button class="mini" onclick={logout}>uitloggen</button>{/if}
+{:else}
 {#if dash.where?.outside}
   <button class="mini buiten" onclick={() => dash.open('security', { tab: 'outside' })}
           title={zonder
@@ -139,6 +144,7 @@
 {#if dash.editing}
   <button class="mini on" onclick={() => (dash.editing = false)} title="Bewerken stoppen">✓ klaar</button>
 {/if}
+{/if}
 
 {#if open}
   <div class="dd card" class:all={open === 'alles'} style:top="{place.top}px" style:right="{place.right}px" role="menu"
@@ -156,6 +162,7 @@
 
 <style>
   .clock { color: var(--text); margin-right: 4px }
+  .ro { color: var(--muted); font-size: 12px; margin-right: 4px }
   .buiten { color: var(--mid); border-color: rgba(255, 190, 90, .45) }
   .ml { margin-left: 6px }
   .n { margin-left: 6px; color: var(--text-h); font-size: 11px; font-weight: 500 }

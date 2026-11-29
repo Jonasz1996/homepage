@@ -152,8 +152,8 @@ async def check_full(conn: HTTPConnection, db: AsyncSession, cfg: dict | None = 
 
 
 async def home_user(db: AsyncSession) -> User | None:
-    """Wie je zonder login bent: de eerste gebruiker, als die 2FA al ingesteld heeft (anders eerst de setup)."""
-    user = (await db.execute(select(User).order_by(User.id).limit(1))).scalars().first()
+    """Wie je zonder login bent: de eerste beheerder (nooit een alleen-lezen account), als die 2FA al ingesteld heeft (anders eerst de setup)."""
+    user = (await db.execute(select(User).where(User.role == "admin").order_by(User.id).limit(1))).scalars().first()
     return user if user is not None and user.totp_enabled else None
 
 

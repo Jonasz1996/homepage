@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside, tilestate
+from .. import outside, tilestate, viewer
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, notify, recent_auth
 from ..integrations import REGISTRY
@@ -49,7 +49,8 @@ async def _next_position(db: AsyncSession, column, parent_col=None, parent_id=No
 
 @router.get("/layout")
 async def get_layout(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    return {"pages": pages_out(await load_pages(db))}
+    out = pages_out(await load_pages(db))
+    return {"pages": viewer.pages(out) if viewer.is_viewer(user) else out}
 
 
 # --- Pagina's ---------------------------------------------------------------

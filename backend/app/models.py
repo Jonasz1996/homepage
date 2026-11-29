@@ -40,6 +40,9 @@ class User(Base):
     # Tijdelijk wachtwoord (homepage-beheer herstel): geldig tot dit moment, en na het inloggen moet eerst een nieuw
     # wachtwoord gekozen worden (en 2FA opnieuw ingesteld). None = een gewoon wachtwoord.
     password_temp_until: Mapped[datetime | None]
+    # "admin" (alles) of "kijker" (alleen-lezen: de tegels en hun status, geen acties, terminal of instellingen; zie
+    # viewer.py). De eerste gebruiker is altijd admin.
+    role: Mapped[str] = mapped_column(String(16), default="admin", server_default="admin")
 
 
 class Session(Base):
