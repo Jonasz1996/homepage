@@ -76,7 +76,7 @@ BACKGROUND = ("containerlogs", "zabbix", "npm_routes", "cluster", "coverage", "c
               "update_auto_last", "check_hourly", "buitencheck_state", "exposure_summary")
 BACKGROUND_PREFIX = ("net_gw:", "net_tunnel:", "pbs_problems:")
 # Nooit mee, ook niet verkort: daar staan geheimen in (of wie wanneer van waar keek).
-DENY = ("offsite_key", "webpush", "oidc", "ssh_defaults", "ssh_snippets", "ssh_pin", "attention_ack", "outside_seen",
+DENY = ("offsite_key", "webpush", "ntfy", "oidc", "ssh_defaults", "ssh_snippets", "ssh_pin", "attention_ack", "outside_seen",
         # Het geheim van de Worker, en zijn adres: wie dat kent, kan de dagelijkse limiet opgebruiken.
         "buitencheck")
 
@@ -199,6 +199,10 @@ async def known_secrets(db: AsyncSession, counts: Counter | None = None) -> list
     pair(ssh.get("username") or "root", dec(ssh.get("password")))
     out.append(dec((await _value(db, "oidc")).get("client_secret")) or "")
     out.append(dec((await _value(db, "webpush")).get("private")) or "")
+    nt = await _value(db, "ntfy")
+    out.append(dec(nt.get("token")) or "")
+    # Op een openbare server (ntfy.sh) is het topic zelf het geheim: wie het kent, leest mee.
+    out.append(str(nt.get("topic") or ""))
     bc = await _value(db, "buitencheck")
     out.append(dec(bc.get("token")) or "")
     out.append(dec(bc.get("token_next")) or "")

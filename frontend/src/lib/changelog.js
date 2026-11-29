@@ -3,6 +3,17 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 54,
+    datum: '2026-11-29',
+    titel: 'Meldingen gebundeld in één dagelijkse ntfy-samenvatting',
+    items: [
+      'Instellingen → ntfy-samenvatting: elke dag op het uur dat je kiest één bericht in de ntfy-app met alles sinds de vorige samenvatting, per storing samengevat ("NAS down (14:02, 2×), hersteld 14:20"), open storingen bovenaan. Kies of er alleen storingen, ook waarschuwingen of alles in komt, en of er op een rustige dag ook een bericht komt.',
+      'Kritieke diensten (vink ze aan in hetzelfde venster): een storing en het herstel komen meteen op ntfy, met hoge prioriteit. Ook beveiligingsmeldingen kunnen meteen. Een stortvloed wordt hoogstens vijf berichten.',
+      'Je eigen ntfy-server of ntfy.sh, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
+    ],
+    instellen: ['Instellingen → ntfy-samenvatting: server, topic en eventueel token invullen, ntfy gebruiken aanvinken, Bewaren, dan Testbericht. Abonneer je in de ntfy-app op hetzelfde topic.'],
+  },
+  {
     nr: 53,
     datum: '2026-11-23',
     titel: 'Je agenda op het dashboard (ICS-feed)',
