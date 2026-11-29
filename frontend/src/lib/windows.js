@@ -44,6 +44,8 @@ export const WINDOWS = [
     load: () => import('./Webhooks.svelte') },
   { id: 'webpush', menu: 'instellingen', label: 'Meldingen op je gsm', hint: 'web push per toestel',
     load: () => import('./PushDevices.svelte') },
+  { id: 'ntfy', menu: 'instellingen', label: 'ntfy-samenvatting', hint: 'één bericht per dag, kritieke diensten meteen',
+    load: () => import('./Ntfy.svelte') },
   { id: 'setup', menu: 'instellingen', label: 'Instellingen-checklist', hint: 'wat werkt, half of nog niet ingesteld',
     to: { id: 'attention', tab: 'instellingen' } },
   { id: 'weergave', menu: 'instellingen', label: 'Weergave', hint: 'eigen achtergrond, met of zonder effecten erboven, thema uit cssthema',

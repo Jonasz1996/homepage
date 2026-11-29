@@ -154,6 +154,15 @@ class Worker:
         except Exception:
             log.exception("web push mislukt")
 
+    async def ntfy_round(self) -> None:
+        """Elke tick: kritieke meldingen meteen naar ntfy, en de dagelijkse samenvatting als het tijd is."""
+        from . import ntfy
+        try:
+            async with self.maker() as db:
+                await ntfy.run_ntfy(db, self.http.get(False))
+        except Exception:
+            log.exception("ntfy mislukt")
+
     async def minute(self) -> None:
         """Elke minuut: massastoring voorbij, checks die niet meer lopen, antwoordt de API nog."""
         await self.step("massastoring", mass_check)
@@ -373,6 +382,7 @@ class Worker:
                     self.spawn(self.run_one(sid, check, url))
                 self.job("push", self.push_beats, quiet=True)
                 self.job("webpush", self.web_push, quiet=True)
+                self.job("ntfy", self.ntfy_round, quiet=True)
                 if time.monotonic() - last_minute > 60:
                     last_minute = time.monotonic()
                     self.job("minute", self.minute)
