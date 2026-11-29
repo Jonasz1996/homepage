@@ -119,16 +119,16 @@ async def test_http_opties():
         assert out.ok and out.status_code == 401
         out = await check_http("https://app.lan/geheim", {"accept": "200"}, c)
         assert out.error == "HTTP 401 (verwacht 200)"
-        # Doorverwezen naar de loginpagina: onthouden, en down als je dat vraagt.
+        # Doorverwezen naar de loginpagina: onthouden en down, tenzij je het zelf gezond noemt.
         out = await check_http("https://app.lan/login", {}, c)
+        assert not out.ok and out.error == "Doorverwezen naar auth.lan (loginpagina?)" and out.redirected_to == "auth.lan"
+        out = await check_http("https://app.lan/login", {"redirect_ok": True}, c)
         assert out.ok and out.redirected_to == "auth.lan"
-        out = await check_http("https://app.lan/login", {"same_host": True}, c)
-        assert not out.ok and out.error == "Doorverwezen naar auth.lan (loginpagina?)"
-        # Niet volgen: een 302 telt als bereikbaar (zoals altijd: alles onder 400), tenzij je de codes kiest.
+        # Niet volgen: een 302 naar elders is ook down, tenzij je de codes kiest.
         out = await check_http("https://app.lan/login", {"follow_redirects": False}, c)
-        assert out.ok and out.status_code == 302 and out.redirected_to == "auth.lan"
+        assert not out.ok and out.status_code == 302 and out.redirected_to == "auth.lan"
+        assert (await check_http("https://app.lan/login", {"follow_redirects": False, "accept": "300-399"}, c)).ok
         assert not (await check_http("https://app.lan/login", {"follow_redirects": False, "accept": "200-299"}, c)).ok
-        assert not (await check_http("https://app.lan/login", {"follow_redirects": False, "same_host": True}, c)).ok
 
 
 async def test_check_die_crasht_is_een_mislukte_check(monkeypatch):

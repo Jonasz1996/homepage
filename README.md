@@ -844,8 +844,13 @@ Monitoring**:
 - **HTTP-opties**: goede statuscodes (`200-299,401`), woord op de pagina (of juist niet), JSON-veld met een
   verwachte waarde, time-out, methode GET/HEAD/POST met een body, eigen headers (geen wachtwoorden: daarvoor is de
   check "API van de tegel"), doorverwijzingen wel of niet volgen, certificaatfouten negeren. Verwijst een pagina
-  door naar een andere host (meestal de loginpagina van Authentik), dan toont de tegel dat; met *down als hij naar
-  een andere host doorverwijst* telt het als fout
+  door naar een andere host (meestal de loginpagina van Authentik), dan is de tegel **down** ("Doorverwezen naar
+  ... (loginpagina?)"): de check ziet dan de login, niet de app. `www.x` en `x` tellen als dezelfde host. Wil je
+  het toch gezond: vink *doorverwijzing naar een andere host is gezond* aan, of test de doorverwijzing zelf (niet
+  volgen, met een eigen regel zoals `302`)
+- **zelfondertekend certificaat**: een https-adres op een privé-IP (Proxmox op `:8006`, PBS op `:8007`, een NAS)
+  met een eigen certificaat is gezond met het label *zelfondertekend*. Op een naam, of als het certificaat verlopen
+  is, blijft het down
 - **wanneer down**: na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Tussen de eerste fout en down
   staat de tegel oranje op *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller opnieuw
 - **melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: nooit, elk uur,

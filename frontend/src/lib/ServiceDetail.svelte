@@ -195,8 +195,10 @@
     {#if paused}<p class="hint warn">De check staat gepauzeerd: het dashboard kijkt niet en meldt niets. <button class="mini" onclick={() => setPaused(false)}>▶ hervatten</button></p>{/if}
     {#if data?.state?.stale}<p class="hint warn">Er komt geen resultaat meer binnen van deze check. Kijk in <b>hw → homepage</b> of de worker nog loopt.</p>{/if}
     {#if data?.state?.redirected_to}
-      <p class="hint">Deze pagina verwijst door naar <b>{data.state.redirected_to}</b>{service.check.same_host ? '' : ', dus de check ziet waarschijnlijk de loginpagina en niet de app. Check een pad zonder login (bv. /api/health), gebruik de check "API van de tegel", of vink in bewerken "down als hij doorverwijst" aan'}.</p>
+      <p class="hint">Deze pagina verwijst door naar <b>{data.state.redirected_to}</b>{service.check.redirect_ok ? ' (zo ingesteld: telt als gezond)' : ', dus de check ziet de loginpagina en niet de app, en staat down. Check een pad zonder login (bv. /api/health), gebruik de check "API van de tegel", of vink in bewerken "doorverwijzing naar een andere host is gezond" aan'}.</p>
     {/if}
+    {#if data?.state?.note}<p class="hint">Gezond, met een kanttekening: <b>{data.state.note}</b>. Het adres is een privé-IP met een eigen certificaat; de browser vraagt er een uitzondering voor.</p>{/if}
+    {#if service.config?.cf_kwijt}<p class="hint warn">Bron kwijt sinds {service.config.cf_kwijt}: ClusterForge kent deze app niet meer, maar het adres antwoordt nog. Daarom staat hij niet in het archief. Verwijder de tegel zelf als hij weg mag.</p>{/if}
     <p class="err">{error}</p>
     {#if data}
       <div class="kgrid">

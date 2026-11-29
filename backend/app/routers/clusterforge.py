@@ -159,10 +159,12 @@ async def ordenen(request: Request, user: User = Depends(current_user), db: Asyn
     if not conns:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Nog geen ClusterForge-API: koppel eerst ClusterForge")
     pve = await cfapps.proxmox_nodes(db, integ_router.clients)
-    total = {"added": 0, "updated": 0, "removed": 0, "archived": 0}
+    total = {"added": 0, "updated": 0, "removed": 0, "archived": 0, "kwijt": 0}
     errors = []
     same = cfapps.same_clusterforge(list(conns))
     conns = [c for c in conns if same[c.id] == c.id]  # twee API's naar dezelfde ClusterForge: de eerste beheert
+    from ..monitoring import routes
+    probe = cfapps.make_probe(integ_router.clients, await routes.load(db))
     for conn in conns:
         try:
             layout, _ = await cfapps.fetch_layout(conn, integ_router.clients, None)
@@ -170,7 +172,7 @@ async def ordenen(request: Request, user: User = Depends(current_user), db: Asyn
             errors.append(f"{conn.name}: {e}")
             continue
         also = {i for i, j in same.items() if j == conn.id and i != conn.id}
-        for k, v in (await cfapps.apply(db, conn, layout or {}, pve, also)).items():
+        for k, v in (await cfapps.apply(db, conn, layout or {}, pve, also, probe=probe)).items():
             total[k] += v
     if errors and len(errors) == len(conns):
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "; ".join(errors)[:300])

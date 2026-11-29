@@ -259,6 +259,8 @@ class ServiceState(Base):
     reminded_at: Mapped[datetime | None]
     # Een http-check die op een andere host eindigde (bv. de loginpagina van Authentik): die host.
     redirected_to: Mapped[str | None] = mapped_column(String(255))
+    # Gezond met een kanttekening (bv. "zelfondertekend certificaat" op een privé-IP), getoond op de tegel.
+    note: Mapped[str | None] = mapped_column(String(120))
     # De check loopt niet meer (al lang geen resultaat): één keer gemeld.
     stale: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
 
