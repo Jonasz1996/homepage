@@ -57,7 +57,8 @@ class CheckIn(BaseModel):
     accept: str | None = Field(default=None, max_length=200)
     follow_redirects: bool | None = None
     # Down als de pagina naar een andere host doorverwijst (meestal de loginpagina van Authentik).
-    same_host: bool | None = None
+    same_host: bool | None = None  # oud: een doorverwijzing naar een andere host is nu altijd down
+    redirect_ok: bool | None = None
     timeout: int | None = Field(default=None, ge=1, le=60)
     method: Literal["GET", "HEAD", "POST"] | None = None
     body: str | None = Field(default=None, max_length=4000)

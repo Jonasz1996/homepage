@@ -44,6 +44,8 @@ class Outcome:
     cert_expires: datetime | None = None
     # http: de host waar de pagina na doorverwijzingen eindigde, als dat een andere is (bv. de loginpagina).
     redirected_to: str | None = None
+    # Gezond, maar met een kanttekening op de tegel (bv. "zelfondertekend certificaat" op een privé-IP).
+    note: str | None = None
 
 
 def target_for(check: dict, url: str | None) -> str | None:
@@ -163,18 +165,25 @@ async def check_http(target: str, check: dict, client: httpx.AsyncClient | None 
             await client.aclose()
 
 
+def _bare(host: str) -> str:
+    return host[4:] if host.startswith("www.") else host
+
+
 def _verdict(check: dict, code: int, start_host: str, end_host: str, data: bytes, content: bool
              ) -> tuple[bool, str | None, str | None]:
     """(ok, fout, doorverwezen naar) voor een antwoord."""
     # Doorverwezen naar een andere host: meestal de loginpagina van Authentik of Cloudflare Access. Die antwoordt
-    # 200, ook als de app erachter dood is.
-    moved = end_host if end_host and end_host != start_host else None
+    # 200, ook als de app erachter dood is, dus dat is niet gezond. www.x en x tellen als dezelfde host.
+    moved = end_host if end_host and _bare(end_host) != _bare(start_host) else None
     ok = accepted(code, check)
     rule = _accept_rule(check)
     error = None if ok else f"HTTP {code}" + (f" (verwacht {rule})" if rule else "")
     if not ok and not rule and code in (502, 504):
         error += ": doel antwoordt niet"  # NPM (of een andere proxy) leeft, de app erachter niet
-    if ok and moved and check.get("same_host"):
+    # Mag wel: als je het zelf zo instelt, of als je bewust de doorverwijzing zelf test (niet volgen, met een eigen
+    # regel voor de statuscode, bv. 302).
+    allowed = check.get("redirect_ok") or (rule and check.get("follow_redirects") is False and 300 <= code < 400)
+    if ok and moved and not allowed:
         ok, error = False, f"Doorverwezen naar {moved} (loginpagina?)"
     if ok and content:
         error = _content_error(check, data)
@@ -561,7 +570,15 @@ async def _run_check(check: dict, url: str | None, clients: HttpClients | None =
         if plan is not None and plan.route is not None:
             return await check_http_direct(httpx.URL(target), check, clients, routes, plan.route)
         client = clients.get(bool(check.get("insecure"))) if clients else None
-        return await check_http(target, check, client)
+        out = await check_http(target, check, client)
+        if not out.ok and not check.get("insecure") and self_signed_ok(target, out.error):
+            # Een privé-IP met een eigen certificaat (Proxmox op :8006, PBS op :8007, een NAS): het certificaat kan
+            # niet kloppen voor een IP, dus niet down daarvoor. Wel gezond met een label, zodat je het ziet.
+            again = await check_http(target, {**check, "insecure": True}, clients.get(True) if clients else None)
+            if again.ok:
+                again.note = SELF_SIGNED
+            return again if again.ok else out
+        return out
     if kind == "tcp":
         if plan is not None and plan.target:
             target = plan.target
@@ -575,6 +592,30 @@ async def _run_check(check: dict, url: str | None, clients: HttpClients | None =
     return Outcome(False, error=f"Onbekend check-type {kind!r}")
 
 
+SELF_SIGNED = "zelfondertekend certificaat"
+_UNTRUSTED = "Certificaat niet vertrouwd"
+
+
+def private_ip(host: str | None) -> bool:
+    """Een IP-adres op het eigen netwerk (geen naam: een naam hoort een echt certificaat te hebben)."""
+    try:
+        ip = ipaddress.ip_address((host or "").strip("[]"))
+    except ValueError:
+        return False
+    return ip.is_private or ip.is_loopback or ip.is_link_local
+
+
+def self_signed_ok(target: str, error: str | None) -> bool:
+    """Mag deze certificaatfout door met een label? Alleen op een privé-IP, en niet als het certificaat verlopen is
+    (dat blijft down: dan weigert ook de browser, en dat wil je weten)."""
+    if not error or not error.startswith(_UNTRUSTED) or "expired" in error.lower():
+        return False
+    try:
+        return private_ip(urlsplit(target).hostname) and urlsplit(target).scheme == "https"
+    except ValueError:
+        return False
+
+
 # Veelvoorkomende netwerkfouten in gewone taal (de originele tekst staat erachter).
 _FRIENDLY = (
     ("Name or service not known", "DNS: naam onbekend"),
@@ -583,7 +624,7 @@ _FRIENDLY = (
     ("Connection refused", "Verbinding geweigerd"),
     ("No route to host", "Geen route naar host"),
     ("Network is unreachable", "Netwerk onbereikbaar"),
-    ("CERTIFICATE_VERIFY_FAILED", "Certificaat niet vertrouwd"),
+    ("CERTIFICATE_VERIFY_FAILED", _UNTRUSTED),
 )
 
 

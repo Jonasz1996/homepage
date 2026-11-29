@@ -390,6 +390,7 @@ async def record(db: AsyncSession, service: Service, outcome: Outcome, now: date
     state.stale = False
     if outcome.status_code is not None:
         state.redirected_to = (outcome.redirected_to or "")[:255] or None
+    state.note = (outcome.note or "")[:120] or None
     if outcome.cert_expires:
         _cert_notes(db, service, state, outcome.cert_expires, now)
     if maint:

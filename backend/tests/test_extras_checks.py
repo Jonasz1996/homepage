@@ -92,8 +92,9 @@ async def test_http_check_reads_certificate_expiry(https_server):
     clients = HttpClients()
     out = await checks.run_check({"type": "http", "insecure": True}, f"https://127.0.0.1:{port}/", clients)
     assert out.ok and out.cert_expires == not_after
-    # Zonder 'insecure' faalt een zelfondertekend certificaat gewoon.
-    assert not (await checks.run_check({"type": "http"}, f"https://127.0.0.1:{port}/", clients)).ok
+    # Zonder 'insecure': op een privé-IP (hier 127.0.0.1) gezond met een label, net als Proxmox op :8006.
+    out = await checks.run_check({"type": "http"}, f"https://127.0.0.1:{port}/", clients)
+    assert out.ok and out.note == checks.SELF_SIGNED and out.cert_expires == not_after
     await clients.aclose()
 
 

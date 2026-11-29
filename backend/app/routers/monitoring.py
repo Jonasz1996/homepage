@@ -117,6 +117,7 @@ async def all_status(user: User = Depends(current_user), db: AsyncSession = Depe
             "fail_count": s.fail_count,
             "down_after": down_after(checks.get(s.service_id)),
             "redirected_to": s.redirected_to,
+            "note": s.note,
             "stale": s.stale,
         }
         for s in states if active(checks.get(s.service_id))
@@ -198,7 +199,7 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
             "status": state.status, "since": _aware(state.since), "latency_ms": state.latency_ms,
             "last_error": state.last_error, "last_check": _aware(state.last_check),
             "cert_expires_at": _aware(state.cert_expires_at), "fail_count": state.fail_count,
-            "redirected_to": state.redirected_to, "stale": state.stale,
+            "redirected_to": state.redirected_to, "note": state.note, "stale": state.stale,
             "down_after": down_after(svc.check),
         } if state else None,
         "recent": [
