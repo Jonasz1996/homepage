@@ -2,7 +2,9 @@
 mfa van, ga alles achter Authentik steken later").
 
 De stand staat in AppState "aanmelden" (⚿ → van buitenaf): "uit" = altijd aanmelden met 2FA; "thuis" = thuis geen
-login en geen 2FA-code; "overal" = ook van buitenaf niet, tot Authentik ervoor staat. Zonder login ben je de eerste
+login en geen 2FA-code, van buitenaf wel: via Authentik als dat aan staat (het loginscherm stuurt je er meteen heen), met
+je eigen wachtwoord en 2FA als noodweg (Jonas, 2026-11-29: "Inloggen via Authentik standaard aan van buitenaf, met de
+lokale login als noodweg"); "overal" = ook van buitenaf niet. Zonder login ben je de eerste
 gebruiker (die 2FA al ingesteld heeft). Er wordt geen sessie bewaard en er is geen cookie om te stelen: elk verzoek
 wordt opnieuw beoordeeld.
 
@@ -43,8 +45,10 @@ from .security import token_id
 KEY = "aanmelden"
 NAMES_KEY = "aanmelden_namen"
 MODES = ("uit", "thuis", "overal")
-# Wat geldt zolang er niets gekozen is. De tests zetten dit op "uit" (conftest), zodat ze aanmelden blijven testen.
-DEFAULT = "overal"
+# Wat geldt zolang er niets gekozen is: thuis zonder login, van buitenaf aanmelden (via Authentik, eigen login als
+# noodweg). Was "overal" (2026-10-17 tot 2026-11-29). Een stand die je zelf koos, blijft. De tests zetten dit op "uit"
+# (conftest), zodat ze aanmelden blijven testen.
+DEFAULT = "thuis"
 MAX_NAMES = 20
 NAME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}\.)*[a-z0-9-]{1,63}$")
 LABELS = {"uit": "altijd met 2FA", "thuis": "thuis zonder login", "overal": "overal zonder login"}

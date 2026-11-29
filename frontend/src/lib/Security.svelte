@@ -88,7 +88,7 @@
   // Aanmelden (zonder login, zie backend/app/zonderlogin.py): uit = altijd login met 2FA.
   const LOGIN = [
     { mode: 'uit', label: 'altijd met 2FA', help: 'Overal je wachtwoord en 2FA-code.' },
-    { mode: 'thuis', label: 'thuis zonder', help: 'Thuis geen login en geen 2FA-code; van buitenaf wel.' },
+    { mode: 'thuis', label: 'thuis zonder', help: 'Thuis geen login en geen 2FA-code; van buitenaf wel: via Authentik als dat aan staat (het loginscherm stuurt je er meteen heen), met je eigen wachtwoord en 2FA als noodweg. Dit is de standaard.' },
     { mode: 'overal', label: 'overal zonder', help: 'Geen login of 2FA-code, ook niet van buitenaf. Wie het adres kent, kan alles zien en de gewone instellingen wijzigen; zonder echte login blijven van buitenaf dicht: terminal, updates, acties, downloads, Authentik, je wachtwoord en wat als thuis telt. Met een echte login vragen die van buitenaf nog een verse 2FA-code. Zet Authentik ervoor.' },
   ]
   // Hoe los: van buitenaf mag de stand alleen strenger (backend: zonderlogin.LOOSE).
@@ -141,13 +141,19 @@
     } catch (err) { error = err.message }
   }
   // Koppelen: een login bij Authentik die terugkomt in dit venster en het account bewaart (vraagt een verse 2FA).
+  let ssoNeedLogin = $state(false)
   async function linkSso() {
+    ssoNeedLogin = false
     ssoErr = ''
     ssoMsg = ''
     try {
       const r = await withReauth(() => api('/auth/oidc/link', { method: 'POST' }))
       location.href = r.url
-    } catch (e) { ssoErr = e.message }
+    } catch (e) {
+      ssoErr = e.message
+      // Thuis zonder login is er geen echte sessie om het account aan te koppelen: eerst lokaal aanmelden.
+      ssoNeedLogin = e.status === 409
+    }
   }
   async function unlinkSso() {
     if (!(await ask('Authentik-account ontkoppelen? Inloggen via Authentik werkt dan niet meer tot je opnieuw koppelt.', { ok: 'Ontkoppelen', danger: true }))) return
@@ -310,6 +316,7 @@
         </div>
       {/if}
       {#if ssoErr}<p class="err">{ssoErr}</p>{/if}
+      {#if ssoNeedLogin}<a class="btn" href="/?aanmelden=1">aanmelden om te koppelen</a>{/if}
       <form onsubmit={saveSso}>
         <label class="chk"><input type="checkbox" bind:checked={sso.enabled} /> inloggen via Authentik toestaan</label>
         <label class="lbl" for="oi-iss">Issuer (OpenID Configuration Issuer van de provider)</label>

@@ -3,6 +3,18 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 54,
+    datum: '2026-11-29',
+    titel: 'Van buitenaf inloggen via Authentik, je eigen login als noodweg',
+    items: [
+      'Aanmelden staat standaard op "thuis zonder": thuis geen login, van buitenaf wel. Een stand die je zelf koos (bv. overal zonder) blijft staan.',
+      'Van buitenaf stuurt het loginscherm je meteen naar Authentik als inloggen via Authentik aan staat. Niet na een fout van Authentik en niet na afmelden: dan zie je de knop.',
+      'Authentik werkt niet? Onder de knop staat de noodweg: je eigen wachtwoord en 2FA. Dat lukt altijd, maar je krijgt er een melding van.',
+      'Thuis zonder login je Authentik-account koppelen: ⚿ → authentik → Koppel geeft nu de knop "aanmelden om te koppelen".',
+    ],
+    instellen: ['⚿ → authentik: inloggen via Authentik aan, opslaan en je account koppelen. ⚿ → van buitenaf → Aanmelden op "thuis zonder".'],
+  },
+  {
     nr: 53,
     datum: '2026-11-23',
     titel: 'Je agenda op het dashboard (ICS-feed)',

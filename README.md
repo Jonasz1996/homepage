@@ -9,8 +9,12 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
   actie, de terminal, een geheim wijzigen) gebeurt met je 2FA-code, nooit met je wachtwoord. Zonder login (hieronder)
   vraagt het geen code, behalve van buitenaf met een echte login voor terminal, updates, acties, downloads, Authentik
   en je wachtwoord (zie daar)
-- **zonder login** (standaard sinds nr 43, tot Authentik ervoor staat): ⚿ → *van buitenaf* → **Aanmelden** kiest
-  *altijd met 2FA*, *thuis zonder* (thuis geen login en geen 2FA-code, van buitenaf wel) of *overal zonder*. Zonder
+- **zonder login** ⚿ → *van buitenaf* → **Aanmelden** kiest *altijd met 2FA*, *thuis zonder* (de standaard sinds
+  nr 54: thuis geen login en geen 2FA-code, van buitenaf wel) of *overal zonder* (de standaard van nr 43 tot 54). Met
+  *thuis zonder* en inloggen via Authentik aan stuurt het loginscherm je van buitenaf meteen naar Authentik; je eigen
+  wachtwoord en 2FA blijven de noodweg (link onder de knop, of `/?lokaal`), en dat geeft een melding. Niet na een fout
+  van Authentik of na afmelden. Thuis zonder login koppel je je Authentik-account via `/?aanmelden=1` (eerst echt
+  aanmelden). Zonder
   login ben je het eerste account, zodra dat 2FA heeft; er is geen sessie en geen cookie. Wat blijft:
   - van buitenaf gaan terminal, updates, acties en downloads zonder echte login nooit, ook niet als ze op *altijd*
     staan, en ze gaan dan ook niet aan; Authentik instellen, koppelen of ontkoppelen en je wachtwoord wijzigen
@@ -790,7 +794,7 @@ Later, deel 3 (Authentik en gsm):
 - **fabrieksreset** (Instellingen → Fabrieksreset, `/?open=reset`): wist alles in de database (tegels, pagina's,
   API's en geheimen, SSH-hosts en -sleutels, cronjobs, webhooks, gsm's, alle geschiedenis, instellingen, de
   achtergrond, het account en alle sessies) en begint opnieuw bij de eerste start: account met 2FA, dan een leeg
-  dashboard met de eerste stappen. Aanmelden staat daarna weer op de standaard (*overal zonder*). Vooraf: een volledige
+  dashboard met de eerste stappen. Aanmelden staat daarna weer op de standaard (*thuis zonder*). Vooraf: een volledige
   back-up downloaden (pg_dump zoals de dagelijkse, zonder logregels; terugzetten zoals in het noodplan, sectie 8) of
   alleen de tegels als YAML. Bevestigen met de zin `WIS ALLES`; alleen thuis, ook met een echte login nooit van
   buitenaf, en met aanmelden aan ook een verse 2FA. Blijft staan: `/etc/homepage` (secret.key, setup-code), de

@@ -12,12 +12,12 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
-from .. import bestanden, herstel, zonderlogin
+from .. import bestanden, herstel, outside, zonderlogin
 from ..config import get_settings
 from ..db import get_db
 from ..deps import (COOKIE, audit, client_country, client_ip, current_session, current_user, limit_ip, notify,
                     optional_session, recent_auth, secure_cookie)
-from ..models import AuditLog, HerstelVerzoek, Session, User
+from ..models import AppState, AuditLog, HerstelVerzoek, Session, User
 from ..monitoring import webpush
 from ..security import (
     DEVICE_COOKIE,
@@ -297,6 +297,16 @@ def _closed_notice(db: AsyncSession, user: User, key: str, limit: int) -> None:
                level="warn", source="auth", key="login-dicht")
 
 
+async def _noodweg(request: Request, db: AsyncSession) -> bool:
+    """Van buitenaf met het eigen wachtwoord terwijl inloggen via Authentik aan staat: dat is de noodweg (zonderlogin.py).
+    Het mag, maar je krijgt er een melding van."""
+    st = await db.get(AppState, "oidc")
+    cfg = (st.value or {}) if st else {}
+    if not (cfg.get("enabled") and cfg.get("issuer") and cfg.get("client_id")):
+        return False
+    return bool((await outside.where(request, db))["outside"])
+
+
 @router.post("/login")
 async def login(data: LoginIn, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     s = get_settings()
@@ -368,10 +378,17 @@ async def login(data: LoginIn, request: Request, response: Response, db: AsyncSe
     # openzetten voor wie ze vulde.
     limiter.reset(ip_key, name_key, totp_key)
     new_ip_notice(db, request, user, known=dev is not None)
+    noodweg = await _noodweg(request, db)
+    if noodweg:
+        notify(db, "Ingelogd via de noodweg",
+               f"{user.username} logde van buitenaf in met het eigen wachtwoord en 2FA in plaats van via Authentik "
+               f"(vanaf {ip}). Was jij dit niet? Wijzig je wachtwoord en kijk je sessies na onder ⚿.",
+               level="warn", source="auth")
     user.last_login_at = datetime.now(timezone.utc)
     user.last_login_ip = ip
     await _start_session(db, request, response, user, mfa_ok=user.totp_enabled)
-    await audit(db, request, user, "login", **({"tijdelijk_wachtwoord": True} if user.password_temp_until else {}))
+    await audit(db, request, user, "login", **({"tijdelijk_wachtwoord": True} if user.password_temp_until else {}),
+                **({"noodweg": True} if noodweg else {}))
     await db.commit()
     return {"ok": True, "mfa_ok": user.totp_enabled, "nieuw_wachtwoord": user.password_temp_until is not None}
 

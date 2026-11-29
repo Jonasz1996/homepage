@@ -35,13 +35,41 @@
   let enroll = $state(null)
 
   // Inloggen via Authentik: knop als het aan staat; een fout komt terug als ?login_error=...
-  let sso = $state({ enabled: false, label: 'Authentik' })
-  api('/auth/oidc').then((r) => (sso = r)).catch(() => {})
+  // Van buitenaf (voorkeur) is Authentik de gewone weg: het loginscherm stuurt je er meteen heen, en je eigen
+  // wachtwoord met 2FA is de noodweg (backend/app/zonderlogin.py). Niet na een fout, niet na afmelden, niet met
+  // ?lokaal, en niet twee keer binnen 2 minuten (zo blijft niemand rondgestuurd worden als Authentik hapert).
+  let sso = $state({ enabled: false, label: 'Authentik', buiten: false, voorkeur: false })
+  let lokaal = $state(false)
+  let naarSso = $state(false)
   const params = new URLSearchParams(location.search)
-  if (params.has('login_error')) {
+  const hadError = params.has('login_error')
+  if (hadError) {
     error = params.get('login_error')
     history.replaceState(null, '', location.pathname)
   }
+  const AUTO_KEY = 'hp-sso-auto'
+  const AFGEMELD_KEY = 'hp-afgemeld'
+  const store = {
+    get: (k) => { try { return sessionStorage.getItem(k) } catch { return null /* privévenster */ } },
+    set: (k, v) => { try { sessionStorage.setItem(k, v) } catch { /* */ } },
+    del: (k) => { try { sessionStorage.removeItem(k) } catch { /* */ } },
+  }
+  function startSso() {
+    store.del(AFGEMELD_KEY)
+    store.set(AUTO_KEY, String(Date.now()))
+  }
+  api('/auth/oidc').then((r) => {
+    sso = r
+    const recent = Date.now() - Number(store.get(AUTO_KEY) || 0) < 120_000
+    if (r.voorkeur && mode === 'login' && !hadError && !params.has('lokaal') && !params.has('aanmelden')
+        && !store.get(AFGEMELD_KEY) && !recent) {
+      naarSso = true
+      startSso()
+      location.href = '/api/auth/oidc/start'
+    }
+  }).catch(() => {})
+  // Het wachtwoordformulier: altijd, behalve van buitenaf met Authentik aan; dan achter "noodweg".
+  const toonForm = $derived(!sso.voorkeur || lokaal || needCode || params.has('lokaal'))
 
   async function run(fn) {
     busy = true
@@ -211,6 +239,22 @@
       {:else}
         <h1>Inloggen</h1>
         <p class="hint">homepage<span class="cur"></span></p>
+        {#if sso.voorkeur && !needCode}
+          {#if naarSso}
+            <p class="hint">Je gaat naar {sso.label}...</p>
+          {:else if !toonForm && error}
+            <p class="err">{error}</p>
+          {/if}
+          <a class="btn sso" href="/api/auth/oidc/start" onclick={startSso}>Inloggen met {sso.label}</a>
+          {#if !toonForm}
+            <a class="linkbtn" href="#lokaal" onclick={(e) => { e.preventDefault(); lokaal = true }}>
+              {sso.label} werkt niet? Noodweg: inloggen met je eigen wachtwoord en 2FA
+            </a>
+          {:else}
+            <div class="or"><span>noodweg: eigen wachtwoord en 2FA</span></div>
+          {/if}
+        {/if}
+        {#if toonForm}
         <form onsubmit={(e) => { e.preventDefault(); login() }}>
           {#if !needCode}
             <label class="lbl" for="u">Gebruikersnaam</label>
@@ -230,11 +274,15 @@
             {/if}
           </div>
         </form>
-        {#if sso.enabled && !needCode}
+        {/if}
+        {#if sso.enabled && !sso.voorkeur && !needCode}
           <div class="or"><span>of</span></div>
           <a class="btn alt sso" href="/api/auth/oidc/start">Inloggen met {sso.label}</a>
         {/if}
-        {#if !needCode}
+        {#if auth.mfa_ok}
+          <a class="linkbtn" href="/">Terug zonder aanmelden</a>
+        {/if}
+        {#if !needCode && toonForm}
           <a class="linkbtn" href="#herstel" onclick={(e) => { e.preventDefault(); openKwijt() }}>
             Wachtwoord vergeten of kan niet inloggen?
           </a>

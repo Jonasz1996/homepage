@@ -165,7 +165,8 @@ async def put_aanmelden(data: AanmeldenIn, request: Request, user: User = Depend
         await audit(db, request, user, "aanmelden", mode=data.mode)
         notify(db, f"Aanmelden: {zonderlogin.LABELS[data.mode]}", {
             "uit": "Het dashboard vraagt weer overal je login met 2FA.",
-            "thuis": "Thuis vraagt het dashboard geen login en geen 2FA-code meer; van buitenaf wel.",
+            "thuis": "Thuis vraagt het dashboard geen login en geen 2FA-code meer; van buitenaf wel: via Authentik als "
+                     "dat aan staat, met je eigen wachtwoord en 2FA als noodweg.",
             "overal": "Het dashboard vraagt geen login of 2FA-code meer, ook niet van buitenaf. Zonder echte login "
                       "blijven van buitenaf terminal, updates, acties en downloads dicht, net als Authentik, je "
                       "wachtwoord en wat als thuis telt; met een echte login vragen die van buitenaf nog een verse "
