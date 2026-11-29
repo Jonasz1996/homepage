@@ -737,3 +737,32 @@ class Achtergrond(Base):
     sha: Mapped[str] = mapped_column(String(64))
     bron: Mapped[str | None] = mapped_column(String(500))
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Runbook(Base):
+    """Een opgeslagen reeks stappen over meerdere machines (bv. "alles netjes afsluiten"): één knop, uitvoer per stap.
+    steps: [{"host_id": SshHost.id, "command": "...", "timeout": seconden, "on_error": "stop" | "verder"}]."""
+
+    __tablename__ = "runbooks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str | None] = mapped_column(Text)
+    steps: Mapped[list] = mapped_column(Json, default=list)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class RunbookRun(Base):
+    """Eén keer uitvoeren: per stap de exitcode en het einde van de uitvoer (results), bijgewerkt na elke stap."""
+
+    __tablename__ = "runbook_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    runbook_id: Mapped[int] = mapped_column(ForeignKey("runbooks.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # bezig, klaar, fout (een stap mislukte), gestopt (met de hand), onderbroken (de API herstartte)
+    status: Mapped[str] = mapped_column(String(16), default="bezig")
+    started_at: Mapped[datetime] = mapped_column(default=utcnow)
+    finished_at: Mapped[datetime | None]
+    results: Mapped[list] = mapped_column(Json, default=list)

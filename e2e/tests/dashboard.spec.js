@@ -139,7 +139,7 @@ test('bewerkmodus: pagina, groep en tegel', async () => {
 // Elk venster uit de menu's in de titelbalk opent en kan weer dicht.
 const MENUS = {
   Infrastructuur: ['Gezondheid', 'Capaciteit', 'Netwerk', 'Cronjobs', 'Logs', 'Tijdlijn', 'Noodplan'],
-  Beheer: ['Nieuwe service', 'Terminal', 'Updates', 'Gepland onderhoud', 'Configuratiewijzigingen', 'Hersteltest'],
+  Beheer: ['Nieuwe service', 'Terminal', 'Updates', 'Gepland onderhoud', 'Configuratiewijzigingen', 'Runbooks', 'Hersteltest'],
   Instellingen: ['Beveiliging', 'API-beheer', 'Webhooks', 'Meldingen op je gsm', 'Instellingen-checklist', 'Weergave', 'Fabrieksreset',
     'Wat is er nieuw'],
 }
@@ -792,6 +792,25 @@ test('alleen-lezen account: aanmaken, eerste login, alleen de tegels', async ({ 
   } finally {
     await ctx.close()
   }
+})
+
+test('runbook: maken, proef zonder bevestigde hostsleutel', async () => {
+  const r = await page.request.post('/api/ssh/hosts', { headers: { 'X-Requested-With': 'homepage' },
+    data: { name: 'pve-test', host: '192.168.0.99', port: 22, username: 'root' } })
+  expect(r.status()).toBe(201)
+  await menu('Beheer', 'Runbooks')
+  const win = page.getByRole('dialog', { name: 'runbook' })
+  await win.getByRole('button', { name: '+ runbook' }).click()
+  await page.fill('#rb-name', 'Alles afsluiten')
+  await win.getByLabel('Commando van stap 1').fill('shutdown -h now')
+  await win.getByRole('button', { name: 'Bewaren' }).click()
+  await confirm2fa(win.getByRole('button', { name: 'proef' }))
+  await win.getByRole('button', { name: 'proef' }).click()
+  await expect(win.getByText('er is niets uitgevoerd')).toBeVisible()
+  await expect(win.getByText(/open eerst één keer een terminal naar pve-test/)).toBeVisible()
+  // Bewaard: sluiten vraagt niets.
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
 })
 
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
