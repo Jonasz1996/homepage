@@ -903,10 +903,19 @@ def tunnel_rule(ingress: list[dict], fqdn: str, npm_hosts: set[str]) -> dict | N
     service = Counter(r["service"] for r in usable).most_common(1)[0][0]
     ex = next(r for r in usable if r["service"] == service)
     rule: dict = {"hostname": fqdn, "service": service}
-    if ex.get("originRequest"):
-        rule["originRequest"] = {k: (fqdn if k in ("httpHostHeader", "originServerName") else v)
-                                 for k, v in ex["originRequest"].items()}
+    # Alleen hoe cloudflared NPM bereikt. "access" (de Access-app van het voorbeeld, met zijn AUD-tag) niet: dan krijgt
+    # elke bezoeker van de nieuwe naam 403, terwijl de tegel groen blijft.
+    o = {k: (fqdn if k in ("httpHostHeader", "originServerName") else v)
+         for k, v in (ex.get("originRequest") or {}).items() if k in ORIGIN_KEYS}
+    if o:
+        rule["originRequest"] = o
     return rule
+
+
+# De verbindingsinstellingen van een tunnelregel die een nieuwe regel van zijn voorbeeld overneemt.
+ORIGIN_KEYS = {"noTLSVerify", "originServerName", "httpHostHeader", "matchSNItoHost", "caPool", "connectTimeout",
+               "tlsTimeout", "tcpKeepAlive", "keepAliveConnections", "keepAliveTimeout", "noHappyEyeballs",
+               "disableChunkedEncoding", "http2Origin", "proxyType"}
 
 
 async def _npm_hosts(integ) -> tuple[str | None, set[str]]:
@@ -1144,6 +1153,17 @@ async def plan_create(db: AsyncSession, clients, body, *, at_run: bool = False, 
                     acc.check("tunnel: eigen regel nodig, naar het voorbeeld van de andere", True, rule["service"])
                     acc.ops.append(op_cf_ingress_add(cf, sysm, account, tunnel_id, rule, tc.get("version"),
                                                      before or "einde"))
+        if le and pattern.lead == "tunnel" and tc is not None:
+            # Let's Encrypt (HTTP-01) komt via Cloudflare en de tunnel binnen: dat lukt alleen als de tunnel de naam op
+            # poort 80 (http) bij NPM afzet. Anders stopt de run halverwege, met de naam al publiek.
+            ingress = (tc.get("config") or {}).get("ingress") or []
+            covering = next((r for r in ingress if _norm(r.get("hostname")) in (fqdn, f"*.{zone}")), None)
+            svc = str(((covering or tunnel_rule(ingress, fqdn, npm_hosts)) or {}).get("service") or "")
+            if not re.match(r"^http://[^/:]+(:80)?/?$", svc):
+                acc.check("certificaat: Let's Encrypt via de tunnel", False,
+                          f"de tunnel brengt de naam naar {svc or '?'}, niet naar http://…:80",
+                          f"Let's Encrypt bereikt NPM via de tunnel niet op poort 80: maak in NPM een wildcardcertificaat "
+                          f"*.{zone} (DNS-challenge met je Cloudflare-token) en kies dat, of kies 'geen (alleen http)'")
         proxied_wild = [r for r in wild if r.get("proxied")]
         if proxied_wild:
             acc.skip("DNS-record", f"*.{zone} in Cloudflare dekt de naam al")
@@ -1155,7 +1175,14 @@ async def plan_create(db: AsyncSession, clients, body, *, at_run: bool = False, 
                 rtype, content = top_type, top
             else:
                 rtype, content = "CNAME", zone
-            rec = {"type": rtype, "name": fqdn, "content": content, "proxied": True, "ttl": 1, "comment": COMMENT}
+            # Proxied zoals de andere namen van NPM (een tunnel-CNAME moet altijd via de proxy).
+            same = [r for r in records if _norm(r["name"]) in names - {fqdn} and r["type"] in ADDR]
+            proxied = (pattern.lead == "tunnel" or not same
+                       or sum(1 for r in same if r.get("proxied")) * 2 >= len(same))
+            if not proxied:
+                acc.warnings.append(f"Het record komt zonder Cloudflare-proxy (grijze wolk), zoals de meeste van je "
+                                    f"andere namen: wie {fqdn} opzoekt, ziet je thuis-IP.")
+            rec = {"type": rtype, "name": fqdn, "content": content, "proxied": proxied, "ttl": 1, "comment": COMMENT}
             acc.ops.append(op_cf_record_add(cf, sysm, zone_id, rec))
     elif not publiek:
         acc.skip("DNS-record in Cloudflare", "alleen thuis: geen publiek record")

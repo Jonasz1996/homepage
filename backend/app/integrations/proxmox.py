@@ -11,6 +11,19 @@ JOB_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 POOL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
 
+
+def has_priv(perms: dict, priv: str, path: str) -> bool:
+    """Mag een token priv op path, volgens het antwoord van /access/permissions ({pad: {recht: propagate}})? Op het pad
+    zelf altijd; op een pad erboven alleen als het recht doorgegeven wordt (propagate 1)."""
+    path = "/" + path.strip("/")
+    for p, v in (perms or {}).items():
+        if not isinstance(v, dict) or priv not in v:
+            continue
+        p = "/" + str(p).strip("/")
+        if p == path or (v.get(priv) and (p == "/" or path.startswith(p + "/"))):
+            return True
+    return False
+
 class Proxmox(Integration):
     name = "proxmox"
     label = "Proxmox VE"
@@ -90,7 +103,9 @@ class Proxmox(Integration):
         data = await self.request("GET", f"/api2/json/access/permissions?path={quote(path, safe='')}",
                                   headers=self.headers(write=True))
         perms = (data or {}).get("data") or {}
-        return {p for v in perms.values() if isinstance(v, dict) for p, on in v.items() if on}
+        # {pad: {recht: 0|1}}: de 0/1 is "propagate" (geldt het ook onder dit pad), niet of je het recht hebt. Wat in
+        # de lijst staat, mag het token op dat pad.
+        return {p for v in perms.values() if isinstance(v, dict) for p in v}
 
     async def send(self, method: str, path: str, body: dict | None = None):
         """Een call die iets verandert, met het actietoken (form data, zoals de API van Proxmox het wil)."""

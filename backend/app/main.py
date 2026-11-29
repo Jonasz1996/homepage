@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import logring
-from .config import get_settings
+from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
 from .deps import COOKIE, csrf_guard, secure_cookie
 from .monitoring import watchdog
@@ -46,6 +46,7 @@ async def _startup() -> None:
 async def lifespan(_: FastAPI):
     # De laatste logregels in het geheugen, voor de diagnose (en homepage.* blijft naar journald gaan).
     logring.install("api")
+    apply_timezone()
     await _startup()
     # De API bewaakt de worker (en omgekeerd, zie monitoring/watchdog.py).
     watch = asyncio.create_task(watchdog.api_loop(get_maker())) if get_settings().watchdog else None

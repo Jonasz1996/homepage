@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside
+from .. import outside, tilestate
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, notify, recent_auth
 from ..integrations import REGISTRY
@@ -264,6 +264,7 @@ async def delete_service(service_id: int, request: Request, sess: Session = Depe
     service = await _get(db, Service, service_id)
     await _guard_removal(db, request, sess, user, [service])
     await db.delete(service)
+    await tilestate.purge(db, {service_id})
     await audit(db, request, user, "service_deleted", name=service.name)
     await record_revision(db, user, f"Service '{service.name}' verwijderd")
     await db.commit()

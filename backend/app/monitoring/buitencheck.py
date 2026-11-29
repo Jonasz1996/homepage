@@ -38,6 +38,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import tilestate
 from ..db import ensure_state
 from ..deps import event, notify
 from ..integrations.base import _net_reason
@@ -59,6 +60,8 @@ PER_CALL = 45                           # gratis plan: 50 subrequests per verzoe
 MAX_TILES = ROUNDS * PER_CALL           # 225
 CALL_TIMEOUT = 90.0                     # ergste geval 45 adressen / 6 tegelijk × 8 s ≈ 64 s
 DOWN_AFTER = 2
+UP_AFTER = 2                            # een tegel die down was: pas na zoveel geslaagde checks weer up
+STALL_AFTER = timedelta(minutes=10)     # zo lang geen ronde terwijl de check aanstaat: melden dat hij stilstaat
 STALE = timedelta(minutes=16)           # 3 rondes geen resultaat: "wacht"
 WORKER_FAIL_AFTER = 5                   # zoveel rondes na elkaar voor "werkt niet"
 GROUP_MIN = 3                           # dezelfde oorzaak op zoveel tegels: één melding
@@ -491,6 +494,8 @@ async def inside(db: AsyncSession, now: datetime) -> Inside:
             ctx.npm_down = True
     ctx.dashboard = await engine.in_mass_outage(db)
     for st in (await db.execute(select(AppState).where(AppState.key.like("net_tunnel:%")))).scalars():
+        if tilestate.tile_id(st.key) not in svcs:
+            continue  # de tegel bestaat niet meer: zijn oude "tunnel down" houdt niets meer stil
         v = st.value if isinstance(st.value, dict) else {}
         # Alleen wat de tunnelwachter echt meldde: een oude tunnel die al inactive of down stond toen hij hem voor het
         # eerst zag, meldt hij nooit, en mag de tegels dus niet stil houden.
@@ -670,11 +675,16 @@ async def apply_round(db: AsyncSession, sent: list[dict], at: datetime, reply: R
         e["reset_at"] = None
         if v.ok:
             e["fail"] = 0
+            e["ok"] = int(e.get("ok") or 0) + 1
+            # Een storing is pas voorbij na UP_AFTER geslaagde checks op rij: anders trilt je gsm heen en weer.
+            if e.get("status") == "down" and e["ok"] < UP_AFTER:
+                continue
             if e.get("status") != "up":
                 if e.get("status") == "down" and e.get("notified") and not e.get("quiet"):
                     recovered.append((sid, _dt(e.get("since")) or at))
                 e.update(status="up", since=iso(at), quiet=None, notified=False)
         else:
+            e["ok"] = 0
             e["fail"] = int(e.get("fail") or 0) + 1
             if e["fail"] >= DOWN_AFTER and e.get("status") != "down":
                 e.update(status="down", since=iso(at))
@@ -771,7 +781,29 @@ async def apply_round(db: AsyncSession, sent: list[dict], at: datetime, reply: R
         w["notified"] = True
 
     s["round_at"] = iso(now)
+    if s.get("stall_notified"):
+        notify(db, "De check van buitenaf loopt weer", None, level="ok", source="buitencheck", key="buiten-stil",
+               recovers="warn")
+        s["stall_notified"] = False
     st.value = s
+
+
+async def watch_stall(db: AsyncSession, now: datetime | None = None) -> None:
+    """Elke minuut (worker): staat de check aan, maar kwam er al STALL_AFTER geen ronde meer (de taak hangt of crasht
+    telkens)? Dan één melding. Juist bij een storing van de tunnel zou je het anders niet zien."""
+    now = now or datetime.now(timezone.utc)
+    cfg = await config(db)
+    if not cfg["enabled"] or not cfg["worker_url"] or not cfg["token"] or not cfg["services"]:
+        return
+    st = await ensure_state(db, STATE_KEY, {})
+    s = st.value if isinstance(st.value, dict) else {}
+    last = _dt(s.get("round_at"))
+    if last is None or now - last < STALL_AFTER or s.get("stall_notified"):
+        return
+    notify(db, "De check van buitenaf staat stil",
+           f"Sinds {hhmm(last)} liep er geen ronde meer. Kijk in Infrastructuur → Gezondheid → homepage of de worker "
+           "draait.", level="warn", source="buitencheck", key="buiten-stil")
+    st.value = {**s, "stall_notified": True}
 
 
 # --- voorstel ----------------------------------------------------------------------------------------------------

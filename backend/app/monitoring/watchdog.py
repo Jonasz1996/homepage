@@ -18,7 +18,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.requests import HTTPConnection
 
-from ..config import get_settings
+from ..config import get_settings, tzinfo
 from ..db import ensure_state
 from ..deps import event, notify
 from ..health.selfcheck import HEARTBEAT_KEY, WORKER_STALE, check_worker, worker_status
@@ -40,8 +40,7 @@ _seen_saved: float | None = None
 
 def _local(dt: datetime) -> str:
     try:
-        from zoneinfo import ZoneInfo
-        return dt.astimezone(ZoneInfo("Europe/Brussels")).strftime("%d/%m %H:%M")
+        return dt.astimezone(tzinfo()).strftime("%d/%m %H:%M")
     except Exception:  # noqa: BLE001 - zonder tijdzonedata dan maar UTC
         return dt.strftime("%d/%m %H:%M UTC")
 

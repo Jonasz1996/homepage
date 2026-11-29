@@ -377,10 +377,33 @@ async def test_down_na_twee_en_herstel(authed, world):
     assert len(_outside(await _notes())) == 1  # nog altijd down: niets nieuws
     world.results.clear()
     await _rounds(world, 3, 1)
+    # Eén geslaagde check is nog geen herstel (ronde 3): de gsm trilt niet heen en weer.
+    assert len(_outside(await _notes())) == 1
+    assert (await _tiles_state())[str(sid)]["status"] == "down"
+    await _rounds(world, 4, 1)
     notes = _outside(await _notes())
     assert len(notes) == 2
     assert notes[1].title == "t0 weer bereikbaar van buitenaf" and notes[1].recovers == "err"
     assert notes[1].push_key == f"buiten{sid}" and notes[1].level == "ok"
+
+
+async def test_stilgevallen_ronde_meldt(authed, world):
+    """Ronde 3: komt er 10 minuten geen ronde meer terwijl de check aanstaat, dan één melding; loopt hij weer, dan ok."""
+    [sid] = await _tiles(authed, 1)
+    await _config([sid])
+    await _rounds(world, 0, 1)
+    agen = app.dependency_overrides[get_db]()
+    db = await agen.__anext__()
+    await bc.watch_stall(db, T0 + timedelta(minutes=5))
+    await bc.watch_stall(db, T0 + timedelta(minutes=12))
+    await bc.watch_stall(db, T0 + timedelta(minutes=13))
+    await db.commit()
+    await agen.aclose()
+    stil = [n for n in await _notes() if n.push_key == "buiten-stil"]
+    assert [(n.title, n.level) for n in stil] == [("De check van buitenaf staat stil", "warn")]
+    await _rounds(world, 14, 1)
+    stil = [n for n in await _notes() if n.push_key == "buiten-stil"]
+    assert [n.level for n in stil] == ["warn", "ok"]
 
 
 async def _five(authed, world, x_result=TUNNEL):

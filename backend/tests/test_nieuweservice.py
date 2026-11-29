@@ -484,6 +484,11 @@ async def test_ongeldige_invoer(lab, authed):
 async def test_letsencrypt_in_de_juiste_volgorde(lab, authed):
     lab.certs = []
     body = _body(lab)
+    # Via een tunnel naar https://…:443 bereikt Let's Encrypt NPM niet op poort 80: vooraf weigeren (ronde 3).
+    plan = await _proef(authed, body)
+    assert plan["kan"] is False and any("wildcardcertificaat" in w for w in plan["waarom"]), plan["waarom"]
+    # De tunnel zet de namen op http://…:80 af: dan lukt het wel.
+    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.jbogaert.be", "service": "http://192.168.0.245:80"}
     plan = await _proef(authed, body)
     assert plan["kan"] is True, plan["waarom"]
     assert [s["call"].split(" ")[0] + " " + s["call"].split("/")[-1] for s in plan["steps"]][:5] == [
@@ -508,6 +513,7 @@ async def test_letsencrypt_in_de_juiste_volgorde(lab, authed):
 
 async def test_letsencrypt_body_oude_npm(lab, authed):
     lab.certs = []
+    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.jbogaert.be", "service": "http://192.168.0.245:80"}
     lab.npm_version = (2, 12, 6)
     plan = await _proef(authed, _body(lab))
     meta = plan["steps"][3]["data"]["meta"]
@@ -566,6 +572,14 @@ async def test_lan_tunnel_zonder_wildcard_mag_zonder_lijst(lab, authed, monkeypa
     plan = await _proef(authed, _body(lab, exposure="lan"))
     check = next(c for c in plan["checks"] if "laat het dashboard" in c["what"])
     assert check["ok"] is None
+
+
+async def test_tunnelregel_neemt_geen_access_over(lab, authed):
+    """Ronde 3: de nieuwe tunnelregel neemt alleen de verbinding van zijn voorbeeld over, niet de Access-app."""
+    lab.tunnel["config"]["ingress"][0]["originRequest"]["access"] = {"required": True, "teamName": "jb",
+                                                                     "audTag": ["aud-van-plex"]}
+    rule = ns.tunnel_rule(lab.tunnel["config"]["ingress"], FQDN, {"192.168.0.245"})
+    assert rule["originRequest"] == {"noTLSVerify": True, "originServerName": FQDN}
 
 
 async def test_lan_tunnel_zonder_wildcard_maar_poort_443_open(lab, authed):
@@ -1239,6 +1253,12 @@ async def test_portforward_kopieert_de_vorm_van_de_andere_namen(lab, authed):
     plan = await _proef(authed, _body(lab))
     step = next(s for s in plan["steps"] if "dns_records" in s["call"])
     assert (step["data"]["type"], step["data"]["content"]) == ("CNAME", "jbogaert.be")
+    assert step["data"]["proxied"] is True
+    # Staan je andere namen zonder proxy (grijze wolk), dan de nieuwe ook, met een waarschuwing (ronde 3).
+    lab.records[1]["proxied"] = False
+    plan = await _proef(authed, _body(lab))
+    step = next(s for s in plan["steps"] if "dns_records" in s["call"])
+    assert step["data"]["proxied"] is False and any("grijze wolk" in w for w in plan["warnings"])
 
 
 async def test_verouderde_ssh_host_telt_niet(lab, authed):

@@ -79,7 +79,8 @@ fi
 def script(skip_cts: set[int], containers: bool = True) -> str:
     """Het script voor een machine; op een Proxmox-node ook in elke draaiende container (behalve die we al
     rechtstreeks via SSH scannen)."""
-    p = shlex.quote(PROBE)
+    from .wrap import upgrade_script  # wrap importeert probe
+    p = shlex.quote(upgrade_script() + "\n" + PROBE)
     out = f"P={p}\necho '@@HOST'\nsh -c \"$P\" </dev/null\n"
     if containers:
         skip = " " + " ".join(str(i) for i in sorted(skip_cts)) + " "
