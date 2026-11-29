@@ -197,10 +197,18 @@ async def _verify(h: SshHost, login: Login) -> bool:
         return False
 
 
-def _pin_ips(ip: str, also: set[str] | frozenset) -> str:
-    """Wat er in from= komt: het IP dat de machine ziet, de IP's waarmee het dashboard bij de andere machines
-    binnenkomt en het eigen IP van de container (syslog_target, install.sh vult het in). Alleen losse IP-adressen."""
-    ips = {ip_literal(x) for x in (ip, *also, get_settings().syslog_target)}
+def _pin_ips(ip: str, also: set[str] | frozenset) -> str | None:
+    """Wat er in from= komt: alleen de eigen IP's van de dashboard-container (netwerkkaarten en syslog_target). Wat
+    een machine over zichzelf of over het dashboard meldt (SSH_CLIENT), telt alleen als het een van die eigen IP's is:
+    zo kan een gekaapte CT de beperking op je nodes niet opheffen door een ander IP te melden. None: de machine ziet
+    het dashboard op een IP dat niet van de container is (NAT?), dan niet vastzetten."""
+    from .monitoring.upgrade import me
+    own = {x for x in me().ips if ip_literal(x)}
+    if not own:
+        own = {x for x in (get_settings().syslog_target,) if ip_literal(x)}
+    if own and ip_literal(ip) not in own:
+        return None
+    ips = (own or {ip_literal(ip)}) | ({ip_literal(x) for x in also} & own)
     return ",".join(sorted(ips - {None}))
 
 
@@ -222,7 +230,11 @@ async def change(h: SshHost, login: Login, pin: bool, also: set[str] | frozenset
                         + ("vastgezet" if pin else "losgemaakt")}
             if before["state"] == ("vast" if pin else "los"):
                 return before
-            new, n = rewrite(text, blob, _pin_ips(ip, also) if pin else None)
+            pinned = _pin_ips(ip, also) if pin else None
+            if pin and pinned is None:
+                return {**before, "error": f"Niet vastgezet: de machine ziet het dashboard als {ip}, en dat is geen IP "
+                        "van de dashboard-container zelf (NAT of een tussenstap?)"}
+            new, n = rewrite(text, blob, pinned)
             sha = hashlib.sha256(text.encode()).hexdigest()
             code, out = await _sh(conn, WRITE, real, sha, str(len(new.encode())), stdin=new)
             if "VERANDERD" not in out:

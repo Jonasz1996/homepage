@@ -568,6 +568,19 @@ async def test_lan_tunnel_zonder_wildcard_mag_zonder_lijst(lab, authed, monkeypa
     assert check["ok"] is None
 
 
+async def test_lan_tunnel_zonder_wildcard_maar_poort_443_open(lab, authed):
+    """Ronde 3: geen record en geen wildcard via de tunnel, maar OPNsense stuurt 443 voor iedereen naar NPM door: dan
+    is de naam via het thuis-IP te vragen, en is een toegangslijst nodig."""
+    agen, db = await _db()
+    db.add(AppState(key="exposure", value={"inbound": {"origin": {
+        "open": True, "basis": "opnsense", "text": "OPNsense stuurt poort 443 door van iedereen (van: any)"}}}))
+    await db.commit()
+    plan = await _proef(authed, _body(lab, exposure="lan"))
+    assert plan["kan"] is False and any("rechtstreeks bij NPM" in w for w in plan["waarom"])
+    plan = await _proef(authed, _body(lab, exposure="lan", access_list_id=lab.access_lists[0]["id"]))
+    assert not any("rechtstreeks bij NPM" in w for w in plan["waarom"])
+
+
 async def test_lan_zonder_wildcardcertificaat_kan_niet(lab, authed):
     lab.certs = []
     plan = await _proef(authed, _body(lab, exposure="lan", access_list_id=1))

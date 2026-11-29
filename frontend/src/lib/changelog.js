@@ -3,6 +3,18 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 58,
+    datum: '2026-11-30',
+    titel: 'Veiligheid: vier gaten uit het verbeterplan dicht',
+    items: [
+      'Inloggen via Authentik telt niet meer als je 2FA-code: de eerste gevaarlijke actie (terminal, acties, updates) vraagt toch je eigen code. Een gestolen Authentik-sessie volstaat zo niet.',
+      'API-beheer → Uitproberen toont geen geheimen meer: tokens, wachtwoorden en bv. het Cloudflare-token dat NPM voor wildcardcertificaten bewaart, worden ***.',
+      'Netwerk › publiek: een Cloudflare Access-regel "Bypass" voor een heel land (bv. België) telt nu als open, niet meer als login.',
+      'Nieuwe service "alleen thuis" vraagt een toegangslijst als OPNsense poort 443 voor iedereen naar NPM doorstuurt, ook als de naam nergens in DNS staat.',
+      'SSH vastzetten zet alleen nog de eigen IP\'s van de dashboard-container in from=, niet wat een machine over zichzelf meldt.',
+    ],
+  },
+  {
     nr: 57,
     datum: '2026-11-29',
     titel: 'Meldingen gebundeld in één dagelijkse ntfy-samenvatting',

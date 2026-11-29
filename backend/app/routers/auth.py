@@ -178,12 +178,16 @@ def new_ip_notice(db: AsyncSession, request: Request, user: User, known: bool, v
                level="info" if known else "warn", source="auth")
 
 
-async def _start_session(db: AsyncSession, request: Request, response: Response, user: User, mfa_ok: bool) -> None:
+async def _start_session(db: AsyncSession, request: Request, response: Response, user: User, mfa_ok: bool,
+                         fresh: bool = True) -> None:
+    """fresh=False (inloggen via Authentik): de sessie is aangemeld, maar telt niet als een verse 2FA van het
+    dashboard. De eerste gevaarlijke actie (terminal, acties, ...) vraagt dan toch je eigen 2FA-code."""
     s = get_settings()
     token = new_token()
     now = datetime.now(timezone.utc)
+    auth_at = now if fresh else now - timedelta(minutes=s.reauth_minutes + 1)
     db.add(Session(
-        id=token_id(token), user_id=user.id, mfa_ok=mfa_ok, created_at=now, auth_at=now,
+        id=token_id(token), user_id=user.id, mfa_ok=mfa_ok, created_at=now, auth_at=auth_at,
         expires_at=now + timedelta(days=s.session_days), ip=client_ip(request), country=client_country(request),
         last_seen_at=now, user_agent=(request.headers.get("user-agent") or "")[:255],
     ))

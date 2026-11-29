@@ -135,6 +135,8 @@ class Snap:
     ssh: list[tuple[str, str]]
     zabbix: list[dict]
     apis: dict[tuple[str, int], str]
+    # Netwerk › publiek: kan iemand via je thuis-IP rechtstreeks bij NPM (OPNsense, IPv6, DNS)? open True/False/None.
+    origin: dict | None = None
 
 
 async def _first(db: AsyncSession, clients, kind: str, notes: list[str]) -> System | None:
@@ -188,6 +190,8 @@ async def gather(db: AsyncSession, clients) -> Snap:
             continue
         if p.hostname:
             apis[(p.hostname.lower(), port)] = a.name
+    exp = await db.get(AppState, "exposure")
+    origin = (((exp.value or {}).get("inbound") or {}).get("origin") if exp and isinstance(exp.value, dict) else None)
     await db.close()
     seen: dict[frozenset, System] = {}
     for s, integ in pve_tiles:
@@ -200,7 +204,7 @@ async def gather(db: AsyncSession, clients) -> Snap:
             seen[nodes] = System(s.name, f"tile:{s.id}", integ)
             sysm.pve.append(seen[nodes])
         sysm.pve_by_tile[s.id] = seen[nodes]
-    return Snap(sysm, tiles, groups, ssh, zabbix, apis)
+    return Snap(sysm, tiles, groups, ssh, zabbix, apis, origin if isinstance(origin, dict) else None)
 
 
 def _wildcard_zones(certs: list[dict] | None) -> list[str]:
@@ -1198,6 +1202,14 @@ async def plan_create(db: AsyncSession, clients, body, *, at_run: bool = False, 
             acc.check("alleen thuis: niet bereikbaar van buiten", False, tunnel_open,
                       "Via de tunnel is elke naam publiek. Een toegangslijst helpt daar niet: dat verkeer komt van "
                       "cloudflared op je LAN.")
+        elif pattern.kind == "tunnel" and not pf and acl is None and (snap.origin or {}).get("open") is True:
+            # Geen record en geen wildcard, maar OPNsense (of IPv6) laat iedereen rechtstreeks bij NPM: wie je
+            # thuis-IP kent, vraagt deze naam gewoon op. Dan is een toegangslijst toch nodig.
+            acc.check("alleen thuis: toegangslijst", False, "nodig: poort 443 van NPM staat open",
+                      "Voor 'alleen thuis' is een toegangslijst in NPM nodig: volgens Netwerk › publiek komt iedereen "
+                      "via je thuis-IP rechtstreeks bij NPM (" + str((snap.origin or {}).get("text") or "")[:160]
+                      + "). Kies een toegangslijst die alleen je LAN en VPN toelaat, of zet de port forward in "
+                      "OPNsense op alleen Cloudflare.")
         elif pattern.kind == "tunnel" and not pf:
             acc.check("alleen thuis: niet bereikbaar van buiten", True, "geen wildcard via de tunnel; geen record")
             if acl is None and lan_lists:

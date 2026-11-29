@@ -68,18 +68,32 @@ def _kinds(rules) -> list[tuple[str, dict]]:
     return out
 
 
+# Regels die niemand herkennen: wie erop past, komt binnen zonder login (iedereen, een land, een IP-bereik, een
+# toestel). Een policy vraagt alleen een login als elke weg naar binnen via een regel loopt die een persoon herkent.
+OPEN_KINDS = {"everyone", "geo"}
+NO_PERSON = OPEN_KINDS | {"ip", "ip_list", "device_posture", "certificate", "common_name", "any_valid_service_token",
+                          "service_token", "external_evaluation"}
+
+
 def _policy_verdict(p: dict) -> str:
     decision = str(p.get("decision") or "")
     include, require = _kinds(p.get("include")), _kinds(p.get("require"))
     kinds = {k for k, _ in include}
-    if decision in ("bypass", "non_identity") and "everyone" in kinds and not require:
-        return "bypass"
-    if decision != "allow" or not include or require:
+    if decision in ("bypass", "non_identity"):
+        # Bypass vraagt nooit een login: een regel voor iedereen of een heel land laat iedereen (daar) binnen.
+        return "bypass" if kinds & OPEN_KINDS else "login"
+    if decision != "allow" or not include:
+        return "login"
+    # Een require-regel die een persoon herkent (e-mail, groep, eigen maildomein, ...) geldt voor elke include.
+    if any(k not in NO_PERSON and not (k == "email_domain" and _name(v.get("domain")) in PUBLIC_MAIL)
+           for k, v in require):
         return "login"
     # De include-regels gelden met "of": één regel voor iedereen (of een land) of een publiek maildomein volstaat.
-    if kinds & {"everyone", "geo"}:
+    def public(rules):
+        return any(k == "email_domain" and _name(v.get("domain")) in PUBLIC_MAIL for k, v in rules)
+    if kinds & OPEN_KINDS and not public(require):
         return "everyone"
-    if any(k == "email_domain" and _name(v.get("domain")) in PUBLIC_MAIL for k, v in include):
+    if public(include + require):
         return "public_mail"
     return "login"
 

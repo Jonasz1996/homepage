@@ -497,6 +497,19 @@ def test_regels_herschrijven():
     assert new.endswith("\n")
 
 
+
+def test_vastzetten_alleen_eigen_ips(monkeypatch):
+    """Ronde 3: from= krijgt alleen de IP's van de dashboard-container zelf. Wat een machine meldt (SSH_CLIENT) of wat
+    andere machines ooit meldden, telt alleen als het een eigen IP is."""
+    from app.monitoring import upgrade
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"192.168.10.156", "fd00::5"}), frozenset(), "hp"))
+    assert ssh_pin._pin_ips("192.168.10.156", {"10.6.6.6", "fd00::5"}) == "192.168.10.156,fd00::5"
+    assert ssh_pin._pin_ips("10.6.6.6", set()) is None  # een gekaapte CT meldt een ander IP: niet vastzetten
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset(), frozenset(), "hp"))
+    monkeypatch.setattr(ssh_pin.get_settings(), "syslog_target", "")
+    assert ssh_pin._pin_ips("192.168.10.156", {"10.6.6.6"}) == "192.168.10.156"
+
+
 def test_alleen_een_los_ip_adres():
     """Het IP komt van de machine zelf (SSH_CLIENT): alleen een los IPv4- of IPv6-adres mag in from=."""
     assert ssh_pin.ip_literal("192.168.10.156") == "192.168.10.156"
@@ -648,9 +661,13 @@ async def test_vastzetten_weigert_een_ip_dat_geen_ip_is(authed, pin_sshd, sender
 
 
 async def test_vastzetten_met_het_eigen_ip_van_de_container(authed, pin_sshd, monkeypatch):
-    """Altijd ook syslog_target (het IP van de container), en van de andere machines alleen losse IP's."""
+    """Alleen de eigen IP's van de container (netwerkkaarten en syslog_target): wat andere machines meldden (10.0.0.7)
+    komt er niet meer in (ronde 3, Veiligheid)."""
     from app.config import get_settings
+    from app.monitoring import upgrade
     monkeypatch.setattr(get_settings(), "syslog_target", "192.168.10.156")
+    # De test-sshd draait op loopback: hier is 127.0.0.1 "een eigen IP" van de container.
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"127.0.0.1", "192.168.10.156"}), frozenset(), "hp"))
     hid = await _pin_host(authed, pin_sshd)
     agen, db = await _db()
     # Wat een machine vroeger (voor deze controle) als afzender meldde, en een andere machine die 10.0.0.7 zag.
@@ -664,11 +681,12 @@ async def test_vastzetten_met_het_eigen_ip_van_de_container(authed, pin_sshd, mo
     res = r.json()["results"][str(hid)]
     assert res["state"] == "vast" and res["changed"] == 1, res
     text = pin_sshd["ak"].read_text()
-    assert f'from="10.0.0.7,127.0.0.1,192.168.10.156" {pin_sshd["key"].export_public_key().decode()}' in text, text
+    assert f'from="127.0.0.1,192.168.10.156" {pin_sshd["key"].export_public_key().decode()}' in text, text
 
     # Een syslog_target dat geen IP is (bv. een naam), komt er niet in.
     monkeypatch.setattr(get_settings(), "syslog_target", "homepage.lan")
-    assert ssh_pin._pin_ips("127.0.0.1", {"10.0.0.7"}) == "10.0.0.7,127.0.0.1"
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"127.0.0.1"}), frozenset(), "hp"))
+    assert ssh_pin._pin_ips("127.0.0.1", {"10.0.0.7"}) == "127.0.0.1"
 
 
 async def test_vastzetten_vraagt_herbevestiging_en_mag_niet_van_buitenaf(authed, pin_sshd):
