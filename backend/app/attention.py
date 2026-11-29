@@ -17,7 +17,7 @@ from .integrations import REGISTRY
 from .integrations.zabbix import RED_FROM
 from .models import AppState, CronJob, Device, MaintenanceWindow, Service, ServiceState, UpdateRun
 from .monitoring import (cluster, coverage, devices, exposure as expo, noodplan, planned, restoretest, rollup,
-                         updates as upd, zabbix as zbx)
+                         tokens as tok, updates as upd, zabbix as zbx)
 from .monitoring import buitencheck as bc
 from .monitoring.engine import KEEP_CHECKS_DAYS, MASS_KEY, active
 from .syslog import server as rxs
@@ -769,8 +769,14 @@ async def public_names(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
     return out
 
 
+async def token_expiry(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """API-tokens die binnen 30 dagen verlopen (de worker vraagt het twee keer per dag na, monitoring/tokens.py)."""
+    return [item(key, level, "integraties", title, text, {"window": "api"}, sig=f"{level}|{text}")
+            for key, level, title, text in tok.attention_items(await _state(db, tok.STATE_KEY), now)]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
-           cron_jobs, updates, safety, maintenance, public_names, new_services)
+           cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry)
 
 
 async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dict:

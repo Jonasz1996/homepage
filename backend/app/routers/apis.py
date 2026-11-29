@@ -18,7 +18,8 @@ from ..integrations import API_ONLY, REGISTRY, IntegrationError, from_api
 from ..integrations import calls as callmod
 from ..integrations import templates as tpl
 from ..layout import record_revision
-from ..models import ApiCall, ApiConnection, Service, Session, User, utcnow
+from ..models import ApiCall, ApiConnection, AppState, Service, Session, User, utcnow
+from ..monitoring import tokens
 from ..schemas import check_header_name
 from ..masking import mask_response
 from ..security import decrypt_json, encrypt_json
@@ -281,7 +282,11 @@ async def list_apis(user: User = Depends(current_user), db: AsyncSession = Depen
              for c in REGISTRY.values() if c.name not in ("json", "customapi")]
     # Wat op de startpagina staat (niet te verwarren met de categorieën van de API's hiernaast).
     groups = len({s.group_id for s in tiles if s.group_id})
-    return {"apis": [_conn_out(a, tiles) for a in conns], "categories": cats, "kinds": kinds, "groups": groups,
+    # Vervaldatum van de tokens (de worker vraagt ze twee keer per dag na): per API, zonder wat al gemeld is.
+    st = await db.get(AppState, tokens.STATE_KEY)
+    expiry = ((st.value if st else None) or {}).get("apis") or {}
+    out = [{**_conn_out(a, tiles), "tokens": (expiry.get(str(a.id)) or {}).get("tokens") or []} for a in conns]
+    return {"apis": out, "categories": cats, "kinds": kinds, "groups": groups,
             "templates": tpl.public(), "formats": callmod.FORMATS,
             "tiles": [{"id": s.id, "name": s.name, "url": s.url, "type": s.type, "api_id": s.api_id,
                        "own_keys": bool(s.secrets and decrypt_json(s.secrets))} for s in tiles]}

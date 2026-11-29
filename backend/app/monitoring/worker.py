@@ -28,7 +28,7 @@ from .report import weekly_notification
 from .updates import UPDATES_EVERY, run_updates
 from .upgrade import auto_updates, cleanup_snapshots, mark_interrupted
 from . import (buitencheck, cluster, clusterforge, configs, containerlogs, coverage, devices, exposure, healing, noodplan, planned,
-               restoretest, rollup, routes, zabbix)
+               restoretest, rollup, routes, tokens, zabbix)
 from .watchers import watch_npm, watch_pbs
 from .. import clusterforge_sync
 
@@ -379,6 +379,8 @@ class Worker:
         last_rollup = start - rollup.ROLLUP_EVERY + 120
         # Check van buitenaf: de eerste ronde 90 s na de start.
         last_outside = start - buitencheck.EVERY + 90
+        # Vervaldatum van de API-tokens: 10 minuten na de start, dan twee keer per dag.
+        last_tokens = start - tokens.EVERY + 600
         while True:
             try:
                 for sid, check, url in await self.due_services():
@@ -443,6 +445,10 @@ class Worker:
                 if time.monotonic() - last_exposure > exposure.EVERY:
                     last_exposure = time.monotonic()
                     self.job("exposure", lambda: self.step("blootstelling", lambda db: exposure.run_exposure(db, self.http)))
+                if time.monotonic() - last_tokens > tokens.EVERY:
+                    last_tokens = time.monotonic()
+                    self.job("tokens", lambda: self.step("vervaldatum van API-tokens",
+                                                         lambda db: tokens.run_tokens(db, self.http)))
                 if time.monotonic() - last_lan > devices.DEVICES_EVERY:
                     last_lan = time.monotonic()
                     self.job("lan", self.lan)

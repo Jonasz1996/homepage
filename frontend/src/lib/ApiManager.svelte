@@ -68,6 +68,18 @@
   const when = (s) => new Date(s).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   let sel = $derived(data?.apis.find((a) => a.id === selId) || null)
+
+  // Vervaldatum van de tokens (de worker vraagt ze twee keer per dag na): binnen 30 dagen telt als bijna.
+  const daysLeft = (t) => (t.expires ? (new Date(t.expires) - Date.now()) / 86400000 : null)
+  const soonest = (a) => (a.tokens || []).map(daysLeft).filter((d) => d !== null && d <= 30).sort((x, y) => x - y)[0] ?? null
+  const tokenText = (t) => {
+    if (t.error) return `vervaldatum niet te lezen: ${t.error}`
+    if (t.never) return 'verloopt nooit'
+    const d = daysLeft(t)
+    if (d === null) return 'vervaldatum onbekend'
+    const day = new Date(t.expires).toLocaleDateString('nl-BE')
+    return d <= 0 ? `verlopen op ${day}` : `verloopt op ${day} (over ${Math.max(1, Math.round(d))} dagen)`
+  }
   let kinds = $derived(Object.fromEntries((data?.kinds || []).map((k) => [k.name, k])))
   let templates = $derived(Object.fromEntries((data?.templates || []).map((t) => [t.key, t])))
   let filtered = $derived.by(() => {
@@ -286,6 +298,8 @@
               <button class="item" class:on={a.id === selId} onclick={() => open(a)}>
                 <span class="in">{a.name}</span>
                 <small>{a.kind_label} · {a.tiles.length} tegel{a.tiles.length === 1 ? '' : 's'}{a.calls.length ? ` · ${a.calls.length} calls` : ''}</small>
+                {#if soonest(a) !== null}{@const d = soonest(a)}<small class="exp" class:bad={d <= 7}>
+                  ⏳ token {d <= 0 ? 'verlopen' : `verloopt over ${Math.max(1, Math.round(d))} dagen`}</small>{/if}
               </button>
             {/each}
           {/if}
@@ -429,6 +443,14 @@
           <button class="mini" onclick={test} disabled={testResult?.busy}>▶ test verbinding</button>
           {#if testResult && !testResult.busy}<span class="tr" class:bad={!testResult.ok}>{testResult.text}</span>{/if}
         </div>
+        {#if sel.tokens?.length}
+          <ul class="tokens" aria-label="Vervaldatum van de tokens">
+            {#each sel.tokens as t (t.label)}
+              {@const d = daysLeft(t)}
+              <li class:warn={d !== null && d <= 30} class:bad={d !== null && d <= 7}>⏳ {t.label}: {tokenText(t)}</li>
+            {/each}
+          </ul>
+        {/if}
 
         <div class="grid">
           <div><label class="lbl" for="ap-name">Naam</label><input id="ap-name" bind:value={form.name} maxlength="80" /></div>
@@ -563,6 +585,10 @@
   .item.on { border-color: var(--line-2); background: var(--fill) }
   .in { color: var(--text-h); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .item small { color: var(--dim); font-size: 11px }
+  .item small.exp { color: var(--warn, #ffcf6e) }
+  .item small.exp.bad, .tokens li.bad { color: var(--err) }
+  .tokens { list-style: none; margin: 0 0 10px; padding: 0; font-size: 12px; color: var(--muted) }
+  .tokens li.warn { color: var(--warn, #ffcf6e) }
   .main { overflow: auto; padding: 12px 16px 28px; min-width: 0 }
   h3 { margin: 0 0 8px; font-weight: 500; color: var(--text-h) }
   h4 { margin: 18px 0 6px; font-weight: 500; color: var(--text-h) }

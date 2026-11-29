@@ -3,6 +3,17 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 61,
+    datum: '2026-11-30',
+    titel: 'Vervaldatum van je API-tokens',
+    items: [
+      'Twee keer per dag vraagt het dashboard na wanneer de tokens van Proxmox (lees- en actietoken), PBS, Cloudflare (ook het Workers-token), Home Assistant en GitHub verlopen. API-beheer toont het per API, met ⏳ in de lijst als het binnen 30 dagen is.',
+      'Aandacht toont een token dat binnen 30 dagen verloopt (rood vanaf 7 dagen). Je krijgt één melding 14 dagen op voorhand en één als het verlopen is.',
+      'NPM, OPNsense, Zabbix, AdGuard en de andere API\'s gebruiken een gebruiker of sleutel zonder vervaldatum: die staan er niet bij.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 60,
     datum: '2026-11-30',
     titel: 'Echte API\'s en achtergrondtaken: wat in de simulatie wel en in het echt niet klopte',
