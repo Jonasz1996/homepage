@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import { boom } from './fx.js'
-  import { CHANGELOG } from './changelog.js'
+  import { LATEST_NEWS as latestNews } from './changelog-nr.js'
   import { dash } from './dash.svelte.js'
   import { byId, resolve } from './windows.js'
   import AttentionStrip from './AttentionStrip.svelte'
@@ -141,13 +141,13 @@
   }
 
   // Na een update één keer tonen wat er nieuw is (per gebruiker onthouden op de server).
-  const latestNews = Math.max(0, ...CHANGELOG.map((c) => c.nr))
   async function checkNews() {
     try {
       const version = (dash.version = await api('/version'))
       const seen = Number(version.gezien) || 0
       if (seen >= latestNews) return
       if (!seen && version.nieuw_account) return markNews()
+      const { CHANGELOG } = await import('./changelog.js')
       const fresh = CHANGELOG.filter((c) => c.nr > seen)
       if (fresh.length && !dash.modal) dash.open('news', { entries: fresh, version })
     } catch { /* oudere backend zonder /version: niets tonen */ }

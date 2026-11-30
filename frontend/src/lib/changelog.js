@@ -1,7 +1,15 @@
 // Wat er nieuw is, nieuwste bovenaan. Na een update toont het dashboard één keer wat je nog niet gezien hebt.
 // nr loopt op en verandert nooit: het dashboard onthoudt per gebruiker het hoogste nummer dat het al toonde.
 // "instellen": wat je zelf moet doen voor het werkt.
+// Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
+  {
+    nr: 132,
+    datum: '2026-11-30',
+    titel: 'Het dashboard laadt sneller',
+    items: ['De eerste lading van het dashboard is een derde kleiner (66 in plaats van 92 kB gecomprimeerd): de tekst van "wat is er nieuw" komt pas als er iets nieuws te tonen is.'],
+    instellen: [],
+  },
   {
     nr: 131,
     datum: '2026-11-30',
