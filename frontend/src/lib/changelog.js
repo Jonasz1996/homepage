@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 147,
+    datum: '2026-11-30',
+    titel: 'Authentik in Tokenverval',
+    items: ['Ook het API-token van Authentik staat nu in Tokenverval: Aandacht toont het 30 dagen voor het verloopt, en je krijgt een melding 14 dagen vooraf.'],
+    instellen: ['Vul bij je Authentik-API in API-beheer de instelling token_identifier in: de Identifier van het token (Directory → Tokens and App passwords).'],
+  },
+  {
     nr: 146,
     datum: '2026-11-30',
     titel: 'Een tegel dupliceren',

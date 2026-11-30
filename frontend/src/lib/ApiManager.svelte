@@ -28,7 +28,7 @@
   let closedCats = $state(new Set())
 
   // Soorten waarvan de worker de vervaldatum van het token nagaat (backend/app/monitoring/tokens.py, KINDS).
-  const TOKEN_KINDS = ['proxmox', 'proxmoxbackupserver', 'cloudflare', 'cloudflared', 'homeassistant', 'projectstatus']
+  const TOKEN_KINDS = ['proxmox', 'proxmoxbackupserver', 'cloudflare', 'cloudflared', 'homeassistant', 'projectstatus', 'authentik']
   async function load() {
     try { data = await api('/apis'); error = '' } catch (e) { error = e.message }
   }

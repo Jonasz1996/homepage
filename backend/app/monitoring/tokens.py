@@ -9,6 +9,8 @@ publiek). Twee keer per dag vraagt de worker per API wanneer zijn token(s) verlo
   /accounts/<id>/tokens/verify (expires_on, leeg = nooit).
 - Home Assistant: het long-lived token is een JWT met exp (zonder netwerk).
 - GitHub (projectstatus): de header github-authentication-token-expiration bij elke call.
+- Authentik (ronde 10 nr. 3): GET /api/v3/core/tokens/?identifier=<token_identifier> (expires, expiring=false =
+  nooit). Zonder token_identifier het enige API-token dat het account ziet.
 
 Andere API's (NPM, OPNsense, Zabbix, AdGuard, ...) gebruiken een gebruiker of een sleutel zonder vervaldatum: die
 staan er niet in. Opslag in AppState (token_expiry), geen tabel. Aandacht toont wat binnen 30 dagen verloopt; één
@@ -38,7 +40,7 @@ EVERY = 12 * 3600
 WARN_DAYS = 30
 ERR_DAYS = 7
 NOTIFY_DAYS = 14
-KINDS = ("proxmox", "proxmoxbackupserver", "cloudflare", "cloudflared", "homeassistant", "projectstatus")
+KINDS = ("proxmox", "proxmoxbackupserver", "cloudflare", "cloudflared", "homeassistant", "projectstatus", "authentik")
 TIMEOUT = 15
 
 
@@ -168,8 +170,31 @@ async def _github(integ) -> list[dict]:
     return [entry("token", expires=exp, never=exp is None)]
 
 
+async def _authentik(integ) -> list[dict]:
+    if not integ.secrets.get("token"):
+        return []
+    ident = str(integ.config.get("token_identifier") or "").strip()
+    try:
+        data = await (integ.get("/core/tokens/", identifier=ident) if ident
+                      else integ.get("/core/tokens/", intent="api", page_size=20))
+    except IntegrationError as e:
+        return [entry("API-token", error=str(e)[:200])]
+    rows = [r for r in ((data or {}).get("results") or []) if isinstance(r, dict)]
+    if ident:
+        rows = [r for r in rows if r.get("identifier") == ident]
+        if not rows:
+            return [entry(f"API-token {ident}", error="Authentik kent geen token met die identifier")]
+    elif len(rows) != 1:
+        # Meer dan één (een admin ziet alle tokens): niet raden welk het onze is.
+        return []
+    t = rows[0]
+    label = f"API-token {t.get('identifier') or ''}".strip()
+    exp = _from_iso(t.get("expires")) if t.get("expiring", True) else None
+    return [entry(label, expires=exp, never=exp is None)]
+
+
 CHECKS = {"proxmox": _proxmox, "proxmoxbackupserver": _pbs, "cloudflare": _cloudflare, "cloudflared": _cloudflare,
-          "homeassistant": _homeassistant, "projectstatus": _github}
+          "homeassistant": _homeassistant, "projectstatus": _github, "authentik": _authentik}
 
 
 async def check_api(integ, kind: str) -> list[dict]:

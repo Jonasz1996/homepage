@@ -952,7 +952,7 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   overal af; *verwijderen* haalt het weg. Staat aanmelden thuis uit, dan is iedereen op je LAN nog altijd beheerder:
   een alleen-lezen account helpt dan alleen van buitenaf
 - **vervaldatum van tokens** (API-beheer, ⏳ in de lijst): twee keer per dag vraagt het dashboard na wanneer de tokens
-  van Proxmox (lees- en actietoken), PBS, Cloudflare (ook het Workers-token), Home Assistant en GitHub verlopen.
+  van Proxmox (lees- en actietoken), PBS, Cloudflare (ook het Workers-token), Home Assistant, GitHub en Authentik verlopen.
   Aandacht toont een token dat binnen 30 dagen verloopt (rood vanaf 7 dagen); één melding 14 dagen vooraf en één
   als het verlopen is. Na een nieuw token gaat *Bewaren* het meteen na, of *⟳ nu nagaan* bij de API. NPM, OPNsense, Zabbix en AdGuard gebruiken een gebruiker of sleutel zonder vervaldatum
 - **tijdzone** (`HOMEPAGE_TIMEZONE` in `homepage.env`, standaard `Europe/Brussels`): één tijdzone voor gepland
