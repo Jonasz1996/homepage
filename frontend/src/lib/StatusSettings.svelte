@@ -8,6 +8,8 @@
 
   let cfg = $state(null)
   let names = $state({})
+  let secties = $state({})
+  const bestaand = $derived([...new Set(Object.values(secties).map((x) => (x || '').trim()).filter(Boolean))])
   let picked = $state(new Set())
   let filter = $state('')
   let error = $state('')
@@ -21,6 +23,7 @@
       cfg = await api('/statuspagina')
       picked = new Set(cfg.tiles.map((t) => t.id))
       names = Object.fromEntries(cfg.tiles.map((t) => [t.id, t.name]))
+      secties = Object.fromEntries(cfg.tiles.map((t) => [t.id, t.sectie || '']))
     } catch (e) { error = e.message }
   }
   load()
@@ -36,7 +39,7 @@
     e?.preventDefault()
     msg = ''
     try {
-      const tiles = services.filter((s) => picked.has(s.id)).map((s) => ({ id: s.id, name: (names[s.id] || '').trim() }))
+      const tiles = services.filter((s) => picked.has(s.id)).map((s) => ({ id: s.id, name: (names[s.id] || '').trim(), sectie: (secties[s.id] || '').trim() }))
       cfg = await api('/statuspagina', { method: 'PUT', body: { enabled: cfg.enabled, title: cfg.title, intro: cfg.intro, tiles, bericht: cfg.bericht, bericht_niveau: cfg.bericht_niveau } })
       msg = cfg.enabled ? `Opgeslagen: ${tiles.length} tegels op /status.` : 'Opgeslagen (de pagina staat uit).'
       error = ''
@@ -50,7 +53,7 @@
     7 dagen. Geen adressen, fouten of notities. Staat Authentik als forward-auth voor het dashboard in NPM, zet daar dan
     een uitzondering voor <code>/status</code>, <code>/api/openbaar/</code> en <code>/assets/</code> als het ook zonder
     login moet (zie de handleiding <code>docs/statuspagina.md</code>). Per tegel
-    op de pagina is er ook een badge (status en uptime) voor een README of wiki, en de storingen staan ook in een feed:
+    op de pagina kan je een sectie geven (een kop, zoals de groepen bij Uptime Kuma). Per tegel is er ook een badge (status en uptime) voor een README of wiki, en de storingen staan ook in een feed:
     <code>/api/openbaar/status.atom</code>.</p>
   {#if error}<p class="e">{error}</p>{/if}
   {#if cfg}
@@ -75,6 +78,8 @@
             {#if picked.has(s.id)}
               <input class="pub" placeholder="naam op de pagina (leeg: {s.name})" bind:value={names[s.id]} maxlength="80"
                      aria-label="Openbare naam voor {s.name}" />
+              <input class="sct" placeholder="sectie (optioneel)" bind:value={secties[s.id]} maxlength="60" list="sp-secties"
+                     aria-label="Sectie voor {s.name}" />
               {#if cfg.enabled && saved.has(s.id)}
                 <button type="button" class="mini" onclick={() => (badgeFor = badgeFor === s.id ? null : s.id)}>badge</button>
               {/if}
@@ -88,6 +93,7 @@
           </li>
         {/each}
       </ul>
+      <datalist id="sp-secties">{#each bestaand as x (x)}<option value={x}></option>{/each}</datalist>
       {#if msg}<p class="ok">{msg}</p>{/if}
       <button class="btn">Opslaan</button>
     </form>
@@ -106,5 +112,6 @@
   .list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; margin-bottom: 3px; background: var(--fill); font-size: 13px }
   .list label { display: flex; gap: 6px; align-items: center; cursor: pointer; flex: 1 1 200px }
   .pub { flex: 1 1 200px; font-size: 12px }
+  .sct { flex: 0 1 150px; font-size: 12px }
   .badge { flex: 1 1 100%; display: grid; gap: 6px }
 </style>

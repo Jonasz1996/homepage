@@ -139,7 +139,8 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
         if s is None:
             continue
         state = _state(s, states.get(sid), now)
-        out.append((sid, {"name": (t.get("name") or s.name)[:80], "status": state,
+        out.append((sid, {"name": (t.get("name") or s.name)[:80], "sectie": str(t.get("sectie") or "")[:60],
+                          "status": state,
                     "uptime_24h": day[(sid, 0)].uptime if (sid, 0) in day else None,
                     "uptime_7d": week[(sid, 0)].uptime if (sid, 0) in week else None,
                     "days": [per_day[(sid, d)].uptime if (sid, d) in per_day else None
@@ -221,6 +222,8 @@ async def read(user: User = Depends(current_user), db: AsyncSession = Depends(ge
 class TileIn(BaseModel):
     id: int
     name: str = Field(default="", max_length=80)
+    # Een kop op de pagina (ronde 5 nr. 5): tegels met dezelfde sectie staan samen, zoals de groepen bij Uptime Kuma.
+    sectie: str = Field(default="", max_length=60)
 
 
 class SettingsIn(BaseModel):
@@ -238,7 +241,8 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
                 db: AsyncSession = Depends(get_db)):
     ids = [t.id for t in data.tiles]
     known = set((await db.execute(select(Service.id).where(Service.id.in_(ids)))).scalars())
-    tiles = [{"id": t.id, "name": t.name.strip()} for t in data.tiles if t.id in known]
+    tiles = [{"id": t.id, "name": t.name.strip(), **({"sectie": t.sectie.strip()} if t.sectie.strip() else {})}
+             for t in data.tiles if t.id in known]
     value = {"enabled": data.enabled, "title": data.title.strip() or "Status", "intro": data.intro.strip(),
              "tiles": tiles, "bericht": data.bericht.strip(), "bericht_niveau": data.bericht_niveau}
     row = await db.get(AppState, KEY)

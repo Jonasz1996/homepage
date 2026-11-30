@@ -27,6 +27,16 @@
   const STATE = { up: 'werkt', down: 'storing', onderhoud: 'onderhoud', onbekend: 'onbekend' }
   const dayClass = (d) => (d == null ? 'none' : d >= 0.999 ? 'g' : d >= 0.95 ? 'o' : 'r')
   const dayLabel = (back) => (back === 0 ? 'vandaag' : new Date(Date.now() - back * 86400000).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }))
+  // Secties (ronde 5 nr. 6): tegels met dezelfde sectie samen, in de volgorde waarin ze eerst voorkomen.
+  const secties = $derived.by(() => {
+    const out = []
+    for (const s of data?.services || []) {
+      let sec = out.find((x) => x.naam === (s.sectie || ''))
+      if (!sec) out.push((sec = { naam: s.sectie || '', items: [] }))
+      sec.items.push(s)
+    }
+    return out
+  })
   const at = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
   const dur = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 360) / 10} u` : `${Math.round(s / 86400)} dagen`)
 </script>
@@ -44,8 +54,10 @@
         <h1 class="ov {data.overall}">{OVERALL[data.overall]}{data.down ? ` (${data.down})` : ''}</h1>
         {#if data.intro}<p class="intro">{data.intro}</p>{/if}
         {#if data.bericht}<p class="msg {data.bericht_niveau}">{data.bericht}</p>{/if}
+        {#each secties as sec (sec.naam)}
+        {#if sec.naam}<h2 class="sec">{sec.naam}</h2>{/if}
         <ul>
-          {#each data.services as s}
+          {#each sec.items as s}
             <li class={s.status}>
               <i></i>
               <span class="n">{s.name}</span>
@@ -57,10 +69,11 @@
                 </span>
               {/if}
             </li>
-          {:else}
-            <li class="onbekend"><span class="n">Nog geen services gekozen.</span></li>
           {/each}
         </ul>
+        {:else}
+        <ul><li class="onbekend"><span class="n">Nog geen services gekozen.</span></li></ul>
+        {/each}
         {#if data.storingen?.length}
           <h2>Storingen, laatste 7 dagen</h2>
           <ul class="inc">
@@ -82,6 +95,7 @@
 </main>
 
 <style>
+  .sec { font-size: 13px; color: var(--muted); margin: 14px 0 -6px; font-weight: 600; text-transform: lowercase }
   .sp { max-width: 720px; margin: 8vh auto; padding: 0 16px }
   .pad { padding: 16px 18px }
   h1 { margin: 0 0 6px; font-size: 22px }

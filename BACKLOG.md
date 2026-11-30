@@ -39,7 +39,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    geocoding van Open-Meteo (geen sleutel). Pas bij *zoeken*, en alleen die naam gaat naar buiten.
 5. [x] (#131) **Zoekveld: zoekmachine kiezen.** DuckDuckGo (standaard), Google, Startpage, of je eigen SearXNG (adres), in
    Weergave. Zoals homepage.dev.
-6. [ ] **Statuspagina: secties.** De tegels op de pagina in groepen met een kop (bv. "Media", "Thuis"), zoals de groepen
+6. [x] (#132) **Statuspagina: secties.** De tegels op de pagina in groepen met een kop (bv. "Media", "Thuis"), zoals de groepen
    op de statuspagina van Uptime Kuma. Zonder secties blijft het zoals nu.
 7. [ ] **Security: openbare routes niet in zoekmachines.** `X-Robots-Tag: noindex` op `/status` en `/api/openbaar/`
    (uit te zetten), en een test op de headers van elke openbare route (nosniff, geen cookie).
