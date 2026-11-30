@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 86,
+    datum: '2026-11-30',
+    titel: 'Meldingen openen het juiste venster',
+    items: ['Een klik op "N tegels naar het archief" opent Tegels opruimen, waar je ze terugzet of echt weghaalt. Een melding van een webhook zonder tegel opent Webhooks.'],
+    instellen: [],
+  },
+  {
     nr: 85,
     datum: '2026-11-30',
     titel: 'Statuspagina en badges begrensd',

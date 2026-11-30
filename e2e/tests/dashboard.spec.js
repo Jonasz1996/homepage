@@ -911,9 +911,9 @@ test('meldingen: dezelfde melding drie keer staat er één keer, ×3, en in éé
   await expect(item).toContainText('×3')
   await expect(panel.locator('.n', { hasText: 'Job 2 mislukt' })).toHaveCount(0)
   await expect(item).toHaveClass(/unread/)
-  // Een webhook zonder tegel heeft geen venster: de klik zet de hele groep toch op gelezen.
+  // Een webhook zonder tegel opent Webhooks, en de klik zet de hele groep op gelezen.
   await item.click()
-  await expect(item).not.toHaveClass(/unread/)
+  await expect(page.getByRole('dialog').filter({ hasText: 'Back-ups' }).first()).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Meldingen' }).click()
   await expect(page.getByRole('dialog', { name: 'Meldingen' }).locator('.n', { hasText: 'Job 3 mislukt' })).not.toHaveClass(/unread/)
