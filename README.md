@@ -394,7 +394,8 @@ Later, deel 2 (internet, Wake-on-LAN en stroom):
   de hele maand en een staafje per dag. Zonder energiesensor rekent het dashboard de kWh uit zijn eigen metingen om de
   10 minuten (aangeduid met ≈)
 
-Later, deel 3 (Authentik en gsm):
+Later, deel 3 (Authentik en gsm). Stap voor stap, met forward-auth in NPM, groepen en wat te doen als je jezelf
+buitensluit: [docs/authentik.md](docs/authentik.md).
 
 - **inloggen met Authentik**: maak in Authentik een *OAuth2/OpenID Provider* (type confidential, signing key
   ingesteld) met als redirect-URI `https://homepage.jbogaert.be/api/auth/oidc/callback`, en een application met slug
