@@ -28,4 +28,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
 }
 
-export default mount(App, { target: document.getElementById('app') })
+// /status: de openbare statuspagina, zonder login en zonder de rest van het dashboard.
+const target = document.getElementById('app')
+export default location.pathname.replace(/\/$/, '') === '/status'
+  ? import('./lib/StatusPage.svelte').then((m) => mount(m.default, { target }))
+  : mount(App, { target })

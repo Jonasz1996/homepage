@@ -36,7 +36,7 @@ ALLOWED = [
 ]
 # Zonder current_user (inloggen, 2FA instellen, uitloggen, Authentik koppelen) of zonder sessie (webhooks, push).
 ALWAYS = re.compile(r"^/api/(auth/(state|setup|login|logout|herstel|password/nieuw|totp/enroll|totp/enable)"
-                    r"|auth/oidc(/start|/callback|/link)?|push/.*|hooks/.*|healthz)$")
+                    r"|auth/oidc(/start|/callback|/link)?|push/.*|hooks/.*|healthz|openbaar/.*)$")
 # Delen van /api/overzicht voor een kijker: alleen de status van de tegels.
 DELEN = ("status",)
 SERVICE_KEYS = ("id", "group_id", "name", "description", "url", "icon", "position", "parent_id", "maintenance_until")

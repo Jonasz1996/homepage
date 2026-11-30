@@ -3,6 +3,15 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 78,
+    datum: '2026-11-30',
+    titel: 'Openbare statuspagina op /status',
+    items: [
+      'Instellingen → Openbare statuspagina: kies tegels (met een eigen naam als je wil) en zet de pagina aan. Op /status ziet iedereen, zonder login, per tegel werkt/storing/onderhoud en de uptime over 24 uur en 7 dagen. Geen adressen, fouten of notities. Zoals de statuspagina van Uptime Kuma.',
+    ],
+    instellen: ['Staat Authentik als forward-auth voor het dashboard in NPM en moet /status ook zonder login: maak in NPM een uitzondering voor /status, /assets/ en /api/openbaar/.'],
+  },
+  {
     nr: 77,
     datum: '2026-11-30',
     titel: 'Compacte lijst voor de gsm, snelkoppelingen in het app-icoon',

@@ -50,6 +50,8 @@ export const WINDOWS = [
     load: () => import('./PushDevices.svelte') },
   { id: 'ntfy', menu: 'instellingen', label: 'ntfy-samenvatting', hint: 'één bericht per dag, kritieke diensten meteen',
     load: () => import('./Ntfy.svelte') },
+  { id: 'statuspagina', menu: 'instellingen', label: 'Openbare statuspagina', hint: 'gekozen tegels op /status, zonder login',
+    load: () => import('./StatusSettings.svelte') },
   { id: 'setup', menu: 'instellingen', label: 'Instellingen-checklist', hint: 'wat werkt, half of nog niet ingesteld',
     to: { id: 'attention', tab: 'instellingen' } },
   { id: 'weergave', menu: 'instellingen', label: 'Weergave', hint: 'eigen achtergrond, met of zonder effecten erboven, thema uit cssthema',

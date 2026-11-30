@@ -1,0 +1,60 @@
+"""Ronde 1 nr. 2: openbare statuspagina zonder login, alleen gekozen tegels en geen adressen of fouten."""
+
+from datetime import datetime, timedelta, timezone
+
+import httpx
+
+from app.main import app
+from app.models import CheckResult, Group, Page, Service, ServiceState
+from app.routers import statuspagina
+
+from .test_capacity import _db
+
+
+async def _fill(db):
+    page = Page(name="Home")
+    db.add(page)
+    await db.flush()
+    g = Group(page_id=page.id, name="Media", position=0)
+    db.add(g)
+    await db.flush()
+    plex = Service(group_id=g.id, name="Plex", url="http://192.168.0.50:32400", check={"type": "http"})
+    nas = Service(group_id=g.id, name="NAS", url="http://192.168.0.60", check={"type": "http"},
+                  maintenance_until=datetime.now(timezone.utc) + timedelta(hours=1))
+    geheim = Service(group_id=g.id, name="Geheim", url="http://192.168.0.70", check={"type": "http"})
+    db.add_all([plex, nas, geheim])
+    await db.flush()
+    now = datetime.now(timezone.utc)
+    db.add_all([ServiceState(service_id=plex.id, status="down", since=now, last_error="ConnectError 192.168.0.50"),
+                ServiceState(service_id=nas.id, status="up", since=now)])
+    db.add_all([CheckResult(service_id=plex.id, ts=now - timedelta(minutes=m), ok=m % 2 == 0, latency_ms=5)
+                for m in range(1, 11)])
+    await db.commit()
+    return plex.id, nas.id
+
+
+async def test_statuspagina(authed):
+    statuspagina._cache.clear()
+    agen, db = await _db()
+    plex, nas = await _fill(db)
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    assert (await anon.get("/api/openbaar/status")).status_code == 404  # staat uit
+    assert (await anon.get("/api/statuspagina")).status_code == 401
+
+    r = await authed.put("/api/statuspagina", json={"enabled": True, "title": "Thuis", "intro": "",
+                                                     "tiles": [{"id": plex, "name": "Films"}, {"id": nas}, {"id": 99999}]})
+    assert r.status_code == 200, r.text
+    assert [t["id"] for t in r.json()["tiles"]] == [plex, nas]
+
+    r = await anon.get("/api/openbaar/status")
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["title"] == "Thuis" and data["overall"] == "storing" and data["down"] == 1
+    by = {s["name"]: s for s in data["services"]}
+    assert set(by) == {"Films", "NAS"}
+    assert by["Films"]["status"] == "down" and by["Films"]["uptime_24h"] == 0.5
+    assert by["NAS"]["status"] == "onderhoud" and by["NAS"]["onderhoud_tot"]
+    text = r.text
+    assert "192.168" not in text and "ConnectError" not in text and "Plex" not in text and "Geheim" not in text
+    await anon.aclose()
+    await agen.aclose()

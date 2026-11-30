@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#83) **Widgets: tijdslimiet per integratie.** Eén trage API (bv. een node die niet antwoordt) houdt nu heel
    `/api/widgets` op, dus alle mini-dashboards. Per tegel een limiet; wie te laat is, krijgt "te traag" en de rest
    komt meteen.
-2. [ ] **Openbare statuspagina (vervanger van de statuspagina van Uptime Kuma).** Opt-in, alleen-lezen, geen
+2. [x] (#88) **Openbare statuspagina (vervanger van de statuspagina van Uptime Kuma).** Opt-in, alleen-lezen, geen
    login: gekozen tegels met up/down, uptime 24 u/7 d en lopend onderhoud. Geen adressen, fouten of notities.
 3. [ ] **Statusbadges.** `/api/badge/<sleutel>.svg` per tegel (up/down, uptime), voor een README of wiki, zoals
    Kuma. Alleen voor tegels die op de statuspagina staan.
