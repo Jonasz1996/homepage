@@ -38,7 +38,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    in Tegels opruimen als *container weg* (niet vanzelf wissen).
 5. [x] (#111) **ClusterForge-nodes in Aandacht.** Een node met beveiligingsupdates of *reboot nodig* (al in de nodes van
    ClusterForge) komt in Aandacht, per cluster gebundeld.
-6. [ ] **Handleiding ClusterForge.** `docs/clusterforge.md`: de koppeling, beheerde tegels, wat de sync doet, de
+6. [x] (#112) **Handleiding ClusterForge.** `docs/clusterforge.md`: de koppeling, beheerde tegels, wat de sync doet, de
    veiligheidsrem, en het dashboard bijwerken via ClusterForge (niet met bootstrap).
 7. [ ] **Inloggen met Authentik: "laatst aangemeld" en een test.** Zoals bij forward-auth: wie het laatst via OIDC
    binnenkwam (naam, account, groep), en een knop die de discovery en de sleutels van Authentik nu controleert.
