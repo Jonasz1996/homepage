@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 154,
+    datum: '2026-12-01',
+    titel: 'ClusterForge: een VIP die blijft wisselen',
+    items: ['Wisselt de VIP van een cluster 3 keer of meer in 24 uur van node, dan staat dat in Aandacht, met de betrokken nodes. Eén failover blijft gewoon een melding.'],
+    instellen: [],
+  },
+  {
     nr: 153,
     datum: '2026-12-01',
     titel: 'Geschiedenis als CSV',
