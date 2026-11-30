@@ -68,7 +68,7 @@ async def _check(db: AsyncSession, body: PlanIn) -> dict:
     try:
         return pbssync.check(await _value(db), body.model_dump())
     except ValueError as e:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e)) from e
+        raise HTTPException(422, str(e)) from e
 
 
 @router.post("/sync/plan")
@@ -113,7 +113,7 @@ async def create(body: PlanIn, request: Request, user: User = Depends(recent_aut
     hs, hd = await pbssync.ssh_host(db, c["src"]), await pbssync.ssh_host(db, c["dst"])
     # Dezelfde voorcontrole als de proef (daar met ✕): weigeren voor er iets op de bron verandert.
     if why := pbssync.blocked(c, hs, hd):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "; ".join(why))
+        raise HTTPException(422, "; ".join(why))
     async with job_lock(db, "pbs-sync") as ok:
         if not ok:
             raise HTTPException(status.HTTP_409_CONFLICT, "Er wordt al een PBS-sync ingesteld of nagekeken")
