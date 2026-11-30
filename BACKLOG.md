@@ -44,7 +44,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    om te testen.
 8. [x] (#152) **Docs: handleiding back-ups.** `docs/backups.md`: PBS, dekking per CT/VM, sync, de hersteltest en de
    kopie buiten de container, uit de README naar één plek.
-9. [ ] **Test: wat een kijker in het zoeken krijgt.** Een kijker krijgt via `/api/search` geen notities, geheimen of
+9. [x] (#153) **Test: wat een kijker in het zoeken krijgt.** Een kijker krijgt via `/api/search` geen notities, geheimen of
    logregels.
 10. [ ] **e2e: de lijstweergave op de gsm.** Op gsm-breedte: de compacte lijst, groepen inklappen en het zoekveld.
 
