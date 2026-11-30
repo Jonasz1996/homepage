@@ -498,6 +498,31 @@ async def clusters(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
             for k, a in alerts.items()]
 
 
+CF_SYNC_AFTER = timedelta(hours=1)
+
+
+async def clusterforge_sync(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """De ClusterForge-tegels (beheer) lukken al een uur niet: met de laatste fout en wanneer het laatst lukte."""
+    from .clusterforge_sync import STATE_KEY
+
+    v = await _state(db, STATE_KEY)
+    err, since = (v.get("last") or {}).get("error"), v.get("failing_since")
+    if not (v.get("service_id") and err and since):
+        return []
+    try:
+        start = _aware(datetime.fromisoformat(since))
+        ok = _aware(datetime.fromisoformat(v["last_ok"])) if v.get("last_ok") else None
+    except ValueError:
+        return []
+    if now - start < CF_SYNC_AFTER:
+        return []
+    text = f"Laatste fout: {str(err)[:200]}. " + (f"Laatst gelukt {ago(now - ok)} geleden." if ok else
+                                                   "Nog nooit gelukt sinds het beheer aan staat.")
+    return [item("cf-sync", "warn", "integraties", f"ClusterForge-tegels: synchroniseren lukt al {ago(now - start)} niet",
+                 text + " De tegels blijven staan zoals ze waren.", {"window": "detail", "service_id": v["service_id"]},
+                 sig=since, since=start)]
+
+
 async def capacity(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     out = []
     names = ctx.get("names") or {}
@@ -779,7 +804,7 @@ async def token_expiry(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
 
 
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
-           cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry)
+           cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync)
 
 
 async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dict:

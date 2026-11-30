@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 91,
+    datum: '2026-11-30',
+    titel: 'ClusterForge-tegels: mislukte sync in Aandacht',
+    items: ['Lukt het synchroniseren van de ClusterForge-tegels (beheer) al een uur niet, dan staat dat in ! Aandacht, met de laatste fout en wanneer het laatst lukte. Het venster van het beheer toont dat ook. De tegels blijven intussen staan zoals ze waren.'],
+    instellen: [],
+  },
+  {
     nr: 90,
     datum: '2026-11-30',
     titel: 'Tegels uit Docker-labels',

@@ -181,3 +181,50 @@ async def test_without_nodes_endpoint_and_adopting_imported_tiles(authed, monkey
     assert (await cfs.sync(db, http)) == {"skipped": True}
     await db.close()
     assert (await authed.put("/api/clusterforge/beheer", json={"service_id": hp.id})).status_code == 400
+
+
+async def test_sync_mislukt_in_aandacht(authed, monkeypatch):
+    """Ronde 2 nr. 8: lukt de sync een uur niet, dan staat dat in Aandacht, met de fout en wanneer het laatst lukte."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import AppState
+    from app.security import encrypt_json
+
+    fake = FakeCFNodes(with_nodes=False)
+    http = HttpClients(httpx.MockTransport(fake))
+    monkeypatch.setattr(router, "clients", http)
+    router._cache.clear()
+    g = await _group(authed)
+    src = await _svc(authed, g, "clusterforge", BASE, secrets={"token": TOKEN}, name="CF")
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).json()["result"]["error"] is None
+
+    async def items():
+        return [i for i in (await authed.get("/api/attention")).json()["items"] if i["key"] == "cf-sync"]
+
+    agen, db = await _db()
+    (await db.get(Service, src)).secrets = encrypt_json({"token": "cfa_fout"})
+    await db.commit()
+    for _ in range(2):  # twee rondes: "sinds" blijft de eerste fout
+        await cfs.sync(db, http)
+        await db.commit()
+    st = await db.get(AppState, cfs.STATE_KEY)
+    first = st.value["failing_since"]
+    assert st.value["last_ok"] < first
+    assert await items() == []  # nog geen uur
+
+    # Een uur later: in Aandacht, met de fout en wanneer het laatst lukte.
+    st.value = {**st.value, "failing_since": (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()}
+    await db.commit()
+    got = await items()
+    assert len(got) == 1 and got[0]["level"] == "warn" and got[0]["area"] == "integraties"
+    assert "2 uur" in got[0]["title"] and "401" in got[0]["text"] and "Laatst gelukt" in got[0]["text"]
+    assert got[0]["fix"] == {"window": "detail", "service_id": src}
+
+    # Weer goed: weg uit Aandacht.
+    (await db.get(Service, src)).secrets = encrypt_json({"token": TOKEN})
+    await db.commit()
+    assert (await cfs.sync(db, http))["error"] is None
+    await db.commit()
+    assert "failing_since" not in (await db.get(AppState, cfs.STATE_KEY)).value
+    assert await items() == []
+    await db.close()

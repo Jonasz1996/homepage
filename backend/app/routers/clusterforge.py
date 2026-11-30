@@ -34,7 +34,8 @@ async def get_beheer(user: User = Depends(current_user), db: AsyncSession = Depe
     managed = sum(1 for s in services if (s.config or {}).get(cfs.MARK))
     await db.commit()
     return {"service_id": v.get("service_id"), "page_id": v.get("page_id"), "nodes": v.get("nodes", True),
-            "last": v.get("last"), "managed": managed, "sources": _sources(services),
+            "last": v.get("last"), "last_ok": v.get("last_ok"), "failing_since": v.get("failing_since"),
+            "managed": managed, "sources": _sources(services),
             "pages": [{"id": p.id, "name": p.name} for p in pages], "every": cfs.EVERY}
 
 
