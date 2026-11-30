@@ -43,7 +43,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    instellingen en sleutels hij vraagt.
 9. [x] (#173) **Test: elke integratie staat in de docs.** Elke soort uit het register heeft uitleg bij zijn instellingen en
    staat in `docs/integraties.md`.
-10. [ ] **Test: de kleur van een feed in het mini dashboard.** Een kleur in een cel wordt alleen als `#rrggbb` getoond,
+10. [x] (#174) **Test: de kleur van een feed in het mini dashboard.** Een kleur in een cel wordt alleen als `#rrggbb` getoond,
     andere tekst niet (geen CSS uit de instellingen in de pagina).
 
 ## Ronde 8 (2026-11-30)
