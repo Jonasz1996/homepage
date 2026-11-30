@@ -17,7 +17,7 @@ from ..integrations.clusterforge import ClusterForge
 from ..integrations.rest import RestApi
 from ..integrations.npm import NginxProxyManager, host_url
 from ..layout import record_revision
-from ..models import Group, Service, User
+from ..models import Group, Service, ServiceState, User
 from ..monitoring.checks import HttpClients
 from ..wol import normalize_mac
 
@@ -86,15 +86,41 @@ async def list_integrations(user: User = Depends(current_user)):
 @router.get("/widgets")
 async def widgets(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     services = (await db.execute(select(Service).where(Service.type.in_(list(REGISTRY))))).scalars().all()
+    up = set((await db.execute(select(ServiceState.service_id).where(
+        ServiceState.service_id.in_([s.id for s in services]), ServiceState.status == "up"))).scalars())
+    own = {s.id for s in services if s.id in up and own_check(s.check)}
     # Verbinding teruggeven vóór de (soms trage) API's van de integraties: de services zijn al geladen.
     await db.close()
     sem = asyncio.Semaphore(10)
 
     async def one(s: Service):
         async with sem:
-            return s.id, await _cached(s, "summary", SUMMARY_TTL, lambda i: _fields(i))
+            data = await _cached(s, "summary", SUMMARY_TTL, lambda i: _fields(i))
+            return s.id, soften_status(data, REGISTRY[s.type].label) if s.id in own else data
 
     return {str(sid): data for sid, data in await asyncio.gather(*(one(s) for s in services))}
+
+
+def own_check(check: dict | None) -> bool:
+    """Kijkt de homepage zelf (ping, tcp, http, ...) en niet via de API van de integratie?"""
+    c = check or {}
+    return bool(c.get("type")) and c.get("type") not in ("api", "push") and not c.get("paused")
+
+
+def soften_status(data: dict, source: str) -> dict:
+    """Een veld "Status: Down" van de integratie (bv. ClusterForge) terwijl de eigen check van de homepage de tegel
+    gezond ziet: dan stond er "2.2 ms" naast "Status Down". De eigen check wint voor de kleur van de tegel; het veld
+    blijft, als waarschuwing met de bron erbij, zodat je ziet dat de bron iets anders zegt."""
+    fields = data.get("fields")
+    if not fields:
+        return data
+    out = []
+    for f in fields:
+        if str(f.get("label") or "").strip().lower() == "status" and f.get("level") == "err":
+            f = {**f, "label": f"{source}", "level": "warn",
+                 "title": f"{source} zegt {f.get('value')}, maar de eigen check van de homepage krijgt antwoord."}
+        out.append(f)
+    return {**data, "fields": out}
 
 
 async def _fields(i: Integration) -> dict:

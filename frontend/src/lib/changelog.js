@@ -3,6 +3,15 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 70,
+    datum: '2026-11-30',
+    titel: 'Geen "2.2 ms" en "Status Down" meer op één tegel',
+    items: [
+      'Zegt een integratie (bv. ClusterForge) "Status: Down" terwijl de eigen check van de homepage (ping, tcp, http) antwoord krijgt, dan staat dat veld nu oranje als "ClusterForge Down", met uitleg als je erover gaat. De eigen check bepaalt of de tegel down is.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 69,
     datum: '2026-11-30',
     titel: 'Proxmox-tegel: een draaiende node niet meer als 0/1',

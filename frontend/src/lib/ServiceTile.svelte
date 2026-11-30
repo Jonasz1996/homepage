@@ -127,7 +127,7 @@
     </span>
     {#if widget?.fields?.length}
       <span class="wf">
-        {#each widget.fields as f}<span class="f lv-{f.level || 'none'}"><i>{f.label}</i> {value(f.value)}</span>{/each}
+        {#each widget.fields as f}<span class="f lv-{f.level || 'none'}" title={f.title}><i>{f.label}</i> {value(f.value)}</span>{/each}
       </span>
     {:else if widget?.error}
       <span class="wf"><span class="f lv-err" title={widget.error}>⚠ {widget.error}</span></span>
