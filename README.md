@@ -30,6 +30,7 @@ waarin je alles vanuit de browser beheert.
 - [Meldingen](docs/meldingen.md): het meldingencentrum, web push, ntfy, minder meldingen en wat waar terechtkomt
 - [Checks](docs/checks.md): welke check je kiest, HTTP, TCP met TLS, certificaten, wanneer down, push-checks en Uptime Kuma vervangen
 - [Integraties](docs/integraties.md): per soort tegel (Proxmox, NPM, Authentik, ClusterForge, agenda, ...) de instellingen en sleutels
+- [Openbare adressen](docs/api.md): wat zonder login bereikbaar is (push, hooks, healthz, badges, statuspagina) en hoe het begrensd is
 - [Back-ups](docs/backups.md): is elke VM en CT gedekt, lukken de back-ups, een tweede PBS, de hersteltest, en het dashboard zelf
 - [Statuspagina](docs/statuspagina.md): de openbare pagina op /status, badges, de feed en wat er nooit op komt
 - [ClusterForge](docs/clusterforge.md): apps als tegels, clusters en nodes (beheer), en het dashboard zelf als cluster bijwerken

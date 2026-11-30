@@ -1,0 +1,58 @@
+# Openbare adressen
+
+Bijna alles in de API vraagt een login (een sessiecookie, en bij een wijziging de header
+`X-Requested-With: homepage`). Deze pagina somt op wat **zonder** sessie bereikbaar is, wat het terugstuurt en hoe het
+begrensd is. Een test faalt zodra er een route zonder login bijkomt die hier niet staat: een
+nieuw openbaar adres is altijd een bewuste keuze.
+
+Achter NPM met Authentik (forward-auth) moeten de adressen uit *Voor scripts en apps* en *Openbaar* een uitzondering
+krijgen; de rest gaat gewoon door Authentik (zie [Authentik](authentik.md)).
+
+## Voor scripts en apps
+
+| Adres | Wat | Begrenzing |
+|---|---|---|
+| `GET /api/ping` | `{"ok": true}`: de API draait (voor de installer en de e2e-tests). | geen, er gebeurt niets |
+| `GET /api/healthz` | `{"ok": ..., "herstart": ...}`, 200 of 503: database, worker en of de API oude code draait. Voor Zabbix of een web scenario. Van buitenaf (niet het LAN): 404. | 5 s in het geheugen |
+| `GET /api/push/{token}`, `POST /api/push/{token}` | Een push-check meldt zich, zoals bij Uptime Kuma: `?status=up&msg=OK&ping=`. Het token is het geheim. | 30 signalen per minuut per check; na 20 onbekende tokens per IP een 429; body tot 16 kB |
+| `POST /api/hooks/{token}` | Webhook van Proxmox, PBS, Home Assistant, Uptime Kuma of een eigen script: wordt een melding. | 60 per minuut per webhook; body tot 64 kB |
+
+## Openbaar
+
+Alleen wat je zelf openbaar zette (Beheer → Statuspagina): de rest bestaat voor deze adressen niet.
+
+| Adres | Wat | Begrenzing |
+|---|---|---|
+| `GET /api/openbaar/status` | De statuspagina als JSON: gekozen tegels, uptime van 30 dagen, incidenten en gepland onderhoud. | 120 per minuut per IP, 30 s cache |
+| `GET /api/openbaar/status.atom` | Dezelfde incidenten als Atom-feed. | idem |
+| `GET /api/openbaar/badge/{service_id}.svg` | Badge met de status van een openbare tegel. | idem |
+| `GET /api/openbaar/badge/{service_id}/uptime.svg` | Badge met de uptime van 24 uur. | idem |
+| `GET /api/openbaar/badge/{service_id}/ping.svg` | Badge met de gemiddelde responstijd van het laatste uur. | idem |
+
+## Aanmelden
+
+Deze adressen werken zonder sessie omdat ze er een maken (of afsluiten). Mislukte pogingen tellen per IP en per account.
+
+| Adres | Wat |
+|---|---|
+| `GET /api/auth/state` | Of er al een account is, of je aangemeld bent en welke manieren er zijn. |
+| `POST /api/auth/setup` | Het eerste account, alleen met het setup-token en zolang er geen account is. |
+| `POST /api/auth/login` | Gebruikersnaam, wachtwoord en 2FA-code. |
+| `POST /api/auth/herstel` | Een herstelcode als je 2FA kwijt is. |
+| `POST /api/auth/logout` | Afmelden (zonder sessie: niets te doen). |
+| `POST /api/auth/forward` | Aanmelden via forward-auth van NPM en Authentik; telt alleen met het juiste geheim. |
+| `GET /api/auth/oidc` | Of OIDC aan staat. |
+| `GET /api/auth/oidc/start` | Naar de login van Authentik. |
+| `GET /api/auth/oidc/callback` | Terug van Authentik: state, nonce en PKCE worden nagekeken. |
+
+## Met een eigen controle
+
+Geen sessie in de route zelf, wel een eigen sleutel of een controle binnenin.
+
+| Adres | Controle |
+|---|---|
+| `PUT /api/webpush/subscriptions/renew` | De service worker vernieuwt zijn pushadres met een eigen vernieuwsleutel; 10 missers per IP en dan dicht. |
+| `GET /api/ssh/files/dl/{token}` | Een download uit 📁 bestanden: een token van één minuut, één keer bruikbaar, gemaakt vanuit je sessie. |
+| `WS /api/ssh/ws/{host_id}` | De terminal: de websocket kijkt de sessie, de Origin en (van buitenaf) een verse 2FA na voor hij opent. |
+| `WS /api/cron/ws/run/{job_id}` | Een cronjob nu uitvoeren: dezelfde controle als de terminal. |
+| `WS /api/cron/ws/tail/{target}` | Het log van een cronjob volgen: sessie en Origin, zonder verse 2FA (alleen lezen). |
