@@ -10,6 +10,7 @@
   import OutsideDialog from './OutsideDialog.svelte'
   import PageView, { endDrag, newPage } from './PageView.svelte'
   import ReauthDialog from './ReauthDialog.svelte'
+  import KlokWeer from './KlokWeer.svelte'
   import SearchPanel from './SearchPanel.svelte'
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
@@ -233,6 +234,7 @@
         <button class="mini" onclick={() => dash.retry()}>opnieuw proberen</button>
       </div>
     {/if}
+    <KlokWeer />
     {#if !dash.viewer}<AttentionStrip />{/if}
     {#if !query.trim()}<PageView part="tabs" />{/if}
   </Card>

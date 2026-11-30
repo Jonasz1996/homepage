@@ -42,7 +42,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    veiligheidsrem, en het dashboard bijwerken via ClusterForge (niet met bootstrap).
 7. [x] (#113) **Inloggen met Authentik: "laatst aangemeld" en een test.** Zoals bij forward-auth: wie het laatst via OIDC
    binnenkwam (naam, account, groep), en een knop die de discovery en de sleutels van Authentik nu controleert.
-8. [ ] **Klok en weer bovenaan (opt-in).** Zoals de info-widgets van homepage.dev: tijd en het weer van Open-Meteo
+8. [x] (#114) **Klok en weer bovenaan (opt-in).** Zoals de info-widgets van homepage.dev: tijd en het weer van Open-Meteo
    (geen sleutel nodig), één regel boven de tegels, uit te zetten in Weergave.
 9. [ ] **Aandacht sneller.** `/api/attention` doet bij elke poll alle bronnen opnieuw; 15 s onthouden per proces
    (leeg na negeren of een wijziging), en meten hoe lang elke bron duurt (diagnose).

@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 99,
+    datum: '2026-11-30',
+    titel: 'Klok en weer bovenaan',
+    items: ['Zoals de info-widgets van homepage.dev: bovenaan het dashboard de tijd en de datum, en het weer van nu (temperatuur, weer en wind) van Open-Meteo, zonder sleutel. Allebei uit tot je ze aanzet. Het weer wordt 15 minuten onthouden.'],
+    instellen: ['Instellingen → Weergave → Klok en weer: aanvinken, en voor het weer de plaats en de coördinaten invullen. De container moet api.open-meteo.com kunnen bereiken (OPNsense).'],
+  },
+  {
     nr: 98,
     datum: '2026-11-30',
     titel: 'Inloggen met Authentik: laatst aangemeld en een test',

@@ -1,0 +1,50 @@
+"""Ronde 3 nr. 8: klok en weer bovenaan (opt-in), het weer van Open-Meteo, 15 minuten onthouden."""
+
+import httpx
+import pytest
+
+from app.routers import klokweer
+
+
+@pytest.fixture(autouse=True)
+def _clean():
+    klokweer._cache.clear()
+    yield
+    klokweer._cache.clear()
+
+
+async def test_klok_en_weer(authed, monkeypatch):
+    calls = []
+
+    async def fake(lat, lon):
+        calls.append((lat, lon))
+        return {"current": {"temperature_2m": 7.4, "weather_code": 61, "wind_speed_10m": 18.0, "is_day": 0,
+                            "time": "2026-11-30T20:00"}}
+    monkeypatch.setattr(klokweer, "fetch", fake)
+
+    r = (await authed.get("/api/klokweer")).json()
+    assert r == {"klok": False, "weer": False, "plaats": "", "lat": None, "lon": None, "nu": None}  # staat uit
+    assert (await authed.put("/api/klokweer", json={"klok": True, "weer": True})).status_code == 422  # geen plaats
+
+    r = await authed.put("/api/klokweer", json={"klok": True, "weer": True, "plaats": " Gent ", "lat": 51.05432,
+                                                 "lon": 3.71742})
+    assert r.status_code == 200, r.text
+    nu = r.json()["nu"]
+    assert r.json()["plaats"] == "Gent" and nu["temp"] == 7.4 and nu["tekst"] == "regen" and nu["dag"] is False
+    await authed.get("/api/klokweer")
+    assert calls == [(51.05, 3.72)]  # afgerond, en de tweede keer uit het geheugen
+
+    # Open-Meteo onbereikbaar: een fout, geen crash; niet meteen opnieuw.
+    klokweer._cache.clear()
+
+    async def down(lat, lon):
+        calls.append("down")
+        raise httpx.ConnectError("weg")
+    monkeypatch.setattr(klokweer, "fetch", down)
+    assert "niet bereikbaar" in (await authed.get("/api/klokweer")).json()["nu"]["error"]
+    await authed.get("/api/klokweer")
+    assert calls.count("down") == 1
+
+
+def test_codes():
+    assert klokweer.describe(0) == "helder" and klokweer.describe(95) == "onweer" and klokweer.describe(1234) == "?"
