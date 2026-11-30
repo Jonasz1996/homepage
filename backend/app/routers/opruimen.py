@@ -17,7 +17,7 @@ from ..db import get_db
 from ..deps import audit, current_session, current_user
 from ..layout import record_revision
 from ..models import AppState, Group, Service, ServiceState, Session, User
-from ..monitoring import clusterforge as cfapps
+from ..monitoring import autotegels, clusterforge as cfapps
 from ..monitoring.clusterforge import _archive_group, is_managed
 from .layout import _guard_removal
 
@@ -63,7 +63,7 @@ async def candidates(days: int = DEFAULT_DAYS, user: User = Depends(current_user
         st = states.get(s.id)
         reason, since = None, None
         if (archive is not None and s.group_id == archive.id) or cfg.get("cf_weg"):
-            reason, since = "archief", cfg.get("cf_weg")
+            reason, since = "archief", cfg.get("cf_weg") or cfg.get("auto_weg")
         elif st is not None and st.status == "down" and not (s.check or {}).get("paused") \
                 and (s.maintenance_until is None or _utc(s.maintenance_until) < now) \
                 and _utc(st.since) <= now - timedelta(days=days):
@@ -72,10 +72,11 @@ async def candidates(days: int = DEFAULT_DAYS, user: User = Depends(current_user
             continue
         out.append({"id": s.id, "name": s.name, "group": names.get(s.group_id, ""), "url": s.url, "reason": reason,
                     "since": since, "error": st.last_error if st and reason == "down" else None,
-                    "clusterforge": is_managed(s)})
+                    "clusterforge": is_managed(s), "terug": bool(cfg.get("auto_weg"))})
     out += _duplicates([s for s in services if s.id not in {c["id"] for c in out}], names)
     hidden = await hidden_keys(db)
-    return {"days": days, "candidates": out, "hidden": [{"key": k, "name": v} for k, v in sorted(hidden.items())]}
+    return {"days": days, "candidates": out, "hidden": [{"key": k, "name": v} for k, v in sorted(hidden.items())],
+            "auto": await autotegels.settings(db)}
 
 
 def _squash(text: str) -> str:
@@ -146,5 +147,35 @@ async def unhide(key: str, request: Request, user: User = Depends(current_user),
     name = hidden.pop(key)
     await _save_hidden(db, hidden)
     await audit(db, request, user, "cf_tile_unhidden", key=key, name=name)
+    await db.commit()
+    return {"ok": True}
+
+
+class AutoIn(BaseModel):
+    npm: bool = False
+    archive: bool = False
+    archive_days: int = Field(default=autotegels.DEFAULT_DAYS, ge=1, le=365)
+
+
+@router.put("/auto")
+async def put_auto(data: AutoIn, request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Vanzelf: nieuwe proxy hosts uit NPM als tegel, en tegels die lang down zijn naar het archief (BACKLOG J3)."""
+    await autotegels.save(db, data.model_dump())
+    await audit(db, request, user, "auto_tegels", **data.model_dump())
+    await db.commit()
+    return await autotegels.settings(db)
+
+
+@router.post("/terug/{service_id}")
+async def restore(service_id: int, request: Request, user: User = Depends(current_user),
+                  db: AsyncSession = Depends(get_db)):
+    """Een tegel die vanzelf naar het archief ging, terug naar zijn groep met een lopende check."""
+    s = await db.get(Service, service_id)
+    if s is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tegel niet gevonden")
+    if not await autotegels.restore(db, s):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Deze tegel ging niet vanzelf naar het archief")
+    await audit(db, request, user, "service_restored", name=s.name)
+    await record_revision(db, user, f"{s.name} terug uit het archief")
     await db.commit()
     return {"ok": True}

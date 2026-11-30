@@ -11,6 +11,7 @@ from ..deps import event, notify
 from ..integrations import IntegrationError, build
 from ..integrations.npm import host_url
 from ..models import AppState, Service
+from . import autotegels
 from .checks import HttpClients
 
 log = logging.getLogger("homepage.worker")
@@ -21,8 +22,10 @@ def _host(url: str | None) -> str | None:
 
 
 async def watch_npm(db: AsyncSession, clients: HttpClients) -> None:
-    """Meldt proxy hosts die in NPM bijgekomen zijn en nog geen tegel hebben (één keer per host)."""
+    """Meldt proxy hosts die in NPM bijgekomen zijn en nog geen tegel hebben (één keer per host). Staat "vanzelf uit NPM"
+    aan (autotegels), dan worden het meteen tegels."""
     known = {_host(u) for u in (await db.execute(select(Service.url))).scalars()}
+    auto = (await autotegels.settings(db))["npm"]
     for svc in (await db.execute(select(Service).where(Service.type == "npm"))).scalars().all():
         try:
             hosts = await build(svc, clients).proxy_hosts()
@@ -38,6 +41,13 @@ async def watch_npm(db: AsyncSession, clients: HttpClients) -> None:
             continue
         seen = set(state.value.get("hosts", []))
         new = [n for n in names if n not in seen and n not in known]
+        if new and auto:
+            # Vanzelf een tegel (BACKLOG J3), alleen voor hosts die in NPM aan staan.
+            urls = {_host(host_url(h)): host_url(h) for h in hosts if host_url(h) and h.get("enabled", True)}
+            make = [(autotegels.host_name(urls[n]), urls[n]) for n in new if n in urls]
+            await autotegels.add_npm_hosts(db, svc, make)
+            known.update(n for n in new if n in urls)
+            new = [n for n in new if n not in urls]
         if new:
             shown = ", ".join(new[:5]) + (f" en {len(new) - 5} meer" if len(new) > 5 else "")
             notify(db, f"{len(new)} nieuwe host{'s' if len(new) > 1 else ''} in NPM", f"{shown}. Importeer ze via ▤ op de NPM-tegel.",

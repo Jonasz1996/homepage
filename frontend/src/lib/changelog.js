@@ -3,6 +3,17 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 76,
+    datum: '2026-11-30',
+    titel: 'Tegels vanzelf uit NPM, dode tegels vanzelf naar het archief',
+    items: [
+      'Tegels opruimen → vanzelf: een nieuwe proxy host in NPM wordt meteen een tegel met een check, in de groep Nieuw. Hosts die in NPM uit staan krijgen alleen een melding, zoals vroeger.',
+      'En: een tegel die al N dagen down is (standaard 14) gaat vanzelf naar het ingeklapte archief, met een gepauzeerde check. In Tegels opruimen zet je hem terug of haal je hem echt weg. Nodes van Proxmox en PBS blijven altijd staan.',
+      'Allebei staan uit tot je ze aanzet. Elke keer een melding en een versie (Versies), dus terug te draaien.',
+    ],
+    instellen: ['Tegels opruimen → vanzelf: aanvinken wat je wil.'],
+  },
+  {
     nr: 75,
     datum: '2026-11-30',
     titel: 'Laatste back-up op elke tegel, en downloadclients',
