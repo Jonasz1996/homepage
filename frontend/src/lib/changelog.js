@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 109,
+    datum: '2026-11-30',
+    titel: 'Handleiding statuspagina',
+    items: ['Nieuwe handleiding docs/statuspagina.md: aanzetten, tegels en namen, het bericht, de badges, de feed, wat er nooit op komt en de uitzondering in NPM. Het venster van de statuspagina noemt nu ook /assets/ bij die uitzondering: zonder dat laadt de pagina van buitenaf niet.'],
+    instellen: ['Staat Authentik als forward-auth voor het dashboard en moet /status van buitenaf werken: kijk of /assets/ in de uitzondering in NPM staat (zie de handleiding).'],
+  },
+  {
     nr: 108,
     datum: '2026-11-30',
     titel: 'Hoofdscherm gemeten',

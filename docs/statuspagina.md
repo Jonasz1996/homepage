@@ -1,0 +1,110 @@
+# De openbare statuspagina
+
+Een pagina zonder login op `/status`, zoals de statuspagina van Uptime Kuma. Je kiest zelf welke tegels erop staan en
+onder welke naam. Bezoekers zien alleen of het werkt, de uptime en de storingen. Ze zien niets over hoe je netwerk in
+elkaar zit.
+
+Standaard staat de pagina uit. Zolang ze uit staat, geven `/status`, de badges en de feed een 404.
+
+---
+
+## Aanzetten
+
+1. **Instellingen → Openbare statuspagina**.
+2. Vink *statuspagina aan* aan. Geef een titel en, als je wil, een uitleg bovenaan.
+3. Vink de tegels aan die erop moeten. Per tegel kan je een **naam op de pagina** geven, bv. "Films" in plaats van
+   "plex-lxc-104". Laat je het leeg, dan komt de naam van de tegel erop.
+4. *Opslaan*. Open `/status` in een privévenster om te zien wat een bezoeker ziet.
+
+Een tegel die je later verwijdert, verdwijnt vanzelf van de pagina. De tegels staan in dezelfde volgorde als in het
+dashboard.
+
+---
+
+## Wat erop staat
+
+- **Bovenaan** de totale stand: *alles werkt*, *storing* (met het aantal) of *onderhoud*.
+- **Per tegel**:
+  - up, down, onderhoud of `?` (nog geen check, of de check is gepauzeerd);
+  - de uptime over 24 uur en 7 dagen;
+  - een balk van 30 dagen, één streepje per dag (UTC);
+  - in onderhoud: tot wanneer.
+- **Storingen van de laatste 7 dagen**: welke tegel, van wanneer tot wanneer, en hoe lang. Lopende storingen staan
+  bovenaan. Er staan er hoogstens 20.
+- **Bericht bovenaan** (optioneel): bv. "Zaterdag 9:00-10:00 gepland onderhoud aan de NAS". Je kiest de soort *info*,
+  *onderhoud* of *storing*, en daar hangt de kleur van af. Laat je het leeg, dan staat er geen bericht.
+
+Een open pagina ververst elke minuut. De server berekent ze hoogstens elke 30 seconden opnieuw, hoeveel bezoekers
+er ook zijn.
+
+---
+
+## Wat er nooit op komt
+
+- Adressen, IP's, poorten of URL's van tegels.
+- Foutmeldingen (bv. `ConnectError 192.168.0.50`), notities, groepen en pagina's.
+- Tegels die je niet aanvinkte, ook niet in de storingen.
+- Responstijden (behalve op de ping-badge, als je die zelf ergens plaatst).
+
+Een test (`test_statuspagina.py`) controleert dat bij elke wijziging.
+
+---
+
+## Badges
+
+Per tegel op de pagina zijn er drie badges (SVG), bv. voor een README of wiki:
+
+| Badge | Adres | Kleur |
+|---|---|---|
+| status | `/api/openbaar/badge/<id>.svg` | groen up, rood down, oranje onderhoud, grijs `?` |
+| uptime (24 uur) | `/api/openbaar/badge/<id>/uptime.svg` | groen vanaf 99%, oranje vanaf 95%, anders rood |
+| ping (gemiddelde, laatste uur) | `/api/openbaar/badge/<id>/ping.svg` | groen onder 500 ms, oranje onder 2 s, anders rood |
+
+De markdown vind je in het venster: zet een vinkje bij de tegel, *Opslaan*, en klik dan op **badge** naast de tegel.
+Op de badge staat de naam die je voor de pagina koos.
+
+---
+
+## De feed
+
+De storingen en het bericht bovenaan staan ook in een Atom-feed op `/api/openbaar/status.atom`, zoals de abonnementen
+van Statuspage. Plak dat adres in een feedlezer (bv. FreshRSS, Miniflux of Thunderbird). Onderaan `/status` staat
+ook een link *volgen (feed)*.
+
+- Je krijgt een item als een storing begint, en een nieuw item als ze voorbij is, met hoe lang ze duurde.
+- Het bericht bovenaan is ook een item. Verander je de tekst, dan wordt het een nieuw item.
+- Voor de feed gelden dezelfde regels als voor de pagina: alleen de gekozen tegels, met hun naam op de pagina.
+
+---
+
+## Van buitenaf
+
+Bezoekers van buitenaf komen pas op `/status` als NPM (of de tunnel) dat doorlaat. Staat Authentik als forward-auth
+voor het dashboard, zet dan in NPM (Advanced) een uitzondering zonder login, zoals in
+[Authentik, B stap 4](authentik.md#b-forward-auth-via-npm):
+
+```nginx
+location ~ ^/(status$|api/openbaar/|assets/|favicon\.svg$|manifest\.webmanifest$) {
+    proxy_pass $forward_scheme://$server:$port;
+}
+```
+
+- `/status` is de pagina zelf, `/api/openbaar/` de gegevens, de badges en de feed.
+- `/assets/`, het icoon en het manifest zijn de bestanden van de pagina. Daar staat geen enkel gegeven in.
+
+Al het andere blijft achter Authentik. De routes onder `/api/openbaar/` antwoorden hoogstens 120 keer per minuut per
+IP. Vraagt iemand vaker, dan krijgt die een 429 (*probeer zo opnieuw*).
+
+Wil je de pagina alleen thuis? Laat de uitzondering in NPM dan gewoon weg.
+
+---
+
+## Problemen
+
+- **"Er is hier geen statuspagina."**: de pagina staat uit. Zet ze aan in Instellingen → Openbare statuspagina.
+- **Van buitenaf kom je op de login van Authentik, of de pagina blijft leeg**: de uitzondering in NPM ontbreekt of
+  is onvolledig (zie hierboven; zonder `/assets/` laadt de pagina niet).
+- **Een tegel staat op `?`**: die tegel heeft geen check, of de check is gepauzeerd. Geef hem een check in het
+  dashboard.
+- **Een badge geeft 404**: de tegel staat niet (meer) op de pagina, of de pagina staat uit.
+- **De uptime toont `—`**: er zijn nog geen checks in die periode, bv. net na het toevoegen.

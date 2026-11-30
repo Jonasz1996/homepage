@@ -43,7 +43,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 8. [x] (#124) **ClusterForge: token testen.** Een knop in het beheer die zegt welke clusters het token ziet en of `/nodes`
    werkt, zoals *Authentik nu testen*.
 9. [x] (#125) **Overzicht meten.** Zoals Aandacht (#115): hoe lang elk deel van `/api/overzicht` duurt, in de diagnose.
-10. [ ] **Handleiding statuspagina.** `docs/statuspagina.md`: aanzetten, tegels en namen, bericht, badges, de feed,
+10. [x] (#126) **Handleiding statuspagina.** `docs/statuspagina.md`: aanzetten, tegels en namen, bericht, badges, de feed,
     de uitzonderingen in NPM en wat er nooit op komt.
 
 ## Ronde 3 (2026-11-30)

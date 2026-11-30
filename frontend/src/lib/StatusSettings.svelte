@@ -48,7 +48,8 @@
   <p class="hint">Een pagina zonder login op <a href="/status" target="_blank" rel="noopener">/status</a>, zoals de
     statuspagina van Uptime Kuma: per gekozen tegel alleen een naam, werkt/storing/onderhoud en de uptime over 24 uur en
     7 dagen. Geen adressen, fouten of notities. Staat Authentik als forward-auth voor het dashboard in NPM, zet daar dan
-    een uitzondering voor <code>/status</code> en <code>/api/openbaar/</code> als het ook zonder login moet. Per tegel
+    een uitzondering voor <code>/status</code>, <code>/api/openbaar/</code> en <code>/assets/</code> als het ook zonder
+    login moet (zie de handleiding <code>docs/statuspagina.md</code>). Per tegel
     op de pagina is er ook een badge (status en uptime) voor een README of wiki, en de storingen staan ook in een feed:
     <code>/api/openbaar/status.atom</code>.</p>
   {#if error}<p class="e">{error}</p>{/if}
