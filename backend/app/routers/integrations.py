@@ -94,11 +94,42 @@ async def widgets(user: User = Depends(current_user), db: AsyncSession = Depends
     sem = asyncio.Semaphore(10)
 
     async def one(s: Service):
-        async with sem:
-            data = await _cached(s, "summary", SUMMARY_TTL, lambda i: _fields(i))
-            return s.id, soften_status(data, REGISTRY[s.type].label) if s.id in own else data
+        data = await _summary_within(s, sem)
+        return s.id, soften_status(data, REGISTRY[s.type].label) if s.id in own else data
 
     return {str(sid): data for sid, data in await asyncio.gather(*(one(s) for s in services))}
+
+
+# Zo lang wacht /api/widgets op één tegel (onder overzicht.WIDGETS_BUDGET, zodat de snelle tegels vers zijn). Wie
+# trager is (een node die niet antwoordt), krijgt zijn vorige stand (stale) of anders "te traag"; zijn berekening
+# loopt door en vult de cache, zodat hij bij de volgende ronde (het dashboard vraagt elke minuut) er wel is.
+WIDGET_TIMEOUT = 6.0
+# service_id -> de laatste samenvatting zonder fout, voor een tegel die te traag is.
+_last_good: dict[int, dict] = {}
+# (service_id, vingerafdruk) -> de lopende berekening van de samenvatting, zodat een trage tegel niet bij elke ronde opnieuw start.
+_running: dict[int, asyncio.Task] = {}
+
+
+async def _summary_within(s: Service, sem: asyncio.Semaphore) -> dict:
+    # Per tegel én zijn instellingen: na een wijziging (andere link, sleutel) niet aansluiten bij een berekening die
+    # nog de oude tegel las.
+    key = (s.id, _fingerprint(s))
+    task = _running.get(key)
+    if task is None or task.done():
+        async def run() -> dict:
+            async with sem:
+                return await _cached(s, "summary", SUMMARY_TTL, lambda i: _fields(i))
+        task = _running[key] = asyncio.create_task(run())
+        task.add_done_callback(lambda t, k=key: _running.pop(k, None) if _running.get(k) is t else None)
+    try:
+        data = await asyncio.wait_for(asyncio.shield(task), WIDGET_TIMEOUT)
+    except TimeoutError:
+        if s.id in _last_good:
+            return {**_last_good[s.id], "stale": True}
+        return {"error": f"Te traag (meer dan {WIDGET_TIMEOUT:.0f} s): volgt bij de volgende ronde", "slow": True}
+    if "error" not in data:
+        _last_good[s.id] = data
+    return data
 
 
 def own_check(check: dict | None) -> bool:
