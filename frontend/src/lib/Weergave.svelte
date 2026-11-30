@@ -50,7 +50,22 @@
     saveKw()
   }
 
+  // Zoekmachine voor ?vraag in het zoekveld (ronde 5 nr. 5).
+  let zm = $state(null)
+  let zmMsg = $state('')
+  let zmError = $state('')
+  async function saveZm(e) {
+    e?.preventDefault()
+    zmMsg = ''
+    try {
+      zm = await api('/zoekmachine', { method: 'PUT', body: { soort: zm.soort, adres: zm.adres || '' } })
+      zmError = ''
+      zmMsg = `Opgeslagen: ?vraag zoekt met ${zm.naam}.`
+    } catch (err) { zmError = err.message }
+  }
+
   onMount(async () => {
+    try { zm = await api('/zoekmachine') } catch { /* oudere backend */ }
     try { kw = await api('/klokweer') } catch { /* oudere backend */ }
     try { cfg = await api('/achtergrond') } catch (e) { error = e.message }
     try {
@@ -213,6 +228,24 @@
     </form>
     {#if kwMsg}<p class="hint small">{kwMsg}</p>{/if}
     {#if kwError}<p class="err">{kwError}</p>{/if}
+  {/if}
+
+  {#if zm}
+    <h3 class="h th">Zoeken op het web</h3>
+    <form onsubmit={saveZm}>
+      <p class="hint small">Begin je zoekterm in het zoekveld met <code>?</code>, dan zoekt Enter op het web met:</p>
+      <div class="row">
+        <select aria-label="zoekmachine" bind:value={zm.soort} onchange={() => { if (zm.soort !== 'searxng') saveZm() }}>
+          {#each zm.keuzes as k (k.soort)}<option value={k.soort}>{k.naam}</option>{/each}
+        </select>
+        {#if zm.soort === 'searxng'}
+          <input aria-label="adres van SearXNG" placeholder="https://zoek.voorbeeld.be" bind:value={zm.adres} maxlength="300" />
+          <button class="btn">Opslaan</button>
+        {/if}
+      </div>
+    </form>
+    {#if zmMsg}<p class="hint small">{zmMsg}</p>{/if}
+    {#if zmError}<p class="err">{zmError}</p>{/if}
   {/if}
 
   <h3 class="h th">Thema uit cssthema</h3>

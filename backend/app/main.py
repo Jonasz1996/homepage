@@ -17,7 +17,7 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       webpush, zabbix)
 from .routers import push
 from .routers import fabrieksreset, favorieten, forwardauth, gebruikers, ntfy as ntfy_router, opruimen, runbooks as runbooks_router, thema, weergave
-from .routers import klokweer, statuspagina
+from .routers import klokweer, statuspagina, zoekmachine
 from .routers import clusterforge as clusterforge_router
 
 log = logging.getLogger("homepage.api")
@@ -121,6 +121,7 @@ app.include_router(opruimen.router)
 app.include_router(favorieten.router)
 app.include_router(statuspagina.router)
 app.include_router(klokweer.router)
+app.include_router(zoekmachine.router)
 
 
 @app.middleware("http")

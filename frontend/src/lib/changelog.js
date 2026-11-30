@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 113,
+    datum: '2026-11-30',
+    titel: 'Zoekmachine kiezen',
+    items: ['Bij Instellingen → Weergave kies je nu met welke zoekmachine ?vraag in het zoekveld zoekt: DuckDuckGo (standaard), Google, Startpage, of je eigen SearXNG.'],
+    instellen: [],
+  },
+  {
     nr: 112,
     datum: '2026-11-30',
     titel: 'Weer: plaats zoeken op naam',

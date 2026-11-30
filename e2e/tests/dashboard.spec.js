@@ -1013,6 +1013,22 @@ test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
   expect(await page.evaluate(() => window.__opened)).toEqual(['https://duckduckgo.com/?q=homelab%20dashboard'])
   await expect(box).toHaveValue('')
   page.off('request', seen)
+  // Ronde 5 nr. 5: een andere zoekmachine kiezen in Weergave.
+  await page.reload()
+  await menu('Instellingen', 'Weergave')
+  const win = page.getByRole('dialog', { name: 'weergave' })
+  await win.getByLabel('zoekmachine').selectOption('searxng')
+  await win.getByLabel('adres van SearXNG').fill('https://zoek.lan')
+  await win.getByRole('button', { name: 'Opslaan' }).last().click()
+  await expect(win.getByText('Opgeslagen: ?vraag zoekt met SearXNG.')).toBeVisible()
+  await page.reload()
+  await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null } })
+  await page.getByLabel('Zoeken').fill('?lxc')
+  await expect(page.locator('.results').getByText('SearXNG', { exact: true })).toBeVisible()
+  await page.getByLabel('Zoeken').press('Enter')
+  expect(await page.evaluate(() => window.__opened)).toEqual(['https://zoek.lan/search?q=lxc'])
+  await page.evaluate(() => fetch('/api/zoekmachine', { method: 'PUT', headers: { 'X-Requested-With': 'homepage',
+    'Content-Type': 'application/json' }, body: JSON.stringify({ soort: 'duckduckgo' }) }))
   await page.reload()
 })
 

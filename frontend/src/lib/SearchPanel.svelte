@@ -15,9 +15,17 @@
   // zoek-widget van homepage.dev. Tot je Enter drukt gaat er niets naar buiten, ook niet naar de eigen zoek-API.
   const web = $derived(query.trimStart().startsWith('?'))
   const webTerm = $derived(web ? query.trimStart().slice(1).trim() : '')
+  // Welke zoekmachine (ronde 5 nr. 5, Instellingen → Weergave); tot ze geladen is: DuckDuckGo.
+  let engine = $state({ naam: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' })
+  let engineAsked = false
+  $effect(() => {
+    if (!web || engineAsked) return
+    engineAsked = true
+    api('/zoekmachine').then((e) => { if (e?.url) engine = e }).catch(() => { /* oudere backend: DuckDuckGo */ })
+  })
   export function webSearch() {
     if (!webTerm) return
-    window.open(`https://duckduckgo.com/?q=${encodeURIComponent(webTerm)}`, '_blank', 'noopener,noreferrer')
+    window.open(`${engine.url}${encodeURIComponent(webTerm)}`, '_blank', 'noopener,noreferrer')
     query = ''
   }
 
@@ -151,8 +159,8 @@
 <Card title="zoeken op het web" class="results">
   <div class="pad web">
     {#if webTerm}
-      <button class="act" onclick={webSearch}><span class="src">DuckDuckGo</span>{webTerm}</button>
-      <p class="hint">Enter opent DuckDuckGo in een nieuw tabblad. Pas dan gaat de zoekterm naar buiten.</p>
+      <button class="act" onclick={webSearch}><span class="src">{engine.naam}</span>{webTerm}</button>
+      <p class="hint">Enter opent {engine.naam} in een nieuw tabblad. Pas dan gaat de zoekterm naar buiten.</p>
     {:else}
       <p class="hint">Typ na het vraagteken wat je op het web wil zoeken, en druk Enter.</p>
     {/if}
