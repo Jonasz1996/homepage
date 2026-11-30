@@ -25,6 +25,30 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 5 (2026-11-30)
+
+1. [x] (#127) **Test: een kijker in de browser.** Een e2e-test logt in als kijker via een Authentik-groep, laadt het
+   dashboard en zet een favoriet: geen enkel verzoek naar de API mag een fout geven. Een knop of venster die een kijker
+   toch ziet, valt zo meteen op (zoals de bug van #117).
+2. [ ] **ClusterForge: onderhoud van een node wordt onderhoud op de tegel.** Staat een node in ClusterForge in
+   onderhoud, dan staat zijn beheerde tegel in onderhoud (geen alarm, oranje op de statuspagina), en weer uit als
+   ClusterForge het onderhoud stopt. Je eigen onderhoud op die tegel blijft van jou.
+3. [ ] **Authentik: wie al via een groep binnenkwam.** ⚿ → authentik toont de namen die via een groep binnenkwamen
+   (#119), met groep en wanneer, en *vergeten*: dan geeft de volgende login weer een melding.
+4. [ ] **Weer: plaats zoeken op naam.** Een naam typen (Gent, Leuven) in plaats van breedte- en lengtegraad, via de
+   geocoding van Open-Meteo (geen sleutel). Pas bij *zoeken*, en alleen die naam gaat naar buiten.
+5. [ ] **Zoekveld: zoekmachine kiezen.** DuckDuckGo (standaard), Google, Startpage, of je eigen SearXNG (adres), in
+   Weergave. Zoals homepage.dev.
+6. [ ] **Statuspagina: secties.** De tegels op de pagina in groepen met een kop (bv. "Media", "Thuis"), zoals de groepen
+   op de statuspagina van Uptime Kuma. Zonder secties blijft het zoals nu.
+7. [ ] **Security: openbare routes niet in zoekmachines.** `X-Robots-Tag: noindex` op `/status` en `/api/openbaar/`
+   (uit te zetten), en een test op de headers van elke openbare route (nosniff, geen cookie).
+8. [ ] **Performance: gzip voor JSON, de feed en SVG in nginx.** Nakijken welke types nginx comprimeert en
+   `application/json`, `application/atom+xml` en `image/svg+xml` toevoegen; een test op de nginx-config.
+9. [ ] **Handleiding meldingen.** `docs/meldingen.md`: het meldingencentrum, web push, ntfy, het dagelijkse overzicht,
+   stille uren en vensters per tegel, en wat waar terechtkomt.
+10. [ ] **e2e voor ronde 4.** De feed-link op /status, het veld *Groepen uit claim*, en de knop *token testen*.
+
 ## Ronde 4 (2026-11-30)
 
 1. [x] (#117) **Bug: een kijker via een groep ziet zijn sessies niet.** Wie via een Authentik-groep als kijker binnenkomt
