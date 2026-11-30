@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import zonderlogin
+from .. import viewer, zonderlogin
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, limit_ip, recent_auth
 from ..models import AppState, Session, User
@@ -32,6 +32,7 @@ router = APIRouter(prefix="/api/auth/forward", tags=["auth"])
 KEY = "forward_auth"
 SECRET_HEADER = "x-homepage-forward-secret"
 DEFAULT_USER_HEADER = "X-authentik-username"
+GROUPS_HEADER = "X-authentik-groups"
 
 
 async def _settings(db: AsyncSession) -> dict:
@@ -56,7 +57,8 @@ def snippet(secret: str, user_header: str = DEFAULT_USER_HEADER) -> str:
     var = "$authentik_username" if user_header.lower() == DEFAULT_USER_HEADER.lower() else "$http_" + \
         user_header.lower().replace("-", "_")
     return (f'proxy_set_header X-Homepage-Forward-Secret "{secret}";\n'
-            f"proxy_set_header {user_header} {var};")
+            f"proxy_set_header {user_header} {var};\n"
+            f"proxy_set_header {GROUPS_HEADER} $authentik_groups;")
 
 
 @router.get("/settings")
@@ -64,7 +66,7 @@ async def read_settings(user: User = Depends(current_user), db: AsyncSession = D
     cfg = await _settings(db)
     return {"enabled": bool(cfg.get("enabled")), "has_secret": bool(cfg.get("secret")),
             "user_header": cfg.get("user_header") or DEFAULT_USER_HEADER, "users": cfg.get("users") or {},
-            "last": cfg.get("last")}
+            "groups": cfg.get("groups") or {}, "last": cfg.get("last")}
 
 
 class SettingsIn(BaseModel):
@@ -72,6 +74,8 @@ class SettingsIn(BaseModel):
     user_header: str = Field(default=DEFAULT_USER_HEADER, pattern=r"^[A-Za-z0-9-]{1,60}$")
     # Naam bij Authentik → gebruikersnaam in het dashboard. Leeg: dezelfde naam.
     users: dict[str, str] = Field(default_factory=dict, max_length=20)
+    # Groep bij Authentik → account hier, voor een naam die hier geen account heeft (bv. homepage-kijkers=kijker).
+    groups: dict[str, str] = Field(default_factory=dict, max_length=20)
     new_secret: bool = False
 
 
@@ -83,11 +87,12 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     await zonderlogin.need_login_outside(request, db, sess)
     cfg = await _settings(db)
     users = {k.strip().lower()[:64]: v.strip()[:64] for k, v in data.users.items() if k.strip() and v.strip()}
+    groups = {k.strip()[:100]: v.strip()[:64] for k, v in data.groups.items() if k.strip() and v.strip()}
     known = set((await db.execute(select(func.lower(User.username)))).scalars())
-    unknown = sorted(v for v in users.values() if v.lower() not in known)
+    unknown = sorted({v for v in [*users.values(), *groups.values()] if v.lower() not in known})
     if unknown:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Onbekend account: {', '.join(unknown)}")
-    new = {**cfg, "enabled": data.enabled, "user_header": data.user_header, "users": users}
+    new = {**cfg, "enabled": data.enabled, "user_header": data.user_header, "users": users, "groups": groups}
     out: dict = {"ok": True}
     if data.new_secret or not cfg.get("secret"):
         plain = secrets.token_urlsafe(32)
@@ -97,14 +102,30 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Eerst een geheim maken")
     await _save(db, new)
     await audit(db, request, user, "forward_auth_settings", enabled=data.enabled, new_secret="secret" in out,
-                users=sorted(users))
+                users=sorted(users), groups=sorted(groups))
     await db.commit()
     return out
 
 
-async def _target(db: AsyncSession, cfg: dict, name: str) -> User | None:
-    wanted = (cfg.get("users") or {}).get(name.lower(), name)
-    return (await db.execute(select(User).where(func.lower(User.username) == wanted.lower()))).scalars().first()
+async def _account(db: AsyncSession, username: str) -> User | None:
+    return (await db.execute(select(User).where(func.lower(User.username) == username.lower()))).scalars().first()
+
+
+def groups_of(header: str) -> set[str]:
+    """De groepen zoals de outpost van Authentik ze doorgeeft: gescheiden door | (of een komma)."""
+    return {g.strip().lower() for g in header.replace(",", "|").split("|") if g.strip()}
+
+
+async def _target(db: AsyncSession, cfg: dict, name: str, groups: set[str] = frozenset()) -> tuple[User | None, str | None]:
+    """Het account voor deze naam: uit de lijst, of dezelfde naam. Is er geen, dan het account van de eerste groep
+    (in de volgorde van de instellingen) waarin Authentik je zet. Geeft ook die groep terug."""
+    user = await _account(db, (cfg.get("users") or {}).get(name.lower(), name))
+    if user is not None:
+        return user, None
+    for group, account in (cfg.get("groups") or {}).items():
+        if group.lower() in groups:
+            return await _account(db, account), group
+    return None, None
 
 
 @router.post("")
@@ -130,8 +151,11 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
     name = (request.headers.get(cfg.get("user_header") or DEFAULT_USER_HEADER) or "").strip()[:64]
     if not name:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "NPM gaf geen gebruikersnaam van Authentik door")
-    user = await _target(db, cfg, name)
-    if user is None or not user.totp_enabled:
+    groups = groups_of(request.headers.get(GROUPS_HEADER) or "")
+    user, group = await _target(db, cfg, name, groups)
+    # Een beheerder heeft 2FA nodig (de eerste gevaarlijke actie vraagt die code). Een kijker kan niets gevaarlijks:
+    # Authentik volstaat.
+    if user is None or not (user.totp_enabled or viewer.is_viewer(user)):
         await audit(db, request, None, "login_failed", method="forward", username=name,
                     reason="geen account" if user is None else "geen 2FA")
         await db.commit()
@@ -140,7 +164,7 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
     user.last_login_at = now
     user.last_login_ip = client_ip(request) or "?"
     await _start_session(db, request, response, user, mfa_ok=True, fresh=False)
-    await _save(db, {**cfg, "last": {"at": now.isoformat(), "name": name, "user": user.username}})
-    await audit(db, request, user, "login", method="forward", authentik=name)
+    await _save(db, {**cfg, "last": {"at": now.isoformat(), "name": name, "user": user.username, "group": group}})
+    await audit(db, request, user, "login", method="forward", authentik=name, **({"group": group} if group else {}))
     await db.commit()
     return {"ok": True, "username": user.username}

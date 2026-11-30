@@ -67,3 +67,29 @@ async def test_uit_en_onbekend_account(authed):
     authed.cookies.clear()
     r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": "x"})
     assert r.status_code == 404
+
+
+async def test_groep_wordt_kijker(authed):
+    """Ronde 1 nr. 4: een onbekende naam in een gekoppelde groep van Authentik meldt aan op dat account."""
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"bestaatniet": "niemand"}})
+    assert r.status_code == 422 and "niemand" in r.json()["detail"]
+    out = await _setup(authed, groups={"homepage-kijkers": "kijkers", "homepage-admins": "jonas"})
+    secret = out["secret"]
+    assert "X-authentik-groups $authentik_groups" in out["snippet"]
+    assert (await authed.get("/api/auth/forward/settings")).json()["groups"]["homepage-kijkers"] == "kijkers"
+    authed.cookies.clear()
+    h = {"X-Homepage-Forward-Secret": secret}
+    # Onbekende naam zonder gekoppelde groep: niets.
+    r = await authed.post("/api/auth/forward", headers={**h, USER: "gast", "X-authentik-groups": "iets|anders"})
+    assert r.status_code == 403
+    # In de kijkersgroep: aangemeld als kijker, ook zonder 2FA op dat account (een kijker kan niets gevaarlijks).
+    r = await authed.post("/api/auth/forward", headers={**h, USER: "gast", "X-authentik-groups": "Gebruikers|homepage-kijkers"})
+    assert r.status_code == 200 and r.json()["username"] == "kijkers", r.text
+    st = (await authed.get("/api/auth/state")).json()
+    assert st["user"]["role"] == "kijker"
+    assert (await authed.get("/api/apis")).status_code == 403
+    authed.cookies.clear()
+    # Een bekende naam gaat voor de groep.
+    r = await authed.post("/api/auth/forward", headers={**h, USER: "jonas", "X-authentik-groups": "homepage-kijkers"})
+    assert r.json()["username"] == "jonas"
