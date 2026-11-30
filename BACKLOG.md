@@ -47,7 +47,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 9. [x] (#115) **Aandacht meten.** Eerst bedoeld als 15 s cache, maar Aandacht wordt maar elke 2 minuten per tabblad
    gevraagd (via /api/overzicht): een cache zou vooral een opgelost punt laten staan. Wel: per bron meten hoe lang
    ze duurt, trager dan 1 s in de log, en de tijden in de diagnose (traagste eerst).
-10. [ ] **e2e voor de nieuwe stukken.** Statuspagina met bericht en 30-dagenbalk, de groepen bij ⚿ → authentik, en
+10. [x] (#116) **e2e voor de nieuwe stukken.** Statuspagina met bericht en 30-dagenbalk, de groepen bij ⚿ → authentik, en
     het vinkje voor Docker-labels in Tegels opruimen.
 
 ## Ronde 2 (2026-11-30)

@@ -921,6 +921,81 @@ test('meldingen: dezelfde melding drie keer staat er één keer, ×3, en in éé
 })
 
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
+test('statuspagina: bericht bovenaan, balk van 30 dagen en storingen', async () => {
+  // Ronde 2 nr. 4 en ronde 3 nr. 2 en 3. De statuspagina staat aan met één tegel (de test hierboven).
+  await menu('Instellingen', 'Openbare statuspagina')
+  const win = page.getByRole('dialog', { name: 'openbare statuspagina' })
+  await win.getByLabel(/^Bericht bovenaan/).fill('Zaterdag onderhoud aan de NAS')
+  await win.getByLabel(/^soort/).selectOption('onderhoud')
+  await win.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(win.getByText(/^Opgeslagen/)).toBeVisible()
+  await win.getByRole('button', { name: 'badge', exact: true }).first().click()
+  await expect(win.locator('img[alt="ping"]').first()).toBeVisible()
+  const anon = await page.context().browser().newContext({ baseURL: page.url() })
+  const p2 = await anon.newPage()
+  await p2.goto('/status')
+  await expect(p2.locator('.msg.onderhoud')).toHaveText('Zaterdag onderhoud aan de NAS')
+  await expect(p2.locator('li', { hasText: 'Publieke naam' }).locator('.days i')).toHaveCount(30)
+  await expect(p2.getByText('Geen storingen in de laatste 7 dagen.')).toBeVisible()
+  const ping = await p2.request.get(await win.locator('img[alt="ping"]').first().getAttribute('src'))
+  expect(ping.status()).toBe(200)
+  expect(await ping.text()).toContain('ping')
+  await anon.close()
+  await page.reload()
+})
+
+test('authentik: groepen bij inloggen met Authentik', async () => {
+  // Ronde 2 nr. 5: een onbekend account geeft een fout, een bekend wordt bewaard en staat er na herladen nog.
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'authentik' }).click()
+  const form = sec.locator('form:has(#oi-groups)')
+  await form.locator('#oi-groups').fill('homepage-kijkers=niemand')
+  await form.getByRole('button', { name: 'Opslaan' }).click()
+  await confirm2fa(sec.getByText('Onbekend account: niemand'))
+  await expect(sec.getByText('Onbekend account: niemand')).toBeVisible()
+  await form.locator('#oi-groups').fill('homepage-admins=jonas')
+  await form.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(sec.getByText('Opgeslagen (staat uit).')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await menu('Instellingen', 'Beveiliging')
+  await sec.getByRole('tab', { name: 'authentik' }).click()
+  await expect(sec.locator('#oi-groups')).toHaveValue('homepage-admins=jonas')
+  await page.reload()
+})
+
+test('tegels opruimen: vanzelf uit Docker-labels aan en uit', async () => {
+  // Ronde 2 nr. 7: het vinkje bewaart, ook na herladen.
+  await menu('Beheer', 'Tegels opruimen')
+  const win = page.getByRole('dialog', { name: 'opruimen' })
+  await win.getByText(/^vanzelf/).click()
+  const box = win.getByLabel(/een container in Portainer/)
+  await box.check()
+  await expect.poll(() => page.evaluate(() => fetch('/api/opruimen', { headers: { 'X-Requested-With': 'homepage' } })
+    .then((r) => r.json()).then((r) => r.auto.docker))).toBe(true)
+  await page.reload()
+  await menu('Beheer', 'Tegels opruimen')
+  await win.getByText(/^vanzelf/).click()
+  await expect(win.getByLabel(/een container in Portainer/)).toBeChecked()
+  await win.getByLabel(/een container in Portainer/).uncheck()
+  await expect.poll(() => page.evaluate(() => fetch('/api/opruimen', { headers: { 'X-Requested-With': 'homepage' } })
+    .then((r) => r.json()).then((r) => r.auto.docker))).toBe(false)
+  await page.reload()
+})
+
+test('weergave: klok bovenaan aan en uit', async () => {
+  // Ronde 3 nr. 8 (het weer zelf: backend/tests/test_klokweer.py, zonder internet hier).
+  await expect(page.locator('.kw')).toHaveCount(0)
+  await menu('Instellingen', 'Weergave')
+  const win = page.getByRole('dialog', { name: 'weergave' })
+  await win.getByLabel('klok en datum bovenaan').check()
+  await expect(page.locator('.kw .t')).toHaveText(/^\d{2}:\d{2}$/)
+  await win.getByLabel('klok en datum bovenaan').uncheck()
+  await expect(page.locator('.kw')).toHaveCount(0)
+  await page.reload()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
