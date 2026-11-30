@@ -38,7 +38,7 @@ from .masking import MIN_KNOWN, basic, mask_tree, variants
 from .models import (ApiConnection, AppState, AuditLog, CronJob, Event, HealRule, Notification, PushMonitor,
                      PushSubscription, Service, ServiceState, SshHost, SshKey, UpdateRun, User, WebhookSource)
 from .monitoring import noodplan, restoretest, upgrade, watchdog
-from .routers import attention as attention_router, integrations as integ, versie
+from .routers import attention as attention_router, integrations as integ, overzicht as overzicht_router, versie
 from .security import decrypt
 from .syslog import server as rxs
 
@@ -610,6 +610,8 @@ async def _export(db: AsyncSession, user: User, frontend_nr: int | None, ring: l
         "versie": await _versie(db, user, frontend_nr),
         "processen": await _processen(db, now),
         "aandacht": aandacht,
+        # Per deel van het hoofdscherm (/api/overzicht) hoe lang het duurde (ms), het traagste eerst (ronde 4 nr. 9).
+        "overzicht_ms": overzicht_router.tijden(),
         "instellingen": setup,
         "integraties": await _integraties(db),
         "achtergrond": await _achtergrond(db),

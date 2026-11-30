@@ -24,6 +24,7 @@ in delen én in fouten. Is er geen (recente) vorige stand, dan komt het zonder t
 import asyncio
 import logging
 import time
+from collections import deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -73,6 +74,28 @@ _OP_SESSIE = {
 }
 assert set(_OP_SESSIE) | {"widgets"} == set(DELEN)
 
+# Hoe lang elk deel duurde, in ms, de laatste METINGEN keer (ronde 4 nr. 9, zoals Aandacht in ronde 3 nr. 9). De
+# diagnose toont het, traagste eerst; trager dan TRAAG_MS komt in de log. Voor de tegels: de hele berekening (ook als
+# het overzicht er niet op wachtte).
+METINGEN = 20
+TRAAG_MS = 2000
+TIJDEN: dict[str, deque] = {}
+
+
+def _meet(naam: str, begin: float) -> None:
+    ms = round((time.perf_counter() - begin) * 1000, 1)
+    TIJDEN.setdefault(naam, deque(maxlen=METINGEN)).append(ms)
+    if ms > TRAAG_MS:
+        log.warning("overzicht: deel %s duurde %.0f ms", naam, ms)
+
+
+def tijden() -> dict[str, dict]:
+    """Per deel: laatste, gemiddelde en hoogste duur (ms) en het aantal metingen, het traagste gemiddelde eerst."""
+    out = {naam: {"laatst": q[-1], "gem": round(sum(q) / len(q), 1), "max": max(q), "n": len(q)}
+           for naam, q in TIJDEN.items() if q}
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]["gem"]))
+
+
 # De berekening van de tegels die nu loopt (hoogstens één tegelijk, ook als het verzoek dat ze startte al antwoordde).
 _tegels_taak: asyncio.Task | None = None
 # Wat de laatste berekening die afliep gaf: (wanneer, tegels). Dezelfde voor iedereen, zoals /api/widgets.
@@ -105,6 +128,7 @@ def _reden(e: BaseException) -> str:
 
 
 async def _deel(naam: str, request: Request, user: User, db: AsyncSession, uit: dict, fouten: dict) -> None:
+    begin = time.perf_counter()
     try:
         uit[naam] = await _OP_SESSIE[naam](request, user, db)
     except Exception as e:
@@ -117,6 +141,8 @@ async def _deel(naam: str, request: Request, user: User, db: AsyncSession, uit: 
             await db.rollback()
         except Exception:
             log.exception("overzicht: terugdraaien na deel %s mislukt", naam)
+    finally:
+        _meet(naam, begin)
 
 
 @asynccontextmanager
@@ -136,9 +162,13 @@ async def _eigen_sessie(factory):
 async def _tegels_berekenen(factory, user: User) -> dict:
     global _tegels_vorige, _tegels_begin
     begin = time.monotonic()
-    async with _eigen_sessie(factory) as db:
-        # Sluit de sessie zelf vóór de (soms trage) API's van de integraties.
-        tegels = await integrations.widgets(user=user, db=db)
+    start = time.perf_counter()
+    try:
+        async with _eigen_sessie(factory) as db:
+            # Sluit de sessie zelf vóór de (soms trage) API's van de integraties.
+            tegels = await integrations.widgets(user=user, db=db)
+    finally:
+        _meet("widgets", start)
     # Een oudere berekening die pas na een nieuwere afloopt (vers, zie _tegels), overschrijft die niet.
     if begin >= _tegels_begin:
         _tegels_vorige = (time.monotonic(), tegels)

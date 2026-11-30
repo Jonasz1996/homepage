@@ -477,3 +477,34 @@ async def test_geen_open_transactie_tijdens_het_wachten_op_de_tegels(authed, nep
     await agen.aclose()
     # aandacht rekende vóór de tegels klaar waren (zonder hun fouten): het eigen endpoint ziet die nu wel.
     await _zelfde_als_eigen_endpoints(authed, {k: v for k, v in body["delen"].items() if k != "aandacht"})
+
+
+async def test_tijden_per_deel(authed, nep, monkeypatch, caplog):
+    """Ronde 4 nr. 9: per deel hoe lang het duurde (laatste, gemiddelde, hoogste), het traagste eerst; een traag deel
+    komt in de log. Ook een deel dat misloopt wordt gemeten."""
+    monkeypatch.setattr(overzicht, "TIJDEN", {})
+    await authed.get("/api/overzicht", params={"delen": "status,meldingen,widgets"})
+    t = overzicht.tijden()
+    assert set(t) == {"status", "meldingen", "widgets"}
+    assert all(v["n"] == 1 and v["laatst"] == v["gem"] == v["max"] >= 0 for v in t.values())
+    assert [v["gem"] for v in t.values()] == sorted((v["gem"] for v in t.values()), reverse=True)
+
+    def boem(request, user, db):
+        raise RuntimeError("stuk")
+    monkeypatch.setitem(overzicht._OP_SESSIE, "cron", boem)
+    monkeypatch.setattr(overzicht, "TRAAG_MS", -1)  # alles is "traag"
+    for _ in range(overzicht.METINGEN + 3):
+        await authed.get("/api/overzicht", params={"delen": "cron,meldingen"})
+    t = overzicht.tijden()
+    assert t["cron"]["n"] == overzicht.METINGEN and t["meldingen"]["n"] == overzicht.METINGEN  # niet meer dan METINGEN
+    assert "deel meldingen duurde" in caplog.text
+
+
+async def test_tijden_in_de_diagnose(authed, monkeypatch):
+    from collections import deque
+
+    monkeypatch.setattr(overzicht, "TIJDEN", {"status": deque([10.0, 30.0]), "widgets": deque([500.0])})
+    r = await authed.get("/api/diagnose")
+    assert r.status_code == 200, r.text
+    assert r.json()["overzicht_ms"] == {"widgets": {"laatst": 500.0, "gem": 500.0, "max": 500.0, "n": 1},
+                                        "status": {"laatst": 30.0, "gem": 20.0, "max": 30.0, "n": 2}}
