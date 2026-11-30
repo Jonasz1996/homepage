@@ -85,12 +85,16 @@ async def _step(maker, step: dict) -> dict:
 
 async def execute(maker, run_id: int, steps: list[dict]) -> None:
     status = "klaar"
+    # De resultaten houdt de run zelf bij en schrijft ze telkens volledig weg: niet lezen, aanvullen en terugschrijven,
+    # want een lezing die net een stap te vroeg kwam, gooide dan de laatste stap weg.
+    results: list[dict] = []
     try:
         for i, step in enumerate(steps):
             res = await _step(maker, step)
+            results.append({"step": i + 1, **res})
             async with maker() as db:
                 r = await db.get(RunbookRun, run_id)
-                r.results = [*(r.results or []), {"step": i + 1, **res}]
+                r.results = list(results)
                 await db.commit()
             if res["status"] != "ok":
                 status = "fout"
@@ -106,7 +110,7 @@ async def execute(maker, run_id: int, steps: list[dict]) -> None:
             async with maker() as db:
                 r = await db.get(RunbookRun, run_id)
                 if r is not None:
-                    r.status, r.finished_at = status, _now()
+                    r.status, r.finished_at, r.results = status, _now(), list(results)
                     await db.commit()
         finally:
             running.pop(run_id, None)
