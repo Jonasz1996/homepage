@@ -129,6 +129,19 @@
   let doubt = $derived(data?.state?.status === 'up' && data?.state?.fail_count > 0)
   const PERIODS = [['24h', '24 u'], ['7d', '7 d'], ['30d', '30 d'], ['1y', '1 jaar']]
   let certDays = $derived(data?.state?.cert_expires_at ? Math.floor((new Date(data.state.cert_expires_at) - Date.now()) / 86400000) : null)
+
+  // Een tegel uit ClusterForge verbergen (ronde 1 nr. 7): weg, en de sync maakt hem niet opnieuw.
+  const cfManaged = $derived(service.config?.managed_by === 'clusterforge' || !!(service.config?.cf_key && service.config?.cf_api))
+  async function hideCf() {
+    const ok = await ask(`${service.name} weghalen? ClusterForge kent hem nog, dus de sync zou hem terugzetten: hij blijft verborgen tot je hem terugzet in API-beheer of Tegels opruimen.`,
+      { title: 'verbergen', ok: 'Verbergen', danger: true })
+    if (!ok) return
+    try {
+      await withReauth(() => api('/opruimen', { method: 'POST', body: { ids: [service.id] } }))
+      onchanged?.()
+      onclose()
+    } catch (e) { pauseMsg = e.message }
+  }
 </script>
 
 <Modal title={`stat ${service.name.toLowerCase()}`} {onclose} wide>
@@ -150,6 +163,9 @@
       <button class="mini" onclick={() => dash.toggleFav(service.id)} aria-pressed={dash.favs.includes(service.id)}
               title="Favorieten staan bovenaan elke pagina">{dash.favs.includes(service.id) ? '★ favoriet' : '☆ favoriet'}</button>
       <button class="mini" onclick={() => onedit(service.check?.type ? { ...service, check: { ...service.check, paused: paused || undefined } } : service)}>✎ bewerken</button>
+      {#if cfManaged}
+        <button class="mini" onclick={hideCf} title="Weg van het dashboard, en de ClusterForge-sync maakt hem niet opnieuw (terug te zetten in API-beheer of Tegels opruimen)">verbergen</button>
+      {/if}
       {#if oncleanup && inZone(service.url, domain)}
         <button class="mini" onclick={() => oncleanup(service)} title="proxy host, DNS, tegel en eventueel de back-up weghalen">opruimen…</button>
       {/if}

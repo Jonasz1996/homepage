@@ -41,7 +41,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    end_session_endpoint), anders ben je via Authentik meteen terug binnen.
 6. [x] (#91) **Sessies tonen hoe je aanmeldde.** ⚿ → sessies: wachtwoord, Authentik (OIDC) of forward-auth (NPM), zodat
    een vreemde sessie opvalt.
-7. [ ] **ClusterForge: één tegel verbergen.** In de details van een beheerde tegel "verbergen" (zoals opruimen,
+7. [x] (#93) **ClusterForge: één tegel verbergen.** In de details van een beheerde tegel "verbergen" (zoals opruimen,
    maar voor één tegel), en de verborgen lijst ook in ClusterForge-beheer, met terugzetten.
 8. [ ] **e2e-tests voor de nieuwe vensters.** Tegels opruimen (aanvinken, bevestigen, weg) en de gegroepeerde
    meldingen (×N, groep gelezen) in Playwright.

@@ -54,6 +54,16 @@
     } catch (e) { error = e.message } finally { busy = false }
   }
   let hasCf = $derived((data?.apis || []).some((a) => a.kind === 'clusterforge'))
+  // ClusterForge-tegels die je verborg (ronde 1 nr. 7): hier terugzetten, de volgende sync maakt ze weer.
+  let cfHidden = $state([])
+  $effect(() => { if (hasCf) api('/opruimen/verborgen').then((r) => (cfHidden = r)).catch(() => {}) })
+  async function unhide(h) {
+    try {
+      await api(`/opruimen/verborgen/${encodeURIComponent(h.key)}`, { method: 'DELETE' })
+      cfHidden = cfHidden.filter((x) => x.key !== h.key)
+      ordenMsg = `${h.name} komt terug bij de volgende sync (of nu met ⟳ ordenen).`
+    } catch (e) { error = e.message }
+  }
   let ordenMsg = $state('')
   async function ordenen() {
     busy = true; error = ''; ordenMsg = ''
@@ -299,6 +309,14 @@
           title="De tegels uit ClusterForge nu opnieuw ordenen: namen, dubbels, groepen, checks en Proxmox per node. Je eigen tegels blijven.">⟳ ClusterForge-tegels ordenen</button>{/if}
       </div>
       {#if ordenMsg}<p class="okm">{ordenMsg}</p>{/if}
+      {#if hasCf && cfHidden.length}
+        <details class="cfh">
+          <summary>verborgen ClusterForge-tegels ({cfHidden.length})</summary>
+          {#each cfHidden as h (h.key)}
+            <div class="cfhr"><span title={h.key}>{h.name}</span> <button class="mini" onclick={() => unhide(h)}>terugzetten</button></div>
+          {/each}
+        </details>
+      {/if}
       <input class="srch" bind:value={q} placeholder="zoek API of tegel" aria-label="Zoek API" />
       {#if data}
         <p class="stat">Startpagina: {data.tiles.length} tegels in {data.groups} groep{data.groups === 1 ? '' : 'en'} ·
@@ -589,6 +607,9 @@
 <datalist id="api-cats">{#each data?.categories || [] as c}<option value={c}></option>{/each}</datalist>
 
 <style>
+  .cfh { font-size: 12px; margin: 4px 0 8px }
+  .cfh summary { cursor: pointer; color: var(--muted) }
+  .cfhr { display: flex; justify-content: space-between; gap: 6px; align-items: center; margin-top: 4px }
   .cols { flex: 1; display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line) }
   .side { border-right: 1px solid var(--line); overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px }
   .sact { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px }

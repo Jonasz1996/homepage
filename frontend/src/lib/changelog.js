@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 83,
+    datum: '2026-11-30',
+    titel: 'Eén ClusterForge-tegel verbergen',
+    items: [
+      'In de details van een tegel uit ClusterForge staat nu "verbergen": de tegel gaat weg en de sync maakt hem niet opnieuw, ook al kent ClusterForge hem nog. Zoals Tegels opruimen, maar voor één tegel.',
+      'API-beheer toont onder "⟳ ClusterForge-tegels ordenen" welke tegels verborgen zijn, met terugzetten.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 82,
     datum: '2026-11-30',
     titel: 'Afmelden meldt je ook af bij Authentik',

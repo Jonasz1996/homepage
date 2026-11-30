@@ -76,6 +76,8 @@ async def test_opruimen_in_bulk(authed):
     r = await authed.get("/api/opruimen")
     assert r.json()["candidates"] == []
     assert [h["key"] for h in r.json()["hidden"]] == ["plex@plex1", "readarr@docker"]
+    # Dezelfde lijst los, voor API-beheer (ronde 1 nr. 7).
+    assert (await authed.get("/api/opruimen/verborgen")).json() == r.json()["hidden"]
 
     # De sync maakt de opgeruimde tegels niet opnieuw, wel een nieuwe.
     conn = await db.get(ApiConnection, conn_id)
