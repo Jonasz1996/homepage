@@ -98,6 +98,20 @@ class Dash {
   #lanes = newLanes()
   #failedAt = 0
 
+  // Favorieten van deze gebruiker (ids van tegels): een rij bovenaan elke pagina.
+  favs = $state.raw([])
+  async loadFavs() {
+    try { this.favs = (await api('/favorieten')).ids } catch { /* oudere backend: geen favorieten */ }
+  }
+  isFav(id) {
+    return this.favs.includes(id)
+  }
+  async toggleFav(id) {
+    const want = this.isFav(id) ? this.favs.filter((x) => x !== id) : [...this.favs, id]
+    this.favs = want
+    try { this.favs = (await api('/favorieten', { method: 'PUT', body: { ids: want } })).ids } catch { /* volgende keer */ }
+  }
+
   async loadLayout() {
     try {
       this.layout = await api('/layout')
@@ -206,6 +220,7 @@ class Dash {
     this.#failedAt = 0
     this.partFails = {}
     this.loadLayout()
+    this.loadFavs()
     this.#tick()
     const vis = () => { if (!document.hidden) this.refresh() }
     document.addEventListener('visibilitychange', vis)

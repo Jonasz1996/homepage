@@ -147,6 +147,8 @@
         <button class="mini" onclick={() => setPaused(!paused)} title={paused ? 'De check weer laten lopen' : 'Check tijdelijk stilzetten'}>{paused ? '▶ hervatten' : '⏸ pauzeren'}</button>
       {/if}
       <!-- Met de pauze zoals ze nu is: anders zet bewaren een net gepauzeerde check stil weer aan (of omgekeerd). -->
+      <button class="mini" onclick={() => dash.toggleFav(service.id)} aria-pressed={dash.favs.includes(service.id)}
+              title="Favorieten staan bovenaan elke pagina">{dash.favs.includes(service.id) ? '★ favoriet' : '☆ favoriet'}</button>
       <button class="mini" onclick={() => onedit(service.check?.type ? { ...service, check: { ...service.check, paused: paused || undefined } } : service)}>✎ bewerken</button>
       {#if oncleanup && inZone(service.url, domain)}
         <button class="mini" onclick={() => oncleanup(service)} title="proxy host, DNS, tegel en eventueel de back-up weghalen">opruimen…</button>

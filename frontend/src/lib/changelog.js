@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 74,
+    datum: '2026-11-30',
+    titel: 'Favorieten bovenaan elke pagina',
+    items: [
+      'Ga met de muis over een tegel en klik ☆ (of in de details: ☆ favoriet): de tegel komt in een rij ★ bovenaan elke pagina, in de volgorde waarin je ze koos. Per gebruiker bewaard, ook voor een alleen-lezen account.',
+      'Zoeken over alle pagina\'s kon al: het zoekveld bovenaan (Ctrl+K of /), Enter opent de eerste.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 73,
     datum: '2026-11-30',
     titel: 'Een trage tegel houdt de andere niet meer op',

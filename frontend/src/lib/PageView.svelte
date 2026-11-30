@@ -227,6 +227,8 @@
 
   let { part } = $props()
   let page = $derived(v.page)
+  // Favorieten van alle pagina's, in de volgorde waarin je ze koos.
+  let favTiles = $derived(dash.favs.map((id) => dash.services.find((s) => s.id === id)).filter(Boolean))
   let drag = $derived(v.drag)
   let over = $derived(v.over)
 </script>
@@ -288,6 +290,15 @@
     {/each}
   </div>
 {:else if page}
+  {#if favTiles.length && !dash.editing}
+    <div class="favs">
+      <Card prompt="~#" title="ls ★/">
+        <div class="tiles pad">
+          {#each favTiles as s (s.id)}<ServiceTile {...tile(s)} />{/each}
+        </div>
+      </Card>
+    </div>
+  {/if}
   <div class="groups">
     {#each page.groups as g (g.id)}
       {@const c = count(g.services)}
@@ -380,6 +391,7 @@
   .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 12px 24px; border-top: 1px solid var(--line) }
   .tip { color: var(--muted); font-size: 12px; margin-left: 6px }
   .banner { margin: 14px 4px 0; display: flex; gap: 10px; align-items: center }
+  .favs { margin-top: 18px }
   .groups {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
     gap: 18px; align-items: start; margin-top: 18px
