@@ -4,11 +4,13 @@ Opt-in en alleen-lezen. Je kiest welke tegels erop staan; een bezoeker zonder lo
 koos, up/down/onderhoud en de uptime over 24 uur en 7 dagen. Geen adressen, foutmeldingen, notities of groepen.
 
 - GET /api/openbaar/status: de gegevens voor de pagina /status (geen login; 404 als de pagina uit staat).
+- GET /api/openbaar/status.atom: de storingen als Atom-feed (ronde 4 nr. 5).
 - GET/PUT /api/statuspagina: aan/uit, titel en de tegels (beheerder).
 
 Van buitenaf komt /status alleen binnen als NPM (of de tunnel) het doorlaat; zonder login is dit het enige wat je
 dan over je services ziet."""
 
+import hashlib
 import time
 from collections import deque
 from html import escape
@@ -146,21 +148,69 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
     return out
 
 
-@router.get("/api/openbaar/status", dependencies=[Depends(public_rate)])
-async def public_status(response: Response, db: AsyncSession = Depends(get_db)):
+async def _public(db: AsyncSession) -> dict:
+    """De gegevens van de openbare pagina, CACHE_S seconden onthouden. 404 als de pagina uit staat."""
     cfg = await settings(db)
     if not cfg["enabled"]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen statuspagina")
     key = id(db.bind)
     hit = _cache.get(key)
     if hit and hit[0] > time.monotonic():
-        data = hit[1]
-    else:
-        data = await build(db, cfg)
-        _cache.clear()
-        _cache[key] = (time.monotonic() + CACHE_S, data)
+        return hit[1]
+    data = await build(db, cfg)
+    _cache.clear()
+    _cache[key] = (time.monotonic() + CACHE_S, data)
+    return data
+
+
+@router.get("/api/openbaar/status", dependencies=[Depends(public_rate)])
+async def public_status(response: Response, db: AsyncSession = Depends(get_db)):
+    data = await _public(db)
     response.headers["Cache-Control"] = f"public, max-age={CACHE_S}"
     return data
+
+
+def _duur(s: int) -> str:
+    return f"{s // 3600} u {s % 3600 // 60} min" if s >= 3600 else f"{max(1, s // 60)} min"
+
+
+def atom(data: dict, base: str) -> str:
+    """De storingen (en het bericht bovenaan) als Atom-feed (ronde 4 nr. 5), zoals de abonnementen van Statuspage.
+    Dezelfde gegevens als de pagina: namen die je koos, van/tot, geen adressen of fouten."""
+    page = f"{base}/status"
+    items = []
+    for x in data["storingen"]:
+        bezig = x["tot"] is None
+        title = f"{x['name']}: storing{' (bezig)' if bezig else ''}"
+        text = (f"{x['name']} is onbereikbaar sinds {x['van']}." if bezig else
+                f"{x['name']} was onbereikbaar van {x['van']} tot {x['tot']} ({_duur(x['duur_s'])}).")
+        # Een lopende storing krijgt een nieuwe id als hij voorbij is: een feedlezer toont dan ook het einde.
+        items.append((x["tot"] or x["van"], f"storing:{x['name']}:{x['van']}:{'bezig' if bezig else 'voorbij'}",
+                      title, text))
+    if data.get("bericht"):
+        items.append((data["at"], f"bericht:{hashlib.sha256(data['bericht'].encode()).hexdigest()[:12]}",
+                      f"{(data.get('bericht_niveau') or 'info').capitalize()}: {data['bericht'][:80]}", data["bericht"]))
+    items.sort(key=lambda i: i[0], reverse=True)
+    updated = items[0][0] if items else data["at"]
+    out = ['<?xml version="1.0" encoding="utf-8"?>', '<feed xmlns="http://www.w3.org/2005/Atom">',
+           f"<title>{escape(data['title'])}</title>", f'<link rel="alternate" href="{escape(page)}"/>',
+           f'<link rel="self" href="{escape(base)}/api/openbaar/status.atom"/>',
+           f"<id>{escape(page)}</id>", f"<updated>{escape(updated)}</updated>"]
+    for at, key, title, text in items:
+        out += ["<entry>", f"<id>{escape(page)}#{escape(key)}</id>", f"<title>{escape(title)}</title>",
+                f"<updated>{escape(at)}</updated>", f'<link rel="alternate" href="{escape(page)}"/>',
+                f"<author><name>{escape(data['title'])}</name></author>",
+                f'<content type="text">{escape(text)}</content>', "</entry>"]
+    out.append("</feed>")
+    return "\n".join(out) + "\n"
+
+
+@router.get("/api/openbaar/status.atom", dependencies=[Depends(public_rate)])
+async def public_feed(request: Request, db: AsyncSession = Depends(get_db)):
+    data = await _public(db)
+    base = str(request.base_url).rstrip("/")
+    return Response(atom(data, base), media_type="application/atom+xml; charset=utf-8",
+                    headers={"Cache-Control": f"public, max-age={CACHE_S}"})
 
 
 @router.get("/api/statuspagina")

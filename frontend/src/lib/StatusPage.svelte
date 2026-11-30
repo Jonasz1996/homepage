@@ -31,6 +31,10 @@
   const dur = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 360) / 10} u` : `${Math.round(s / 86400)} dagen`)
 </script>
 
+<svelte:head>
+  <link rel="alternate" type="application/atom+xml" title="Storingen" href="/api/openbaar/status.atom" />
+</svelte:head>
+
 <main class="sp">
   {#if error}
     <p class="hint">{error}</p>
@@ -68,7 +72,8 @@
         {:else if data.storingen}
           <p class="hint">Geen storingen in de laatste 7 dagen.</p>
         {/if}
-        <p class="hint">Bijgewerkt {at(data.at)} · uptime over 24 uur · 7 dagen</p>
+        <p class="hint">Bijgewerkt {at(data.at)} · uptime over 24 uur · 7 dagen ·
+          <a href="/api/openbaar/status.atom" type="application/atom+xml">volgen (feed)</a></p>
       </div>
     </Card>
   {:else}
