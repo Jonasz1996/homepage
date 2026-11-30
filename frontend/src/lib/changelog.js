@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 127,
+    datum: '2026-11-30',
+    titel: "Kijkers: alleen gekozen pagina's",
+    items: ["Onder ⚿ → gebruikers kies je met de knop pagina's welke pagina's een alleen-lezen account ziet, ook een account voor een Authentik-groep. Niets aangevinkt is alle pagina's. De status, de geschiedenis en de favorieten volgen.", 'Een kijker krijgt van de status van een tegel geen foutmelding of notitie meer (die konden adressen bevatten).'],
+    instellen: [],
+  },
+  {
     nr: 126,
     datum: '2026-11-30',
     titel: 'ClusterForge: welke tegels zouden weggaan',

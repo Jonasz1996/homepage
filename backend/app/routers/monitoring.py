@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .. import viewer
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, event, notify, recent_auth
 from ..layout import record_revision
@@ -193,7 +194,8 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
     """live: alleen de status van nu en de laatste checks (het mini dashboard ververst die elke 30 s, ook als de
     grafiek over een week of een jaar maar om de paar minuten opnieuw laadt)."""
     svc = await db.get(Service, service_id)
-    if svc is None:
+    visible = await viewer.service_ids(db, user)  # een kijker: alleen de tegels op zijn pagina's (ronde 7 nr. 3)
+    if svc is None or (visible is not None and service_id not in visible):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Service niet gevonden")
     now = datetime.now(timezone.utc)
     state = await db.get(ServiceState, service_id)

@@ -133,3 +133,55 @@ async def test_elke_route_weigert_een_kijker(authed):
         assert tried > 200  # de lijst van routes is echt doorlopen
     finally:
         await c.aclose()
+
+
+async def test_kijker_ziet_alleen_gekozen_paginas(authed):
+    """Ronde 7 nr. 3: per kijker de pagina's; de rest (status, geschiedenis, favorieten) volgt. Leeg = alle."""
+    from datetime import datetime, timezone
+
+    from app.models import Service, ServiceState
+
+    from .test_capacity import _db
+
+    thuis = (await authed.post("/api/pages", json={"name": "Thuis"})).json()["id"]
+    lab = (await authed.post("/api/pages", json={"name": "Lab"})).json()["id"]
+    g1 = (await authed.post("/api/groups", json={"page_id": thuis, "name": "Media"})).json()["id"]
+    g2 = (await authed.post("/api/groups", json={"page_id": lab, "name": "Servers"})).json()["id"]
+    plex = await _svc(authed, g1, "", "https://plex.jbogaert.be", name="Plex")
+    pve = await _svc(authed, g2, "", "https://pve.jbogaert.be", name="PVE")
+    agen, db = await _db()
+    now = datetime.now(timezone.utc)
+    for sid in (plex, pve):
+        (await db.get(Service, sid)).check = {"type": "http"}
+        db.add(ServiceState(service_id=sid, status="down", since=now, last_check=now,
+                            last_error="ConnectError 192.168.0.50", note="geheime notitie"))
+    await db.commit()
+    await agen.aclose()
+    c, info = await _kijker(authed)
+    try:
+        # Zonder keuze: alles, maar de status zonder foutmelding of notitie.
+        assert {p["name"] for p in (await c.get("/api/layout")).json()["pages"]} >= {"Thuis", "Lab"}
+        st = (await c.get("/api/overzicht?delen=status")).json()["delen"]["status"]
+        assert {str(plex), str(pve)} <= set(st)
+        assert st[str(plex)]["status"] == "down" and "last_error" not in st[str(plex)] and "note" not in st[str(plex)]
+        # Alleen Thuis.
+        assert (await c.put(f"/api/users/{info['id']}/paginas", json={"paginas": [thuis]})).status_code == 403
+        assert (await authed.put(f"/api/users/{info['id']}/paginas", json={"paginas": [9999]})).status_code == 422
+        r = await authed.put(f"/api/users/{info['id']}/paginas", json={"paginas": [thuis]})
+        assert r.status_code == 200 and r.json()["paginas"] == [thuis]
+        users = (await authed.get("/api/users")).json()["users"]
+        assert [u["paginas"] for u in users if u["id"] == info["id"]] == [[thuis]]
+        assert [p["name"] for p in (await c.get("/api/layout")).json()["pages"]] == ["Thuis"]
+        st = (await c.get("/api/overzicht?delen=status")).json()["delen"]["status"]
+        assert str(plex) in st and str(pve) not in st
+        assert (await c.get(f"/api/services/{plex}/history?range=24h")).status_code == 200
+        assert (await c.get(f"/api/services/{pve}/history?range=24h")).status_code == 404
+        assert (await c.put("/api/favorieten", json={"ids": [pve, plex]})).json()["ids"] == [plex]
+        # De beheerder ziet nog alles.
+        assert (await authed.get(f"/api/services/{pve}/history?range=24h")).status_code == 200
+        # Terug naar alle pagina's.
+        r = await authed.put(f"/api/users/{info['id']}/paginas", json={"paginas": []})
+        assert r.json()["paginas"] == []
+        assert (await c.get(f"/api/services/{pve}/history?range=24h")).status_code == 200
+    finally:
+        await c.aclose()

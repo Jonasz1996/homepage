@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .. import herstel as herstel_code, viewer
 from ..db import get_db
 from ..deps import audit, current_user, notify, recent_auth
-from ..models import Session, User
+from ..models import AppState, Page, Session, User
 from ..security import hash_password_async
 
 router = APIRouter(prefix="/api/users", tags=["gebruikers"])
@@ -29,9 +29,11 @@ class ViewerIn(BaseModel):
     username: str = Field(min_length=2, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
 
 
-def _out(u: User) -> dict:
+def _out(u: User, chosen: dict | None = None) -> dict:
     return {"id": u.id, "username": u.username, "role": u.role or viewer.ADMIN, "totp_enabled": u.totp_enabled,
-            "temp_until": u.password_temp_until, "last_login_at": u.last_login_at, "oidc_name": u.oidc_name}
+            "temp_until": u.password_temp_until, "last_login_at": u.last_login_at, "oidc_name": u.oidc_name,
+            # Ronde 7 nr. 3: de pagina's die deze kijker ziet; leeg = alle.
+            "paginas": list((chosen or {}).get(str(u.id)) or [])}
 
 
 async def _viewer(db: AsyncSession, user_id: int) -> User:
@@ -56,7 +58,42 @@ async def _temp_password(u: User) -> str:
 @router.get("")
 async def list_users(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     users = (await db.execute(select(User).order_by(User.id))).scalars().all()
-    return {"users": [_out(u) for u in users], "temp_hours": TEMP_HOURS}
+    chosen = await viewer.chosen_pages(db)
+    return {"users": [_out(u, chosen) for u in users], "temp_hours": TEMP_HOURS}
+
+
+class PagesIn(BaseModel):
+    paginas: list[int] = Field(default_factory=list, max_length=200)
+
+
+async def _set_pages(db: AsyncSession, user_id: int, ids: list[int] | None) -> dict:
+    row = await db.get(AppState, viewer.PAGES_KEY)
+    value = dict(row.value or {}) if row else {}
+    if ids:
+        value[str(user_id)] = ids
+    else:
+        value.pop(str(user_id), None)
+    if row is None:
+        db.add(AppState(key=viewer.PAGES_KEY, value=value))
+    else:
+        row.value = value
+    return value
+
+
+@router.put("/{user_id}/paginas")
+async def set_viewer_pages(user_id: int, data: PagesIn, request: Request, user: User = Depends(recent_auth),
+                           db: AsyncSession = Depends(get_db)):
+    """Welke pagina's deze kijker ziet (ronde 7 nr. 3). Een lege lijst: alle pagina's."""
+    u = await _viewer(db, user_id)
+    want = list(dict.fromkeys(data.paginas))
+    exist = set((await db.execute(select(Page.id).where(Page.id.in_(want)))).scalars()) if want else set()
+    if len(exist) != len(want):
+        raise HTTPException(422, "Onbekende pagina")
+    names = [n for n, in (await db.execute(select(Page.name).where(Page.id.in_(want)).order_by(Page.position)))]
+    chosen = await _set_pages(db, u.id, want)
+    await audit(db, request, user, "kijker_paginas", kijker=u.username, paginas=", ".join(names) or "alle")
+    await db.commit()
+    return _out(u, chosen)
 
 
 @router.post("", status_code=201)
@@ -96,6 +133,7 @@ async def delete_viewer(user_id: int, request: Request, user: User = Depends(rec
                         db: AsyncSession = Depends(get_db)):
     u = await _viewer(db, user_id)
     name = u.username
+    await _set_pages(db, u.id, None)
     await db.delete(u)
     await audit(db, request, user, "kijker_verwijderd", kijker=name)
     await db.commit()

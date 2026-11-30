@@ -792,6 +792,24 @@ test('alleen-lezen account: aanmaken, eerste login, alleen de tegels', async ({ 
   } finally {
     await ctx.close()
   }
+  // Ronde 7 nr. 3: de pagina's van een kijker kiezen, en terug naar alle.
+  await menu('Instellingen', 'Beveiliging')
+  await sec.getByRole('tab', { name: 'gebruikers' }).click()
+  const rij = sec.locator('.sess', { hasText: 'gast' })
+  await expect(rij).toContainText("pagina's: alle")
+  await rij.getByRole('button', { name: "pagina's" }).click()
+  const keuze = sec.getByRole('group', { name: "Pagina's voor gast" })
+  const eerste = keuze.locator('label').first()
+  const naam = (await eerste.textContent()).trim()
+  await eerste.locator('input').check()
+  await keuze.getByRole('button', { name: 'opslaan' }).click()
+  await confirm2fa(rij.getByText(`pagina's: ${naam}`))
+  await expect(rij).toContainText(`pagina's: ${naam}`)
+  await rij.getByRole('button', { name: "pagina's" }).click()
+  await keuze.locator('label').first().locator('input').uncheck()
+  await keuze.getByRole('button', { name: 'opslaan' }).click()
+  await expect(rij).toContainText("pagina's: alle")
+  await page.reload()
 })
 
 test('runbook: maken, proef zonder bevestigde hostsleutel', async () => {

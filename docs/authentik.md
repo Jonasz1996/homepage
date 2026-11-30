@@ -120,6 +120,12 @@ geen 2FA voor nodig: hij kan niets veranderen. Een groep die naar een beheerder 
 wint. Haal je een groep uit de lijst (of laat je hem naar een ander account wijzen), dan is wie via die groep
 binnenkwam meteen afgemeld; ⚿ → sessies toont *groep …* bij zo'n sessie.
 
+**Welke pagina's een groep ziet**: ⚿ → gebruikers → *pagina's* bij het account waar de groep naar wijst (bv.
+`huisgenoot`). Vink de pagina's aan die het mag zien; niets aangevinkt is alle. De status, de geschiedenis en de
+favorieten volgen: tegels op een andere pagina bestaan voor dat account niet. Een kijker krijgt van een tegel nooit de
+foutmelding of de notitie. Wil je twee groepen verschillende pagina's geven, laat ze dan naar twee accounts wijzen
+(één per regel: `homepage-gezin=gezin` en `homepage-gasten=gast`).
+
 ---
 
 **Hoe lang een sessie via een groep geldt**: ⚿ → authentik → *Sessie via een groep geldt*. Standaard zoals elke

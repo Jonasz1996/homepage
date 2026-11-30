@@ -3,6 +3,7 @@
   import GroepLogins from './GroepLogins.svelte'
   import { untrack } from 'svelte'
   import { api, withReauth } from './api.js'
+  import { dash } from './dash.svelte.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
@@ -106,6 +107,22 @@
       await loadUsers()
     } catch (err) { error = err.message }
   }
+
+  // Ronde 7 nr. 3: welke pagina's een kijker ziet. Leeg = alle.
+  let pagesFor = $state(null) // id van de kijker waarvan het lijstje open staat
+  let pagesSel = $state([])
+  function editPages(u) {
+    pagesFor = pagesFor === u.id ? null : u.id
+    pagesSel = [...(u.paginas || [])]
+  }
+  async function savePages(u) {
+    try {
+      await withReauth(() => api(`/users/${u.id}/paginas`, { method: 'PUT', body: { paginas: pagesSel } }))
+      pagesFor = null
+      await loadUsers()
+    } catch (err) { error = err.message }
+  }
+  const pageNames = (ids) => (ids?.length ? dash.pages.filter((p) => ids.includes(p.id)).map((p) => p.name).join(', ') || '(weg)' : 'alle')
 
   // Van buitenaf: per functie uit, één uur aan of altijd aan; en wat als thuis telt.
   let out = $state(null)
@@ -301,7 +318,7 @@
     buitencheck_tiles_removed: 'check van buitenaf: tegels weggehaald', buitencheck_token_next: 'check van buitenaf: nieuw geheim klaargezet',
     buitencheck_token_next_cancelled: 'check van buitenaf: nieuw geheim geannuleerd', buitencheck_token_in_gebruik: 'check van buitenaf: nieuw geheim in gebruik',
     buitencheck_deploy_proef: 'check van buitenaf: proef bekeken', buitencheck_deployed: 'check van buitenaf: in Cloudflare gezet',
-    kijker_aangemaakt: 'alleen-lezen account gemaakt', kijker_reset: 'alleen-lezen account: nieuw wachtwoord', kijker_verwijderd: 'alleen-lezen account verwijderd',
+    kijker_aangemaakt: 'alleen-lezen account gemaakt', kijker_reset: 'alleen-lezen account: nieuw wachtwoord', kijker_verwijderd: 'alleen-lezen account verwijderd', kijker_paginas: "pagina's van een alleen-lezen account",
     runbook_created: 'runbook gemaakt', runbook_changed: 'runbook gewijzigd', runbook_deleted: 'runbook verwijderd', runbook_run: 'runbook uitgevoerd', runbook_stop: 'runbook gestopt',
     buitencheck_deploy_failed: 'check van buitenaf: zetten mislukt', buitencheck_workers_token_removed: 'check van buitenaf: Workers-token weggehaald',
   }
@@ -431,13 +448,24 @@
           <b>{u.username}</b>
           <small>{u.role === 'kijker' ? 'alleen lezen' : 'beheerder'}
             · {u.temp_until ? `wacht op eerste login (tot ${when(u.temp_until)})` : u.totp_enabled ? '2FA aan' : '2FA nog niet ingesteld'}
-            {u.last_login_at ? ` · laatst ingelogd ${when(u.last_login_at)}` : ''}{u.oidc_name ? ` · Authentik: ${u.oidc_name}` : ''}</small>
+            {u.last_login_at ? ` · laatst ingelogd ${when(u.last_login_at)}` : ''}{u.oidc_name ? ` · Authentik: ${u.oidc_name}` : ''}
+            {u.role === 'kijker' ? ` · pagina's: ${pageNames(u.paginas)}` : ''}</small>
         </div>
         {#if u.role === 'kijker'}
+          <button class="mini" aria-expanded={pagesFor === u.id} onclick={() => editPages(u)}>pagina's</button>
           <button class="mini" onclick={() => resetViewer(u)}>nieuw wachtwoord</button>
           <button class="mini x" onclick={() => deleteViewer(u)}>verwijderen</button>
         {/if}
       </div>
+      {#if pagesFor === u.id}
+        <div class="pagesel" role="group" aria-label="Pagina's voor {u.username}">
+          {#each dash.pages as p (p.id)}
+            <label><input type="checkbox" value={p.id} bind:group={pagesSel} /> {p.name}</label>
+          {/each}
+          <button class="mini" onclick={() => savePages(u)}>opslaan</button>
+          <small>Niets aangevinkt: alle pagina's. {u.username} ziet ook alleen de status en geschiedenis van de tegels op die pagina's.</small>
+        </div>
+      {/if}
     {/each}
     {#if made}
       <div class="made" role="status">
@@ -449,7 +477,7 @@
       <input id="us-name" bind:value={newUser} placeholder="naam, bv. huisgenoot" maxlength="64" autocomplete="off" aria-label="Naam van het nieuwe account" />
       <button class="btn" disabled={newUser.trim().length < 2}>Alleen-lezen account maken</button>
     </form>
-    <p class="hint">Een alleen-lezen account ziet de pagina's, de tegels en hun status, en kan een tegel openen. Geen acties, terminal, meldingen of instellingen. Let op: staat aanmelden thuis uit (⚿ → van buitenaf), dan is iedereen op je LAN beheerder; een alleen-lezen account helpt dan alleen van buitenaf.</p>
+    <p class="hint">Een alleen-lezen account ziet de pagina's (alle, of die je kiest met <i>pagina's</i>), de tegels en hun status, en kan een tegel openen. Geen acties, terminal, meldingen of instellingen. Let op: staat aanmelden thuis uit (⚿ → van buitenaf), dan is iedereen op je LAN beheerder; een alleen-lezen account helpt dan alleen van buitenaf.</p>
   {:else if tab === 'outside'}
     {#if out}
       <p class="where" class:away={out.outside}>
@@ -523,6 +551,9 @@
 </Modal>
 
 <style>
+  .pagesel { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px 12px; font-size: 12.5px }
+  .pagesel label { display: flex; gap: 6px; align-items: center }
+  .pagesel small { flex-basis: 100%; color: var(--muted); font-size: 11.5px }
   .made { padding: 10px 12px; border-radius: 10px; background: var(--fill); margin: 10px 0; font-size: 13px }
   .made code { user-select: all; font-size: 14px }
   .made small { display: block; color: var(--muted); margin-top: 4px }
