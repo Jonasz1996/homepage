@@ -15,6 +15,7 @@
   let done = $state('')
   let busy = $state(false)
   let loaded = $state(false)
+  let auto = $state(null)
 
   const REASON = { archief: 'archief', down: 'down', dubbel: 'dubbel' }
   const when = (t) => (t ? new Date(t).toLocaleDateString('nl-BE', { dateStyle: 'short' }) : '')
@@ -24,6 +25,7 @@
       const r = await api(`/opruimen?days=${Number(days) || 7}`)
       list = r.candidates
       hidden = r.hidden
+      auto ??= r.auto
       picked = new Set([...picked].filter((id) => list.some((c) => c.id === id)))
       error = ''
     } catch (e) { error = e.message }
@@ -59,6 +61,20 @@
     busy = false
   }
 
+  async function saveAuto() {
+    try { auto = await api('/opruimen/auto', { method: 'PUT', body: { ...auto, archive_days: Number(auto.archive_days) || 14 } }) }
+    catch (e) { error = e.message }
+  }
+
+  async function restore(c) {
+    try {
+      await api(`/opruimen/terug/${c.id}`, { method: 'POST' })
+      done = `${c.name} staat terug in zijn groep.`
+      await load()
+      ondone?.()
+    } catch (e) { error = e.message }
+  }
+
   async function unhide(h) {
     try {
       await api(`/opruimen/verborgen/${encodeURIComponent(h.key)}`, { method: 'DELETE' })
@@ -90,10 +106,23 @@
           <span class="tag {c.reason}">{REASON[c.reason]}{c.since ? ` sinds ${when(c.since)}` : ''}</span>
           {#if c.clusterforge}<span class="tag">ClusterForge</span>{/if}
           <small>{c.group}{c.url ? ` · ${c.url}` : ''}{c.error ? ` · ${c.error}` : ''}</small>
+          {#if c.terug}<button class="mini" onclick={(e) => { e.preventDefault(); restore(c) }}>terugzetten</button>{/if}
         </label>
       </li>
     {/each}
   </ul>
+  {#if auto}
+    <details class="auto">
+      <summary>vanzelf{auto.npm || auto.archive ? ' (aan)' : ''}</summary>
+      <label class="chk"><input type="checkbox" bind:checked={auto.npm} onchange={saveAuto} /> een nieuwe proxy host in NPM
+        wordt vanzelf een tegel (groep <i>Nieuw</i>)</label>
+      <label class="chk"><input type="checkbox" bind:checked={auto.archive} onchange={saveAuto} /> een tegel die al
+        <input class="d" type="number" min="1" max="365" bind:value={auto.archive_days} onchange={saveAuto} /> dagen down is
+        vanzelf naar het archief</label>
+      <p class="hint">Elk half uur, met een melding en een versie. Nodes van Proxmox en PBS blijven staan. Een tegel in het
+        archief zet je hierboven terug, of haal je echt weg.</p>
+    </details>
+  {/if}
   {#if hidden.length}
     <details>
       <summary>verborgen voor de ClusterForge-sync ({hidden.length})</summary>
@@ -120,6 +149,8 @@
   .tag.dubbel { color: var(--warn, #ffcf6e) }
   small { color: var(--dim); font-size: 12px; word-break: break-all }
   details { margin-top: 12px }
+  .chk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; margin: 6px 0 }
+  .chk .d { width: 56px }
   summary { cursor: pointer; font-size: 13px }
   .e { color: var(--err); font-size: 13px }
   .ok { color: var(--ok, #7fd99a); font-size: 13px }

@@ -17,7 +17,7 @@ J2. [x] (#85) **Tegels met live info in plaats van alleen up/down.** Bestaat: mi
    (qBittorrent, Transmission, NZBGet: actief, snelheid, wachtrij), en op elke tegel van een CT/VM de laatste
    back-up uit PBS en open alarmen uit Zabbix, ook zonder eigen integratie. Gedaan: ⛁ back-up op de tegel,
    qBittorrent/NZBGet/pyLoad. Transmission niet (vraagt een sessie-header die de koppelingen nog niet kennen).
-J3. [ ] **Tegels vanzelf uit NPM en ClusterForge, dode tegels vanzelf weg.** Bestaat: ClusterForge maakt en
+J3. [x] (#86) **Tegels vanzelf uit NPM en ClusterForge, dode tegels vanzelf weg.** Bestaat: ClusterForge maakt en
    archiveert zijn tegels; NPM meldt nieuwe proxy hosts en importeren kan met de hand. Ontbreekt: een nieuwe proxy
    host in NPM wordt vanzelf een tegel (opt-in, in een groep "Nieuw"), en een tegel die al N dagen down is gaat
    vanzelf naar het archief (opt-in, met melding), zodat Tegels opruimen alleen het archief nog moet wissen.

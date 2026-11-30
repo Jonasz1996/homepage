@@ -29,6 +29,7 @@ from .updates import UPDATES_EVERY, run_updates
 from .upgrade import auto_updates, cleanup_snapshots, mark_interrupted
 from . import (buitencheck, cluster, clusterforge, configs, containerlogs, coverage, devices, exposure, healing, noodplan, planned,
                restoretest, rollup, routes, tokens, zabbix)
+from . import autotegels
 from .watchers import watch_npm, watch_pbs
 from .. import clusterforge_sync
 
@@ -190,6 +191,7 @@ class Worker:
     async def periodic(self) -> None:
         """Trage taken (externe API's) los van de checks, elk half uur."""
         await self.step("NPM bekijken", lambda db: watch_npm(db, self.http))
+        await self.step("dode tegels archiveren", autotegels.archive_dead)
         await self.step("PBS bekijken", lambda db: watch_pbs(db, self.http))
         await self.step("back-updekking", lambda db: coverage.run_coverage(db, self.http))
         await self.step("weekoverzicht", weekly_notification)
