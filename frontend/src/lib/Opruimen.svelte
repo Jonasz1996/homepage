@@ -16,7 +16,7 @@
   let busy = $state(false)
   let loaded = $state(false)
 
-  const REASON = { archief: 'archief', down: 'down' }
+  const REASON = { archief: 'archief', down: 'down', dubbel: 'dubbel' }
   const when = (t) => (t ? new Date(t).toLocaleDateString('nl-BE', { dateStyle: 'short' }) : '')
 
   async function load() {
@@ -70,8 +70,9 @@
 <Modal title="opruimen" {onclose} wide>
   {#if error}<p class="e">{error}</p>{/if}
   {#if done}<p class="ok">{done}</p>{/if}
-  <p class="hint">Tegels in het archief (weg in ClusterForge) en tegels die al lang down zijn, zonder onderhoud of pauze.
-    Vink aan wat weg mag en bevestig één keer.</p>
+  <p class="hint">Tegels in het archief (weg in ClusterForge), tegels die al lang down zijn (zonder onderhoud of pauze) en
+    tegels met dezelfde link als een andere. Vink aan wat weg mag en bevestig één keer. Wijst een tegel naar de verkeerde
+    app, pas dan liever zijn link aan (✎ op de tegel).</p>
   <div class="row">
     <label class="sm">down sinds minstens <input type="number" min="1" max="365" bind:value={days} onchange={load} /> dagen</label>
     <button class="mini" onclick={() => pickAll('archief')} disabled={!list.some((c) => c.reason === 'archief')}>heel het archief</button>
@@ -116,6 +117,7 @@
   .name { font-weight: 600 }
   .tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--fill-h); color: var(--muted) }
   .tag.down { color: var(--err) }
+  .tag.dubbel { color: var(--warn, #ffcf6e) }
   small { color: var(--dim); font-size: 12px; word-break: break-all }
   details { margin-top: 12px }
   summary { cursor: pointer; font-size: 13px }

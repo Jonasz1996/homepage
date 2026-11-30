@@ -159,7 +159,7 @@ async def ordenen(request: Request, user: User = Depends(current_user), db: Asyn
     if not conns:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Nog geen ClusterForge-API: koppel eerst ClusterForge")
     pve = await cfapps.proxmox_nodes(db, integ_router.clients)
-    total = {"added": 0, "updated": 0, "removed": 0, "archived": 0, "kwijt": 0}
+    total = {"added": 0, "updated": 0, "removed": 0, "archived": 0, "kwijt": 0, "merged": 0}
     errors = []
     same = cfapps.same_clusterforge(list(conns))
     conns = [c for c in conns if same[c.id] == c.id]  # twee API's naar dezelfde ClusterForge: de eerste beheert

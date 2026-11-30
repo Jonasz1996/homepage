@@ -60,7 +60,7 @@
     try {
       const r = await api('/clusterforge/ordenen', { method: 'POST' })
       ordenMsg = r.updated || r.removed || r.added
-        ? `Geordend: ${r.updated} bijgewerkt, ${r.removed} dubbels weg${r.added ? `, ${r.added} nieuw` : ''}.`
+        ? `Geordend: ${r.updated} bijgewerkt, ${r.removed} dubbels weg${r.added ? `, ${r.added} nieuw` : ''}${r.merged ? `, ${r.merged} dubbele groepen samengevoegd` : ''}.`
         : 'Alles stond al goed.'
       if (r.errors?.length) error = r.errors.join('; ')
       await load(); onchanged?.()
