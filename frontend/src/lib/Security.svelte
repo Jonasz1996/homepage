@@ -189,6 +189,15 @@
       error = ''
     } catch (err) { error = err.message }
   }
+  // Authentik nu controleren: discovery, sleutels en afmeldadres (ronde 3 nr. 7).
+  let ssoTest = $state(null)
+  let ssoTesting = $state(false)
+  async function testSso() {
+    ssoTesting = true
+    ssoTest = null
+    try { ssoTest = await api('/auth/oidc/test', { method: 'POST' }) } catch (e) { ssoTest = { ok: false, error: e.message } }
+    ssoTesting = false
+  }
   // Koppelen: een login bij Authentik die terugkomt in dit venster en het account bewaart (vraagt een verse 2FA).
   let ssoNeedLogin = $state(false)
   async function linkSso() {
@@ -400,8 +409,13 @@
           Het dashboard herkent je Authentik-account aan zijn vaste ID (sub), niet aan de naam: koppel het één keer
           hierboven, daarna mag je naam bij Authentik veranderen. Zet in Authentik bij de provider 'Subject mode' op
           'Based on the User's hashed ID'. Je eigen wachtwoord en 2FA blijven ook gewoon werken.</p>
+        {#if sso.last}<p class="hint">Laatst aangemeld via Authentik: {sso.last.name || '?'} als {sso.last.user}{sso.last.group ? ` (groep ${sso.last.group})` : ''}, {when(sso.last.at)}</p>{/if}
+        {#if ssoTest}
+          {#if ssoTest.ok}<p class="ok">Authentik antwoordt: {ssoTest.keys} sleutel{ssoTest.keys === 1 ? '' : 's'}{ssoTest.end_session ? ', met afmeldadres' : ', zonder afmeldadres (afmelden gebeurt dan alleen hier)'}{ssoTest.same_issuer === false ? `. Let op: de issuer is nu ${ssoTest.issuer}; koppel je account opnieuw.` : '.'}</p>
+          {:else}<p class="err">{ssoTest.error}</p>{/if}
+        {/if}
         {#if ssoMsg}<p class="ok">{ssoMsg}</p>{/if}
-        <div class="row foot"><button class="btn">Opslaan</button></div>
+        <div class="row foot"><button type="button" class="mini" disabled={ssoTesting || !sso.issuer} onclick={testSso}>{ssoTesting ? 'testen...' : 'Authentik nu testen'}</button><button class="btn">Opslaan</button></div>
       </form>
     {/if}
     <ForwardAuth />

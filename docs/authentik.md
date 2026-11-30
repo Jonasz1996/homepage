@@ -29,7 +29,9 @@ Je kan A en B samen gebruiken. C werkt met allebei, elk met een eigen lijst.
 4. **Koppel je account**: log in met wachtwoord en 2FA en kies ⚿ → authentik → *Koppel Authentik-account*. Doe dat
    op het adres uit de redirect-URI. Het dashboard onthoudt je vaste ID bij Authentik, niet je naam.
 
-Daarna heeft het loginscherm een knop *Inloggen met Authentik*. Van buitenaf stuurt het loginscherm je er meteen heen
+Met *Authentik nu testen* (onder Opslaan) ziet het dashboard meteen of de discovery en de sleutels van Authentik
+bereikbaar zijn. Daarna heeft het loginscherm een knop *Inloggen met Authentik*; onder ⚿ → authentik staat wie het
+laatst zo binnenkwam. Van buitenaf stuurt het loginscherm je er meteen heen
 (⚿ → van buitenaf → aanmelden *thuis zonder*); thuis ook als aanmelden op *altijd met 2FA* staat.
 
 **Afmelden** stuurt je na het dashboard ook langs Authentik (het *end session*-adres uit de discovery), anders was je
