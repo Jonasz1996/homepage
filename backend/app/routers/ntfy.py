@@ -76,13 +76,13 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
     topic = data.topic.strip()
     link = data.link.strip().rstrip("/")
     if not ntfy.url_ok(url):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "De server moet een http(s)-adres zijn, bv. http://192.168.105.172:8093")
+        raise HTTPException(422, "De server moet een http(s)-adres zijn, bv. http://192.168.105.172:8093")
     if topic and not ntfy.TOPIC_RE.match(topic):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Een topic is 1 tot 64 letters, cijfers, - of _")
+        raise HTTPException(422, "Een topic is 1 tot 64 letters, cijfers, - of _")
     if data.aan and not topic:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Vul eerst een topic in")
+        raise HTTPException(422, "Vul eerst een topic in")
     if link and not ntfy.url_ok(link):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "De link moet een http(s)-adres zijn")
+        raise HTTPException(422, "De link moet een http(s)-adres zijn")
     st = await ntfy.state(db)
     old = ntfy.settings(st.value)
     value = {**st.value, "aan": data.aan, "url": url, "topic": topic, "uur": data.uur, "niveau": data.niveau,

@@ -91,7 +91,7 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     known = set((await db.execute(select(func.lower(User.username)))).scalars())
     unknown = sorted({v for v in [*users.values(), *groups.values()] if v.lower() not in known})
     if unknown:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Onbekend account: {', '.join(unknown)}")
+        raise HTTPException(422, f"Onbekend account: {', '.join(unknown)}")
     new = {**cfg, "enabled": data.enabled, "user_header": data.user_header, "users": users, "groups": groups}
     out: dict = {"ok": True}
     if data.new_secret or not cfg.get("secret"):
@@ -99,7 +99,7 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
         new["secret"] = encrypt(plain)
         out.update(secret=plain, snippet=snippet(plain, data.user_header))
     if data.enabled and not new.get("secret"):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Eerst een geheim maken")
+        raise HTTPException(422, "Eerst een geheim maken")
     await _save(db, new)
     await audit(db, request, user, "forward_auth_settings", enabled=data.enabled, new_secret="secret" in out,
                 users=sorted(users), groups=sorted(groups))

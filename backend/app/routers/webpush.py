@@ -69,9 +69,9 @@ class RenewIn(BaseModel):
 
 def _data(body: SubscriptionIn) -> dict:
     if not webpush.endpoint_ok(body.endpoint):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Dit pushadres wordt niet aanvaard")
+        raise HTTPException(422, "Dit pushadres wordt niet aanvaard")
     if webpush.check_keys(body.keys.p256dh, body.keys.auth) is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Ongeldige sleutels van de browser")
+        raise HTTPException(422, "Ongeldige sleutels van de browser")
     return {"endpoint": body.endpoint, "p256dh": body.keys.p256dh, "auth": body.keys.auth}
 
 
@@ -210,7 +210,7 @@ async def renew_subscription(body: RenewIn, request: Request, db: AsyncSession =
         old = ""
     if old and webpush.service_of(old) != webpush.service_of(body.subscription.endpoint):
         renew_limiter.fail(who)
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Andere pushdienst: zet het toestel opnieuw aan")
+        raise HTTPException(422, "Andere pushdienst: zet het toestel opnieuw aan")
     h = webpush.endpoint_hash(body.subscription.endpoint)
     if h != s.endpoint_hash:
         # Had de pagina dit nieuwe adres al aangemeld, dan is dat hetzelfde toestel: één rij houden.

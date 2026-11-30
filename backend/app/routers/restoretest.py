@@ -81,7 +81,7 @@ async def put_settings(body: SettingsIn, request: Request, user: User = Depends(
     if body.service_id is not None:
         svc = await db.get(Service, body.service_id)
         if svc is None or svc.type != "proxmox":
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Kies een Proxmox-tegel")
+            raise HTTPException(422, "Kies een Proxmox-tegel")
     st = await ensure_state(db, restoretest.STATE_KEY, {})
     old = restoretest.settings(st.value)
     value = {**(st.value or {}), "settings": body.model_dump()}
