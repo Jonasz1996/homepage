@@ -5,6 +5,7 @@ koos, up/down/onderhoud en de uptime over 24 uur en 7 dagen. Geen adressen, fout
 
 - GET /api/openbaar/status: de gegevens voor de pagina /status (geen login; 404 als de pagina uit staat).
 - GET /api/openbaar/status.atom: de storingen als Atom-feed (ronde 4 nr. 5).
+- Gepland onderhoud van de komende dagen (ronde 7 nr. 1): uit Beheer → Gepland onderhoud, alleen voor gekozen tegels.
 - GET/PUT /api/statuspagina: aan/uit, titel en de tegels (beheerder).
 
 Van buitenaf komt /status alleen binnen als NPM (of de tunnel) het doorlaat; zonder login is dit het enige wat je
@@ -23,8 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db
 from ..deps import audit, current_user, limit_ip
-from ..models import AppState, Event, Service, ServiceState, User
-from ..monitoring import rollup
+from ..models import AppState, Event, MaintenanceWindow, Service, ServiceState, User
+from ..monitoring import planned, rollup
 
 router = APIRouter(tags=["statuspagina"])
 
@@ -35,6 +36,8 @@ DAY = 86400
 DAYS = 30
 INCIDENT_DAYS = 7
 MAX_INCIDENTS = 20
+PLANNED_DAYS = 7
+MAX_PLANNED = 20
 _cache: dict[int, tuple[float, dict]] = {}
 
 # Zoveel verzoeken per minuut per IP op de openbare routes (ronde 2 nr. 1); daarna 429.
@@ -94,6 +97,7 @@ async def build(db: AsyncSession, cfg: dict, now: datetime | None = None) -> dic
             "bericht": cfg["bericht"], "bericht_niveau": cfg["bericht_niveau"] if cfg["bericht"] else None,
             "services": out, "storingen": [{k: v for k, v in x.items() if k != "key"}
                                            for x in await incidents(db, cfg, now)],
+            "gepland": await upcoming(db, cfg, now),
             "indexeren": cfg["indexeren"]}
 
 
@@ -127,6 +131,35 @@ async def incidents(db: AsyncSession, cfg: dict, now: datetime) -> list[dict]:
     ongoing = [x for x in out if x["tot"] is None]
     done = sorted((x for x in out if x["tot"] is not None), key=lambda x: x["tot"], reverse=True)
     return (ongoing + done)[:MAX_INCIDENTS]
+
+
+async def upcoming(db: AsyncSession, cfg: dict, now: datetime) -> list[dict]:
+    """Gepland onderhoud dat de komende PLANNED_DAYS dagen begint, voor tegels op de pagina (ronde 7 nr. 1), eerst
+    wat het eerst begint. Alleen de namen van de pagina en van wanneer tot wanneer: niet de naam van het venster (die
+    is voor jezelf, bv. "kernel pve3"). Een venster op een groep telt voor de gekozen tegels in die groep."""
+    names = {int(t["id"]): t.get("name") or "" for t in cfg["tiles"] if str(t.get("id", "")).isdigit()}
+    if not names:
+        return []
+    services = {s.id: s for s in (await db.execute(select(Service).where(Service.id.in_(names)))).scalars()}
+    if not services:
+        return []
+    label = {sid: (names[sid] or s.name)[:80] for sid, s in services.items()}
+    by_group: dict[int, list[int]] = {}
+    for sid, s in services.items():
+        if s.group_id is not None:
+            by_group.setdefault(s.group_id, []).append(sid)
+    end = now + timedelta(days=PLANNED_DAYS)
+    runs: dict[tuple[str, str], set[int]] = {}
+    for w in (await db.execute(select(MaintenanceWindow).where(MaintenanceWindow.enabled.is_(True)))).scalars():
+        sids = [w.service_id] if w.service_id in services else by_group.get(w.group_id, []) if w.group_id else []
+        if not sids:
+            continue
+        for st, en in planned.occurrences(w, now, days=PLANNED_DAYS):
+            if now < st < end:
+                runs.setdefault((st.isoformat(), en.isoformat()), set()).update(sids)
+    out = [{"van": van, "tot": tot, "names": sorted(label[sid] for sid in sids)}
+           for (van, tot), sids in sorted(runs.items())]
+    return out[:MAX_PLANNED]
 
 
 async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None = None) -> list[tuple[int, dict]]:

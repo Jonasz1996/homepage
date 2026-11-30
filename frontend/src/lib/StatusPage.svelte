@@ -38,6 +38,10 @@
     return out
   })
   const at = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  // Gepland onderhoud (ronde 7 nr. 1): "zo 6/12 03:00 – 04:00", met de datum van het einde als het een andere dag is.
+  const day = (t) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' })
+  const hm = (t) => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const span = (x) => `${day(x.van)} ${hm(x.van)} – ${day(x.tot) === day(x.van) ? '' : `${day(x.tot)} `}${hm(x.tot)}`
   const dur = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 360) / 10} u` : `${Math.round(s / 86400)} dagen`)
 </script>
 
@@ -75,6 +79,14 @@
         {:else}
         <ul><li class="onbekend"><span class="n">Nog geen services gekozen.</span></li></ul>
         {/each}
+        {#if data.gepland?.length}
+          <h2>Gepland onderhoud</h2>
+          <ul class="inc plan">
+            {#each data.gepland as x}
+              <li><span class="st">{span(x)}</span><span class="n">{x.names.join(', ')}</span></li>
+            {/each}
+          </ul>
+        {/if}
         {#if data.storingen?.length}
           <h2>Storingen, laatste 7 dagen</h2>
           <ul class="inc">
@@ -116,6 +128,7 @@
   h2 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600 }
   .inc li { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; padding: 4px 0 }
   .inc li.open .n { color: var(--err) }
+  .plan .st { color: var(--mid) }
   .msg { padding: 8px 10px; border-radius: 8px; background: var(--fill); font-size: 13px; border-left: 3px solid var(--muted) }
   .msg.onderhoud { border-left-color: var(--mid) }
   .msg.storing { border-left-color: var(--err) }

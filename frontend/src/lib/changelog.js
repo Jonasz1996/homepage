@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 125,
+    datum: '2026-11-30',
+    titel: 'Statuspagina: gepland onderhoud vooraf',
+    items: ['De openbare statuspagina toont nu het geplande onderhoud van de komende 7 dagen (uit Beheer → Gepland onderhoud) voor de tegels die erop staan, met van wanneer tot wanneer. De naam van het venster komt er niet op.'],
+    instellen: [],
+  },
+  {
     nr: 124,
     datum: '2026-11-30',
     titel: 'Het dashboard niet in zoekmachines',
