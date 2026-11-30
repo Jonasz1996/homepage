@@ -12,10 +12,11 @@ Wat al bestaat, staat erbij; alleen wat ontbreekt wordt gebouwd.
 J1. [x] (#84) **Eén persoonlijk startscherm met zoeken over alle apps.** Bestaat: Ctrl+K zoekt over tegels, vensters en
    acties. Ontbreekt: een zoekveld bovenaan de pagina zelf (ook op de gsm, zonder toetsenbord), dat tegels van alle
    pagina's live filtert en met Enter de eerste opent, en per gebruiker een rij favorieten bovenaan.
-J2. [ ] **Tegels met live info in plaats van alleen up/down.** Bestaat: mini-dashboards voor Proxmox, PBS, AdGuard,
+J2. [x] (#85) **Tegels met live info in plaats van alleen up/down.** Bestaat: mini-dashboards voor Proxmox, PBS, AdGuard,
    NPM, OPNsense, Home Assistant, Zabbix, ClusterForge, *arr, Plex, Jellyfin, SABnzbd, ... Ontbreekt: downloadclients
    (qBittorrent, Transmission, NZBGet: actief, snelheid, wachtrij), en op elke tegel van een CT/VM de laatste
-   back-up uit PBS en open alarmen uit Zabbix, ook zonder eigen integratie.
+   back-up uit PBS en open alarmen uit Zabbix, ook zonder eigen integratie. Gedaan: ⛁ back-up op de tegel,
+   qBittorrent/NZBGet/pyLoad. Transmission niet (vraagt een sessie-header die de koppelingen nog niet kennen).
 J3. [ ] **Tegels vanzelf uit NPM en ClusterForge, dode tegels vanzelf weg.** Bestaat: ClusterForge maakt en
    archiveert zijn tegels; NPM meldt nieuwe proxy hosts en importeren kan met de hand. Ontbreekt: een nieuwe proxy
    host in NPM wordt vanzelf een tegel (opt-in, in een groep "Nieuw"), en een tegel die al N dagen down is gaat

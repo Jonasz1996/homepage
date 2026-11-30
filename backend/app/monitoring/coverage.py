@@ -234,3 +234,42 @@ def counts(value: dict | None) -> dict:
     rows = [r for c in (value or {}).get("clusters") or [] for r in c["rows"]]
     return {"err": sum(1 for r in rows if r["level"] == "err"), "warn": sum(1 for r in rows if r["level"] == "warn"),
             "ok": sum(1 for r in rows if r["level"] == "ok"), "total": len(rows)}
+
+
+def _squash(text: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", (text or "").lower())
+
+
+def per_service(value: dict | None, services: list[tuple[int, str, str | None, dict | None]]) -> dict[int, dict]:
+    """De laatste back-up per tegel (BACKLOG J2), voor de tegels zelf: welke VM/CT bij een tegel hoort, op naam. De
+    naam van de tegel of de eerste naam van zijn adres (plex.jbogaert.be → plex) is die van de VM/CT; of de tegel zegt
+    het zelf (config.vmid). Alleen bij precies één treffer.
+
+    services: (id, naam, url, config). Geeft {id: {vmid, type, name, age, level, why, pbs_count}}."""
+    rows = [r for c in (value or {}).get("clusters") or [] for r in c.get("rows") or []]
+    if not rows:
+        return {}
+    by_name: dict[str, list[dict]] = {}
+    by_id: dict[int, dict] = {}
+    for r in rows:
+        by_name.setdefault(_squash(r.get("name")), []).append(r)
+        by_id[int(r["vmid"])] = r
+    out = {}
+    for sid, name, url, config in services:
+        row = None
+        vmid = (config or {}).get("vmid")
+        if isinstance(vmid, int) or (isinstance(vmid, str) and vmid.isdigit()):
+            row = by_id.get(int(vmid))
+        if row is None:
+            label = (urlsplit(url or "").hostname or "").split(".")[0]
+            for key in (_squash(name), _squash(label)):
+                hits = by_name.get(key) or []
+                if key and len(hits) == 1:
+                    row = hits[0]
+                    break
+        if row is not None:
+            # age geldt op het moment van de ronde (at): de browser telt er de tijd sindsdien bij.
+            out[sid] = {"vmid": row["vmid"], "type": row["type"], "name": row["name"], "age": row.get("newest"),
+                        "at": (value or {}).get("at"),
+                        "level": row["level"], "why": row["why"], "pbs_count": row.get("pbs_count", 0)}
+    return out
