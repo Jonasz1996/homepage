@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#117) **Bug: een kijker via een groep ziet zijn sessies niet.** Wie via een Authentik-groep als kijker binnenkomt
    (zonder 2FA in het dashboard, dat mag), krijgt bij ⚿ → sessies "2FA vereist", terwijl een kijker zijn sessies mag
    zien en afmelden. Bij nakijken erger: ook de tegels zelf gaven "2FA vereist". Opgelost voor alles.
-2. [ ] **Test: elke regel voor kijkers bestaat.** Elke (methode, pad) in `viewer.ALLOWED` moet bij een echte route
+2. [x] (#118) **Test: elke regel voor kijkers bestaat.** Elke (methode, pad) in `viewer.ALLOWED` moet bij een echte route
    passen: een tikfout in een regel valt anders pas op als een kijker iets mist.
 3. [ ] **Melding bij een eerste login via een groep.** Komt iemand voor het eerst via een Authentik-groep binnen (per
    groep en naam bij Authentik), dan een melding met naam, groep en IP. Zoals een nieuw toestel.
