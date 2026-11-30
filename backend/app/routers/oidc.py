@@ -74,6 +74,30 @@ def _enabled(cfg: dict) -> bool:
     return bool(cfg.get("enabled") and cfg.get("issuer") and cfg.get("client_id"))
 
 
+# Het afmeldadres van de outpost van Authentik, op dezelfde host als het dashboard (NPM stuurt /outpost.goauthentik.io/
+# naar de outpost, zoals het blok van Authentik voor nginx dat doet).
+OUTPOST_SIGN_OUT = "/outpost.goauthentik.io/sign_out"
+
+
+async def authentik_logout(db: AsyncSession, method: str | None) -> str | None:
+    """Waar de browser na afmelden heen moet om ook de sessie bij Authentik te beëindigen (ronde 1 nr. 5), anders ben
+    je via Authentik meteen terug binnen. Via OIDC: het end_session_endpoint uit de discovery. Via forward-auth: het
+    afmeldadres van de outpost. Met wachtwoord of onbekend: None."""
+    if method == "forward":
+        return OUTPOST_SIGN_OUT
+    if method != "authentik":
+        return None
+    cfg = await _settings(db)
+    if not _enabled(cfg):
+        return None
+    try:
+        disc = await discovery(client(bool(cfg.get("insecure"))), cfg["issuer"])
+    except (OidcError, httpx.HTTPError):
+        return None
+    url = disc.get("end_session_endpoint")
+    return url if isinstance(url, str) and url.startswith(("https://", "http://")) else None
+
+
 def _name(cfg: dict, claims: dict) -> str:
     """De naam bij Authentik, alleen om te tonen (auditlog, ⚿ → authentik): herkennen gebeurt op de sub."""
     return str(claims.get(cfg.get("username_claim") or "preferred_username") or "")[:64]

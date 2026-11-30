@@ -37,7 +37,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 4. [x] (#90) **Authentik-groepen → rol.** Forward-auth geeft ook `X-authentik-groups` door: een groep (bv.
    `homepage-kijkers`) maakt van een onbekende naam een alleen-lezen login op een gekoppeld kijkersaccount, een
    andere groep beheerder. Zonder groep: zoals nu.
-5. [ ] **Afmelden ook bij Authentik.** Na "afmelden" ook de sessie bij Authentik beëindigen (OIDC
+5. [x] (#92) **Afmelden ook bij Authentik.** Na "afmelden" ook de sessie bij Authentik beëindigen (OIDC
    end_session_endpoint), anders ben je via Authentik meteen terug binnen.
 6. [x] (#91) **Sessies tonen hoe je aanmeldde.** ⚿ → sessies: wachtwoord, Authentik (OIDC) of forward-auth (NPM), zodat
    een vreemde sessie opvalt.

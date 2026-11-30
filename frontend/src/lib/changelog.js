@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 82,
+    datum: '2026-11-30',
+    titel: 'Afmelden meldt je ook af bij Authentik',
+    items: [
+      'Kwam je binnen via Authentik (inloggen met Authentik, of forward-auth via NPM), dan stuurt afmelden je nu ook langs Authentik om daar af te melden. Anders was je via Authentik meteen terug binnen.',
+      'Met je eigen wachtwoord verandert er niets.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 81,
     datum: '2026-11-30',
     titel: 'Sessies tonen hoe je aanmeldde',
