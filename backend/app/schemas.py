@@ -72,6 +72,8 @@ class CheckIn(BaseModel):
     # tls_name: de naam op het certificaat als het doel een IP is; insecure (hierboven) slaat de controle over.
     tls: bool | None = None
     tls_name: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9*][A-Za-z0-9.*-]*$")
+    # Eerst STARTTLS (ronde 8 nr. 2): SMTP op 587, IMAP op 143, POP3 op 110.
+    starttls: Literal["smtp", "imap", "pop3"] | None = None
     expect: str | None = Field(default=None, max_length=255)
     # container (via de Portainer-tegel)
     portainer_id: int | None = None
@@ -154,8 +156,10 @@ class CheckIn(BaseModel):
                 raise ValueError("Kies een Portainer-tegel en een container")
             if not CONTAINER.match(self.container):
                 raise ValueError("Containernaam klopt niet")
-        if self.type != "tcp" and (self.tls or self.tls_name):
-            self.tls, self.tls_name = None, None
+        if self.type != "tcp" and (self.tls or self.tls_name or self.starttls):
+            self.tls, self.tls_name, self.starttls = None, None, None
+        if self.starttls and not self.tls:
+            raise ValueError("STARTTLS hoort bij een TCP-check met TLS")
         if self.type == "tcp" and self.target:
             host, _, port = self.target.rpartition(":")
             if not host or not port.isdigit() or not 0 < int(port) < 65536:

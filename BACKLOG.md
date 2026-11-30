@@ -29,7 +29,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 1. [x] (#155) **Performance: het changelog niet in de eerste lading.** `changelog.js` is 86 kB tekst in de hoofdbundel; het
    dashboard heeft bij het laden alleen het hoogste nummer nodig. De tekst pas laden als er iets te tonen is.
-2. [ ] **Check: STARTTLS.** Een TCP-check met TLS kan ook eerst STARTTLS doen (SMTP op 587, IMAP op 143, POP3 op
+2. [x] (#156) **Check: STARTTLS.** Een TCP-check met TLS kan ook eerst STARTTLS doen (SMTP op 587, IMAP op 143, POP3 op
    110), zoals de SMTP-monitor van Uptime Kuma.
 3. [ ] **UX: een check nu testen in het formulier.** Bij bewerken → check een knop *nu testen* die de check één keer
    uitvoert met wat er nu ingevuld staat, zonder op te slaan.
