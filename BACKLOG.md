@@ -42,7 +42,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 6. [x] (#193) **SSO: drempels voor mislukte logins.** De Authentik-tegel wordt rood vanaf een instelbaar aantal mislukte
    logins in 24 uur (standaard 25, een mogelijke aanval), oranje daaronder. (Eerst gepland: een verouderde outpost.
    Dat toonde de tegel al sinds ronde 9 nr. 1.)
-7. [ ] **Bugs: ruff ASYNC.** Blokkerende calls in async-code (open(), time.sleep, subprocess) opsporen met de
+7. [x] (#194) **Bugs: ruff ASYNC.** Blokkerende calls in async-code (open(), time.sleep, subprocess) opsporen met de
    ASYNC-regels en oplossen wat echt blokkeert.
 8. [x] (#188) **Docs: overstappen van Uptime Kuma.** `docs/overstap-kuma.md`: exporteren, importeren, wat er meekomt en wat
    niet, en de push-adressen in je scripts vervangen.

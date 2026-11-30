@@ -47,8 +47,13 @@ target-version = "py311"
 [tool.ruff.lint]
 # B (bugbear, ronde 10 nr. 6): late binding in lussen, raise zonder from, ongebruikte lusvariabelen, ...
 # B905 (zip zonder strict) niet: de lijsten zijn overal bewust even lang of bewust afgekapt.
-select = ["F", "C901", "B"]
-ignore = ["B905"]
+select = ["F", "C901", "B", "ASYNC"]
+# B905: zip zonder strict is hier bewust; ASYNC109: een timeout-parameter is onze gewone stijl (asyncio.wait_for binnenin).
+ignore = ["B905", "ASYNC109"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests mogen blokkeren (subprocess, bestanden): ze draaien alleen, niets anders wacht op hun event loop.
+"tests/**" = ["ASYNC"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI: Depends() en Query() als standaardwaarde is hoe FastAPI werkt, geen gedeelde veranderlijke waarde.

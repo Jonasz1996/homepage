@@ -2,6 +2,7 @@
 en welke tegels welke API gebruiken. Met sjablonen voor bekende apps en het in één keer koppelen van veel tegels.
 """
 
+import asyncio
 import json
 import time
 from typing import Literal
@@ -602,14 +603,15 @@ async def herstel_upload(request: Request, user: User = Depends(current_user), d
     path = Path(name)
     try:
         size = 0
-        with open(fd, "wb") as f:
+        # Schrijven in een thread: een upload van tot 2 GB mag de event loop (checks, terminal) niet ophouden.
+        with open(fd, "wb") as f:  # noqa: ASYNC230 (de fd bestaat al; openen blokkeert niet)
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > MAX_DUMP:
                     raise HTTPException(413, "Te groot (meer dan 2 GB)")
-                f.write(chunk)
+                await asyncio.to_thread(f.write, chunk)
         if not size:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Leeg bestand")
         return await _herstel(db, request, user, path, "upload")
     finally:
-        path.unlink(missing_ok=True)
+        await asyncio.to_thread(path.unlink, missing_ok=True)

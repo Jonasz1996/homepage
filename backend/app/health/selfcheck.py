@@ -164,9 +164,13 @@ def list_dumps(folder: Path) -> list[dict]:
     return sorted(out, key=lambda d: d["at"], reverse=True)
 
 
+def _pg_restore() -> str | Path | None:
+    return shutil.which("pg_restore") or next(iter(sorted(Path("/usr/lib/postgresql").glob("*/bin/pg_restore"))), None)
+
+
 async def verify_dump(path: Path) -> tuple[bool | None, str | None]:
     """pg_restore --list leest de inhoudstafel: een afgebroken of lege dump valt zo op, zonder database nodig."""
-    exe = shutil.which("pg_restore") or next(iter(sorted(Path("/usr/lib/postgresql").glob("*/bin/pg_restore"))), None)
+    exe = await asyncio.to_thread(_pg_restore)
     if not exe:
         return None, "pg_restore niet gevonden"
     try:

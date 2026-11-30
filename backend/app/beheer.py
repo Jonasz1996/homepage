@@ -176,7 +176,8 @@ async def fabrieksreset(ja: bool) -> int:
         print("Dit wist ALLES in de database van het dashboard: tegels, pagina's, API's en geheimen, SSH, cronjobs,")
         print("geschiedenis, meldingen, instellingen, de achtergrond en het account. De dagelijkse back-ups en")
         print("/etc/homepage blijven. Maak eerst een back-up als je wil terug kunnen (homepage-backup).")
-        if input(f"Typ {ZIN} om verder te gaan: ").strip().upper() != ZIN:
+        # De CLI wacht hier op de beheerder; er draait niets anders in deze event loop.
+        if input(f"Typ {ZIN} om verder te gaan: ").strip().upper() != ZIN:  # noqa: ASYNC250
             print("Niets gewist.")
             return 1
     async with get_maker()() as db:

@@ -533,7 +533,7 @@ class Receiver:
         self.closing = True
         self._wake.set()
         end = time.monotonic() + seconds
-        while self.backlog() and time.monotonic() < end:
+        while self.backlog() and time.monotonic() < end:  # noqa: ASYNC110 (de wachtrij heeft geen event bij leeg)
             await asyncio.sleep(0.05)
 
 
