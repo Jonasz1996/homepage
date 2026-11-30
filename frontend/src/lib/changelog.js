@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 117,
+    datum: '2026-11-30',
+    titel: 'Handleiding meldingen',
+    items: ['Nieuwe handleiding docs/meldingen.md: het meldingencentrum, web push op je gsm, ntfy, hoe je minder meldingen krijgt, en een tabel van wat waar terechtkomt.'],
+    instellen: [],
+  },
+  {
     nr: 116,
     datum: '2026-11-30',
     titel: 'Kleiner over de lijn',

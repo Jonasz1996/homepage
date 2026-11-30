@@ -45,8 +45,9 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    (uit te zetten), en een test op de headers van elke openbare route (nosniff, geen cookie).
 8. [x] (#134) **Performance: gzip voor JSON, de feed en SVG in nginx.** Nakijken welke types nginx comprimeert en
    `application/json`, `application/atom+xml` en `image/svg+xml` toevoegen; een test op de nginx-config.
-9. [ ] **Handleiding meldingen.** `docs/meldingen.md`: het meldingencentrum, web push, ntfy, het dagelijkse overzicht,
-   stille uren en vensters per tegel, en wat waar terechtkomt.
+9. [x] (#135) **Handleiding meldingen.** `docs/meldingen.md`: het meldingencentrum, web push, ntfy, het dagelijkse
+   overzicht, minder meldingen (per tegel, onderhoud, gepland onderhoud, afhankelijkheden), en wat waar terechtkomt.
+   Stille uren bestaan niet als aparte functie: gepland onderhoud dekt dat.
 10. [ ] **e2e voor ronde 4.** De feed-link op /status, het veld *Groepen uit claim*, en de knop *token testen*.
 
 ## Ronde 4 (2026-11-30)
