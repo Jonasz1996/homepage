@@ -1,4 +1,5 @@
 <script>
+  import ForwardAuth from './ForwardAuth.svelte'
   import { untrack } from 'svelte'
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
@@ -128,7 +129,7 @@
   }
   // Aanmelden (zonder login, zie backend/app/zonderlogin.py): uit = altijd login met 2FA.
   const LOGIN = [
-    { mode: 'uit', label: 'altijd met 2FA', help: 'Overal je wachtwoord en 2FA-code.' },
+    { mode: 'uit', label: 'altijd met 2FA', help: 'Overal aanmelden, ook thuis: via Authentik als dat aan staat (of meteen via forward-auth in NPM), anders je wachtwoord en 2FA-code.' },
     { mode: 'thuis', label: 'thuis zonder', help: 'Thuis geen login en geen 2FA-code; van buitenaf wel: via Authentik als dat aan staat (het loginscherm stuurt je er meteen heen), met je eigen wachtwoord en 2FA als noodweg. Dit is de standaard.' },
     { mode: 'overal', label: 'overal zonder', help: 'Geen login of 2FA-code, ook niet van buitenaf. Wie het adres kent, kan alles zien en de gewone instellingen wijzigen; zonder echte login blijven van buitenaf dicht: terminal, updates, acties, downloads, Authentik, je wachtwoord en wat als thuis telt. Met een echte login vragen die van buitenaf nog een verse 2FA-code. Zet Authentik ervoor.' },
   ]
@@ -267,7 +268,7 @@
     log_rule_changed: 'logregel gewijzigd', log_rule_deleted: 'logregel verwijderd', wol: 'Wake-on-LAN',
     outside_mode: 'van buitenaf aan/uit', aanmelden: 'aanmelden aan/uit', outside_settings: 'thuisnetwerken gewijzigd', ssh_pin: 'SSH-sleutel vastgezet',
     ssh_unpin: 'SSH-sleutel losgemaakt', secret_key_saved: 'kopie van secret.key bevestigd',
-    oidc_linked: 'Authentik-account gekoppeld', oidc_unlinked: 'Authentik-account ontkoppeld', oidc_link_failed: 'Authentik koppelen mislukt',
+    oidc_linked: 'Authentik-account gekoppeld', forward_auth_settings: 'forward-auth gewijzigd', oidc_unlinked: 'Authentik-account ontkoppeld', oidc_link_failed: 'Authentik koppelen mislukt',
     password_change_failed: 'wachtwoord wijzigen mislukt', attention_ignored: 'beveiligingspunt genegeerd', check_silenced: 'check stilgelegd',
     device_forgotten: 'apparaat vergeten', check_paused: 'check gepauzeerd', check_resumed: 'check hervat',
     npm_routes: 'NPM rechtstreeks aan/uit',
@@ -392,6 +393,7 @@
         <div class="row foot"><button class="btn">Opslaan</button></div>
       </form>
     {/if}
+    <ForwardAuth />
   {:else if tab === 'users'}
     {#each users as u (u.id)}
       <div class="sess">

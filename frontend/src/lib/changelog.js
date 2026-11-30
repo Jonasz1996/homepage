@@ -3,6 +3,19 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 72,
+    datum: '2026-11-30',
+    titel: 'Ook thuis aanmelden, via Authentik en forward-auth in NPM',
+    items: [
+      'Staat ⚿ → van buitenaf → aanmelden op "altijd met 2FA" en Authentik aan, dan stuurt het loginscherm je ook thuis meteen naar Authentik. Je eigen wachtwoord en 2FA blijven de noodweg (?lokaal).',
+      '⚿ → authentik → forward-auth via NPM: staat Authentik als forward-auth voor het dashboard in NPM, dan meldt het dashboard je meteen aan met je naam van Authentik, zonder tweede login. Het gelooft die naam alleen met een geheim dat NPM meestuurt; op het IP (zonder NPM) log je gewoon in.',
+    ],
+    instellen: [
+      'In NPM, proxy host van het dashboard → Advanced: het nginx-blok van Authentik (forward auth, single application) en daaronder de twee regels die ⚿ → authentik → forward-auth toont na Opslaan.',
+      '⚿ → van buitenaf → aanmelden: altijd met 2FA, als je ook thuis wilt aanmelden.',
+    ],
+  },
+  {
     nr: 71,
     datum: '2026-11-30',
     titel: 'Meldingen gegroepeerd en vanzelf opgeruimd',

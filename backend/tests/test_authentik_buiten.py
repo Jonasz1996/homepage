@@ -49,9 +49,10 @@ async def test_standaard_buiten_vraagt_login(authed, monkeypatch):
     assert (await authed.get("/api/outside")).json()["aanmelden"]["mode"] == "thuis"
 
 
-async def test_loginscherm_kiest_authentik_van_buitenaf(authed):
+async def test_loginscherm_kiest_authentik_van_buitenaf(authed, monkeypatch):
+    monkeypatch.setattr(zonderlogin, "DEFAULT", "thuis")
     r = (await authed.get("/api/auth/oidc")).json()
-    assert r == {"enabled": False, "label": "Authentik", "buiten": False, "voorkeur": False}
+    assert r == {"enabled": False, "label": "Authentik", "buiten": False, "voorkeur": False, "forward": False}
     await _oidc()
     assert (await authed.get("/api/auth/oidc")).json()["voorkeur"] is False  # thuis: gewoon de knop
     r = (await authed.get("/api/auth/oidc", headers=CF)).json()
@@ -109,3 +110,10 @@ async def test_veiligheidscheck_thuis(authed, monkeypatch):
         assert r["level"] == "ok" and "noodweg" in r["text"]
     finally:
         await agen.aclose()
+
+
+async def test_altijd_aanmelden_dan_ook_thuis_authentik(authed):
+    """Testronde 30/11: ook op het LAN aanmelden. Staat aanmelden op "altijd" (uit), dan is Authentik ook thuis de
+    gewone weg."""
+    await _oidc()
+    assert (await authed.get("/api/auth/oidc")).json()["voorkeur"] is True
