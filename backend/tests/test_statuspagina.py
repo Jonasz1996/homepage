@@ -189,3 +189,21 @@ async def test_feed(authed):
     assert sorted(e.find("a:id", ns).text for e in again.findall("a:entry", ns)) == sorted(ids)
     await anon.aclose()
     await agen.aclose()
+
+
+async def test_secties(authed):
+    """Ronde 5 nr. 6: een sectie per tegel; leeg = geen sectie. Blijft bewaard, en staat in wat de pagina krijgt."""
+    statuspagina._cache.clear()
+    agen, db = await _db()
+    plex, nas = await _fill(db)
+    await agen.aclose()
+    r = await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [
+        {"id": plex, "name": "Films", "sectie": " Media "}, {"id": nas, "sectie": ""}]})
+    assert r.status_code == 200
+    assert r.json()["tiles"] == [{"id": plex, "name": "Films", "sectie": "Media"}, {"id": nas, "name": ""}]
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    got = (await anon.get("/api/openbaar/status")).json()["services"]
+    assert [(s["name"], s["sectie"]) for s in got] == [("Films", "Media"), ("NAS", "")]
+    assert (await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "sectie": "x" * 61}]})
+            ).status_code == 422
+    await anon.aclose()

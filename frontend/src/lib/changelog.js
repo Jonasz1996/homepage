@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 114,
+    datum: '2026-11-30',
+    titel: 'Statuspagina: secties',
+    items: ['Op de openbare statuspagina kan je de tegels nu in secties zetten (bv. Media, Thuis), met een kop erboven, zoals de groepen bij Uptime Kuma. Instellingen → Openbare statuspagina → sectie naast de naam.'],
+    instellen: [],
+  },
+  {
     nr: 113,
     datum: '2026-11-30',
     titel: 'Zoekmachine kiezen',

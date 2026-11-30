@@ -16,6 +16,9 @@ Standaard staat de pagina uit. Zolang ze uit staat, geven `/status`, de badges e
    "plex-lxc-104". Laat je het leeg, dan komt de naam van de tegel erop.
 4. *Opslaan*. Open `/status` in een privévenster om te zien wat een bezoeker ziet.
 
+Per tegel kan je ook een **sectie** geven, bv. "Media" of "Thuis": tegels met dezelfde sectie staan samen onder die
+kop, zoals de groepen op de statuspagina van Uptime Kuma. Geef je geen enkele tegel een sectie, dan is het één lijst.
+
 Een tegel die je later verwijdert, verdwijnt vanzelf van de pagina. De tegels staan in dezelfde volgorde als in het
 dashboard.
 
