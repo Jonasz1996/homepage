@@ -605,3 +605,35 @@ async def test_oidc_groep_weg_sessies_weg(authed, provider):
     assert (await _audit("oidc_settings_changed"))[-1].detail["sessions_revoked"] == 1
     authed.cookies.set("hp_session", viewer)
     assert (await authed.get("/api/auth/state")).json()["user"] is None
+
+
+async def test_oidc_laatst_en_test(authed, provider):
+    """Ronde 3 nr. 7: ⚿ → authentik toont wie het laatst via OIDC binnenkwam, en een knop controleert Authentik nu."""
+    assert (await authed.post("/api/auth/oidc/test")).status_code == 400  # nog geen issuer
+    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
+    r = (await authed.post("/api/auth/oidc/test")).json()
+    assert r == {"ok": True, "issuer": ISSUER, "keys": 1, "end_session": False, "same_issuer": True, "error": None}
+
+    await _link(authed, provider)
+    await authed.post("/api/auth/logout")
+    await _login(authed, provider)
+    last = (await authed.get("/api/auth/oidc/settings")).json()["last"]
+    assert last["name"] == "Jonas" and last["user"] == "jonas" and last["group"] is None and last["at"]
+    # Opslaan houdt "laatst" vast.
+    await authed.post("/api/auth/logout")
+    await _password_login(authed)
+    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).json()["last"]["user"] == "jonas"
+
+    # Authentik zonder sleutels: de test zegt wat er mis is.
+    orig = provider.__class__.__call__
+
+    def no_keys(self, req):
+        if req.url.path.endswith("/jwks/"):
+            return httpx.Response(200, json={"keys": []})
+        return orig(self, req)
+    provider.__class__.__call__ = no_keys
+    try:
+        r = (await authed.post("/api/auth/oidc/test")).json()
+    finally:
+        provider.__class__.__call__ = orig
+    assert r["ok"] is False and "signing key" in r["error"] and r["keys"] == 0

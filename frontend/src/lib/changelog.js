@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 98,
+    datum: '2026-11-30',
+    titel: 'Inloggen met Authentik: laatst aangemeld en een test',
+    items: ['⚿ → authentik toont nu wie het laatst via Authentik (OIDC) binnenkwam: de naam bij Authentik, het account hier en eventueel de groep. De knop "Authentik nu testen" haalt de discovery en de sleutels van Authentik op en zegt wat er mis is (bv. geen signing key bij de provider).'],
+    instellen: [],
+  },
+  {
     nr: 97,
     datum: '2026-11-30',
     titel: 'ClusterForge-nodes in Aandacht',

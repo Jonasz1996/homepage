@@ -154,7 +154,7 @@ async def read_settings(request: Request, user: User = Depends(current_user), db
             "has_secret": bool(cfg.get("client_secret")), "label": cfg.get("label") or "Authentik",
             "require_mfa": cfg.get("require_mfa", True), "username_claim": cfg.get("username_claim") or "preferred_username",
             "insecure": bool(cfg.get("insecure")), "redirect_base": cfg.get("redirect_base", ""),
-            "groups": cfg.get("groups") or {}, "redirect_uri": _redirect_uri(request, cfg),
+            "groups": cfg.get("groups") or {}, "last": cfg.get("last"), "redirect_uri": _redirect_uri(request, cfg),
             # Het gekoppelde Authentik-account van deze gebruiker (de sub zelf gaat niet naar de browser).
             "linked": bool(user.oidc_sub) and not stale, "link_stale": stale, "linked_name": user.oidc_name or "",
             "linked_issuer": user.oidc_issuer or ""}
@@ -167,6 +167,7 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     cfg = await _settings(db)
     new = data.model_dump(exclude={"client_secret"})
     new["groups"] = {k.strip()[:100]: v.strip()[:64] for k, v in data.groups.items() if k.strip() and v.strip()}
+    new["last"] = cfg.get("last")  # wie het laatst binnenkwam, blijft staan
     known = set((await db.execute(select(func.lower(User.username)))).scalars())
     unknown = sorted({v for v in new["groups"].values() if v.lower() not in known})
     if unknown:
@@ -236,6 +237,32 @@ async def start(request: Request, db: AsyncSession = Depends(get_db)):
     resp = RedirectResponse(url, status_code=303)
     _state_cookie(request, resp, cookie)
     return resp
+
+
+@router.post("/test")
+async def test_provider(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Controleert nu (zonder cache) of Authentik bereikbaar is: de discovery, de sleutels (JWKS) en of er een
+    afmeldadres is (ronde 3 nr. 7). Verandert niets."""
+    cfg = await _settings(db)
+    await db.commit()  # geen transactie open terwijl de provider antwoordt
+    if not cfg.get("issuer"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Vul eerst de issuer in")
+    http = client(bool(cfg.get("insecure")))
+    out: dict = {"ok": False, "issuer": None, "keys": None, "end_session": False, "same_issuer": None, "error": None}
+    try:
+        disc = await discovery(http, cfg["issuer"], fresh=True)
+        out["issuer"] = disc.get("issuer")
+        out["same_issuer"] = bool(cfg.get("iss")) and disc.get("issuer") == cfg.get("iss")
+        out["end_session"] = bool(disc.get("end_session_endpoint"))
+        if not disc.get("jwks_uri"):
+            raise OidcError("De discovery heeft geen jwks_uri: kies een signing key bij de provider in Authentik")
+        out["keys"] = len(await jwks(http, disc["jwks_uri"], fresh=True))
+        if not out["keys"]:
+            raise OidcError("Authentik geeft geen sleutels (JWKS): kies een signing key bij de provider")
+        out["ok"] = True
+    except OidcError as e:
+        out["error"] = str(e)[:300]
+    return out
 
 
 @router.post("/link")
@@ -389,6 +416,11 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     user.last_login_ip = client_ip(request) or "?"
     resp = _done("/")
     await _start_session(db, request, resp, user, mfa_ok=True, fresh=False, method="authentik", group=group)
+    # Zoals bij forward-auth: wie het laatst via Authentik binnenkwam (ronde 3 nr. 7), voor ⚿ → authentik.
+    st = await db.get(AppState, KEY)
+    if st is not None:
+        st.value = {**(st.value or {}), "last": {"at": user.last_login_at.isoformat(), "name": name,
+                                                 "user": user.username, "group": group}}
     await audit(db, request, user, "login", method="oidc", amr=claims.get("amr"),
                 **({"group": group, "authentik": name} if group else {}))
     await db.commit()
