@@ -25,6 +25,27 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 4 (2026-11-30)
+
+1. [x] (#117) **Bug: een kijker via een groep ziet zijn sessies niet.** Wie via een Authentik-groep als kijker binnenkomt
+   (zonder 2FA in het dashboard, dat mag), krijgt bij ⚿ → sessies "2FA vereist", terwijl een kijker zijn sessies mag
+   zien en afmelden. Bij nakijken erger: ook de tegels zelf gaven "2FA vereist". Opgelost voor alles.
+2. [ ] **Test: elke regel voor kijkers bestaat.** Elke (methode, pad) in `viewer.ALLOWED` moet bij een echte route
+   passen: een tikfout in een regel valt anders pas op als een kijker iets mist.
+3. [ ] **Melding bij een eerste login via een groep.** Komt iemand voor het eerst via een Authentik-groep binnen (per
+   groep en naam bij Authentik), dan een melding met naam, groep en IP. Zoals een nieuw toestel.
+4. [ ] **OIDC: naam van de groepen-claim instelbaar.** Standaard `groups`; sommige providers gebruiken `roles`.
+5. [ ] **Statuspagina als feed.** `/api/openbaar/status.atom`: de storingen als Atom-feed, om te volgen in een
+   feedlezer, zoals de abonnementen van Statuspage. Zelfde regels als de pagina.
+6. [ ] **Op het web zoeken vanuit het zoekveld.** Begint de zoekterm met `?`, dan opent Enter DuckDuckGo met de rest,
+   zoals de zoek-widget van homepage.dev. Er gaat niets naar buiten tot je Enter drukt.
+7. [ ] **Weer: vandaag min/max en kans op regen.** Uit dezelfde vraag aan Open-Meteo.
+8. [ ] **ClusterForge: token testen.** Een knop in het beheer die zegt welke clusters het token ziet en of `/nodes`
+   werkt, zoals *Authentik nu testen*.
+9. [ ] **Overzicht meten.** Zoals Aandacht (#115): hoe lang elk deel van `/api/overzicht` duurt, in de diagnose.
+10. [ ] **Handleiding statuspagina.** `docs/statuspagina.md`: aanzetten, tegels en namen, bericht, badges, de feed,
+    de uitzonderingen in NPM en wat er nooit op komt.
+
 ## Ronde 3 (2026-11-30)
 
 1. [x] (#107) **Sessies via een groep intrekken als de koppeling verdwijnt.** Haal je `homepage-kijkers=huisgenoot` weg (OIDC of
@@ -101,7 +122,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 ## Vragen aan Jonas (gebundeld)
 
-- Mergen: de stapel #63 → … → #82, daarna #83 → … → #106 en verder (elk bovenop de vorige, in die volgorde).
+- Mergen: de stapel #63 → … → #82, daarna #83 → … → #116 en verder (elk bovenop de vorige, in die volgorde).
 - Na het mergen: in NPM het forward-auth-blok van Authentik zetten voor het dashboard (#82); dat kan ik niet.
 - Als je klok en weer aanzet (#114): in OPNsense de container naar api.open-meteo.com:443 laten (als uitgaand verkeer
   beperkt is).

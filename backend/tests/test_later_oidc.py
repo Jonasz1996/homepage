@@ -562,6 +562,7 @@ async def test_oidc_groep_wordt_kijker(authed, provider):
     assert 'content="0;url=/"' in r.text, r.text
     st = (await authed.get("/api/auth/state")).json()
     assert st["user"]["username"] == "kijkers" and st["user"]["role"] == "kijker"
+    assert st["mfa_ok"] is True and (await authed.get("/api/layout")).status_code == 200  # ronde 4 nr. 1
     login = (await _audit("login"))[-1]
     assert login.detail["group"] == "homepage-kijkers" and login.detail["authentik"] == "gast"
     await authed.post("/api/auth/logout")

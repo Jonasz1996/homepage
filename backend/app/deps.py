@@ -79,6 +79,22 @@ async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db))
         raise HTTPException(status.HTTP_403_FORBIDDEN, viewer.DENIED)
 
 
+SSO_METHODS = ("authentik", "forward")
+
+
+def full_login(sess: Session | None) -> bool:
+    """Volledig ingelogd: wachtwoord (of Authentik) en 2FA. Een kijker (alleen-lezen) die via Authentik binnenkwam
+    (OIDC of forward-auth, bv. via een groep) heeft geen 2FA in het dashboard nodig: hij kan niets veranderen, en
+    Authentik deed de aanmelding (ronde 4 nr. 1)."""
+    from . import viewer
+
+    if sess is None or not sess.mfa_ok:
+        return False
+    if sess.user.totp_enabled:
+        return True
+    return viewer.is_viewer(sess.user) and (sess.method or "") in SSO_METHODS
+
+
 async def optional_session(request: Request, db: AsyncSession = Depends(get_db)) -> Session | None:
     """De sessie van dit verzoek. Zonder login (zie zonderlogin.py): een echte sessie krijgt het kenmerk zonder_login
     (geen 2FA-code meer), en wie geen sessie heeft, krijgt een vluchtige sessie van de eerste gebruiker."""
@@ -86,7 +102,7 @@ async def optional_session(request: Request, db: AsyncSession = Depends(get_db))
 
     sess = await _cookie_session(request, db)
     cfg = await zonderlogin.settings(db)
-    if sess is not None and sess.mfa_ok and sess.user.totp_enabled:
+    if full_login(sess):
         if await zonderlogin.learn(request, db, cfg):
             await db.commit()
         ok, _, out = await zonderlogin.check_full(request, db, cfg)
@@ -144,7 +160,7 @@ async def current_user(conn: HTTPConnection, sess: Session = Depends(current_ses
     Een alleen-lezen account (viewer.py) komt alleen door voor wat het mag zien."""
     from . import viewer
 
-    if not (sess.mfa_ok and sess.user.totp_enabled):
+    if not full_login(sess):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "2FA vereist")
     if viewer.is_viewer(sess.user):
         method = conn.scope.get("method", "WS") if conn.scope["type"] == "http" else "WS"

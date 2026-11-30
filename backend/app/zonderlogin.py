@@ -171,11 +171,13 @@ def transient(user: User, conn: HTTPConnection) -> Session:
 
 async def logged_in(conn: HTTPConnection, db: AsyncSession) -> bool:
     """Heeft dit verzoek een echte login (een geldig sessiecookie met 2FA)?"""
+    from .deps import full_login
+
     token = conn.cookies.get(COOKIE)
     if not token:
         return False
     s = await db.get(Session, token_id(token))
-    if s is None or not (s.mfa_ok and s.user.totp_enabled):
+    if s is None or not full_login(s):
         return False
     return s.expires_at.replace(tzinfo=s.expires_at.tzinfo or timezone.utc) > _now()
 
