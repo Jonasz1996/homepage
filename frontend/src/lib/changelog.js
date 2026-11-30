@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 115,
+    datum: '2026-11-30',
+    titel: 'Statuspagina niet in zoekmachines',
+    items: ['De openbare statuspagina, de badges en de feed vragen zoekmachines nu om ze niet op te nemen. Wil je /status wel vindbaar, vink dan "mag in zoekmachines" aan bij Instellingen → Openbare statuspagina.'],
+    instellen: [],
+  },
+  {
     nr: 114,
     datum: '2026-11-30',
     titel: 'Statuspagina: secties',

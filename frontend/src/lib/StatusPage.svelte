@@ -42,6 +42,7 @@
 </script>
 
 <svelte:head>
+  {#if !data?.indexeren}<meta name="robots" content="noindex, nofollow" />{/if}
   <link rel="alternate" type="application/atom+xml" title="Storingen" href="/api/openbaar/status.atom" />
 </svelte:head>
 

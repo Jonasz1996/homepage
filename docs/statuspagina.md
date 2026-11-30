@@ -42,6 +42,14 @@ er ook zijn.
 
 ---
 
+## Zoekmachines
+
+Standaard vraagt het dashboard zoekmachines om `/status`, de badges en de feed niet op te nemen (`noindex`). Een badge
+in een README of wiki blijft gewoon zichtbaar. Wil je dat `/status` wel gevonden wordt, vink dan *mag in
+zoekmachines* aan. De badges en de feed blijven `noindex`.
+
+---
+
 ## Wat er nooit op komt
 
 - Adressen, IP's, poorten of URL's van tegels.

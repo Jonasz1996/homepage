@@ -65,7 +65,9 @@ async def settings(db: AsyncSession) -> dict:
     v = dict(row.value or {}) if row else {}
     return {"enabled": bool(v.get("enabled")), "title": v.get("title") or "Status",
             "intro": v.get("intro") or "", "tiles": list(v.get("tiles") or []),
-            "bericht": v.get("bericht") or "", "bericht_niveau": v.get("bericht_niveau") or "info"}
+            "bericht": v.get("bericht") or "", "bericht_niveau": v.get("bericht_niveau") or "info",
+            # Mag /status in zoekmachines (ronde 5 nr. 7)? Standaard niet.
+            "indexeren": bool(v.get("indexeren"))}
 
 
 def _utc(t: datetime | None) -> datetime | None:
@@ -88,7 +90,7 @@ async def build(db: AsyncSession, cfg: dict, now: datetime | None = None) -> dic
     overall = "storing" if down else "onderhoud" if any(x["status"] == "onderhoud" for x in out) else "ok"
     return {"title": cfg["title"], "intro": cfg["intro"], "at": now.isoformat(), "overall": overall, "down": down,
             "bericht": cfg["bericht"], "bericht_niveau": cfg["bericht_niveau"] if cfg["bericht"] else None,
-            "services": out, "storingen": await incidents(db, cfg, now)}
+            "services": out, "storingen": await incidents(db, cfg, now), "indexeren": cfg["indexeren"]}
 
 
 async def incidents(db: AsyncSession, cfg: dict, now: datetime) -> list[dict]:
@@ -234,6 +236,7 @@ class SettingsIn(BaseModel):
     # Een vrij bericht bovenaan de pagina (bv. gepland onderhoud), met hoe ernstig.
     bericht: str = Field(default="", max_length=500)
     bericht_niveau: str = Field(default="info", pattern="^(info|onderhoud|storing)$")
+    indexeren: bool = False
 
 
 @router.put("/api/statuspagina")
@@ -244,7 +247,8 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
     tiles = [{"id": t.id, "name": t.name.strip(), **({"sectie": t.sectie.strip()} if t.sectie.strip() else {})}
              for t in data.tiles if t.id in known]
     value = {"enabled": data.enabled, "title": data.title.strip() or "Status", "intro": data.intro.strip(),
-             "tiles": tiles, "bericht": data.bericht.strip(), "bericht_niveau": data.bericht_niveau}
+             "tiles": tiles, "bericht": data.bericht.strip(), "bericht_niveau": data.bericht_niveau,
+             "indexeren": data.indexeren}
     row = await db.get(AppState, KEY)
     if row is None:
         db.add(AppState(key=KEY, value=value))
