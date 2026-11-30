@@ -358,6 +358,39 @@ test('check nu testen in het formulier, zonder op te slaan', async () => {
   await expect(page.locator('.tile', { hasText: 'Proef' })).toHaveCount(0)
 })
 
+test('TCP-check met TLS: opslaan en terugzien', async () => {
+  // Ronde 8 nr. 9 (ronde 7 nr. 6 en ronde 8 nr. 2): TLS, de naam op het certificaat en STARTTLS komen terug.
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
+  await page.fill('#sf-name', 'Mail')
+  await page.locator('summary', { hasText: 'Monitoring' }).click()
+  await page.selectOption('#sf-ct', 'tcp')
+  await page.fill('#sf-target', '192.0.2.25:587')
+  await page.getByRole('checkbox', { name: /^TLS \(LDAPS/ }).check()
+  await page.fill('#sf-tlsname', 'mail.jbogaert.be')
+  await page.selectOption('#sf-starttls', 'smtp')
+  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(page.locator('#sf-name')).toHaveCount(0)
+  // Wat bewaard is, via de API.
+  const H = { 'X-Requested-With': 'homepage' }
+  const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
+    .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Mail')
+  expect(svc.check).toMatchObject({ type: 'tcp', target: '192.0.2.25:587', tls: true, tls_name: 'mail.jbogaert.be',
+    starttls: 'smtp' })
+  // Opnieuw openen: alles staat er nog.
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+  await page.locator('.tile', { hasText: 'Mail' }).hover()
+  await page.getByRole('button', { name: 'Details van Mail' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '✎ bewerken' }).click()
+  if (!(await page.locator('#sf-tlsname').isVisible())) await page.locator('summary', { hasText: 'Monitoring' }).click()
+  await expect(page.getByRole('checkbox', { name: /^TLS \(LDAPS/ })).toBeChecked()
+  await expect(page.locator('#sf-tlsname')).toHaveValue('mail.jbogaert.be')
+  await expect(page.locator('#sf-starttls')).toHaveValue('smtp')
+  await page.reload()
+  await page.request.delete(`/api/services/${svc.id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
