@@ -354,7 +354,7 @@ def expand(events: list[dict[str, list[Prop]]], start: datetime, end: datetime, 
         is_override = bool(ev.get("RECURRENCE-ID"))
         rrule = None if is_override or not ev.get("RRULE") else _rule(ev["RRULE"][0].value)
 
-        def add(s: datetime) -> None:
+        def add(s: datetime, dur=dur, all_day=all_day, base=base) -> None:
             if s < end and s + max(dur, timedelta(seconds=1)) > start:
                 out.append(Occurrence(s, s + dur, all_day, **base))
 

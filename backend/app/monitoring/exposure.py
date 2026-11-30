@@ -1559,7 +1559,7 @@ async def forwards(db: AsyncSession, prev: dict | None) -> dict | None:
     if prev and prev.get("version") == version:
         return prev
     rules, status, why = [], "ok", None
-    for name, r in newest:
+    for _name, r in newest:
         v = await db.get(ConfigVersion, r.id)
         try:
             text = decrypt(v.content) if v is not None else ""
@@ -1788,7 +1788,7 @@ async def plan_calls(db: AsyncSession, clients) -> dict:
             proef.step(m, "api", "GET /zones/{zone}/access/apps?per_page=100&page=1", who=who, when="per zone"),
             proef.step(m, "api", "GET /zones/{zone}/settings/always_use_https", who=who, when="per zone"),
         ]
-    for label, integ in npm:
+    for _label, integ in npm:
         m, who = f"NPM ({integ.base})", f"NPM-gebruiker {integ.secrets.get('username') or '?'}"
         steps += [
             proef.step(m, "api", "POST /api/tokens", who=who, when="zonder geldige aanmelding van het laatste uur"),

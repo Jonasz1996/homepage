@@ -67,7 +67,7 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
         if not j.system and j.last_status in ("fout", "gemist"):
             c[j.last_status] += 1
     targets = state.get("targets", [])
-    for cid, c in (state.get("clusters") or {}).items():
+    for _cid, c in (state.get("clusters") or {}).items():
         if not any(t["key"] == c["target"] for t in targets):
             targets = [{"key": c["target"], "name": c["name"], "cluster": True, "error": None}] + targets
     for t in targets:

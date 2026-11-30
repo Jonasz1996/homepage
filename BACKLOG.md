@@ -38,7 +38,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    van welke naar welke node.
 5. [x] (#179) **Integraties: sjablonen voor Speedtest Tracker, Gitea/Forgejo en Vaultwarden.** Laatste
    down/up/ping, aantal repo's en of Vaultwarden `/alive` antwoordt.
-6. [ ] **Bugs: ruff-bugbear aan.** Regels `B` in CI, en oplossen wat het vindt (veranderlijke standaardwaarden, lussen
+6. [x] (#180) **Bugs: ruff-bugbear aan.** Regels `B` in CI, en oplossen wat het vindt (veranderlijke standaardwaarden, lussen
    met late binding, `except` zonder `from`).
 7. [ ] **Docs: de openbare adressen.** `docs/api.md`: welke adressen zonder login werken (push, hooks, healthz, badges,
    statuspagina, feed), wat ze terugsturen en welke limieten ze hebben.
