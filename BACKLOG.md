@@ -41,7 +41,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    herhalingen, uitzonderingen, tijdzones en webcal://. Niets te bouwen.
 6. [x] (#141) **Test: het changelog klopt.** Nummers uniek en aflopend, een geldige datum, en geen lege titels: een
    dubbel nummer betekent dat iemand "wat is er nieuw" mist.
-7. [ ] **Performance: Weergave laadt zijn delen tegelijk.** Achtergrond, thema, klok en weer en de zoekmachine komen
+7. [x] (#142) **Performance: Weergave laadt zijn delen tegelijk.** Achtergrond, thema, klok en weer en de zoekmachine komen
    nu na elkaar; tegelijk opent het venster sneller.
 8. [ ] **Docs: de functielijst in de README bijwerken.** Ronde 4 en 5 (feed, secties, zoekmachine, weer op naam,
    onderhoud uit ClusterForge, groepen) staan nog niet in *Functies*.

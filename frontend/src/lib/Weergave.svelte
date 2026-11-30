@@ -64,15 +64,13 @@
     } catch (err) { zmError = err.message }
   }
 
-  onMount(async () => {
-    try { zm = await api('/zoekmachine') } catch { /* oudere backend */ }
-    try { kw = await api('/klokweer') } catch { /* oudere backend */ }
-    try { cfg = await api('/achtergrond') } catch (e) { error = e.message }
-    try {
-      thema = await api('/thema')
-      adres = thema.adres || ''
-    } catch (e) { tError = e.message }
-  })
+  // De vier delen tegelijk laden (ronde 6 nr. 7): het venster wacht niet meer op de traagste na elkaar.
+  onMount(() => Promise.all([
+    api('/zoekmachine').then((r) => { zm = r }, () => { /* oudere backend */ }),
+    api('/klokweer').then((r) => { kw = r }, () => { /* oudere backend */ }),
+    api('/achtergrond').then((r) => { cfg = r }, (e) => { error = e.message }),
+    api('/thema').then((r) => { thema = r; adres = r.adres || '' }, (e) => { tError = e.message }),
+  ]))
 
   // Thema uit cssthema: alleen de kleuren, randen, vormen en het lettertype (de --alg-*-tokens).
   let thema = $state(null)
