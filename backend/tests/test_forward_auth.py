@@ -133,3 +133,46 @@ async def test_afmelden_ook_bij_authentik(authed, monkeypatch):
 
 async def _async(v):
     return v
+
+
+async def test_groep_weg_sessies_weg(authed):
+    """Ronde 3 nr. 1: haal je een groep weg (of wijst hij naar een ander account), dan zijn de sessies die via die
+    groep binnenkwamen meteen ingetrokken. Andere sessies blijven."""
+    import pyotp
+
+    from .conftest import PASSWORD
+
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    secret = (await _setup(authed, groups={"Homepage-Kijkers": "kijkers"}))["secret"]
+    h = {"X-Homepage-Forward-Secret": secret}
+    authed.cookies.clear()
+    assert (await authed.post("/api/auth/forward", headers={**h, USER: "gast", "X-authentik-groups": "homepage-kijkers"})
+            ).json()["username"] == "kijkers"
+    viewer = authed.cookies.get("hp_session")
+    authed.cookies.clear()
+    assert (await authed.post("/api/auth/forward", headers={**h, USER: "jonas"})).json()["username"] == "jonas"
+    own = authed.cookies.get("hp_session")
+    rows = (await authed.get("/api/auth/sessions")).json()
+    assert next(s for s in rows if s["current"])["via_group"] is None
+
+    # Opnieuw met wachtwoord en 2FA (instellingen vragen een verse 2FA) en de groep anders hoofdletters: blijft.
+    authed.cookies.clear()
+    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+                                                   "code": pyotp.TOTP(authed.totp_secret).now()})
+    assert r.status_code == 200
+    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"homepage-kijkers": "kijkers"}})
+    assert r.status_code == 200 and "sessions_revoked" not in r.json()
+    # Weg: de kijker is afgemeld, jonas (zonder groep) niet.
+    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {}})
+    assert r.json()["sessions_revoked"] == 1
+    agen, db = await _db()
+    left = (await db.execute(select(Session))).scalars().all()
+    assert left and all(s.via_group is None for s in left)
+    log = (await db.execute(select(AuditLog).where(AuditLog.action == "forward_auth_settings")
+                            .order_by(AuditLog.id.desc()))).scalars().first()
+    assert log.detail["sessions_revoked"] == 1
+    await agen.aclose()
+    authed.cookies.set("hp_session", viewer)
+    assert (await authed.get("/api/auth/state")).json()["user"] is None
+    authed.cookies.set("hp_session", own)
+    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "jonas"

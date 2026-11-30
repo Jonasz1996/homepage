@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 93,
+    datum: '2026-11-30',
+    titel: 'Groep weg bij Authentik = meteen afgemeld',
+    items: ['Haal je onder ⚿ → authentik een groep weg (bij inloggen met Authentik of bij forward-auth), of laat je hem naar een ander account wijzen, dan zijn de sessies die via die groep binnenkwamen meteen afgemeld. ⚿ → sessies toont via welke groep een sessie binnenkwam.'],
+    instellen: [],
+  },
+  {
     nr: 92,
     datum: '2026-11-30',
     titel: 'Minder verkeer bij het verversen',

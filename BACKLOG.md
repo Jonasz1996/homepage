@@ -25,6 +25,30 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 3 (2026-11-30)
+
+1. [x] (#107) **Sessies via een groep intrekken als de koppeling verdwijnt.** Haal je `homepage-kijkers=huisgenoot` weg (OIDC of
+   forward-auth), dan blijven de sessies die via die groep binnenkwamen nu geldig tot ze verlopen. De sessie onthoudt
+   de groep (migratie 0032) en wordt meteen ingetrokken; ⚿ → sessies toont *via groep …*.
+2. [ ] **Badge met de responstijd.** `/api/openbaar/badge/<id>/ping.svg` met de gemiddelde responstijd van het laatste
+   uur, zoals Kuma (groen, oranje boven 500 ms, rood boven 2 s).
+3. [ ] **Statuspagina: storingen van de laatste 7 dagen.** Onder de tegels een korte lijst: welke tegel, van wanneer
+   tot wanneer down, zonder foutmeldingen of adressen. Zoals de incidenten van Kuma.
+4. [ ] **Docker-label-tegels: container weg.** Verdwijnt een container met labels uit Portainer, dan staat zijn tegel
+   in Tegels opruimen als *container weg* (niet vanzelf wissen).
+5. [ ] **ClusterForge-nodes in Aandacht.** Een node met beveiligingsupdates of *reboot nodig* (al in de nodes van
+   ClusterForge) komt in Aandacht, per cluster gebundeld.
+6. [ ] **Handleiding ClusterForge.** `docs/clusterforge.md`: de koppeling, beheerde tegels, wat de sync doet, de
+   veiligheidsrem, en het dashboard bijwerken via ClusterForge (niet met bootstrap).
+7. [ ] **Inloggen met Authentik: "laatst aangemeld" en een test.** Zoals bij forward-auth: wie het laatst via OIDC
+   binnenkwam (naam, account, groep), en een knop die de discovery en de sleutels van Authentik nu controleert.
+8. [ ] **Klok en weer bovenaan (opt-in).** Zoals de info-widgets van homepage.dev: tijd en het weer van Open-Meteo
+   (geen sleutel nodig), één regel boven de tegels, uit te zetten in Weergave.
+9. [ ] **Aandacht sneller.** `/api/attention` doet bij elke poll alle bronnen opnieuw; 15 s onthouden per proces
+   (leeg na negeren of een wijziging), en meten hoe lang elke bron duurt (diagnose).
+10. [ ] **e2e voor de nieuwe stukken.** Statuspagina met bericht en 30-dagenbalk, de groepen bij ⚿ → authentik, en
+    het vinkje voor Docker-labels in Tegels opruimen.
+
 ## Ronde 2 (2026-11-30)
 
 1. [x] (#97) **Openbare routes begrenzen.** `/api/openbaar/*` (statuspagina, badges) zonder login: hoogstens 120
@@ -76,5 +100,5 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 ## Vragen aan Jonas (gebundeld)
 
-- Mergen: de stapel #63 → … → #82 en de PR's van deze backlog, in die volgorde (elk bovenop de vorige).
+- Mergen: de stapel #63 → … → #82, daarna #83 → … → #106 en verder (elk bovenop de vorige, in die volgorde).
 - Na het mergen: in NPM het forward-auth-blok van Authentik zetten voor het dashboard (#82); dat kan ik niet.

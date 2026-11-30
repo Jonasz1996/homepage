@@ -578,3 +578,30 @@ async def test_oidc_groep_wordt_kijker(authed, provider):
     provider.claims["groups"] = ["homepage-kijkers"]
     await _login(authed, provider)
     assert (await authed.get("/api/auth/state")).json()["user"] is None
+
+
+async def test_oidc_groep_weg_sessies_weg(authed, provider):
+    """Ronde 3 nr. 1: zelfde voor inloggen met Authentik (OIDC): groep weg = sessies via die groep weg."""
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    groups = {"homepage-kijkers": "kijkers"}
+    assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups": groups})).status_code == 200
+    await authed.post("/api/auth/logout")
+    provider.claims = {"sub": "iemand-anders", "groups": ["homepage-kijkers"]}
+    await _login(authed, provider)
+    viewer = authed.cookies.get("hp_session")
+    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "kijkers"
+
+    authed.cookies.clear()
+    await _password_login(authed)
+    # Andere groep naar hetzelfde account: niets; de groep wijst nu naar een ander account: weg.
+    assert (await authed.put("/api/auth/oidc/settings",
+                             json={**SETTINGS, "groups": {**groups, "andere": "kijkers"}})).status_code == 200
+    authed_cookie = authed.cookies.get("hp_session")
+    authed.cookies.set("hp_session", viewer)
+    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "kijkers"
+    authed.cookies.set("hp_session", authed_cookie)
+    assert (await authed.put("/api/auth/oidc/settings",
+                             json={**SETTINGS, "groups": {"homepage-kijkers": "jonas"}})).status_code == 200
+    assert (await _audit("oidc_settings_changed"))[-1].detail["sessions_revoked"] == 1
+    authed.cookies.set("hp_session", viewer)
+    assert (await authed.get("/api/auth/state")).json()["user"] is None

@@ -63,6 +63,9 @@ class Session(Base):
     # Hoe deze sessie aanmeldde: "wachtwoord", "authentik" (OIDC) of "forward" (forward-auth via NPM). Leeg: van
     # voor migratie 0031.
     method: Mapped[str | None] = mapped_column(String(16))
+    # De groep bij Authentik waarmee een account zonder eigen koppeling binnenkwam (zoals ingesteld, bv.
+    # "homepage-kijkers"). Verdwijnt die koppeling, dan wordt de sessie ingetrokken (migratie 0032).
+    via_group: Mapped[str | None] = mapped_column(String(100))
     # Hoogstens om de 5 minuten bijgewerkt, om niet bij elk verzoek te schrijven.
     last_seen_at: Mapped[datetime | None]
 
