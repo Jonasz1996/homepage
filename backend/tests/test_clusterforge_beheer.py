@@ -430,3 +430,42 @@ async def test_kritiek_voor_ntfy(authed, cfn):
     assert r["changed"] == 0
     on, _ = await crit()
     assert on == {"db1"}
+
+
+def test_failover_eenheid():
+    """Ronde 9 nr. 6: een VIP die naar een andere node gaat."""
+    cl = [{"id": "a", "name": "DB", "vip": "10.0.0.1", "vip_owner": "db1"},
+          {"id": "b", "name": "Web", "vip": "10.0.0.2", "vip_owner": ""},
+          {"id": "c", "name": "Zonder VIP", "vip": "", "vip_owner": ""}]
+    now, moved = cfs.failovers({}, cl)
+    assert now == {"a": "db1"} and moved == []  # de eerste keer: alleen onthouden
+    cl[0]["vip_owner"] = ""
+    now, moved = cfs.failovers(now, cl)
+    assert now == {"a": "db1"} and moved == []  # even geen node: een storing, geen failover
+    cl[0]["vip_owner"] = "db2"
+    now, moved = cfs.failovers(now, cl)
+    assert now == {"a": "db2"}
+    assert moved == [{"cluster": "a", "name": "DB", "vip": "10.0.0.1", "van": "db1", "naar": "db2"}]
+    assert cfs.failovers(now, cl)[1] == []  # niet twee keer
+
+
+async def test_failover_melding(authed, cfn):
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    r = (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).json()["result"]
+    assert r["failovers"] == []
+    fake.clusters[0]["vip_owner"] = "db2"
+    agen, db = await _db()
+    r = await cfs.sync(db, http)
+    await db.commit()
+    assert [(m["van"], m["naar"]) for m in r["failovers"]] == [("db1", "db2")]
+    n = (await db.execute(select(Notification).where(Notification.title.like("%failover%")))).scalar_one()
+    assert n.title == f"ClusterForge {fake.clusters[0]['name']}: failover naar db2" and n.level == "warn"
+    tile = (await db.execute(select(Service).where(Service.name == fake.clusters[0]["name"]))).scalar_one()
+    assert n.service_id == tile.id and "van db1 naar db2" in n.body
+    # Een tweede ronde zonder wissel: geen nieuwe melding.
+    r = await cfs.sync(db, http)
+    await db.commit()
+    assert r["failovers"] == []
+    await agen.aclose()

@@ -151,6 +151,31 @@ def node_attention(clusters: list[dict], nodes: list[dict]) -> list[dict]:
     return sorted(out.values(), key=lambda c: c["name"].lower())
 
 
+def failovers(prev: dict, clusters: list[dict]) -> tuple[dict, list[dict]]:
+    """Ronde 9 nr. 6: welke VIP's naar een andere node gingen sinds de vorige ronde.
+
+    Geeft (nieuwe stand {cluster: node}, [{cluster, name, vip, van, naar}]). Een VIP zonder node is een storing, geen
+    failover: die toont de check van het cluster al; de vorige node blijft dan onthouden, zodat de wissel erna toch
+    gemeld wordt."""
+    now: dict[str, str] = {}
+    moved: list[dict] = []
+    for c in clusters:
+        key = str(c.get("id") or c.get("slug") or "")
+        if not key or not c.get("vip"):
+            continue
+        owner = str(c.get("vip_owner") or "")
+        old = str((prev or {}).get(key) or "")
+        if not owner:
+            if old:
+                now[key] = old
+            continue
+        now[key] = owner
+        if old and old != owner:
+            moved.append({"cluster": key, "name": str(c.get("name") or key), "vip": str(c.get("vip")),
+                          "van": old, "naar": owner})
+    return now, moved
+
+
 async def _page(db: AsyncSession, value: dict) -> Page:
     page = await db.get(Page, value.get("page_id")) if value.get("page_id") else None
     if page is None:
@@ -193,6 +218,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         return done({"error": str(e)[:300]})
 
     groups_want, tiles_want = _desired(integ, clusters, nodes)
+    value["vip"], moved = failovers(value.get("vip") or {}, clusters)
     if nodes is not None:
         value["aandacht"] = node_attention(clusters, nodes)
     page = await _page(db, value)
@@ -328,6 +354,14 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
                           for what, names, n in (("Nieuw", added_names, added), ("Weg", removed_names, removed))
                           if names) or None
         notify(db, summary, body, level="info", source="clusterforge", push=False)
+    for m in moved:
+        tile = managed.get(f"cluster:{m['cluster']}")
+        notify(db, f"ClusterForge {m['name']}: failover naar {m['naar']}",
+               f"De VIP {m['vip']} van {m['name']} ging van {m['van']} naar {m['naar']}. "
+               "Kijk in ClusterForge waarom de vorige node hem losliet.",
+               level="warn", source="clusterforge", service_id=tile.id if tile is not None and tile.id else None,
+               key=f"cf-failover:{m['cluster']}", data={"failover": m})
+    result["failovers"] = moved
     if held:
         notify(db, f"ClusterForge: {held} beheerde tegels zouden weg moeten, niets weggehaald",
                "Meer dan de helft van de tegels van ClusterForge verdween in één keer (token ingetrokken of beperkt?): "
