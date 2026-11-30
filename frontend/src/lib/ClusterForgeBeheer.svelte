@@ -54,6 +54,20 @@
       busy = false
     }
   }
+  // Token testen (ronde 4 nr. 8): welke clusters het ziet en of /nodes werkt. Verandert niets.
+  let test = $state(null)
+  async function testToken() {
+    busy = true
+    error = ''
+    test = null
+    try {
+      test = await api('/clusterforge/beheer/test', { method: 'POST', body: { service_id: service.id } })
+    } catch (e) {
+      error = e.message
+    } finally {
+      busy = false
+    }
+  }
   const when = (iso) => (iso ? new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '')
 </script>
 
@@ -80,8 +94,21 @@
     {:else}
       <button class="mini" disabled={busy} onclick={() => save(true)}>aanzetten met deze tegel</button>
     {/if}
+    <button class="mini" disabled={busy} onclick={testToken}>token testen</button>
     <span class="cnt">{st.managed} beheerde tegels</span>
   </div>
+  {#if test}
+    <div class="test" role="status">
+      {#if !test.ok}
+        <p class="err">✕ {test.error}{test.status === 401 || test.status === 403 ? ' Maak een nieuw token in ClusterForge (Instellingen → Dashboard-API) en plak het in API-beheer.' : ''}</p>
+      {:else}
+        <p class="last">✓ Het token ziet {test.clusters.length} {test.clusters.length === 1 ? 'cluster' : 'clusters'}{test.clusters.length ? `: ${test.clusters.join(', ')}` : ''}.</p>
+        {#if test.nodes != null}<p class="last">✓ /nodes werkt: {test.nodes} nodes.</p>
+        {:else}<p class="warn">{test.nodes_error}</p>{/if}
+        {#if !test.clusters.length}<p class="warn">Geen enkel cluster: kijk in ClusterForge welke clusters dit token mag zien.</p>{/if}
+      {/if}
+    </div>
+  {/if}
   {#if on && st.last}
     {#if st.last.error}
       <p class="err">{when(st.last.at)}: {st.last.error}</p>
@@ -105,4 +132,5 @@
   .cnt { margin-left: auto; color: var(--dim); font-size: 11.5px }
   .last { color: var(--muted); font-size: 12px }
   .warn { color: var(--mid); font-size: 12px }
+  .test { border-left: 2px solid var(--fill-h); padding-left: 8px; margin: 4px 0 }
 </style>

@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 107,
+    datum: '2026-11-30',
+    titel: 'ClusterForge: token testen',
+    items: ['In het beheer door ClusterForge (mini dashboard van de ClusterForge-tegel) zegt "token testen" welke clusters het token ziet en of de nodes werken. Er verandert niets, ook niet in ClusterForge.'],
+    instellen: [],
+  },
+  {
     nr: 106,
     datum: '2026-11-30',
     titel: 'Weer: vandaag min/max en kans op regen',

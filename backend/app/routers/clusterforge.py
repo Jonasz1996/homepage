@@ -9,6 +9,8 @@ from .. import clusterforge_sync as cfs
 from .. import outside
 from ..db import ensure_state, get_db
 from ..deps import audit, current_user
+from ..integrations import IntegrationError, build
+from ..integrations.clusterforge import ClusterForge
 from ..models import Page, Service, User
 from . import integrations as integ_router
 
@@ -83,6 +85,41 @@ async def sync_now(data: SyncIn, request: Request, user: User = Depends(current_
     await audit(db, request, user, "clusterforge_sync", **{k: v for k, v in result.items() if k != "error"})
     await db.commit()
     return result
+
+
+class TestIn(BaseModel):
+    service_id: int | None = None  # leeg: de tegel van het beheer
+
+
+@router.post("/beheer/test")
+async def test_token(data: TestIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Token testen (ronde 4 nr. 8), zoals *Authentik nu testen*: welke clusters het token ziet en of /nodes werkt.
+    Verandert niets: geen tegels, geen versie, niets in ClusterForge."""
+    sid = data.service_id
+    if sid is None:
+        sid = ((await ensure_state(db, cfs.STATE_KEY, {})).value or {}).get("service_id")
+    s = await db.get(Service, sid) if sid else None
+    if s is None or not _sources([s]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Kies een ClusterForge-tegel met het overzicht (zonder cluster, node of soc)")
+    await db.commit()  # geen transactie open terwijl ClusterForge antwoordt
+    try:
+        integ = build(s, integ_router.clients)
+        if not isinstance(integ, ClusterForge):
+            raise IntegrationError("Geen ClusterForge-integratie")
+        clusters = await integ.clusters()
+    except IntegrationError as e:
+        return {"ok": False, "error": str(e)[:300], "status": getattr(e, "status", None)}
+    names = sorted(str(c.get("name") or c.get("slug") or "?") for c in clusters if isinstance(c, dict))
+    out = {"ok": True, "clusters": names, "nodes": None, "nodes_error": None}
+    try:
+        nodes = await integ.nodes()
+    except IntegrationError as e:
+        out["nodes_error"] = str(e)[:300]
+    else:
+        out["nodes"] = None if nodes is None else len(nodes)
+        if nodes is None:
+            out["nodes_error"] = "Deze ClusterForge kent /api/dashboard/v1/nodes nog niet: werk hem bij voor nodetegels."
+    return out
 
 
 # --- in één stap koppelen (welkomstscherm) -------------------------------------------------------------------

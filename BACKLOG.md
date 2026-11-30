@@ -40,7 +40,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 6. [x] (#122) **Op het web zoeken vanuit het zoekveld.** Begint de zoekterm met `?`, dan opent Enter DuckDuckGo met de rest,
    zoals de zoek-widget van homepage.dev. Er gaat niets naar buiten tot je Enter drukt.
 7. [x] (#123) **Weer: vandaag min/max en kans op regen.** Uit dezelfde vraag aan Open-Meteo.
-8. [ ] **ClusterForge: token testen.** Een knop in het beheer die zegt welke clusters het token ziet en of `/nodes`
+8. [x] (#124) **ClusterForge: token testen.** Een knop in het beheer die zegt welke clusters het token ziet en of `/nodes`
    werkt, zoals *Authentik nu testen*.
 9. [ ] **Overzicht meten.** Zoals Aandacht (#115): hoe lang elk deel van `/api/overzicht` duurt, in de diagnose.
 10. [ ] **Handleiding statuspagina.** `docs/statuspagina.md`: aanzetten, tegels en namen, bericht, badges, de feed,
