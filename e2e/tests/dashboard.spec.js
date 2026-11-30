@@ -943,6 +943,16 @@ test('statuspagina: bericht bovenaan, balk van 30 dagen en storingen', async () 
   const ping = await p2.request.get(await win.locator('img[alt="ping"]').first().getAttribute('src'))
   expect(ping.status()).toBe(200)
   expect(await ping.text()).toContain('ping')
+  // Ronde 7 nr. 1: gepland onderhoud (hier zonder venster: het antwoord krijgt er één bij).
+  await p2.route('**/api/openbaar/status', async (route) => {
+    const r = await route.fetch()
+    const j = await r.json()
+    j.gepland = [{ van: '2026-12-06T02:00:00Z', tot: '2026-12-06T03:00:00Z', names: ['Publieke naam'] }]
+    await route.fulfill({ response: r, json: j })
+  })
+  await p2.reload()
+  await expect(p2.getByRole('heading', { name: 'Gepland onderhoud' })).toBeVisible()
+  await expect(p2.locator('.plan li')).toHaveText(/zo 6\/12 \d\d:00 – \d\d:00\s*Publieke naam/)
   await anon.close()
   await page.reload()
 })

@@ -3,9 +3,10 @@
 from datetime import datetime, timedelta, timezone
 
 import httpx
+from sqlalchemy import select
 
 from app.main import app
-from app.models import CheckResult, Group, Page, Service, ServiceState
+from app.models import CheckResult, Group, MaintenanceWindow, Page, Service, ServiceState
 from app.routers import statuspagina
 
 from .test_capacity import _db
@@ -287,4 +288,37 @@ async def test_uitleg_bij_een_storing(authed):
     statuspagina._cache.clear()
     pub = (await anon.get("/api/openbaar/status")).json()["storingen"]
     assert next(x for x in pub if x["name"] == "NAS")["uitleg"] is None
+    await anon.aclose()
+
+
+async def test_gepland_onderhoud(authed):
+    """Ronde 7 nr. 1: gepland onderhoud van de komende 7 dagen voor gekozen tegels, zonder de naam van het venster."""
+    statuspagina._cache.clear()
+    agen, db = await _db()
+    plex, nas = await _fill(db)
+    group = (await db.get(Service, plex)).group_id
+    geheim = (await db.execute(select(Service).where(Service.name == "Geheim"))).scalar_one().id
+    now = datetime.now(timezone.utc)
+    db.add_all([
+        MaintenanceWindow(name="kernel pve3", service_id=plex, repeat="once", start=now + timedelta(days=2), minutes=60),
+        # Op de groep: telt voor Plex en NAS (op de pagina), niet voor Geheim.
+        MaintenanceWindow(name="groep", group_id=group, repeat="once", start=now + timedelta(days=1), minutes=30),
+        MaintenanceWindow(name="alleen geheim", service_id=geheim, repeat="once", start=now + timedelta(hours=3),
+                          minutes=30),
+        MaintenanceWindow(name="te laat", service_id=plex, repeat="once", start=now + timedelta(days=9), minutes=30),
+        MaintenanceWindow(name="uit", service_id=plex, repeat="once", start=now + timedelta(hours=5), minutes=30,
+                          enabled=False),
+    ])
+    await db.commit()
+    await agen.aclose()
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "name": "Films"}, {"id": nas}]})
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    r = await anon.get("/api/openbaar/status")
+    got = r.json()["gepland"]
+    assert [x["names"] for x in got] == [["Films", "NAS"], ["Films"]]
+    first = datetime.fromisoformat(got[0]["van"])
+    assert abs((first - (now + timedelta(days=1))).total_seconds()) < 2
+    assert datetime.fromisoformat(got[0]["tot"]) - first == timedelta(minutes=30)
+    for word in ("kernel", "pve3", "groep", "geheim", "Geheim"):
+        assert word not in r.text
     await anon.aclose()

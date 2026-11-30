@@ -25,6 +25,27 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 7 (2026-11-30)
+
+1. [x] (#146) **Statuspagina: gepland onderhoud vooraf.** Vensters uit Beheer → Gepland onderhoud van de komende 7 dagen
+   voor tegels op de pagina staan erop ("zondag 03:00-04:00: Films"), zoals de geplande onderhouden van Statuspage.
+2. [ ] **ClusterForge: welke tegels zouden weggaan.** Houdt de veiligheidsrem tegels tegen, dan toont het beheer hun
+   namen, zodat je weet wat *nu synchroniseren* weghaalt.
+3. [ ] **SSO: een kijker ziet alleen gekozen pagina's.** Per kijker-account (ook dat van een Authentik-groep) kies je
+   welke pagina's hij ziet, zoals de rechten per board in Homarr.
+4. [ ] **UX: de statuspagina ook licht.** Een bezoeker met een licht systeemthema krijgt een lichte pagina.
+5. [ ] **ClusterForge: clustertegels kritiek voor ntfy.** Een vinkje in het beheer: storingen van beheerde
+   clustertegels komen meteen via ntfy, niet pas in de samenvatting.
+6. [ ] **Check: TCP met TLS.** Voor LDAPS, SMTPS, IMAPS en dergelijke: verbinding, handshake en hoe lang het
+   certificaat nog geldt, zoals de TLS-optie van Uptime Kuma.
+7. [ ] **Performance: de statuspagina uit de uurtotalen.** De uptime over 7 dagen en de balk van 30 dagen uit de
+   opgetelde uren in plaats van uit elke check.
+8. [ ] **Docs: handleiding back-ups.** `docs/backups.md`: PBS, dekking per CT/VM, sync, de hersteltest en de
+   kopie buiten de container, uit de README naar één plek.
+9. [ ] **Test: wat een kijker in het zoeken krijgt.** Een kijker krijgt via `/api/search` geen notities, geheimen of
+   logregels.
+10. [ ] **e2e: de lijstweergave op de gsm.** Op gsm-breedte: de compacte lijst, groepen inklappen en het zoekveld.
+
 ## Ronde 6 (2026-11-30)
 
 1. [x] (#137) **Bug: onderhoud uit ClusterForge toont een schuivende eindtijd.** Het onderhoud dat ClusterForge zet
