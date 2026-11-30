@@ -49,6 +49,8 @@
                  onsaved: () => { reload(); setTimeout(() => dash.refresh(['widgets']), 300) } }
       case 'import':
         return { pages: dash.pages, onclose: close, ondone: reload }
+      case 'opruimen':
+        return { onclose: close, ondone: () => { reload(); dash.refresh(['widgets', 'aandacht']) } }
       case 'revisions':
         return { onclose: close, ondone: reload }
       default:

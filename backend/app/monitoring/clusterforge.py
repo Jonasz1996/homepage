@@ -36,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import ensure_state
 from ..integrations import IntegrationError, from_api
-from ..models import ApiConnection, Group, Page, Service
+from ..models import ApiConnection, AppState, Group, Page, Service
 from .checks import HttpClients
 
 log = logging.getLogger("homepage.clusterforge")
@@ -494,6 +494,8 @@ def _successor(t: dict, orphans: dict[str, Service]) -> Service | None:
 
 
 ARCHIVE = "Archief (weg in ClusterForge)"
+# AppState-sleutel met de ClusterForge-tegels die je opruimde (routers/opruimen.py): de sync maakt ze niet opnieuw.
+HIDDEN = "cf_verborgen"
 _ARCHIVE_NAMES = ("archief", "opruimen")
 
 
@@ -541,7 +543,11 @@ async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,  # noqa: C9
         page = Page(name="Home", position=0)
         db.add(page)
         await db.flush()
-    tiles = prepare(layout)
+    # Wat je bij "opruimen" weghaalde terwijl het in ClusterForge nog bestaat: niet opnieuw maken, en een tegel met
+    # zo'n sleutel (bv. teruggezet uit een revisie) met rust laten.
+    row = await db.get(AppState, HIDDEN)
+    hidden = set(((row.value or {}).get("keys") or {}) if row else ())
+    tiles = [t for t in prepare(layout) if str(t["key"]) not in hidden]
     live = {str(t["key"]) for _, _, t in wanted(layout)}  # ook de dubbels die prepare eruit haalde
     # Veranderde de sleutel (readarr@npm → readarr@docker), dan dezelfde tegel houden (notities, icoon, plaats, check)
     # in plaats van een nieuwe naast de oude: een tegel waarvan de sleutel verdween, met dezelfde app en hetzelfde
@@ -638,7 +644,7 @@ async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,  # noqa: C9
     # staat er nog) mag wel weg. De rest: eerst het adres testen.
     gone: list[Service] = []
     for key, svc in by_key.items():
-        if key in seen:
+        if key in seen or key in hidden:
             continue
         if key in live:
             await db.delete(svc)
