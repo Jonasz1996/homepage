@@ -58,10 +58,15 @@
     if (!big) bell?.focus({ preventScroll: true })
     dash.notifOpen = false
   }
+  // Een klik op een melding zet ze (met haar hele groep) op gelezen, ook als er geen venster bij hoort (bv. een
+  // webhook zonder tegel): anders bleef ×3 ongelezen tot "alles gelezen".
   function pick(n) {
-    if (!clickable(n)) return
-    closePanel(!!byId[sourceWindow(n.source)?.id]?.big)
     if (!n.read) markRead(n)
+    if (!clickable(n)) {
+      n.read = true
+      return
+    }
+    closePanel(!!byId[sourceWindow(n.source)?.id]?.big)
     dash.openNotification(n)
   }
   // Een groep (dezelfde storing, of dezelfde melding vaker): alles ervan in één keer gelezen.

@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 84,
+    datum: '2026-11-30',
+    titel: 'Twee fouten gevonden door nieuwe tests',
+    items: [
+      'Beheer → Tegels opruimen opende het venster "nieuwe service → opruimen" in plaats van Tegels opruimen. Opgelost.',
+      'Een klik op een melding zonder venster erbij (bv. een webhook zonder tegel) zet ze nu ook op gelezen, met haar hele groep (×3). Vroeger deed die klik niets.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 83,
     datum: '2026-11-30',
     titel: 'Eén ClusterForge-tegel verbergen',

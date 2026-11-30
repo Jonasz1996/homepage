@@ -102,7 +102,8 @@ const ALIASES = {
   edit: { id: 'service' },
   achtergrond: { id: 'weergave' },
   reset: { id: 'fabrieksreset' },
-  opruimen: { id: 'nieuweservice', tab: 'opruimen' },
+  // Niet "opruimen": dat is het venster Tegels opruimen.
+  'service-opruimen': { id: 'nieuweservice', tab: 'opruimen' },
 }
 
 /** Alle namen waaronder een venster geopend kan worden. */
