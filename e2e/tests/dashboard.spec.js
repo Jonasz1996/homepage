@@ -869,6 +869,57 @@ test('openbare statuspagina: tegel kiezen, zonder login zichtbaar op /status', a
   await page.reload()
 })
 
+test('tegels opruimen: dubbele link aanvinken, bevestigen, weg', async () => {
+  const h = { 'X-Requested-With': 'homepage' }
+  const layout = await (await page.request.get('/api/layout', { headers: h })).json()
+  const gid = layout.pages[0].groups[0].id
+  for (const name of ['Dubbel een', 'Dubbel twee']) {
+    const r = await page.request.post('/api/services', { headers: h, data: { group_id: gid, name, url: 'http://192.168.0.199:8080' } })
+    expect(r.status(), await r.text()).toBe(201)
+  }
+  await page.reload()
+  await menu('Beheer', 'Tegels opruimen')
+  const win = page.getByRole('dialog', { name: 'opruimen' })
+  const row = win.locator('.list li', { hasText: 'Dubbel twee' })
+  await expect(row).toContainText('dubbel')
+  // Van het stel blijft de eerste staan (hij staat er alleen als "zelfde link als Dubbel een").
+  await expect(win.locator('.list .name', { hasText: /^Dubbel een$/ })).toHaveCount(0)
+  await expect(row).toContainText('zelfde link als Dubbel een')
+  await row.getByRole('checkbox').check()
+  await win.getByRole('button', { name: '1 weghalen…' }).click()
+  await page.getByRole('dialog', { name: 'tegels opruimen' }).getByRole('button', { name: '1 weghalen' }).click()
+  await confirm2fa(win.getByText('1 tegels weggehaald.'))
+  await expect(win.getByText('1 tegels weggehaald.')).toBeVisible()
+  await expect(win.locator('.list li', { hasText: 'Dubbel twee' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.groups .tile', { hasText: 'Dubbel een' })).toHaveCount(1)
+  await expect(page.locator('.groups .tile', { hasText: 'Dubbel twee' })).toHaveCount(0)
+})
+
+test('meldingen: dezelfde melding drie keer staat er één keer, ×3, en in één klik gelezen', async () => {
+  const h = { 'X-Requested-With': 'homepage' }
+  const src = await (await page.request.post('/api/webhooks', { headers: h, data: { name: 'Back-ups', kind: 'generic' } })).json()
+  for (const n of [1, 2, 3]) {
+    const r = await page.request.post(`/api/hooks/${src.token}`, { data: { title: `Job ${n} mislukt`, level: 'warning' } })
+    expect(r.status()).toBe(202)
+  }
+  await page.reload()
+  const bell = page.getByRole('button', { name: 'Meldingen' })
+  await bell.click()
+  const panel = page.getByRole('dialog', { name: 'Meldingen' })
+  const item = panel.locator('.n', { hasText: 'Back-ups: Job 3 mislukt' })
+  await expect(item).toContainText('×3')
+  await expect(panel.locator('.n', { hasText: 'Job 2 mislukt' })).toHaveCount(0)
+  await expect(item).toHaveClass(/unread/)
+  // Een webhook zonder tegel heeft geen venster: de klik zet de hele groep toch op gelezen.
+  await item.click()
+  await expect(item).not.toHaveClass(/unread/)
+  await page.reload()
+  await page.getByRole('button', { name: 'Meldingen' }).click()
+  await expect(page.getByRole('dialog', { name: 'Meldingen' }).locator('.n', { hasText: 'Job 3 mislukt' })).not.toHaveClass(/unread/)
+  await page.reload()
+})
+
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
