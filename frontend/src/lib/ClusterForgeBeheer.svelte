@@ -85,6 +85,8 @@
   {#if on && st.last}
     {#if st.last.error}
       <p class="err">{when(st.last.at)}: {st.last.error}</p>
+      <p class="last">{[st.failing_since && `Mislukt sinds ${when(st.failing_since)}`, st.last_ok ? `laatst gelukt ${when(st.last_ok)}` : 'nog nooit gelukt'].filter(Boolean).join(' · ')}.
+        Na een uur staat het ook in ! Aandacht.</p>
     {:else}
       <p class="last">{when(st.last.at)}: {st.last.clusters} clusters{st.last.nodes == null ? '' : `, ${st.last.nodes} nodes`} ·
         {st.last.added} nieuw, {st.last.changed} bijgewerkt, {st.last.removed} weg</p>

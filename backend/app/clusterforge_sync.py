@@ -101,6 +101,12 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     now = datetime.now(timezone.utc).isoformat()
 
     def done(result: dict) -> dict:
+        # Sinds wanneer het misloopt en wanneer het laatst lukte: Aandacht toont het na een uur (ronde 2 nr. 8).
+        if result.get("error"):
+            value.setdefault("failing_since", now)
+        else:
+            value.pop("failing_since", None)
+            value["last_ok"] = now
         st.value = {**value, "last": {"at": now, **result}}
         return result
 
