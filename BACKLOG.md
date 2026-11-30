@@ -42,7 +42,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    de Authentik-tegel dat (oranje), zodat een vergeten update opvalt.
 7. [ ] **Bugs: ruff ASYNC.** Blokkerende calls in async-code (open(), time.sleep, subprocess) opsporen met de
    ASYNC-regels en oplossen wat echt blokkeert.
-8. [ ] **Docs: overstappen van Uptime Kuma.** `docs/overstap-kuma.md`: exporteren, importeren, wat er meekomt en wat
+8. [x] (#188) **Docs: overstappen van Uptime Kuma.** `docs/overstap-kuma.md`: exporteren, importeren, wat er meekomt en wat
    niet, en de push-adressen in je scripts vervangen.
 9. [x] (#187) **Test: de security-headers van nginx.** Een test die `deploy/nginx-headers.conf` leest en eist dat CSP,
    nosniff, Referrer-Policy, Permissions-Policy en frame-ancestors erin staan.

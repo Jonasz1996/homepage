@@ -1,0 +1,55 @@
+# Overstappen van Uptime Kuma
+
+De homepage vervangt Uptime Kuma: dezelfde soorten checks, push-adressen in hetzelfde formaat
+(`/api/push/<token>?status=up&msg=OK&ping=`), meldingen hier en op je gsm, en een statuspagina met badges. Zo zet je
+je monitors in één keer over.
+
+## 1. Exporteren uit Kuma
+
+In Uptime Kuma: **Settings → Backup → Export**. Je krijgt een JSON-bestand (`Uptime_Kuma_Backup_....json`). Het
+bevat je monitors en meldingskanalen, met tokens: bewaar het niet op een gedeelde plek en wis het na de overstap.
+
+## 2. Importeren
+
+In de homepage: **Beheer → Dashboard bewerken → import**, kies het JSON-bestand (of plak de inhoud) en klik op importeren. Alles komt
+op een nieuwe pagina *Uptime Kuma*; groepen uit Kuma worden groepen. Daarna kun je tegels verslepen naar hun
+gewone pagina en de lege pagina weghalen.
+
+## Wat er meekomt
+
+| Kuma | Homepage |
+|---|---|
+| HTTP(s) | HTTP-check, met *ignore TLS* (eigen certificaat), methode en extra statuscodes |
+| HTTP(s) - Keyword | HTTP-check met woord (ook *invert keyword*: het woord mag er niet staan) |
+| TCP Port | TCP-check `host:poort` |
+| Ping | ping-check (3 pakketten, met pakketverlies) |
+| DNS | DNS-check met het soort record (A, AAAA, CNAME, MX, TXT, NS) en de eerste DNS-server |
+| Push | push-check, met een **nieuw** adres (zie hieronder) |
+| Group | een groep |
+
+Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 mislukte checks) en of de monitor actief
+was (anders een gepauzeerde check).
+
+Niet mee: andere soorten (Docker container, game server, MQTT, gRPC, ...): die worden gewone links en staan na het
+importeren in de lijst *zonder check*. Een Docker-container check je hier via je Portainer-tegel (soort *container*).
+Meldingskanalen en de statuspagina van Kuma komen ook niet mee: meldingen gaan hier via het meldingencentrum, web
+push en ntfy ([Meldingen](meldingen.md)), de statuspagina stel je opnieuw in ([Statuspagina](statuspagina.md)).
+
+## 3. Push-adressen vervangen
+
+De tokens van Kuma komen niet mee: elke push-check krijgt hier een eigen geheim adres. Open de details van de tegel
+en kopieer het adres; in je script of cronjob verander je alleen de host en het token:
+
+```
+# was
+curl -fsS "https://kuma.jbogaert.be/api/push/AbC123?status=up&msg=OK&ping="
+# wordt
+curl -fsS "https://homepage.jbogaert.be/api/push/<nieuw token>?status=up&msg=OK&ping="
+```
+
+Achter Authentik (forward-auth) heeft `/api/push/` een uitzondering nodig in NPM; zie [Openbare adressen](api.md).
+
+## 4. Kuma uitzetten
+
+Laat Kuma en de homepage een dag naast elkaar lopen. Kloppen de tegels (groen waar Kuma groen was) en komen de
+push-signalen binnen, zet Kuma dan uit en wis het back-upbestand.
