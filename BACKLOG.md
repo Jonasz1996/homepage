@@ -37,7 +37,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    archief" opent Tegels opruimen, een webhook zonder tegel het venster Webhooks. (NPM opende al de NPM-tegel.)
 4. [x] (#100) **Statuspagina: 30 dagen per tegel en berichten.** Een balk met 30 dagen (groen/oranje/rood per dag), zoals
    Uptime Kuma, en een vrij bericht bovenaan (bv. gepland onderhoud).
-5. [ ] **Inloggen met Authentik (OIDC): groepen → account.** Zoals bij forward-auth (#90): de groepen uit het
+5. [x] (#101) **Inloggen met Authentik (OIDC): groepen → account.** Zoals bij forward-auth (#90): de groepen uit het
    ID-token (`groups`) koppelen aan een account, voor wie geen eigen gekoppeld account heeft.
 6. [ ] **Transmission.** Sjabloon met de sessie-handdruk (409 en `X-Transmission-Session-Id`), die de eigen calls
    nog niet kennen.

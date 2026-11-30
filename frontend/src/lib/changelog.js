@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 88,
+    datum: '2026-11-30',
+    titel: 'Inloggen met Authentik: groepen → account',
+    items: ['Ook bij "Inloggen met Authentik" (OIDC) kan je een groep bij Authentik aan een account hier koppelen, zoals bij forward-auth. Wie geen eigen gekoppeld account heeft maar in die groep zit, komt binnen op dat account (bv. alleen-lezen).'],
+    instellen: ['⚿ Beveiliging → authentik: vul bij "Groep bij Authentik = account hier" bv. homepage-kijkers=huisgenoot in.'],
+  },
+  {
     nr: 87,
     datum: '2026-11-30',
     titel: 'Statuspagina: 30 dagen per tegel en een bericht',

@@ -7,9 +7,9 @@ de noodweg. Alles staat in het dashboard onder **⚿ Beveiliging → authentik**
 |---|---|---|
 | A | **Inloggen met Authentik (OIDC)**: een knop op het loginscherm, van buitenaf ook meteen | Authentik (provider) + ⚿ → authentik |
 | B | **Forward-auth via NPM**: Authentik staat vóór het dashboard, het dashboard meldt je vanzelf aan | Authentik (proxy provider + outpost) + NPM + ⚿ → authentik |
-| C | **Groepen**: wie in een groep bij Authentik zit, komt binnen op een gekozen account (bv. alleen-lezen) | ⚿ → authentik → forward-auth |
+| C | **Groepen**: wie in een groep bij Authentik zit, komt binnen op een gekozen account (bv. alleen-lezen) | ⚿ → authentik (OIDC en/of forward-auth) |
 
-Je kan A en B samen gebruiken. C werkt alleen met B.
+Je kan A en B samen gebruiken. C werkt met allebei, elk met een eigen lijst.
 
 ---
 
@@ -107,6 +107,10 @@ Voor wie geen eigen account in het dashboard heeft, bv. een huisgenoot die allee
 3. ⚿ → authentik → forward-auth: bij *Groep bij Authentik = account hier* `homepage-kijkers=huisgenoot`, opslaan.
 4. Staat in NPM de regel `proxy_set_header X-authentik-groups $authentik_groups;` (het stukje van het dashboard heeft
    hem sinds deze versie; anders zelf toevoegen).
+
+**Met OIDC (A)** gaat het net zo: ⚿ → authentik → *Groep bij Authentik = account hier*. De groepen komen uit de claim
+`groups` van het ID-token; Authentik zet die er standaard in (scope *profile*). Authentik moet ook dan een tweede
+factor melden (`amr`), tenzij je dat uitzette.
 
 Wie geen eigen account heeft maar in die groep zit, komt binnen als `huisgenoot`, alleen-lezen. Een kijker heeft daar
 geen 2FA voor nodig: hij kan niets veranderen. Een groep die naar een beheerder wijst, kan ook, maar dat account moet
