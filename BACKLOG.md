@@ -37,9 +37,9 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    ClusterForge, ook als het beheer niet aan staat.
 4. [x] (#140) **Statuspagina: uitleg bij een storing.** Een korte tekst bij een storing ("NAS vervangen, werkt weer"), zoals
    de incidenten van Uptime Kuma: in het venster van de statuspagina, op de pagina en in de feed.
-5. [ ] **Kalender uit een iCal-adres.** Een tegel van soort *kalender* die de komende afspraken toont uit een
-   iCal-adres (Nextcloud, de kalender van Sonarr of Radarr, ...), zoals de kalender-widget van homepage.dev.
-6. [ ] **Test: het changelog klopt.** Nummers uniek en aflopend, een geldige datum, en geen lege titels: een
+5. [x] **Kalender uit een iCal-adres.** Bestaat al: soort `ics` (sjabloon *Agenda (ICS)*, README onder ics), met
+   herhalingen, uitzonderingen, tijdzones en webcal://. Niets te bouwen.
+6. [x] (#141) **Test: het changelog klopt.** Nummers uniek en aflopend, een geldige datum, en geen lege titels: een
    dubbel nummer betekent dat iemand "wat is er nieuw" mist.
 7. [ ] **Performance: Weergave laadt zijn delen tegelijk.** Achtergrond, thema, klok en weer en de zoekmachine komen
    nu na elkaar; tegelijk opent het venster sneller.
