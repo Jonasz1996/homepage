@@ -81,6 +81,23 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
     return groups, tiles
 
 
+def node_attention(clusters: list[dict], nodes: list[dict]) -> list[dict]:
+    """Nodes met beveiligingsupdates of een herstart nodig, per cluster (ronde 3 nr. 5): Aandacht toont ze. Een node in
+    onderhoud of uitgefaseerd telt niet mee."""
+    names = {str(c.get("id") or c.get("slug")): str(c.get("name") or c.get("slug")) for c in clusters}
+    out: dict[str, dict] = {}
+    for n in nodes:
+        sec, reboot = int(n.get("updates_security") or 0), bool(n.get("reboot_required"))
+        if not (sec or reboot) or n.get("maintenance") or n.get("lifecycle") not in (None, "", "active"):
+            continue
+        cid = str(n.get("cluster_id") or "")
+        c = out.setdefault(cid or LOOSE, {"cluster": cid or LOOSE, "name": names.get(cid, LOOSE_NAME), "nodes": []})
+        c["nodes"].append({"host": str(n.get("hostname") or n.get("id"))[:80], "security": sec, "reboot": reboot})
+    for c in out.values():
+        c["nodes"].sort(key=lambda x: x["host"].lower())
+    return sorted(out.values(), key=lambda c: c["name"].lower())
+
+
 async def _page(db: AsyncSession, value: dict) -> Page:
     page = await db.get(Page, value.get("page_id")) if value.get("page_id") else None
     if page is None:
@@ -123,6 +140,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         return done({"error": str(e)[:300]})
 
     groups_want, tiles_want = _desired(integ, clusters, nodes)
+    if nodes is not None:
+        value["aandacht"] = node_attention(clusters, nodes)
     page = await _page(db, value)
     value["page_id"] = page.id
 

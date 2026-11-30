@@ -228,3 +228,43 @@ async def test_sync_mislukt_in_aandacht(authed, monkeypatch):
     assert "failing_since" not in (await db.get(AppState, cfs.STATE_KEY)).value
     assert await items() == []
     await db.close()
+
+
+async def test_nodes_in_aandacht(authed, cfn):
+    """Ronde 3 nr. 5: nodes met beveiligingsupdates of een herstart nodig, één punt per cluster in Aandacht."""
+    fake, http = cfn
+    for n in fake.nodes:
+        if n["hostname"] == "db2":
+            n["updates_security"] = 2
+        if n["hostname"] == "db1":
+            n["reboot_required"] = True
+            n["updates_security"] = 1
+        if n["hostname"] == "hp1":
+            n["reboot_required"] = True
+        if n["hostname"] == "losse-vm":
+            n.update(updates_security=4, maintenance=True)  # in onderhoud: telt niet
+    g = await _group(authed)
+    src = await _svc(authed, g, "clusterforge", BASE, secrets={"token": TOKEN}, name="CF")
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).json()["result"]["error"] is None
+
+    items = {i["key"]: i for i in (await authed.get("/api/attention")).json()["items"] if i["key"].startswith("cf-nodes")}
+    db_ = items[f"cf-nodes:{CL['databasecluster']}"]
+    assert db_["title"] == "Databasecluster: 2 met beveiligingsupdates en 1 met een herstart nodig"
+    assert db_["text"].startswith("db1 (1 beveiliging, herstart), db2 (2 beveiliging)") and db_["area"] == "updates"
+    hp = items[f"cf-nodes:{CL['homepage']}"]
+    assert hp["title"] == "Homepage: 1 met een herstart nodig"
+    agen, db = await _db()
+    marks, tiles = await _state(db)
+    cluster_tile = next(t.id for t in tiles if t.config.get(cfs.MARK) == f"cluster:{CL['homepage']}")
+    await db.close()
+    assert hp["fix"] == {"window": "detail", "service_id": cluster_tile}
+    assert len(items) == 2  # losse-vm in onderhoud: niet
+
+    # Alles bijgewerkt: weg.
+    for n in fake.nodes:
+        n.update(updates_security=0, reboot_required=False)
+    agen, db = await _db()
+    await cfs.sync(db, http)
+    await db.commit()
+    await db.close()
+    assert not [i for i in (await authed.get("/api/attention")).json()["items"] if i["key"].startswith("cf-nodes")]
