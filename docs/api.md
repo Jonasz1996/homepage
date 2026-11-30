@@ -2,7 +2,7 @@
 
 Bijna alles in de API vraagt een login (een sessiecookie, en bij een wijziging de header
 `X-Requested-With: homepage`). Deze pagina somt op wat **zonder** sessie bereikbaar is, wat het terugstuurt en hoe het
-begrensd is. Een test faalt zodra er een route zonder login bijkomt die hier niet staat: een
+begrensd is. `tests/test_openbare_adressen.py` faalt zodra er een route zonder login bijkomt die hier niet staat: een
 nieuw openbaar adres is altijd een bewuste keuze.
 
 Achter NPM met Authentik (forward-auth) moeten de adressen uit *Voor scripts en apps* en *Openbaar* een uitzondering
