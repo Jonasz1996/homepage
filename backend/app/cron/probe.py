@@ -257,7 +257,7 @@ def _json(lines: list[str]):
         return None
 
 
-def parse(text: str, tkey: str) -> dict:
+def parse(text: str, tkey: str) -> dict:  # noqa: C901
     """Uitvoer van PROBE voor één machine → {"meta", "jobs", "runs", "log_ok", "pve", "pbs"}."""
     meta = {"hostname": "", "tz": "UTC", "now": None}
     jobs: list[dict] = []

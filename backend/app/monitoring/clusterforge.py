@@ -506,7 +506,7 @@ Probe = Callable[[str], Awaitable[bool]]
 PROBE_PARALLEL = 8
 
 
-async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,
+async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,  # noqa: C901
                 pve: list[tuple[int, list[dict]]] | None = None, also: set[int] | frozenset = frozenset(), *,
                 probe: Probe | None = None) -> dict:
     """Maakt, wijzigt en archiveert de beheerde tegels van deze verbinding. Geeft de aantallen terug.

@@ -11,7 +11,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import nieuweservice as ns
-from .config import get_settings
 from .health import domains as dom, scan as hw, security, selfcheck as sc, snapshots as snap
 from .integrations import REGISTRY
 from .integrations.zabbix import RED_FROM

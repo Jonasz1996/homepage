@@ -991,7 +991,7 @@ def _allows(acl: dict, ip: str) -> bool:
     return False
 
 
-async def plan_create(db: AsyncSession, clients, body, *, at_run: bool = False, who: str = "") -> Plan:
+async def plan_create(db: AsyncSession, clients, body, *, at_run: bool = False, who: str = "") -> Plan:  # noqa: C901
     """Het plan voor een nieuwe service. Leest alleen. at_run: het plan van de echte run (geen TCP-proef, de CT/VM
     met één call nagekeken)."""
     snap = await gather(db, clients)
@@ -1445,7 +1445,7 @@ class Refused(Exception):
     """Een naam die opruimen niet mag raken (422)."""
 
 
-async def plan_cleanup(db: AsyncSession, clients, body, *, who: str = "") -> Plan:
+async def plan_cleanup(db: AsyncSession, clients, body, *, who: str = "") -> Plan:  # noqa: C901
     snap = await gather(db, clients)
     sysm = snap.sysm
     acc = _Acc()

@@ -339,7 +339,7 @@ class Worker:
         except Exception:
             log.exception("onderbroken update-runs opruimen mislukt")
 
-    async def run(self) -> None:
+    async def run(self) -> None:  # noqa: C901
         await self.detect_timescale()
         await self.interrupted()
         # Was het dashboard een tijd stil (crash, herstart van de container)? Dat zegt het, anders lijkt de uptime

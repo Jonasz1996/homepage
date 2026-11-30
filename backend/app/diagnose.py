@@ -136,7 +136,7 @@ def _leaves(x) -> list[str]:
     return []
 
 
-async def known_secrets(db: AsyncSession, counts: Counter | None = None) -> list[str]:
+async def known_secrets(db: AsyncSession, counts: Counter | None = None) -> list[str]:  # noqa: C901
     """Elk geheim dat het dashboard bewaart, ontsleuteld: alleen om het in de export te maskeren, het gaat nergens
     anders heen. Wat niet te ontsleutelen is (bv. na een nieuwe secret.key) telt als "onleesbaar"."""
     out: list[str] = []

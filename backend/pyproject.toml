@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "aiosqlite>=0.20"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "aiosqlite>=0.20", "ruff>=0.16"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -35,3 +35,15 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# In de CI: fouten die pyflakes vindt (ongebruikte imports, namen die niet bestaan) en een grens op hoe ingewikkeld
+# een functie mag zijn. Functies die er al boven zaten, hebben een noqa: ze opsplitsen is werk voor later, maar er
+# komen er geen bij. Regellengte en stijl laten we vrij.
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["F", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 25

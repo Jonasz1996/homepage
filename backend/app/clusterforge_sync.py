@@ -91,7 +91,7 @@ async def _page(db: AsyncSession, value: dict) -> Page:
     return page
 
 
-async def sync(db: AsyncSession, http, force: bool = False) -> dict:
+async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C901
     """Eén ronde. Geeft terug wat er veranderde (of waarom niet)."""
     st = await ensure_state(db, STATE_KEY, {})
     value = dict(st.value or {})

@@ -449,7 +449,6 @@ async def test_checklist_dashboard_alleen_via_npm(authed, monkeypatch, tmp_path)
     """Wat nginx rechtstreeks toelaat (install.sh schrijft het in /etc/homepage/nginx): alleen NPM is in orde, het
     hele LAN (HOMEPAGE_LAN_OPEN=1, het IP van NPM was niet opgegeven of na een update niet nagekeken) is half, zonder
     bestand onbekend."""
-    from app.config import get_settings
     f = tmp_path / "nginx"
     monkeypatch.setattr(get_settings(), "nginx_file", f)
 
