@@ -27,7 +27,8 @@ def _anchors(text: str) -> set[str]:
 
 def test_readme_links():
     for name in ("README.md", "docs/authentik.md", "docs/clusterforge.md", "docs/statuspagina.md",
-                 "docs/meldingen.md", "docs/backups.md", "docs/checks.md", "docs/integraties.md"):
+                 "docs/meldingen.md", "docs/backups.md", "docs/checks.md", "docs/integraties.md",
+                 "docs/api.md"):
         path = ROOT / name
         text = path.read_text(encoding="utf-8")
         anchors = _anchors(text)
