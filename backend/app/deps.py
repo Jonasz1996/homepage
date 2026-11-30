@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
 from .db import get_db
-from .models import AuditLog, Event, Notification, Session, User
+from .models import AppState, AuditLog, Event, Notification, Session, User
 from .security import token_id
 
 COOKIE = "hp_session"
@@ -37,6 +37,14 @@ def client_country(request: HTTPConnection) -> str | None:
 
 
 SEEN_EVERY = timedelta(minutes=5)
+# Hoe lang een sessie via een Authentik-groep geldt (ronde 6 nr. 2): {"dagen": n} of niets (zoals elke sessie).
+GROUP_SESSION = "groep_sessie"
+
+
+async def group_session_days(db: AsyncSession) -> int | None:
+    row = await db.get(AppState, GROUP_SESSION)
+    days = (row.value or {}).get("dagen") if row else None
+    return int(days) if days else None
 
 
 def secure_cookie(request: Request) -> bool:
@@ -134,7 +142,8 @@ async def _cookie_session(request: Request, db: AsyncSession) -> Session | None:
     # Glijdende sessie: wie het dashboard gebruikt, blijft ingelogd.
     lifetime = timedelta(days=get_settings().session_days)
     changed = False
-    if expires - now < lifetime / 2:
+    # Via een groep met een eigen duur: niet glijden, na die dagen opnieuw langs Authentik (ronde 6 nr. 2).
+    if expires - now < lifetime / 2 and not (sess.via_group and await group_session_days(db)):
         sess.expires_at = now + lifetime
         request.state.renew_cookie = (token, lifetime)
         changed = True

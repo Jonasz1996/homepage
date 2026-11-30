@@ -271,3 +271,50 @@ async def test_groep_logins_lijst_en_vergeten(authed):
     authed.cookies.set("hp_session", own)
     assert (await authed.delete("/api/auth/groep-logins")).json() == {"vergeten": 2}
     assert (await authed.get("/api/auth/groep-logins")).json() == []
+
+
+async def test_sessieduur_via_groep(authed):
+    """Ronde 6 nr. 2: een sessie via een groep kan korter gelden dan een gewone, en glijdt dan niet mee. Korter maken
+    geldt ook voor wie al binnen is."""
+    from datetime import datetime, timedelta, timezone
+
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    secret = (await _setup(authed, groups={"homepage-kijkers": "kijkers"}))["secret"]
+    h = {"X-Homepage-Forward-Secret": secret, USER: "gast", "X-authentik-groups": "homepage-kijkers"}
+    r = (await authed.get("/api/auth/groep-sessie")).json()
+    assert r["dagen"] is None and r["standaard"] >= 1
+    own = authed.cookies.get("hp_session")
+
+    # Al binnen via de groep, met de gewone duur.
+    authed.cookies.clear()
+    assert (await authed.post("/api/auth/forward", headers=h)).status_code == 200
+    before = authed.cookies.get("hp_session")
+    authed.cookies.set("hp_session", own)
+    assert (await authed.put("/api/auth/groep-sessie", json={"dagen": 0})).status_code == 422
+    r = (await authed.put("/api/auth/groep-sessie", json={"dagen": 1})).json()
+    assert r["dagen"] == 1 and r["ingekort"] == 1
+
+    authed.cookies.clear()
+    assert (await authed.post("/api/auth/forward", headers=h)).status_code == 200
+    agen, db = await _db()
+    rows = (await db.execute(select(Session).where(Session.via_group.is_not(None)))).scalars().all()
+    now = datetime.now(timezone.utc)
+    for s in rows:
+        left = s.expires_at.replace(tzinfo=s.expires_at.tzinfo or timezone.utc) - now
+        assert timedelta(hours=23) < left <= timedelta(days=1)
+    mine = (await db.execute(select(Session).where(Session.via_group.is_(None)))).scalars().all()
+    assert mine and all(s.expires_at.replace(tzinfo=s.expires_at.tzinfo or timezone.utc) - now > timedelta(days=2)
+                        for s in mine)
+    # Na 20 uur glijdt ze niet: een gewone sessie zou nu verlengd worden.
+    for s in rows:
+        s.expires_at = now + timedelta(hours=4)
+    await db.commit()
+    await agen.aclose()
+    assert (await authed.get("/api/layout")).status_code == 200
+    agen, db = await _db()
+    for s in (await db.execute(select(Session).where(Session.via_group.is_not(None)))).scalars():
+        assert s.expires_at.replace(tzinfo=s.expires_at.tzinfo or timezone.utc) - now < timedelta(hours=5)
+    await agen.aclose()
+    assert before  # de eerste sessie bestond
+    # Als kijker niet te veranderen.
+    assert (await authed.put("/api/auth/groep-sessie", json={"dagen": 30})).status_code == 403

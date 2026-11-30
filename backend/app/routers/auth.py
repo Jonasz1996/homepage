@@ -15,7 +15,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from .. import bestanden, herstel, outside, viewer, zonderlogin
 from ..config import get_settings
 from ..db import get_db
-from ..deps import (COOKIE, audit, full_login, client_country, client_ip, current_session, current_user, limit_ip, notify,
+from ..deps import (COOKIE, GROUP_SESSION, audit, full_login, group_session_days, client_country, client_ip, current_session, current_user, limit_ip, notify,
                     optional_session, recent_auth, secure_cookie)
 from ..models import AppState, AuditLog, HerstelVerzoek, Session, User
 from ..monitoring import webpush
@@ -220,14 +220,15 @@ async def _start_session(db: AsyncSession, request: Request, response: Response,
     token = new_token()
     now = datetime.now(timezone.utc)
     auth_at = now if fresh else now - timedelta(minutes=s.reauth_minutes + 1)
+    days = (await group_session_days(db) if group else None) or s.session_days
     db.add(Session(
         id=token_id(token), user_id=user.id, mfa_ok=mfa_ok, created_at=now, auth_at=auth_at,
-        expires_at=now + timedelta(days=s.session_days), ip=client_ip(request), country=client_country(request),
+        expires_at=now + timedelta(days=days), ip=client_ip(request), country=client_country(request),
         last_seen_at=now, user_agent=(request.headers.get("user-agent") or "")[:255], method=method,
         via_group=group[:100] if group else None,
     ))
     response.set_cookie(
-        COOKIE, token, max_age=s.session_days * 86400, httponly=True,
+        COOKIE, token, max_age=days * 86400, httponly=True,
         secure=secure_cookie(request), samesite="strict", path="/",
     )
     if mfa_ok:
@@ -710,3 +711,38 @@ async def forget_group_logins(request: Request, key: str | None = None, user: Us
     await audit(db, request, user, "groep_logins_vergeten", aantal=gone, **({"key": key[:200]} if key else {}))
     await db.commit()
     return {"vergeten": gone}
+
+
+class GroupSessionIn(BaseModel):
+    dagen: int | None = Field(default=None, ge=1, le=90)  # None: zoals elke sessie
+
+
+@router.get("/groep-sessie")
+async def get_group_session(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Hoe lang een sessie via een Authentik-groep geldt (ronde 6 nr. 2), en hoe lang een gewone sessie."""
+    return {"dagen": await group_session_days(db), "standaard": get_settings().session_days}
+
+
+@router.put("/groep-sessie")
+async def put_group_session(data: GroupSessionIn, request: Request, user: User = Depends(current_user),
+                            db: AsyncSession = Depends(get_db)):
+    """Korter maken geldt meteen ook voor wie al via een groep binnen is: die sessies lopen dan uiterlijk af na de
+    nieuwe duur, gerekend vanaf hun aanmelding."""
+    if viewer.is_viewer(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, viewer.DENIED)
+    row = await db.get(AppState, GROUP_SESSION)
+    if row is None:
+        db.add(AppState(key=GROUP_SESSION, value={"dagen": data.dagen}))
+    else:
+        row.value = {"dagen": data.dagen}
+    shortened = 0
+    if data.dagen:
+        for sess in (await db.execute(select(Session).where(Session.via_group.is_not(None)))).scalars():
+            created = sess.created_at.replace(tzinfo=sess.created_at.tzinfo or timezone.utc)
+            end = created + timedelta(days=data.dagen)
+            if sess.expires_at.replace(tzinfo=sess.expires_at.tzinfo or timezone.utc) > end:
+                sess.expires_at = end
+                shortened += 1
+    await audit(db, request, user, "groep_sessie", dagen=data.dagen, ingekort=shortened)
+    await db.commit()
+    return {"dagen": data.dagen, "standaard": get_settings().session_days, "ingekort": shortened}
