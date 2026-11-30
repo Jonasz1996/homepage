@@ -46,7 +46,8 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    kopie buiten de container, uit de README naar één plek.
 9. [x] (#153) **Test: wat een kijker in het zoeken krijgt.** Een kijker krijgt via `/api/search` geen notities, geheimen of
    logregels.
-10. [ ] **e2e: de lijstweergave op de gsm.** Op gsm-breedte: de compacte lijst, groepen inklappen en het zoekveld.
+10. [x] (#154) **e2e: de lijstweergave op de gsm.** Op gsm-breedte: de compacte lijst, groepen inklappen en het zoekveld.
+    De knop werd al getest op desktopbreedte; nu ook de standaard op een smal scherm, inklappen en niets opzij.
 
 ## Ronde 6 (2026-11-30)
 
