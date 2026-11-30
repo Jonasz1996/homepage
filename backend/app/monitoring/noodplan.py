@@ -586,9 +586,9 @@ async def _live_ip(px, node: str, kind: str, vmid: int) -> tuple[str | None, str
         return (ip, "guest agent", None) if ip else (None, None, "geen IPv4 van de guest agent")
     except IntegrationError as e:
         text = str(e)
-        if "403" in text:
+        if e.status == 403:
             return None, None, "geen rechten (" + ("VM.Audit" if kind == "lxc" else "VM.GuestAgent.Audit") + ")"
-        if kind == "qemu" and ("500" in text or "agent" in text.lower()):
+        if kind == "qemu" and (e.status == 500 or "agent" in text.lower()):
             return None, None, "geen QEMU guest agent"
         return None, None, text[:120]
 

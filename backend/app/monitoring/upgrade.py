@@ -492,7 +492,7 @@ async def _px_send(px, c: dict) -> str:
 
 def _rights(e: Exception, right: str) -> str:
     msg = str(e)
-    return f"{msg} — het Proxmox-token heeft {right} nodig" if "te weinig rechten" in msg else msg
+    return f"{msg} — het Proxmox-token heeft {right} nodig" if getattr(e, "status", None) == 403 else msg
 
 
 # --- uitvoeren -------------------------------------------------------------------------------

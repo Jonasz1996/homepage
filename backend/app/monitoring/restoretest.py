@@ -267,7 +267,7 @@ async def _nextid(px, vmid: int) -> dict:
         await _call(px, "GET", f"/cluster/nextid?vmid={vmid}")
     except IntegrationError as e:
         # Bestaat het ID al, dan antwoordt Proxmox met 400 ("VM ... already exists").
-        if "HTTP 400" in str(e):
+        if e.status == 400:
             return proef.check(what, False, "Proxmox zegt dat het ID al bestaat: het terugzetten zou mislukken")
         return proef.check(what, None, f"niet na te gaan: {e}")
     return proef.check(what, True, "volgens Proxmox (/cluster/nextid)")

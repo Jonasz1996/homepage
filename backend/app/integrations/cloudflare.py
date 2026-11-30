@@ -319,7 +319,7 @@ class CloudflareTunnel(Integration):
         try:
             res = await self._result("GET", "/user/tokens/verify", headers=auth)
         except IntegrationError as e:
-            if not str(e).startswith("Geweigerd"):
+            if e.status not in (401, 403):
                 raise
             res = await self._result("GET", f"/accounts/{account}/tokens/verify", headers=auth)
         return (res or {}).get("id")

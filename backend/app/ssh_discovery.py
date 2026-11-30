@@ -67,9 +67,9 @@ async def _guest_ip(integ, node: str, kind: str, vmid: int, running: bool) -> tu
         return ip, None if ip else "geen IPv4 van de guest agent"
     except IntegrationError as e:
         text = str(e)
-        if kind == "qemu" and ("500" in text or "agent" in text.lower()):
+        if kind == "qemu" and (e.status == 500 or "agent" in text.lower()):
             return None, "geen QEMU guest agent"
-        if "403" in text:
+        if e.status == 403:
             return None, "geen rechten (VM.Audit, voor VM's ook VM.GuestAgent.Audit of VM.Monitor)"
         return None, text[:120]
 
