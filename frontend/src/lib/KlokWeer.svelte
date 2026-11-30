@@ -27,7 +27,7 @@
   <div class="kw" aria-label="klok en weer">
     {#if cfg.klok}<span class="t">{time}</span><span class="d">{date}</span>{/if}
     {#if nu && !nu.error}
-      <span class="w" title="Open-Meteo{nu.at ? `, ${nu.at.replace('T', ' ')}` : ''}">{cfg.plaats ? `${cfg.plaats}: ` : ''}{Math.round(nu.temp)}°C, {nu.tekst}{nu.wind != null ? ` · wind ${Math.round(nu.wind)} km/u` : ''}</span>
+      <span class="w" title="Open-Meteo{nu.at ? `, ${nu.at.replace('T', ' ')}` : ''}">{cfg.plaats ? `${cfg.plaats}: ` : ''}{Math.round(nu.temp)}°C, {nu.tekst}{nu.min != null && nu.max != null ? ` · ${Math.round(nu.min)}–${Math.round(nu.max)}°` : ''}{nu.regen != null ? ` · ${nu.regen}% regen` : ''}{nu.wind != null ? ` · wind ${Math.round(nu.wind)} km/u` : ''}</span>
     {:else if nu?.error}
       <span class="w dim" title={nu.error}>weer niet bereikbaar</span>
     {/if}

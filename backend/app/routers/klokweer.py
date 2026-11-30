@@ -49,11 +49,21 @@ async def settings(db: AsyncSession) -> dict:
 async def fetch(lat: float, lon: float) -> dict:
     """Het weer van nu bij Open-Meteo. Apart zodat de tests het kunnen vervangen."""
     params = {"latitude": lat, "longitude": lon, "current": "temperature_2m,weather_code,wind_speed_10m,is_day",
+              "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max", "forecast_days": 1,
               "timezone": "auto"}
     async with httpx.AsyncClient(timeout=6) as c:
         r = await c.get(URL, params=params)
     r.raise_for_status()
     return r.json()
+
+
+def today(daily) -> dict:
+    """Vandaag uit hetzelfde antwoord (ronde 4 nr. 7): min/max en de grootste kans op regen. Ontbreekt iets: None."""
+    def first(name):
+        v = (daily or {}).get(name) if isinstance(daily, dict) else None
+        return v[0] if isinstance(v, list) and v else None
+    return {"min": first("temperature_2m_min"), "max": first("temperature_2m_max"),
+            "regen": first("precipitation_probability_max")}
 
 
 async def current(lat: float, lon: float) -> dict:
@@ -62,10 +72,11 @@ async def current(lat: float, lon: float) -> dict:
     if hit and hit[0] > time.monotonic():
         return hit[1]
     try:
-        cur = (await fetch(*key)).get("current") or {}
+        data = await fetch(*key)
+        cur = data.get("current") or {}
         out = {"temp": cur.get("temperature_2m"), "code": cur.get("weather_code"),
                "tekst": describe(cur.get("weather_code")), "wind": cur.get("wind_speed_10m"),
-               "dag": bool(cur.get("is_day", 1)), "at": cur.get("time"), "error": None}
+               "dag": bool(cur.get("is_day", 1)), "at": cur.get("time"), "error": None, **today(data.get("daily"))}
     except (httpx.HTTPError, ValueError, AttributeError) as e:
         # Even niet bereikbaar: 5 minuten niet opnieuw proberen.
         out = {"error": f"Open-Meteo niet bereikbaar ({type(e).__name__})"}

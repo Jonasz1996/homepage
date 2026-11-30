@@ -19,7 +19,9 @@ async def test_klok_en_weer(authed, monkeypatch):
     async def fake(lat, lon):
         calls.append((lat, lon))
         return {"current": {"temperature_2m": 7.4, "weather_code": 61, "wind_speed_10m": 18.0, "is_day": 0,
-                            "time": "2026-11-30T20:00"}}
+                            "time": "2026-11-30T20:00"},
+                "daily": {"time": ["2026-11-30"], "temperature_2m_max": [9.1], "temperature_2m_min": [2.3],
+                          "precipitation_probability_max": [80]}}
     monkeypatch.setattr(klokweer, "fetch", fake)
 
     r = (await authed.get("/api/klokweer")).json()
@@ -31,6 +33,7 @@ async def test_klok_en_weer(authed, monkeypatch):
     assert r.status_code == 200, r.text
     nu = r.json()["nu"]
     assert r.json()["plaats"] == "Gent" and nu["temp"] == 7.4 and nu["tekst"] == "regen" and nu["dag"] is False
+    assert (nu["min"], nu["max"], nu["regen"]) == (2.3, 9.1, 80)  # ronde 4 nr. 7
     await authed.get("/api/klokweer")
     assert calls == [(51.05, 3.72)]  # afgerond, en de tweede keer uit het geheugen
 
@@ -48,3 +51,9 @@ async def test_klok_en_weer(authed, monkeypatch):
 
 def test_codes():
     assert klokweer.describe(0) == "helder" and klokweer.describe(95) == "onweer" and klokweer.describe(1234) == "?"
+
+
+def test_vandaag_ontbreekt():
+    assert klokweer.today(None) == {"min": None, "max": None, "regen": None}
+    assert klokweer.today({"temperature_2m_max": [], "temperature_2m_min": "x"}) == {"min": None, "max": None,
+                                                                                     "regen": None}
