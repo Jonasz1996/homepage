@@ -9,8 +9,12 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
   actie, de terminal, een geheim wijzigen) gebeurt met je 2FA-code, nooit met je wachtwoord. Zonder login (hieronder)
   vraagt het geen code, behalve van buitenaf met een echte login voor terminal, updates, acties, downloads, Authentik
   en je wachtwoord (zie daar)
-- **zonder login** (standaard sinds nr 43, tot Authentik ervoor staat): ⚿ → *van buitenaf* → **Aanmelden** kiest
-  *altijd met 2FA*, *thuis zonder* (thuis geen login en geen 2FA-code, van buitenaf wel) of *overal zonder*. Zonder
+- **zonder login** ⚿ → *van buitenaf* → **Aanmelden** kiest *altijd met 2FA*, *thuis zonder* (de standaard sinds
+  nr 54: thuis geen login en geen 2FA-code, van buitenaf wel) of *overal zonder* (de standaard van nr 43 tot 54). Met
+  *thuis zonder* en inloggen via Authentik aan stuurt het loginscherm je van buitenaf meteen naar Authentik; je eigen
+  wachtwoord en 2FA blijven de noodweg (link onder de knop, of `/?lokaal`), en dat geeft een melding. Niet na een fout
+  van Authentik of na afmelden. Thuis zonder login koppel je je Authentik-account via `/?aanmelden=1` (eerst echt
+  aanmelden). Zonder
   login ben je het eerste account, zodra dat 2FA heeft; er is geen sessie en geen cookie. Wat blijft:
   - van buitenaf gaan terminal, updates, acties en downloads zonder echte login nooit, ook niet als ze op *altijd*
     staan, en ze gaan dan ook niet aan; Authentik instellen, koppelen of ontkoppelen en je wachtwoord wijzigen
@@ -687,6 +691,22 @@ Later, deel 3 (Authentik en gsm):
   per soort, gebruikers, appcatalogus, NPM-koppelingen, notities en links. De check (soort **api**) wordt rood als de
   database van VaultX weg is, de sleutel verlopen of ingetrokken is, of een NPM-sync in VaultX mislukt.
   `link` (optioneel): het adres waarmee je VaultX in de browser opent (bv. `https://vaultx.jbogaert.be`)
+- **projectstatus** (een tegel of API van soort `projectstatus`, sjabloon *Projectstatus (GitHub)*): per GitHub-repo
+  de laatste release (of zonder release de laatste merge), het aantal open pull requests en de laatste uitrol. Adres
+  `https://api.github.com` (een adres `https://github.com/<eigenaar>` of `…/<eigenaar>/<repo>` mag ook; GitHub
+  Enterprise: `https://<server>/api/v3`). `repos`: `eigenaar/naam`, gescheiden door komma's (bv.
+  `Jonasz1996/homepage, Jonasz1996/vaultx`, hoogstens 20); of `owner` zonder `repos`: de laatst bijgewerkte repo's van
+  die gebruiker of organisatie. Geheim `token`: een read-only token van GitHub (Settings → Developer settings →
+  **Fine-grained tokens**, repository access = de gekozen repo's, enkel **Read-only** op Metadata, Contents, Pull
+  requests, Deployments en Actions; of een klassiek token zonder scopes voor publieke repo's). Zonder token werkt het
+  voor publieke repo's, maar dan geeft GitHub maar 60 verzoeken per uur. "Laatste uitrol" is de laatste deployment
+  van de repo (GitHub Deployments, bv. environment `production`) en anders de laatste run van GitHub Actions op de
+  standaardbranch; met `workflow` (bv. `deploy.yml`) telt alleen die workflow. GitHub wordt niet bij elke verversing
+  gevraagd maar om de `refresh` minuten (standaard 10); is GitHub even weg, dan blijft tot een dag lang de vorige kopie
+  staan met een oranje waarschuwing. Alleen GET-verzoeken, geen acties. De tegel toont per repo één regel (met één repo
+  de velden apart), het mini dashboard de repo's met links, alle open pull requests (concept of klaar voor review),
+  de laatste uitrol per repo en de resterende limiet van GitHub. De check (soort **api**) wordt rood als het token niet
+  (meer) werkt, een repo niet te lezen is of de laatste uitrol mislukte (`alert_failed` = false zet dat laatste uit)
 - **ics** (een tegel of API van soort `ics`, sjabloon *Agenda (ICS)*): een agenda uit een ICS-feed, zoals de
   kalender-widget van homepage.dev: de eigen agenda op `https://agenda.jbogaert.be/ics`, of een iCal-link van
   Nextcloud, Google of Outlook. Adres: de url van de feed (`webcal://` mag ook; een sleutel in de url, `?token=…`,
@@ -790,7 +810,7 @@ Later, deel 3 (Authentik en gsm):
 - **fabrieksreset** (Instellingen → Fabrieksreset, `/?open=reset`): wist alles in de database (tegels, pagina's,
   API's en geheimen, SSH-hosts en -sleutels, cronjobs, webhooks, gsm's, alle geschiedenis, instellingen, de
   achtergrond, het account en alle sessies) en begint opnieuw bij de eerste start: account met 2FA, dan een leeg
-  dashboard met de eerste stappen. Aanmelden staat daarna weer op de standaard (*overal zonder*). Vooraf: een volledige
+  dashboard met de eerste stappen. Aanmelden staat daarna weer op de standaard (*thuis zonder*). Vooraf: een volledige
   back-up downloaden (pg_dump zoals de dagelijkse, zonder logregels; terugzetten zoals in het noodplan, sectie 8) of
   alleen de tegels als YAML. Bevestigen met de zin `WIS ALLES`; alleen thuis, ook met een echte login nooit van
   buitenaf, en met aanmelden aan ook een verse 2FA. Blijft staan: `/etc/homepage` (secret.key, setup-code), de
@@ -844,8 +864,13 @@ Monitoring**:
 - **HTTP-opties**: goede statuscodes (`200-299,401`), woord op de pagina (of juist niet), JSON-veld met een
   verwachte waarde, time-out, methode GET/HEAD/POST met een body, eigen headers (geen wachtwoorden: daarvoor is de
   check "API van de tegel"), doorverwijzingen wel of niet volgen, certificaatfouten negeren. Verwijst een pagina
-  door naar een andere host (meestal de loginpagina van Authentik), dan toont de tegel dat; met *down als hij naar
-  een andere host doorverwijst* telt het als fout
+  door naar een andere host (meestal de loginpagina van Authentik), dan is de tegel **down** ("Doorverwezen naar
+  ... (loginpagina?)"): de check ziet dan de login, niet de app. `www.x` en `x` tellen als dezelfde host. Wil je
+  het toch gezond: vink *doorverwijzing naar een andere host is gezond* aan, of test de doorverwijzing zelf (niet
+  volgen, met een eigen regel zoals `302`)
+- **zelfondertekend certificaat**: een https-adres op een privé-IP (Proxmox op `:8006`, PBS op `:8007`, een NAS)
+  met een eigen certificaat is gezond met het label *zelfondertekend*. Op een naam, of als het certificaat verlopen
+  is, blijft het down
 - **wanneer down**: na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Tussen de eerste fout en down
   staat de tegel oranje op *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller opnieuw
 - **melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: nooit, elk uur,

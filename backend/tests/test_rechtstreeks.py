@@ -265,20 +265,22 @@ async def test_doorverwijzingen_in_namen():
     o = await run_check({"type": "http", "same_host": True}, "https://jelly.jbogaert.be/eigen-adres", clients, t)
     assert not o.ok and o.redirected_to == "192.168.0.27", o
     assert str(s.seen[-1].url) == "http://192.168.0.27:8096/web/index.html"
-    assert (await run_check({"type": "http"}, "https://jelly.jbogaert.be/eigen-adres", clients, t)).ok
+    assert not (await run_check({"type": "http"}, "https://jelly.jbogaert.be/eigen-adres", clients, t)).ok
+    assert (await run_check({"type": "http", "redirect_ok": True}, "https://jelly.jbogaert.be/eigen-adres", clients, t)).ok
     # Naar een andere naam achter NPM: ook rechtstreeks, en "doorverwezen naar" klopt.
     s.seen.clear()
-    o = await run_check({"type": "http"}, "https://jelly.jbogaert.be/sso", clients, t)
+    o = await run_check({"type": "http", "redirect_ok": True}, "https://jelly.jbogaert.be/sso", clients, t)
     assert o.ok and o.redirected_to == "sso.jbogaert.be", o
     assert str(s.seen[-1].url) == "http://192.168.0.70:9000/login" and s.seen[-1].headers["host"] == "sso.jbogaert.be"
-    o = await run_check({"type": "http", "same_host": True}, "https://jelly.jbogaert.be/sso", clients, t)
+    o = await run_check({"type": "http"}, "https://jelly.jbogaert.be/sso", clients, t)
     assert not o.ok and "sso.jbogaert.be" in o.error
     # Naar een naam die NPM niet kent: vanaf daar zoals vroeger, via de naam.
     s.seen.clear()
     o = await run_check({"type": "http"}, "https://jelly.jbogaert.be/extern", clients, t)
-    assert o.ok and o.redirected_to == "login.voorbeeld.be" and s.seen[-1].url.host == "login.voorbeeld.be", o
+    assert not o.ok and o.redirected_to == "login.voorbeeld.be" and s.seen[-1].url.host == "login.voorbeeld.be", o
     # Niet volgen: het antwoord zelf, met waar het heen zou gaan.
-    o = await run_check({"type": "http", "follow_redirects": False}, "https://jelly.jbogaert.be/sso", clients, t)
+    o = await run_check({"type": "http", "follow_redirects": False, "accept": "302"}, "https://jelly.jbogaert.be/sso",
+                        clients, t)
     assert o.ok and o.status_code == 302 and o.redirected_to == "sso.jbogaert.be", o
     # Een kringetje is een fout, zoals bij httpx.
     o = await run_check({"type": "http"}, "https://jelly.jbogaert.be/kring", clients, t)

@@ -13,6 +13,7 @@ Tegels per node en een groep per cluster maakt en onderhoudt app/clusterforge_sy
 deel van het dashboard).
 """
 
+import re
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -76,8 +77,20 @@ def app_value(value: Any, kind: str | None) -> Any:
     return value
 
 
-def _empty_value(v: Any) -> bool:
-    return v is None or (isinstance(v, str) and v.replace(" ", "") in ("", "0/0", "—", "-"))
+_ZERO_OF_ZERO = re.compile(r"^\s*0\s*(/|van|of)\s*0\b", re.I)
+
+
+def _empty_value(v: Any, label: str = "") -> bool:
+    """Een veld dat niets zegt: leeg, "0/0" (ook "0 / 0 online"), [0, 0], {"up": 0, "total": 0}, of 0 nodes."""
+    if v is None:
+        return True
+    if isinstance(v, str):
+        return v.replace(" ", "") in ("", "—", "-", "n/a") or bool(_ZERO_OF_ZERO.match(v))
+    if isinstance(v, (list, tuple)):
+        return all(x in (0, None, "") for x in v)
+    if isinstance(v, dict) and "bytes" not in v:
+        return all(x in (0, None, "") for x in v.values())
+    return v == 0 and not isinstance(v, bool) and "node" in label.lower()
 
 
 def score_text(c: dict) -> str:
@@ -142,7 +155,7 @@ class ClusterForge(Integration):
         # Een veld zonder inhoud (bv. "Nodes 0/0" bij een tegel via NPM) zegt niets: weg.
         out = [field(str(f.get("label"))[:30], app_value(f.get("value"), f.get("format")),
                      APP_LEVEL.get(f.get("level") or "ok")) for f in t.get("fields") or []
-               if not _empty_value(f.get("value"))]
+               if not _empty_value(f.get("value"), str(f.get("label") or f.get("key") or ""))]
         return out[:8] or [field("status", t.get("status_label"), APP_LEVEL.get(t.get("status")))]
 
     def app_detail(self, t: dict) -> dict:

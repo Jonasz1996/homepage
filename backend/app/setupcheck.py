@@ -314,9 +314,10 @@ async def checks_row(db: AsyncSession, svcs: list[Service]) -> dict:
         st = states.get(s.id)
         if st and st.stale:
             todo.append(f"{s.name}: de check loopt niet meer (journalctl -u homepage-worker).")
-        elif st and st.redirected_to and not s.check.get("same_host"):
-            todo.append(f"{s.name}: verwijst door naar {st.redirected_to}, dus de check ziet de loginpagina en niet "
-                        "de app. Check een pad zonder login (bv. /api/health), of vink 'down als hij doorverwijst' aan.")
+        elif st and st.redirected_to and not s.check.get("redirect_ok"):
+            todo.append(f"{s.name}: verwijst door naar {st.redirected_to} (loginpagina?), dus down: de check ziet de app "
+                        "niet. Check een pad zonder login (bv. /api/health), kies de check 'API van de tegel', of vink "
+                        "'doorverwijzing naar een andere host is gezond' aan.")
     monitors = {m.service_id: m for m in (await db.execute(select(PushMonitor))).scalars()}
     for s in running:
         if s.check.get("type") != "push":

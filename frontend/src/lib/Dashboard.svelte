@@ -14,6 +14,7 @@
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
   import { loadWall } from './wall.js'
+  import { loadThema } from './thema.js'
 
   // Het hoofdscherm. De onderdelen staan elk in een eigen bestand; de gedeelde toestand in dash.svelte.js en welke
   // vensters er zijn in windows.js.
@@ -75,6 +76,8 @@
     boom()
     // Ook als de server niet antwoordt: lokaal uitloggen.
     try { await api('/auth/logout', { method: 'POST' }) } catch { /* sessie is dan toch weg of onbereikbaar */ }
+    // Het loginscherm stuurt je van buitenaf meteen naar Authentik; na afmelden niet (dan logde je zo weer in).
+    try { sessionStorage.setItem('hp-afgemeld', '1') } catch { /* privévenster */ }
     setTimeout(onlogout, dash.fx ? 600 : 0)
   }
 
@@ -155,6 +158,7 @@
     openFromUrl()
     checkNews()
     loadWall()
+    loadThema()
     const stop = dash.start()
     const t = setInterval(() => (now = new Date()), 15000)
     return () => { stop(); clearInterval(t) }

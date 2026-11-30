@@ -4,7 +4,6 @@ frontend zelf."""
 
 import asyncio
 import json
-from pathlib import Path
 
 import pyotp
 import pytest
@@ -50,14 +49,13 @@ async def _state(key: str) -> dict:
         await agen.aclose()
 
 
-def test_standaard_overal():
-    """Zonder keuze: geen login (Jonas, 2026-10-17). conftest zet het voor de andere tests op "uit"."""
-    src = Path(zonderlogin.__file__).read_text()
-    assert '\nDEFAULT = "overal"\n' in src
+def test_standaard_in_tests_uit():
+    """conftest zet de standaard voor de tests op "uit"; de echte standaard (thuis) test test_authentik_buiten.py."""
     assert zonderlogin.DEFAULT == "uit"
 
 
-async def test_standaard_zonder_keuze_geen_login(authed, monkeypatch):
+async def test_overal_zonder_keuze_geen_login(authed, monkeypatch):
+    """Zoals de standaard was van 2026-10-17 tot 2026-11-29 (en wie "overal" zelf kiest)."""
     monkeypatch.setattr(zonderlogin, "DEFAULT", "overal")
     async with _client(LAN) as c:
         s = (await c.get("/api/auth/state")).json()

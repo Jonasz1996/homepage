@@ -4,6 +4,7 @@
   import { dash } from './dash.svelte.js'
   import Modal from './Modal.svelte'
   import { applyWall, shrink } from './wall.js'
+  import { applyThema } from './thema.js'
 
   // Instellingen → Weergave: een eigen achtergrond (uploaden of van een adres), met of zonder de effecten van aiverslag
   // erboven. Geldt voor elk toestel. Of de effecten bewegen, blijft per toestel (Effecten in het menu).
@@ -18,7 +19,42 @@
 
   onMount(async () => {
     try { cfg = await api('/achtergrond') } catch (e) { error = e.message }
+    try {
+      thema = await api('/thema')
+      adres = thema.adres || ''
+    } catch (e) { tError = e.message }
   })
+
+  // Thema uit cssthema: alleen de kleuren, randen, vormen en het lettertype (de --alg-*-tokens).
+  let thema = $state(null)
+  let adres = $state('')
+  let tBusy = $state(false)
+  let tError = $state('')
+  const VARIANTEN = [['alg-kern', 'standaard'], ['alg-var-nord', 'Nord'], ['alg-var-dracula', 'Dracula'],
+    ['alg-var-catppuccin', 'Catppuccin'], ['alg-var-gruvbox', 'Gruvbox'], ['alg-var-oceaan', 'Oceaan']]
+  let origin = $derived.by(() => {
+    try {
+      const u = new URL(adres.trim())
+      return /^https?:$/.test(u.protocol) ? u.origin : ''
+    } catch { return '' }
+  })
+  const SWATCH = ['--alg-achtergrond-kleur', '--alg-glas', '--alg-knop', '--alg-tekst', '--alg-ok', '--alg-fout',
+    '--alg-waarschuwing', '--alg-info']
+  let count = $derived(Object.keys(thema?.tokens || {}).length)
+
+  async function tRun(fn) {
+    tBusy = true; tError = ''
+    try {
+      thema = await fn()
+      applyThema(thema)
+    } catch (e) {
+      tError = e.message
+    } finally {
+      tBusy = false
+    }
+  }
+  const zetThema = (aan) => tRun(() => api('/thema', { method: 'PUT', body: { aan, adres: adres.trim() } }))
+  const vernieuw = () => tRun(() => api('/thema/vernieuwen', { method: 'POST' }))
 
   async function run(fn) {
     busy = true; error = ''
@@ -108,6 +144,55 @@
   {:else}
     <p class="err">{error}</p>
   {/if}
+
+  <h3 class="h th">Thema uit cssthema</h3>
+  <p class="hint">Dezelfde kleuren, randen, vormen en hetzelfde lettertype als je andere apps: het dashboard neemt de
+    tokens (<code>--alg-*</code>) over van een thema dat cssthema publiceert. De regels zelf niet, die zijn voor andere apps.
+    Een nieuwe versie in cssthema komt binnen het uur vanzelf door.</p>
+
+  {#if thema}
+    {#if thema.aan && count}
+      <div class="sw" aria-label="kleuren van het thema">
+        {#each SWATCH.filter((k) => thema.tokens[k]) as k (k)}<span title={k} style="background: var({k})"></span>{/each}
+      </div>
+      <p class="hint small">Aan: {count} tokens uit <code>{thema.adres}</code>{#if thema.opgehaald}, opgehaald
+        {when(thema.opgehaald)}{/if}.</p>
+      {#if thema.fout}<p class="err">Laatste keer ophalen mislukt: {thema.fout}. De vorige kleuren blijven staan.</p>{/if}
+    {:else}
+      <p class="hint small">Nu: de eigen stijl van het dashboard (aiverslag).</p>
+    {/if}
+
+    <label class="lbl" for="wg-thema">adres van het thema</label>
+    <form class="row" onsubmit={(e) => { e.preventDefault(); if (adres.trim()) zetThema(true) }}>
+      <input id="wg-thema" type="url" placeholder="https://css.jouwdomein.be/host/homepage.jouwdomein.be.css" bind:value={adres} />
+      <button class="btn" disabled={tBusy || !adres.trim()}>{thema.aan ? 'Toepassen' : 'Aanzetten'}</button>
+    </form>
+    {#if origin}
+      <div class="chips">
+        {#each VARIANTEN as [slug, label] (slug)}
+          <button type="button" class="chip" onclick={() => (adres = `${origin}/${slug}.css`)}>{label}</button>
+        {/each}
+        <button type="button" class="chip" title="alles wat cssthema voor deze host geeft (pagina Hosts)"
+          onclick={() => (adres = `${origin}/host/${location.hostname}.css`)}>host {location.hostname}</button>
+      </div>
+    {/if}
+    <p class="hint small">Een thema op het publieke CSS-adres van cssthema (<code>PUBLIC_BASE_URL</code>): een kleurvariant
+      zoals <code>/alg-var-nord.css</code>, <code>/alg-kern.css</code>, of <code>/host/&lt;naam&gt;.css</code> om te volgen
+      wat je op de pagina Hosts koppelt. De container haalt het op (een adres op je LAN werkt ook). Krijgt het dashboard
+      in NPM de <code>sub_filter</code>-regel van cssthema, zet dan in cssthema de koppeling van deze host uit: die regels
+      zijn niet voor het dashboard gemaakt.</p>
+
+    <div class="row">
+      {#if thema.aan}
+        <button class="btn alt" disabled={tBusy} onclick={vernieuw}>↻ nu opnieuw ophalen</button>
+        <button class="btn alt danger" disabled={tBusy} onclick={() => zetThema(false)}>Uit (eigen stijl)</button>
+      {/if}
+    </div>
+    {#if tBusy}<p class="hint">Bezig…<span class="cur"></span></p>{/if}
+    {#if tError}<p class="err">{tError}</p>{/if}
+  {:else if tError}
+    <p class="err">{tError}</p>
+  {/if}
 </Modal>
 
 <style>
@@ -119,4 +204,12 @@
   form.row input { flex: 1 }
   .rng { width: 100%; accent-color: #bbb }
   .small { font-size: 12px; margin-top: 6px }
+  .th { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line) }
+  .sw { display: flex; gap: 6px; margin: 6px 0 2px; flex-wrap: wrap }
+  .sw span { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line-2) }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-2);
+          background: var(--fill); color: var(--text); cursor: pointer; max-width: 100%; overflow: hidden;
+          text-overflow: ellipsis; white-space: nowrap }
+  .chip:hover { background: var(--fill-h) }
 </style>

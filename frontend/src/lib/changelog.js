@@ -3,6 +3,53 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 57,
+    datum: '2026-11-29',
+    titel: 'Meldingen gebundeld in één dagelijkse ntfy-samenvatting',
+    items: [
+      'Instellingen → ntfy-samenvatting: elke dag op het uur dat je kiest één bericht in de ntfy-app met alles sinds de vorige samenvatting, per storing samengevat ("NAS down (14:02, 2×), hersteld 14:20"), open storingen bovenaan. Kies of er alleen storingen, ook waarschuwingen of alles in komt, en of er op een rustige dag ook een bericht komt.',
+      'Kritieke diensten (vink ze aan in hetzelfde venster): een storing en het herstel komen meteen op ntfy, met hoge prioriteit. Ook beveiligingsmeldingen kunnen meteen. Een stortvloed wordt hoogstens vijf berichten.',
+      'Standaard je eigen ntfy-server (http://192.168.105.172:8093, topic jonas-alerts), zoals de rest van het homelab; een andere server kan ook, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
+    ],
+    instellen: ['Instellingen → ntfy-samenvatting: server en topic staan al ingevuld (eventueel een token toevoegen), ntfy gebruiken aanvinken, Bewaren, dan Testbericht. Abonneer je in de ntfy-app op hetzelfde topic.'],
+  },
+  {
+    nr: 56,
+    datum: '2026-11-29',
+    titel: 'Thema uit cssthema: dezelfde stijl als je andere apps',
+    items: [
+      'Instellingen → Weergave → Thema uit cssthema: het dashboard neemt de kleuren, randen, vormen en het lettertype over van een thema dat cssthema publiceert (een kleurvariant zoals Nord of Dracula, alg-kern, of /host/<naam>.css om te volgen wat je op de pagina Hosts koppelt). Ook de zwevende punten krijgen het accent van het thema.',
+      'De container haalt het thema op en kijkt elk uur opnieuw, zodat een nieuwe versie in cssthema vanzelf doorkomt. Is cssthema even weg, dan blijven de laatste kleuren staan. Je eigen achtergrond en de effecten blijven werken zoals voordien.',
+    ],
+    instellen: ['Instellingen → Weergave → vul het adres van het thema in (bv. https://css.jbogaert.be/alg-var-nord.css) en klik Aanzetten.'],
+  },
+  {
+    nr: 55,
+    datum: '2026-11-29',
+    titel: 'Projectstatus van je GitHub-repo\'s',
+    items: [
+      'Nieuw tegeltype "Projectstatus (GitHub)": per repo de laatste release (of de laatste merge), het aantal open pull requests en de laatste uitrol, met een groene, oranje of rode status.',
+      'Laatste uitrol = de laatste deployment op GitHub, en anders de laatste Actions-run op de hoofdbranch. Met de instelling workflow (bv. deploy.yml) telt alleen die workflow.',
+      'Het mini dashboard toont alle open pull requests (concept of klaar voor review), de uitrol per repo en hoeveel verzoeken je token dit uur nog heeft. De check wordt rood als het token niet meer werkt of een uitrol mislukte.',
+    ],
+    instellen: [
+      'Op GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token, kies je repo\'s en geef enkel Read-only op Metadata, Contents, Pull requests, Deployments en Actions.',
+      'Hier: api → + API → sjabloon Projectstatus (GitHub), instelling repos = bv. Jonasz1996/homepage, Jonasz1996/vaultx, geheim token = het nieuwe token. Maak er een tegel mee en zet de check op api.',
+    ],
+  },
+  {
+    nr: 54,
+    datum: '2026-11-29',
+    titel: 'Van buitenaf inloggen via Authentik, je eigen login als noodweg',
+    items: [
+      'Aanmelden staat standaard op "thuis zonder": thuis geen login, van buitenaf wel. Een stand die je zelf koos (bv. overal zonder) blijft staan.',
+      'Van buitenaf stuurt het loginscherm je meteen naar Authentik als inloggen via Authentik aan staat. Niet na een fout van Authentik en niet na afmelden: dan zie je de knop.',
+      'Authentik werkt niet? Onder de knop staat de noodweg: je eigen wachtwoord en 2FA. Dat lukt altijd, maar je krijgt er een melding van.',
+      'Thuis zonder login je Authentik-account koppelen: ⚿ → authentik → Koppel geeft nu de knop "aanmelden om te koppelen".',
+    ],
+    instellen: ['⚿ → authentik: inloggen via Authentik aan, opslaan en je account koppelen. ⚿ → van buitenaf → Aanmelden op "thuis zonder".'],
+  },
+  {
     nr: 53,
     datum: '2026-11-23',
     titel: 'Je agenda op het dashboard (ICS-feed)',

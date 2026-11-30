@@ -7,6 +7,8 @@
   import { hideWall } from './lib/wall.js'
 
   let state = $state(null)
+  // ?aanmelden=1: thuis zonder login toch echt aanmelden (bv. om je Authentik-account te koppelen, Security.svelte).
+  let aanmelden = $state(new URLSearchParams(location.search).has('aanmelden'))
   let error = $state('')
 
   async function refresh() {
@@ -16,6 +18,10 @@
       document.title = state.site_name || 'homepage'
       // Niet (meer) binnen: de eigen achtergrond vraagt een sessie, dus de gewone (Dashboard laadt ze weer).
       if (!state.mfa_ok) hideWall()
+      if (aanmelden && state.sessie) {
+        aanmelden = false
+        history.replaceState(null, '', location.pathname)
+      }
     } catch (e) {
       error = e.message
     }
@@ -33,7 +39,7 @@
   <p class="boot err">API niet bereikbaar: {error}</p>
 {:else if !state}
   <p class="boot hint">Laden...<span class="cur"></span></p>
-{:else if state.mfa_ok}
+{:else if state.mfa_ok && !(aanmelden && !state.sessie)}
   <Dashboard user={state.user} zonder={state.zonder_login} sessie={state.sessie} onlogout={refresh} />
 {:else}
   <Auth auth={state} ondone={refresh} />
