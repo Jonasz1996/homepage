@@ -89,7 +89,7 @@ async def test_notes_kept_on_form_save_and_exported(authed):
     assert (await authed.get(f"/api/services/{sid}")).json()["notes"] is None
 
 
-async def test_portainer_and_quick_actions(authed, fake):
+async def test_portainer_and_quick_actions(authed, fake):  # noqa: F811
     g = await _group(authed)
     sid = await _svc(authed, g, "portainer", "https://portainer.jbogaert.be", secrets={"key": "ptr_geheim"},
                      name="Portainer")

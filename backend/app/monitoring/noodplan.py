@@ -604,7 +604,7 @@ def _copy(snap: dict, svc_id: int, vmid: int) -> dict | None:
     return next((c for c in copies if c["service_id"] == svc_id), copies[0] if copies else None)
 
 
-async def _pve(src: dict, px, snap: dict, prev: dict) -> dict:
+async def _pve(src: dict, px, snap: dict, prev: dict) -> dict:  # noqa: C901
     """Eén Proxmox-tegel: nodes, VM's en CT's met hun config, IP en back-ups, de PBS-opslag en de back-upjobs.
     Alleen de lijst van de cluster moet lukken; de rest mag elk apart mislukken (dan staat er "onbekend")."""
     svc = src["service"]

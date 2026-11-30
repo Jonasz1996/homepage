@@ -61,6 +61,10 @@ jobs:
                   if i["metadata"]["name"] != "homepage"]
           sys.exit(f"Niet (of met een andere versie) in requirements(-dev).lock: {meer}" if meer else 0)
           EOF
+      # Ongebruikte imports, namen die niet bestaan, en geen nieuwe functies boven de complexiteitsgrens
+      # (pyproject.toml, [tool.ruff]).
+      - name: ruff
+        run: ruff check app tests
       # pg_dump en pg_restore van dezelfde versie als de server, zoals in de container: de test van de back-up
       # (tests/test_backuptest.py) draait de scripts uit deploy/ echt. Uit de apt-bron van PostgreSQL zelf.
       - name: PostgreSQL-client ${{ matrix.pg }}

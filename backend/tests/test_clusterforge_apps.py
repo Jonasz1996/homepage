@@ -3,7 +3,6 @@
 import httpx
 from sqlalchemy import select
 
-from app.integrations import IntegrationError
 from app.models import ApiConnection, AppState, Group, Page, Service
 from app.monitoring import clusterforge
 from app.monitoring.checks import HttpClients

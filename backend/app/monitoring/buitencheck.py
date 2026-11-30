@@ -586,7 +586,7 @@ async def run_round(maker, http, now: datetime | None = None) -> None:
         await db.commit()
 
 
-async def apply_round(db: AsyncSession, sent: list[dict], at: datetime, reply: Reply, *, token_at: str | None,
+async def apply_round(db: AsyncSession, sent: list[dict], at: datetime, reply: Reply, *, token_at: str | None,  # noqa: C901
                       tried_next: str | None, pending: bool, now: datetime | None = None) -> None:
     """De antwoorden van een ronde verwerken: toestand per tegel, stille redenen, massastoring, groepen en alle
     meldingen. at: wanneer de ronde begon (elk resultaat krijgt die tijd); now: nu. tried_next: het wachtende geheim,

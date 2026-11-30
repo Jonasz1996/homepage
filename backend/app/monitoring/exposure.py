@@ -393,7 +393,7 @@ def _filter_from(passes: list[tuple], wan: set[str], to_ips: list[str], to: tupl
     return out
 
 
-def wan_forwards(xml: str, size: int) -> dict:
+def wan_forwards(xml: str, size: int) -> dict:  # noqa: C901
     """De poortdoorverwijzingen op een WAN-interface uit config.xml: {status ok|onbekend, why, rules}. Alleen de velden
     van de doorverwijzing blijven over; de rest van de configuratie (wachtwoorden, sleutels) niet."""
     if size >= configs.MAX_SIZE:
@@ -876,7 +876,7 @@ class _Analysis:
             return _res(path, "wees", "warn", "wees_tunnel_npm" if path == "tunnel" else "wees_npm")
         return _worst([self._entry_eval(name, key, e, path, rule) for e in entries])
 
-    def _entry_eval(self, name: str, key: str | None, e: dict, path: str, rule: dict | None) -> dict:
+    def _entry_eval(self, name: str, key: str | None, e: dict, path: str, rule: dict | None) -> dict:  # noqa: C901
         if e["kind"] == "redirect":
             return _res(path, "doorverwijzing", "muted", "doorverwijzing", npm_key=key)
         if e["kind"] == "dead":
@@ -989,7 +989,7 @@ class _Analysis:
 
     # --- één record ---
 
-    def record(self, name: str, rec: dict, key: str | None, entries: list[dict]) -> tuple[dict, dict, str]:
+    def record(self, name: str, rec: dict, key: str | None, entries: list[dict]) -> tuple[dict, dict, str]:  # noqa: C901
         """(uitkomst, regel voor de DNS-lijst, doel voor de vingerafdruk)."""
         ctx = self.ctx
         f = follow(rec, self.by_name, self.zones, ctx.lookups, ctx.home_ips)
@@ -1367,7 +1367,7 @@ def _err(label: str, e: Exception, integ) -> str:
     return _clean(f"{label}: {e}", integ.secrets)[:300]
 
 
-async def fetch_cf(label: str, integ, npm_names: set[str]) -> CfData:
+async def fetch_cf(label: str, integ, npm_names: set[str]) -> CfData:  # noqa: C901
     """Alles van één Cloudflare-bron. Alleen zones, records en de lijst met tunnels kunnen de ronde laten mislukken
     (error); zonder de andere rechten wordt een naam "niet na te gaan" of ontbreekt een detail (rights)."""
     d = CfData(label=label)

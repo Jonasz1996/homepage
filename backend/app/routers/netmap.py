@@ -77,7 +77,7 @@ async def _npm_hosts(db: AsyncSession) -> dict[str, str]:
 
 
 @router.get("/netmap")
-async def netmap(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+async def netmap(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):  # noqa: C901
     services = list((await db.execute(select(Service).order_by(Service.position, Service.id))).scalars())
     states = {s.service_id: s for s in (await db.execute(select(ServiceState))).scalars()}
     hosts = list((await db.execute(select(SshHost).where(SshHost.source.is_not(None)))).scalars())

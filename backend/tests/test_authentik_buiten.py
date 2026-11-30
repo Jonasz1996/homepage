@@ -13,7 +13,7 @@ from app import zonderlogin
 from app.health import security
 from app.models import AppState, AuditLog, Notification
 
-from .conftest import H, PASSWORD
+from .conftest import PASSWORD
 from .test_buitenaf import CF, _db
 from .test_zonder_login import LAN, WAN, _client
 

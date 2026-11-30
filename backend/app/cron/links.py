@@ -76,7 +76,7 @@ def _t(type_: str, ref: str, label: str, via: str, **extra) -> dict:
     return {"type": type_, "ref": ref, "label": label, "via": via, **extra}
 
 
-def from_text(text: str) -> list[dict]:
+def from_text(text: str) -> list[dict]:  # noqa: C901
     found: list[dict] = []
     for words in _segments(text or ""):
         tool, rest = _tool(words)
