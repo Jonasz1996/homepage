@@ -832,6 +832,31 @@ Later, deel 3 (Authentik en gsm):
   ALLES`, toont de setup-code en herstart API en worker) en `homepage-beheer gebruikers`. Het neemt gebruiker,
   instellingen en Python over van de dienst van de API. Op een node van een homepage-cluster van ClusterForge staat
   het niet in `/usr/local/sbin`: start het uit de code, `bash <map van de homepage>/deploy/beheer.sh 2fa-reset`
+- **runbooks** (Beheer → Runbooks): een bewaarde reeks stappen, elk een commando op een SSH-host uit de terminal
+  (bv. eerst de CT's netjes stoppen met `pct shutdown 105 --timeout 120`, dan de nodes afsluiten). Per stap een
+  time-out (5 s tot 30 minuten) en of de run stopt of verder gaat bij een fout; hoogstens 30 stappen. *proef* toont
+  wat er zou lopen en of elke host bekend is en een bevestigde hostsleutel heeft, zonder iets uit te voeren.
+  *▶ uitvoeren* vraagt je 2FA-code, loopt in de API (niet in je browser: het venster sluiten stopt niets) en toont per
+  stap de exitcode, de duur en de laatste 4000 tekens uitvoer; *stoppen* breekt de lopende stap af. Herstart de
+  homepage tijdens een run, dan staat die run op *onderbroken*. Van buitenaf alleen als *terminal* daar aan staat.
+  Elke run staat in het auditlog; per runbook blijven de laatste 20 runs bewaard
+- **alleen-lezen accounts** (Instellingen → Beveiliging → *gebruikers*): voor huisgenoten. Je krijgt één keer een
+  tijdelijk wachtwoord (72 uur geldig); bij de eerste login kiest de huisgenoot een eigen wachtwoord en stelt 2FA in.
+  Zo'n account ziet de pagina's, de tegels, hun status en geschiedenis, en verder niets: geen acties, terminal,
+  meldingen, Aandacht, instellingen of geheimen (de server geeft van een tegel geen instellingen, notities of
+  checkdetails mee). De server werkt met een lijst van wat mag: een nieuwe functie is voor een kijker dicht tot ze
+  op die lijst komt (`backend/app/viewer.py`). *opnieuw* geeft een nieuw tijdelijk wachtwoord en meldt het account
+  overal af; *verwijderen* haalt het weg. Staat aanmelden thuis uit, dan is iedereen op je LAN nog altijd beheerder:
+  een alleen-lezen account helpt dan alleen van buitenaf
+- **vervaldatum van tokens** (API-beheer, ⏳ in de lijst): twee keer per dag vraagt het dashboard na wanneer de tokens
+  van Proxmox (lees- en actietoken), PBS, Cloudflare (ook het Workers-token), Home Assistant en GitHub verlopen.
+  Aandacht toont een token dat binnen 30 dagen verloopt (rood vanaf 7 dagen); één melding 14 dagen vooraf en één
+  als het verlopen is. NPM, OPNsense, Zabbix en AdGuard gebruiken een gebruiker of sleutel zonder vervaldatum
+- **tijdzone** (`HOMEPAGE_TIMEZONE` in `homepage.env`, standaard `Europe/Brussels`): één tijdzone voor gepland
+  onderhoud, het noodplan, meldingen, rapporten en cronjobs, los van die van de container (die vaak op UTC staat)
+- **databaseverbindingen** (Aandacht → homepage → *db-verbindingen*): de zelfcontrole kijkt of `max_connections` van
+  PostgreSQL ruim genoeg is voor wat API, worker en syslog kunnen openen (de pools uit `HOMEPAGE_DB_POOL_*`, standaard
+  65) plus 10 voor psql en back-ups, en of er nu nog genoeg vrij zijn (waarschuwing boven 80%)
 - **gsm**: onder 760 px breed zitten de knoppen van de titelbalk achter ☰, tegels staan met twee naast elkaar en
   vensters vullen het scherm. Respecteert de notch en de gebarenbalk
 - **als app**: in Chrome op Android *Toevoegen aan startscherm* (op iOS via Delen). Eigen icoon, opent zonder
@@ -1243,6 +1268,45 @@ het script. Het keurt een teruggezette database af bij elke fout van `pg_restore
 extensie timescaledb (`homepage-herstelfouten`), en toont die fouten.
 
 Een release maken (voor `stabiel`): een tag `vX.Y.Z` op `main`, bv. `git tag v1.1.0 && git push origin v1.1.0`.
+
+## Draaiboeken
+
+Korte stappen voor wat af en toe moet, voor een homepage die als cluster in ClusterForge draait.
+
+**Een nieuwe versie zetten.** ClusterForge → het homepage-cluster → **Specificatie** → **Wijzigen…** → **Versie van
+de homepage** (een branch, tag of commit, bv. `v1.1.0`) → **Toepassen**. Herstart daarna op elke node de diensten,
+de node met de VIP als laatste: `systemctl restart cf-homepage-api cf-homepage-worker`. Nakijken: zonder rode melding
+*Nieuwe versie gebouwd, maar de API draait nog de oude* onder **!**, en `Ctrl+K` → "wat is er nieuw" toont de
+nieuwe nummers met wat je zelf moet instellen.
+
+**Een versie terugzetten.** Op dezelfde plaats de vorige branch, tag of commit invullen en toepassen, en de
+diensten herstarten zoals hierboven. Databasemigraties gaan daarbij niet vanzelf terug. Voegde de nieuwe versie een
+migratie toe (`backend/alembic/versions`), zet dan liever een versie met de fix, of de database van voor de update
+terug (noodplan, *terugzetten*).
+
+**Niet meer binnen.** Als root op een node: `bash <map van de homepage>/deploy/beheer.sh 2fa-reset` (2FA-app kwijt),
+`… wachtwoord` (wachtwoord vergeten) of `… herstel <code>` (de code die de inlogpagina toont bij *Wachtwoord vergeten
+of kan niet inloggen?*). `… gebruikers` toont welke accounts er zijn.
+
+**Een huisgenoot laten meekijken.** Instellingen → Beveiliging → *gebruikers* → naam → *aanmaken*. Geef het tijdelijke
+wachtwoord door (72 uur geldig); bij de eerste login kiest de huisgenoot een eigen wachtwoord en stelt 2FA in. Kwijt
+of vergeten: *opnieuw*. Van buitenaf kan dat account alleen binnen als aanmelden van buitenaf aan staat.
+
+**Een token verloopt** (⏳ in API-beheer, of een punt onder **!**). Maak in het systeem zelf een nieuw token met
+dezelfde rechten (Proxmox VE: Datacenter → Permissions → API Tokens; PBS: Configuration → Access Control →
+API Token; Cloudflare: My Profile → API Tokens →
+*Roll*; Home Assistant: je profiel → Long-lived access tokens; GitHub: Settings → Developer settings → Fine-grained
+tokens → *Regenerate*), plak het in API-beheer bij die API, *Bewaren* en *▶ test verbinding*. Het punt onder **!** verdwijnt bij de
+volgende controle (twee keer per dag).
+
+**Alles netjes afsluiten** (bv. voor werk aan de stroom). Maak één keer een runbook: eerst per node de CT's en VM's
+(`pct shutdown <id> --timeout 120`, `qm shutdown <id> --timeout 180`, bij fout: verder), dan de nodes
+(`shutdown -h now`), met de node van het dashboard zelf als laatste stap. Klik eerst *proef*: die zegt of elke host
+bekend is en een bevestigde hostsleutel heeft. Terug aan: wekken met Wake-on-LAN vanuit de tegels.
+
+**Aandacht zegt "db-verbindingen".** Zet `max_connections` van PostgreSQL hoger dan het getal in het punt (in
+`postgresql.conf` van de database, daarna PostgreSQL herstarten), of zet `HOMEPAGE_DB_POOL_API` (standaard 20),
+`HOMEPAGE_DB_POOL_WORKER` (40) en `HOMEPAGE_DB_POOL_SYSLOG` (5) lager in `homepage.env` en herstart API en worker.
 
 ## Opbouw
 
