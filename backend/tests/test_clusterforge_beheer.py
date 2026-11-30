@@ -122,6 +122,11 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
     r = await cfs.sync(db, http)
     await db.commit()
     assert (r["added"], r["removed"], r["held"]) == (1, 3, 0)  # db3 nieuw; db2, hp3 en cluster homepage weg
+    # Ronde 8 nr. 4: welke, in het resultaat en in de melding.
+    assert r["added_names"] == ["db3"] and r["removed_names"] == ["db2", "Homepage", "hp3"]
+    note = (await db.execute(select(Notification).where(Notification.source == "clusterforge")
+                             .order_by(Notification.id.desc()))).scalars().first()
+    assert note.body == "Nieuw: db3\nWeg: db2, Homepage, hp3"
     marks, tiles = await _state(db)
     assert sorted(n for n, _ in marks.values()) == ["DB-cluster", "db1", "db3", "hp1", "losse-vm"]
     assert {g for _, g in marks.values()} == {"DB-cluster", "Losse nodes"}
@@ -137,7 +142,7 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
     await db.commit()
     assert r["removed"] == 0 and r["held"] == 5
     # Ronde 7 nr. 2: welke tegels, gesorteerd, ook in het beheer en in de melding.
-    assert len(r["held_names"]) == 5 and r["held_names"] == sorted(r["held_names"])
+    assert len(r["held_names"]) == 5 and r["held_names"] == sorted(r["held_names"], key=str.lower)
     note = (await db.execute(select(Notification).where(Notification.push_key == "clusterforge-rem"))).scalars().first()
     assert r["held_names"][0] in note.body
     await db.close()

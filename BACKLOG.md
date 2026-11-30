@@ -33,7 +33,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    110), zoals de SMTP-monitor van Uptime Kuma.
 3. [x] (#157) **UX: een check nu testen in het formulier.** Bij bewerken → check een knop *nu testen* die de check één keer
    uitvoert met wat er nu ingevuld staat, zonder op te slaan.
-4. [ ] **ClusterForge: welke tegels kwamen erbij of gingen weg.** De melding na een ronde en het beheer noemen de
+4. [x] (#158) **ClusterForge: welke tegels kwamen erbij of gingen weg.** De melding na een ronde en het beheer noemen de
    namen, niet alleen de aantallen.
 5. [ ] **SSO: e2e voor een groep met gekozen pagina's.** Via forward-auth binnen als kijker van een groep, met één
    gekozen pagina: alleen die pagina, en de geschiedenis van een andere tegel geeft niets.
