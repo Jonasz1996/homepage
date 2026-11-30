@@ -1230,6 +1230,58 @@ test('kijker: het dashboard vraagt niets wat een kijker niet mag', async ({ brow
   }, H)
 })
 
+test('kijker via een groep ziet alleen de gekozen pagina', async ({ browser }) => {
+  // Ronde 8 nr. 5 (ronde 7 nr. 3). De groep e2e-kijkers wijst naar het account e2ekijker (test hierboven); dat account
+  // krijgt één eigen pagina "Gasten". Via forward-auth binnen: alleen die pagina, en de rest bestaat niet.
+  const H = { 'X-Requested-With': 'homepage', 'Content-Type': 'application/json' }
+  const { code, at } = await freshCode(secret, usedStep)
+  usedStep = at
+  const setup = await page.evaluate(async ({ H, code }) => {
+    const call = async (url, body, method = 'POST') => {
+      const r = await fetch(url, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) })
+      return r.json()
+    }
+    await call('/api/auth/reauth', { code })
+    const pg = await call('/api/pages', { name: 'Gasten' })
+    const gr = await call('/api/groups', { page_id: pg.id, name: 'Voor gasten' })
+    await call('/api/services', { group_id: gr.id, name: 'Wifi-gast', url: 'https://wifi.lan', type: '', config: {} })
+    const users = (await (await fetch('/api/users', { headers: H })).json()).users
+    const kijker = users.find((u) => u.username === 'e2ekijker')
+    await call(`/api/users/${kijker.id}/paginas`, { paginas: [pg.id] }, 'PUT')
+    // Een nieuw geheim: het vorige kwam maar één keer terug (test hierboven).
+    const f = await call('/api/auth/forward/settings', { enabled: true, new_secret: true,
+      groups: { 'e2e-kijkers': 'e2ekijker' } }, 'PUT')
+    const other = (await (await fetch('/api/layout', { headers: H })).json()).pages
+      .find((p) => p.id !== pg.id && p.groups.some((g) => g.services.length)).groups.find((g) => g.services.length).services[0].id
+    return { secret: f.secret, kijker: kijker.id, page: pg.id, other }
+  }, { H, code })
+
+  const ctx = await browser.newContext()
+  const r = await ctx.request.post('/api/auth/forward', { headers: { 'X-Requested-With': 'homepage',
+    'X-Homepage-Forward-Secret': setup.secret, 'X-authentik-username': 'e2e-gast2', 'X-authentik-groups': 'e2e-kijkers' } })
+  expect(r.status()).toBe(200)
+  const gast = await ctx.newPage()
+  await gast.goto('/')
+  await expect(gast.getByText('alleen lezen')).toBeVisible()
+  await expect(gast.locator('.tile', { hasText: 'Wifi-gast' })).toBeVisible()
+  const pages = (await (await gast.request.get('/api/layout', { headers: { 'X-Requested-With': 'homepage' } })).json()).pages
+  expect(pages.map((p) => p.name)).toEqual(['Gasten'])
+  const hist = await gast.request.get(`/api/services/${setup.other}/history?range=24h`, { headers: { 'X-Requested-With': 'homepage' } })
+  expect(hist.status()).toBe(404)
+  await ctx.close()
+
+  // Opruimen: alle pagina's terug, forward-auth uit, de pagina weg.
+  const again = await freshCode(secret, usedStep)
+  usedStep = again.at
+  await page.evaluate(async ({ H, code, kijker, pg }) => {
+    await fetch('/api/auth/reauth', { method: 'POST', headers: H, body: JSON.stringify({ code }) })
+    await fetch(`/api/users/${kijker}/paginas`, { method: 'PUT', headers: H, body: JSON.stringify({ paginas: [] }) })
+    await fetch('/api/auth/forward/settings', { method: 'PUT', headers: H, body: JSON.stringify({ enabled: false }) })
+    await fetch(`/api/pages/${pg}`, { method: 'DELETE', headers: H })
+  }, { H, code: again.code, kijker: setup.kijker, pg: setup.page })
+  await page.reload()
+})
+
 test('weergave: plaats zoeken voor het weer', async () => {
   // Ronde 5 nr. 4. Open-Meteo is hier niet bereikbaar: het antwoord van de server wordt nagebootst.
   await page.route('**/api/klokweer/zoek?*', (r) => r.fulfill({ json: [
