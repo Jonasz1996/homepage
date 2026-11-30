@@ -1134,6 +1134,20 @@ test('zoekveld: niets gevonden, dan de tip en een knop om op het web te zoeken',
   await page.reload()
 })
 
+test('sneltoetsen met ?', async () => {
+  // Ronde 9 nr. 7: ? toont de sneltoetsen, maar niet terwijl je typt.
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
+  await page.keyboard.press('?')
+  const win = page.getByRole('dialog', { name: 'sneltoetsen' })
+  await expect(win).toBeVisible()
+  await expect(win.getByText('Ctrl+K of /')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.getByLabel('Zoeken').fill('a?')
+  await expect(win).toHaveCount(0)
+  await page.getByLabel('Zoeken').fill('')
+})
+
 test('statuspagina: uitleg bij een storing', async () => {
   // Ronde 6 nr. 4. Hier is geen echte storing: de lijst van het venster krijgt er één bij; bewaren gaat naar de echte API.
   const van = new Date(Date.now() - 3600000).toISOString()

@@ -38,7 +38,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 5. [x] (#169) **Security: nu testen niet als poortscanner.** `/api/checks/proef` hoogstens 20 keer per minuut per gebruiker.
 6. [x] (#170) **ClusterForge: een failover melden.** Gaat de VIP van een cluster naar een andere node, dan een melding en een
    regel op de tijdlijn ("VIP van X: node A → node B").
-7. [ ] **UX: sneltoetsen met `?`.** Een venstertje met de sneltoetsen van het dashboard (Ctrl+K, /, Esc, ...).
+7. [x] (#171) **UX: sneltoetsen met `?`.** Een venstertje met de sneltoetsen van het dashboard (Ctrl+K, /, Esc, ...).
 8. [ ] **Docs: overzicht van de integraties.** `docs/integraties.md`: per soort wat de tegel toont en welke
    instellingen en sleutels hij vraagt.
 9. [ ] **Test: elke integratie staat in de docs.** Elke soort uit het register heeft uitleg bij zijn instellingen en
