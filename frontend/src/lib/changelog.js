@@ -3,6 +3,17 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 62,
+    datum: '2026-11-30',
+    titel: 'Alleen-lezen accounts voor huisgenoten',
+    items: [
+      'Instellingen → Beveiliging → gebruikers: maak een alleen-lezen account. Je krijgt één keer een tijdelijk wachtwoord om door te geven; bij de eerste login kiest de huisgenoot een eigen wachtwoord en stelt 2FA in.',
+      'Een alleen-lezen account ziet de pagina\'s, de tegels en hun status, en kan een tegel openen. Geen acties, terminal, meldingen, Aandacht of instellingen: de server weigert alles wat niet op de lijst van toegelaten dingen staat, ook wat later bijkomt.',
+      'Staat aanmelden thuis uit, dan is iedereen op je LAN nog altijd beheerder: een alleen-lezen account helpt dan alleen van buitenaf (met login of via Authentik).',
+    ],
+    instellen: [],
+  },
+  {
     nr: 61,
     datum: '2026-11-30',
     titel: 'Vervaldatum van je API-tokens',

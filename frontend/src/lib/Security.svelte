@@ -16,6 +16,7 @@
     { key: 'password', label: 'wachtwoord' },
     { key: 'sso', label: 'authentik' },
     { key: 'outside', label: 'van buitenaf' },
+    { key: 'users', label: 'gebruikers' },
   ]
   let sessions = $state([])
   let audit = $state([])
@@ -56,7 +57,47 @@
     else if (tab === 'audit') { filter; loadAudit() }
     else if (tab === 'sso') loadSso()
     else if (tab === 'outside') loadOutside()
+    else if (tab === 'users') loadUsers()
   })
+
+  // Alleen-lezen accounts (huisgenoten): zien de tegels en hun status, niets anders.
+  let users = $state([])
+  let tempHours = $state(72)
+  let newUser = $state('')
+  let made = $state(null) // { username, password }: één keer tonen
+  async function loadUsers() {
+    try {
+      const r = await api('/users')
+      users = r.users
+      tempHours = r.temp_hours
+      error = ''
+    } catch (e) { error = e.message }
+  }
+  async function addViewer(e) {
+    e.preventDefault()
+    try {
+      const r = await withReauth(() => api('/users', { method: 'POST', body: { username: newUser.trim() } }))
+      made = { username: r.username, password: r.password }
+      newUser = ''
+      await loadUsers()
+    } catch (err) { error = err.message }
+  }
+  async function resetViewer(u) {
+    if (!(await ask(`${u.username} een nieuw tijdelijk wachtwoord geven? 2FA en alle sessies van dat account vervallen.`, { ok: 'Opnieuw instellen', danger: true }))) return
+    try {
+      const r = await withReauth(() => api(`/users/${u.id}/reset`, { method: 'POST' }))
+      made = { username: r.username, password: r.password }
+      await loadUsers()
+    } catch (err) { error = err.message }
+  }
+  async function deleteViewer(u) {
+    if (!(await ask(`Het account ${u.username} verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    try {
+      await withReauth(() => api(`/users/${u.id}`, { method: 'DELETE' }))
+      if (made?.username === u.username) made = null
+      await loadUsers()
+    } catch (err) { error = err.message }
+  }
 
   // Van buitenaf: per functie uit, één uur aan of altijd aan; en wat als thuis telt.
   let out = $state(null)
@@ -349,6 +390,32 @@
         <div class="row foot"><button class="btn">Opslaan</button></div>
       </form>
     {/if}
+  {:else if tab === 'users'}
+    {#each users as u (u.id)}
+      <div class="sess">
+        <div class="who">
+          <b>{u.username}</b>
+          <small>{u.role === 'kijker' ? 'alleen lezen' : 'beheerder'}
+            · {u.temp_until ? `wacht op eerste login (tot ${when(u.temp_until)})` : u.totp_enabled ? '2FA aan' : '2FA nog niet ingesteld'}
+            {u.last_login_at ? ` · laatst ingelogd ${when(u.last_login_at)}` : ''}{u.oidc_name ? ` · Authentik: ${u.oidc_name}` : ''}</small>
+        </div>
+        {#if u.role === 'kijker'}
+          <button class="mini" onclick={() => resetViewer(u)}>nieuw wachtwoord</button>
+          <button class="mini x" onclick={() => deleteViewer(u)}>verwijderen</button>
+        {/if}
+      </div>
+    {/each}
+    {#if made}
+      <div class="made" role="status">
+        Tijdelijk wachtwoord voor <b>{made.username}</b>: <code>{made.password}</code>
+        <small>Geef het door (het staat nergens anders). Het geldt {tempHours} uur; bij de eerste login kiest {made.username} een eigen wachtwoord en stelt 2FA in.</small>
+      </div>
+    {/if}
+    <form class="row foot" onsubmit={addViewer} data-nodirty>
+      <input id="us-name" bind:value={newUser} placeholder="naam, bv. huisgenoot" maxlength="64" autocomplete="off" aria-label="Naam van het nieuwe account" />
+      <button class="btn" disabled={newUser.trim().length < 2}>Alleen-lezen account maken</button>
+    </form>
+    <p class="hint">Een alleen-lezen account ziet de pagina's, de tegels en hun status, en kan een tegel openen. Geen acties, terminal, meldingen of instellingen. Let op: staat aanmelden thuis uit (⚿ → van buitenaf), dan is iedereen op je LAN beheerder; een alleen-lezen account helpt dan alleen van buitenaf.</p>
   {:else if tab === 'outside'}
     {#if out}
       <p class="where" class:away={out.outside}>
@@ -422,6 +489,9 @@
 </Modal>
 
 <style>
+  .made { padding: 10px 12px; border-radius: 10px; background: var(--fill); margin: 10px 0; font-size: 13px }
+  .made code { user-select: all; font-size: 14px }
+  .made small { display: block; color: var(--muted); margin-top: 4px }
   .sess { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--fill);
           border: 1px solid rgba(255, 255, 255, .08); margin-bottom: 6px }
   .sess.me { border-color: rgba(143, 214, 164, .45) }

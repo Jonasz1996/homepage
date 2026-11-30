@@ -56,7 +56,8 @@ async def gebruikers() -> int:
     async with get_maker()() as db:
         for u in (await db.execute(select(User).order_by(User.id))).scalars():
             extra = "\ttijdelijk wachtwoord" if u.password_temp_until else ""
-            print(f"{u.username}\t2FA {'aan' if u.totp_enabled else 'uit'}\tlaatst ingelogd {u.last_login_at or '-'}{extra}")
+            rol = "\talleen-lezen" if u.role == "kijker" else ""
+            print(f"{u.username}{rol}\t2FA {'aan' if u.totp_enabled else 'uit'}\tlaatst ingelogd {u.last_login_at or '-'}{extra}")
     return 0
 
 

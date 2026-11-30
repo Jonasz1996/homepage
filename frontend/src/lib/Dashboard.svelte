@@ -84,6 +84,7 @@
   // --- Toetsenbord ----------------------------------------------------------
 
   function keydown(e) {
+    if (dash.viewer) return
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)
     // Een venster ligt over het dashboard: / is dan gewoon een teken (Ctrl+K blijft de weg naar een ander venster).
     const covered = !!dash.modal || dash.order.length > 0 || !!document.querySelector('.ov')
@@ -157,8 +158,9 @@
     dash.big = {}
     dash.order = []
     dash.editing = false
+    dash.viewer = user.role === 'kijker'
     dash.problemsOnly = false
-    openFromUrl()
+    if (!dash.viewer) openFromUrl()
     checkNews()
     loadWall()
     loadThema()
@@ -190,7 +192,7 @@
         <h1>{greeting}, {user.username}</h1>
         <p class="hint">
           {date}
-          {#if zonder}{' · '}<button class="zl" onclick={() => dash.open('security', { tab: 'outside' })}
+          {#if zonder && !dash.viewer}{' · '}<button class="zl" onclick={() => dash.open('security', { tab: 'outside' })}
             title="Op je LAN kan je alles zonder {sessie ? '2FA-code' : 'login'}. Van buitenaf staan terminal, updates, acties en downloads uit. Aanpassen: ⚿ → van buitenaf.">op het LAN zonder login · van buitenaf: uit</button>{/if}
           {#if summary.up + summary.down > 0}
             {' · '}<span class="ok">{summary.up} up</span>{#if summary.down}{' · '}<button class="down" onclick={() => (dash.problemsOnly = true)}
@@ -199,7 +201,7 @@
           {#if dash.partOk.status || dash.lastOk}{' · '}<span class="upd" class:old={stale || dash.statusLost} title="Wanneer het dashboard de status van je services laatst kon ophalen">bijgewerkt {hm(dash.partOk.status || dash.lastOk)}</span>{/if}<span class="cur"></span>
         </p>
       </div>
-      <input
+      {#if !dash.viewer}<input
         class="search"
         type="search"
         placeholder="Zoeken...  (Ctrl+K of /)"
@@ -208,7 +210,7 @@
         bind:this={searchEl}
         onkeydown={searchKey}
         autocomplete="off"
-      />
+      />{/if}
     </div>
     {#if dash.statusLost && !dash.offline}
       <div class="offline" role="alert">
@@ -225,13 +227,13 @@
         <button class="mini" onclick={() => dash.retry()}>opnieuw proberen</button>
       </div>
     {/if}
-    <AttentionStrip />
+    {#if !dash.viewer}<AttentionStrip />{/if}
     {#if !query.trim()}<PageView part="tabs" />{/if}
   </Card>
 
   {#if query.trim()}
     <SearchPanel bind:this={search} bind:query onlogs={openLogs} />
-  {:else if dash.loaded && dash.pages.length === 0 && !dash.layoutError}
+  {:else if dash.loaded && dash.pages.length === 0 && !dash.layoutError && !dash.viewer}
     <Card title="welkom" class="empty">
       <div class="body">
         <h3>Nog leeg: zo begin je</h3>

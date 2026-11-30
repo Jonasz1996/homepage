@@ -63,6 +63,22 @@ async def csrf_guard(conn: HTTPConnection) -> None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "CSRF-header ontbreekt")
 
 
+async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db)) -> None:
+    """Op elk verzoek (ook websockets): een alleen-lezen account komt alleen bij wat viewer.py toelaat, ook bij routes
+    die zelf alleen current_session vragen. Zonder sessiecookie is er niets na te gaan."""
+    from . import viewer
+
+    token = conn.cookies.get(COOKIE)
+    if not token:
+        return
+    method = conn.scope.get("method", "WS") if conn.scope["type"] == "http" else "WS"
+    if viewer.guard_allows(method, conn.scope["path"]):
+        return
+    sess = await db.get(Session, token_id(token))
+    if sess is not None and viewer.is_viewer(sess.user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, viewer.DENIED)
+
+
 async def optional_session(request: Request, db: AsyncSession = Depends(get_db)) -> Session | None:
     """De sessie van dit verzoek. Zonder login (zie zonderlogin.py): een echte sessie krijgt het kenmerk zonder_login
     (geen 2FA-code meer), en wie geen sessie heeft, krijgt een vluchtige sessie van de eerste gebruiker."""
@@ -123,10 +139,17 @@ async def current_session(sess: Session | None = Depends(optional_session)) -> S
     return sess
 
 
-async def current_user(sess: Session = Depends(current_session)) -> User:
-    """Volledig ingelogd: wachtwoord en TOTP zijn allebei gecontroleerd (of zonder login, zie optional_session)."""
+async def current_user(conn: HTTPConnection, sess: Session = Depends(current_session)) -> User:
+    """Volledig ingelogd: wachtwoord en TOTP zijn allebei gecontroleerd (of zonder login, zie optional_session).
+    Een alleen-lezen account (viewer.py) komt alleen door voor wat het mag zien."""
+    from . import viewer
+
     if not (sess.mfa_ok and sess.user.totp_enabled):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "2FA vereist")
+    if viewer.is_viewer(sess.user):
+        method = conn.scope.get("method", "WS") if conn.scope["type"] == "http" else "WS"
+        if not viewer.allowed(method, conn.scope["path"]):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, viewer.DENIED)
     return sess.user
 
 

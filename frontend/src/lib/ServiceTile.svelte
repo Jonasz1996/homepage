@@ -143,7 +143,7 @@
   {/if}
   {#if editing}
     <span class="edit" aria-hidden="true">✎</span>
-  {:else}
+  {:else if !dash.viewer}
     <button class="info" onclick={detail} aria-label="Details van {service.name}" title="Details">▤</button>
   {/if}
 </a>

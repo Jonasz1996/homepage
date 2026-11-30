@@ -52,7 +52,9 @@ def _public(ip: str | None) -> bool:
 
 async def check_2fa(db: AsyncSession) -> dict:
     users = list((await db.execute(select(User))).scalars())
-    without = [u.username for u in users if not u.totp_enabled]
+    # Een nieuw alleen-lezen account met zijn tijdelijk wachtwoord stelt 2FA in bij zijn eerste login: nog geen gat.
+    without = [u.username for u in users if not u.totp_enabled
+               and not (u.role == "kijker" and u.password_temp_until is not None)]
     oidc = await _state(db, "oidc")
     if without:
         return item("2fa", "2FA voor elk account", "warn", f"Zonder 2FA: {', '.join(without)}. Die accounts kunnen niet "

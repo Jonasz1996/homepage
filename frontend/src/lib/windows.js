@@ -36,7 +36,7 @@ export const WINDOWS = [
   { id: 'restoretest', menu: 'beheer', label: 'Hersteltest', hint: 'back-ups maandelijks echt terugzetten (PBS)',
     load: () => import('./RestoreTestWindow.svelte') },
 
-  { id: 'security', menu: 'instellingen', label: 'Beveiliging', code: '⚿', hint: 'sessies, auditlog, wachtwoord, van buitenaf, Authentik',
+  { id: 'security', menu: 'instellingen', label: 'Beveiliging', code: '⚿', hint: 'sessies, auditlog, wachtwoord, van buitenaf, Authentik, alleen-lezen accounts',
     load: () => import('./Security.svelte') },
   { id: 'apis', menu: 'instellingen', label: 'API-beheer', code: 'api', hint: "API's, sleutels en eigen calls",
     load: () => import('./ApiManager.svelte') },

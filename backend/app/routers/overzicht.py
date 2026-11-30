@@ -32,6 +32,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db, get_maker, timed_out
+from .. import viewer
 from ..deps import current_user
 from ..models import User
 from . import attention, cron, health, integrations, monitoring, network, notifications, outside, timeline, zabbix
@@ -205,6 +206,8 @@ async def _verbinding_teruggeven(db: AsyncSession) -> None:
 async def overzicht(request: Request, delen: str | None = None, vers: bool = False, user: User = Depends(current_user),
                     db: AsyncSession = Depends(get_db)):
     gevraagd = _gevraagd(delen)
+    if viewer.is_viewer(user):
+        gevraagd &= set(viewer.DELEN)  # een alleen-lezen account: alleen de status van de tegels
     tijd = datetime.now(timezone.utc)
     uit: dict = {}
     fouten: dict[str, str] = {}
