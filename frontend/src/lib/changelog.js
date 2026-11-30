@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 108,
+    datum: '2026-11-30',
+    titel: 'Hoofdscherm gemeten',
+    items: ['Het dashboard meet nu hoe lang elk deel van het hoofdscherm duurt (status, tegels, updates, ...). De diagnose (! → diagnose ↓) toont per deel de laatste, gemiddelde en hoogste duur, het traagste eerst; een deel dat langer dan 2 seconden duurt, komt in de log.'],
+    instellen: [],
+  },
+  {
     nr: 107,
     datum: '2026-11-30',
     titel: 'ClusterForge: token testen',

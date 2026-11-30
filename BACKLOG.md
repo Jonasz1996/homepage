@@ -42,7 +42,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 7. [x] (#123) **Weer: vandaag min/max en kans op regen.** Uit dezelfde vraag aan Open-Meteo.
 8. [x] (#124) **ClusterForge: token testen.** Een knop in het beheer die zegt welke clusters het token ziet en of `/nodes`
    werkt, zoals *Authentik nu testen*.
-9. [ ] **Overzicht meten.** Zoals Aandacht (#115): hoe lang elk deel van `/api/overzicht` duurt, in de diagnose.
+9. [x] (#125) **Overzicht meten.** Zoals Aandacht (#115): hoe lang elk deel van `/api/overzicht` duurt, in de diagnose.
 10. [ ] **Handleiding statuspagina.** `docs/statuspagina.md`: aanzetten, tegels en namen, bericht, badges, de feed,
     de uitzonderingen in NPM en wat er nooit op komt.
 
