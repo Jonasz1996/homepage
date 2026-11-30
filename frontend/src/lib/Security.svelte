@@ -283,6 +283,8 @@
     buitencheck_tiles_removed: 'check van buitenaf: tegels weggehaald', buitencheck_token_next: 'check van buitenaf: nieuw geheim klaargezet',
     buitencheck_token_next_cancelled: 'check van buitenaf: nieuw geheim geannuleerd', buitencheck_token_in_gebruik: 'check van buitenaf: nieuw geheim in gebruik',
     buitencheck_deploy_proef: 'check van buitenaf: proef bekeken', buitencheck_deployed: 'check van buitenaf: in Cloudflare gezet',
+    kijker_aangemaakt: 'alleen-lezen account gemaakt', kijker_reset: 'alleen-lezen account: nieuw wachtwoord', kijker_verwijderd: 'alleen-lezen account verwijderd',
+    runbook_created: 'runbook gemaakt', runbook_changed: 'runbook gewijzigd', runbook_deleted: 'runbook verwijderd', runbook_run: 'runbook uitgevoerd', runbook_stop: 'runbook gestopt',
     buitencheck_deploy_failed: 'check van buitenaf: zetten mislukt', buitencheck_workers_token_removed: 'check van buitenaf: Workers-token weggehaald',
   }
   const BAD = /failed|mismatch|revoked|deleted/

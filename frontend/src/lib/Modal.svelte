@@ -30,7 +30,9 @@
   }
 
   async function close() {
-    if (guard && dirty && !(await ask('Je wijzigingen in dit venster weggooien?', { ok: 'Weggooien', danger: true }))) return
+    // guard kan ook een functie zijn: het venster weet dan zelf of er iets niet bewaard is.
+    const unsaved = typeof guard === 'function' ? guard() : guard && dirty
+    if (unsaved && !(await ask('Je wijzigingen in dit venster weggooien?', { ok: 'Weggooien', danger: true }))) return
     onclose()
   }
 

@@ -3,6 +3,17 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 63,
+    datum: '2026-11-30',
+    titel: 'Runbooks: een reeks commando\'s over je machines met één knop',
+    items: [
+      'Beheer → Runbooks: bewaar een reeks stappen, elk een commando op een SSH-host uit de terminal (bv. eerst de CT\'s netjes stoppen, dan de nodes afsluiten). Per stap een time-out en of de run stopt of verder gaat bij een fout.',
+      'proef toont wat er zou lopen en of elke host bekend is, zonder iets uit te voeren. ▶ uitvoeren vraagt je 2FA-code en toont per stap de exitcode en de uitvoer terwijl het loopt; stoppen kan halverwege.',
+      'Van buitenaf alleen als "terminal" daar aan staat (⚿ → van buitenaf). Elke run staat in het auditlog; per runbook blijven de laatste 20 runs bewaard.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 62,
     datum: '2026-11-30',
     titel: 'Alleen-lezen accounts voor huisgenoten',

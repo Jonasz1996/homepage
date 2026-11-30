@@ -40,7 +40,7 @@ FORGED_EVERY = timedelta(hours=1)
 # Volgorde = volgorde in het scherm.
 FEATURES = {
     "terminal": ("terminal", "SSH-terminal en zijn hosts, sleutels en snippets, bestanden op die hosts bekijken, "
-                             "uploaden en downloaden, cronjobs zelf starten of bewaken, rsyslog uitrollen"),
+                             "uploaden en downloaden, cronjobs zelf starten of bewaken, rsyslog uitrollen, runbooks"),
     "updates": ("updates installeren", "updates installeren en terugdraaien, nachtelijke updates instellen"),
     "acties": ("acties", "VM's en containers aan of uit, Wake-on-LAN, zelfherstel, snapshots verwijderen, hersteltest, "
                          "API-calls die iets veranderen, API's instellen of calls uitproberen, een tegel met "

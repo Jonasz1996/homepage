@@ -96,6 +96,11 @@ def test_welke_routes_van_buitenaf_uit_staan():
         "PATCH /api/ssh/hosts/{host_id}": "terminal", "DELETE /api/ssh/hosts/{host_id}": "terminal",
         "POST /api/ssh/hosts/{host_id}/forget-hostkey": "terminal", "PUT /api/ssh/defaults": "terminal",
         "PUT /api/ssh/snippets": "terminal", "POST /api/ssh/import": "terminal",
+        # Runbooks voeren commando's uit op je machines, zoals de terminal: het hele venster.
+        "GET /api/runbooks": "terminal", "POST /api/runbooks": "terminal", "PUT /api/runbooks/{rid}": "terminal",
+        "DELETE /api/runbooks/{rid}": "terminal", "GET /api/runbooks/{rid}/proef": "terminal",
+        "POST /api/runbooks/{rid}/run": "terminal", "GET /api/runbooks/runs/{run_id}": "terminal",
+        "POST /api/runbooks/runs/{run_id}/stop": "terminal",
         # Bestanden naast de terminal (zoals WinSCP): openen, bladeren, bewerken, uploaden en downloaden. Sluiten mag
         # altijd (het ruimt alleen op).
         "POST /api/ssh/hosts/{host_id}/files": "terminal", "POST /api/ssh/hosts/{host_id}/files/hostkey": "terminal",
