@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 66,
+    datum: '2026-11-30',
+    titel: 'Runbooks: eerdere runs terugzien en dupliceren',
+    items: [
+      'Beheer → Runbooks: naast de run staat een lijst met de bewaarde runs (de laatste 20), met wanneer, hoe het afliep en hoeveel stappen mislukten. Kies er een om de uitvoer per stap terug te zien.',
+      'dupliceren maakt een kopie als nieuw runbook met dezelfde stappen, bv. om hetzelfde voor een andere node te maken.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 65,
     datum: '2026-11-30',
     titel: 'Een nieuw token: meteen zien wanneer het verloopt',

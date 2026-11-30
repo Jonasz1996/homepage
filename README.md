@@ -839,7 +839,8 @@ Later, deel 3 (Authentik en gsm):
   *▶ uitvoeren* vraagt je 2FA-code, loopt in de API (niet in je browser: het venster sluiten stopt niets) en toont per
   stap de exitcode, de duur en de laatste 4000 tekens uitvoer; *stoppen* breekt de lopende stap af. Herstart de
   homepage tijdens een run, dan staat die run op *onderbroken*. Van buitenaf alleen als *terminal* daar aan staat.
-  Elke run staat in het auditlog; per runbook blijven de laatste 20 runs bewaard
+  Elke run staat in het auditlog; per runbook blijven de laatste 20 runs bewaard, en die kies je terug in de lijst
+  naast de run. *dupliceren* maakt een kopie als nieuw runbook (bv. hetzelfde voor een andere node)
 - **alleen-lezen accounts** (Instellingen → Beveiliging → *gebruikers*): voor huisgenoten. Je krijgt één keer een
   tijdelijk wachtwoord (72 uur geldig); bij de eerste login kiest de huisgenoot een eigen wachtwoord en stelt 2FA in.
   Zo'n account ziet de pagina's, de tegels, hun status en geschiedenis, en verder niets: geen acties, terminal,

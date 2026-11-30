@@ -808,6 +808,13 @@ test('runbook: maken, proef zonder bevestigde hostsleutel', async () => {
   await win.getByRole('button', { name: 'proef' }).click()
   await expect(win.getByText('er is niets uitgevoerd')).toBeVisible()
   await expect(win.getByText(/open eerst één keer een terminal naar pve-test/)).toBeVisible()
+  // Dupliceren: een nieuw runbook met dezelfde stappen.
+  await win.getByRole('button', { name: 'dupliceren' }).click()
+  await expect(page.locator('#rb-name')).toHaveValue('Alles afsluiten (kopie)')
+  await expect(win.getByLabel('Commando van stap 1')).toHaveValue('shutdown -h now')
+  await win.getByRole('button', { name: 'Bewaren' }).click()
+  await win.getByRole('button', { name: '← alle runbooks' }).click()
+  await expect(win.getByText('Alles afsluiten (kopie)')).toBeVisible()
   // Bewaard: sluiten vraagt niets.
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
