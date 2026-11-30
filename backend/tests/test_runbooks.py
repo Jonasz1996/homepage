@@ -81,6 +81,9 @@ async def test_maken_proef_en_uitvoeren(authed, monkeypatch):
     assert calls == [("192.168.0.60", "systemctl stop plexmediaserver"), ("192.168.0.50", "shutdown -h now")]
     lst = (await authed.get("/api/runbooks")).json()["runbooks"]
     assert lst[0]["last_run"]["status"] == "fout"
+    runs = (await authed.get(f"/api/runbooks/{rid}/runs")).json()["runs"]
+    assert [(x["status"], x["steps"], x["failed"]) for x in runs] == [("fout", 2, 1)] and "results" not in runs[0]
+    assert (await authed.get("/api/runbooks/9999/runs")).status_code == 404
 
 
 async def test_verder_na_fout_en_geen_verbinding(authed, monkeypatch):

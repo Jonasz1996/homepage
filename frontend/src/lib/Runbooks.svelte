@@ -16,6 +16,7 @@
   let form = $state(null)
   let proef = $state(null)
   let run = $state(null)
+  let runs = $state([]) // eerdere runs van het open runbook (zonder uitvoer)
   let timer = null
 
   const hostName = (id) => hosts.find((h) => h.id === id)?.name || `host ${id}`
@@ -38,7 +39,25 @@
     form = { name: b.name, description: b.description || '', steps: b.steps.map((s) => ({ ...s })) }
     proef = null
     run = b.last_run
+    runs = []
     if (run?.status === 'bezig') follow(run.id)
+    loadRuns(b.id)
+  }
+  async function loadRuns(id) {
+    try { runs = (await api(`/runbooks/${id}/runs`)).runs } catch { runs = [] }
+  }
+  async function showRun(id) {
+    if (!id || id === run?.id) return
+    try { run = await api(`/runbooks/runs/${id}`); if (run.status === 'bezig') follow(run.id) } catch (e) { error = e.message }
+  }
+  // Een kopie als nieuw runbook: de stappen blijven, je past aan en bewaart.
+  function duplicate() {
+    const name = `${form.name} (kopie)`.slice(0, 80)
+    sel = 'nieuw'
+    form = { name, description: form.description, steps: form.steps.map((s) => ({ ...s })) }
+    proef = null
+    run = null
+    runs = []
   }
   function nieuw() {
     sel = 'nieuw'
@@ -84,6 +103,7 @@
       run = await withReauth(() => api(`/runbooks/${sel}/run`, { method: 'POST' }))
       error = ''
       follow(run.id)
+      loadRuns(sel)
     } catch (e) { error = e.message }
   }
   function follow(id) {
@@ -91,7 +111,7 @@
     timer = setInterval(async () => {
       try {
         run = await api(`/runbooks/runs/${id}`)
-        if (run.status !== 'bezig') { clearInterval(timer); load() }
+        if (run.status !== 'bezig') { clearInterval(timer); load(); if (sel !== null && sel !== 'nieuw') loadRuns(sel) }
       } catch (e) { error = e.message; clearInterval(timer) }
     }, 1000)
   }
@@ -153,6 +173,7 @@
       {#if sel !== 'nieuw'}
         <button class="btn alt" onclick={check} disabled={dirty}>proef</button>
         <button class="btn danger" onclick={start} disabled={dirty || run?.status === 'bezig'}>▶ uitvoeren</button>
+        <button class="mini" onclick={duplicate} disabled={dirty} title="Een kopie maken als nieuw runbook">dupliceren</button>
         <button class="mini x" onclick={remove}>verwijderen</button>
       {/if}
     </div>
@@ -167,7 +188,12 @@
     {#if run}
       <div class="run" aria-live="polite">
         <p><b>Run van {when(run.started_at)}</b>: <span class="st {run.status}">{STATUS[run.status]}</span>
-          {#if run.status === 'bezig'}<button class="mini x" onclick={stop}>stoppen</button>{/if}</p>
+          {#if run.status === 'bezig'}<button class="mini x" onclick={stop}>stoppen</button>{/if}
+          {#if runs.length > 1}
+            <select class="runs" value={run.id} onchange={(e) => showRun(Number(e.currentTarget.value))} aria-label="Eerdere runs" data-nodirty>
+              {#each runs as x (x.id)}<option value={x.id}>{when(x.started_at)} · {STATUS[x.status]}{x.failed ? ` · ${x.failed} mislukt` : ''}</option>{/each}
+            </select>
+          {/if}</p>
         {#each run.results as r (r.step)}
           <details open={r.status !== 'ok'}>
             <summary><span class="st {r.status === 'ok' ? 'klaar' : 'fout'}">{r.status === 'ok' ? '✓' : '✕'}</span> stap {r.step} · {r.host || hostName(r.host_id)} · <code>{r.command}</code>
@@ -210,4 +236,5 @@
   .e { color: var(--err); font-size: 13px }
   .ok { color: var(--ok, #7fd99a) }
   .hint { color: var(--muted); font-size: 12px }
+  .runs { margin-left: 8px; font-size: 12px }
 </style>

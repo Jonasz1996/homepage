@@ -138,6 +138,17 @@ async def run_runbook(rid: int, request: Request, user: User = Depends(recent_au
     return rb.run_out(r)
 
 
+@router.get("/{rid}/runs")
+async def list_runs(rid: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """De bewaarde runs van een runbook (de laatste KEEP_RUNS), nieuwste eerst, zonder uitvoer."""
+    await _get(db, rid)
+    runs = (await db.execute(select(RunbookRun).where(RunbookRun.runbook_id == rid)
+                             .order_by(RunbookRun.id.desc()).limit(KEEP_RUNS))).scalars().all()
+    return {"runs": [{"id": r.id, "status": r.status, "started_at": r.started_at, "finished_at": r.finished_at,
+                      "steps": len(r.results or []), "failed": sum(1 for x in r.results or [] if x.get("status") != "ok")}
+                     for r in runs]}
+
+
 @router.get("/runs/{run_id}")
 async def get_run(run_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     r = await db.get(RunbookRun, run_id)
