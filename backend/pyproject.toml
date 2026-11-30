@@ -35,6 +35,8 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
+# Een verouderde statuscode van Starlette (HTTP_422_UNPROCESSABLE_ENTITY) laat de tests falen: gebruik het getal.
+filterwarnings = ["error:'HTTP_"]
 
 # In de CI: fouten die pyflakes vindt (ongebruikte imports, namen die niet bestaan) en een grens op hoe ingewikkeld
 # een functie mag zijn. Functies die er al boven zaten, hebben een noqa: ze opsplitsen is werk voor later, maar er
