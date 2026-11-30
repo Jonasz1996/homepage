@@ -50,6 +50,7 @@
   // Standaard is een doorverwijzing naar een andere host (de loginpagina) down; dit zet dat uit.
   let redirectOk = $state(!!c0.redirect_ok)
   let checkTimeout = $state(c0.timeout || '')
+  let slowMs = $state(c0.slow_ms || '')
   let method = $state(c0.method || 'GET')
   let reqBody = $state(c0.body || '')
   let bodyType = $state(c0.body_type || 'json')
@@ -149,6 +150,7 @@
       ...(['http', 'tcp', 'ping'].includes(t) && !direct ? { direct: false } : {}),
       ...(json ? { json_path: jsonPath.trim(), json_value: String(jsonValue).trim() || null } : {}),
       ...((t === 'http' || t === 'api') && secs ? { timeout: secs } : {}),
+      ...(['http', 'tcp', 'ping', 'dns'].includes(t) && Number(slowMs) > 0 ? { slow_ms: Math.round(Number(slowMs)) } : {}),
     }
     if (t === 'http') {
       const headers = headersObj()
@@ -482,6 +484,12 @@
               <option value={4}>elke 4 uur</option><option value={24}>elke dag</option>
             </select>
           </div>
+          {#if ['http', 'tcp', 'ping', 'dns'].includes(checkType)}
+            <div>
+              <label class="lbl" for="sf-slow">Traag boven (ms)</label>
+              <input id="sf-slow" type="text" inputmode="numeric" bind:value={slowMs} placeholder="leeg = nooit" />
+            </div>
+          {/if}
         </div>
         <label class="chk"><input type="checkbox" bind:checked={paused} /> check gepauzeerd (stilzetten of meldingen uitzetten vraagt je 2FA)</label>
       {/if}

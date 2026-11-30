@@ -69,6 +69,9 @@ en nog eens 3 dagen voor het verloopt. Uitzetten per tegel: *melding als het cer
 
 ## Wanneer down, en wat meldt het
 
+- **Traag**: met *traag boven (ms)* krijgt een gezonde tegel het oranje label *traag: 812 ms* als de check trager is
+  dan de drempel (HTTP, TCP, ping en DNS). De tegel gaat er niet down van en er komt geen melding.
+
 - **Down** na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Daartussen staat de tegel oranje op
   *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller.
 - **Melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: geen herinnering,
