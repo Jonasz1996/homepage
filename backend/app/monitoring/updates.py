@@ -162,10 +162,10 @@ async def from_portainer(svc: Service, clients: HttpClients) -> list[dict]:
             out.append(target(f"docker:{svc.id}:{env.get('Id')}", name, "docker", svc.id, error=str(e)))
             continue
 
-        async def status(c: dict) -> str | None:
+        async def status(c: dict, env_id=env["Id"]) -> str | None:
             async with sem:
                 try:
-                    r = await integ.get(f"/docker/{env['Id']}/containers/{c.get('Id')}/image_status")
+                    r = await integ.get(f"/docker/{env_id}/containers/{c.get('Id')}/image_status")
                     return str((r or {}).get("Status") or "")
                 except IntegrationError:
                     return None

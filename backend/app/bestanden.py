@@ -556,7 +556,8 @@ async def read_text(sftp: asyncssh.SFTPClient, path: str) -> dict:
             raise UnicodeDecodeError("utf-8", data, 0, 1, "nul")
         text = data.decode("utf-8")
     except UnicodeDecodeError:
-        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Geen tekstbestand (of geen UTF-8): download het")
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                            "Geen tekstbestand (of geen UTF-8): download het") from None
     # Een tekstvak in de browser maakt van elke regeleinde \n: Windows-regeleindes zetten we bij het bewaren terug.
     # Gemengd: wat het meest voorkomt (de editor zegt het, want bewaren maakt ze dan allemaal gelijk).
     crlf = text.count("\r\n")
@@ -670,7 +671,7 @@ async def upload_start(s: FileSession, sftp: asyncssh.SFTPClient, base: str, rel
             final = await sftp.realpath(final)
             old = await sftp.stat(final)
         except asyncssh.SFTPError:
-            raise HTTPException(status.HTTP_409_CONFLICT, f"{txt(rel)} is een symlink die nergens naar wijst")
+            raise HTTPException(status.HTTP_409_CONFLICT, f"{txt(rel)} is een symlink die nergens naar wijst") from None
         target_dir = posixpath.dirname(final)
     if old is not None:
         if kind(old.permissions) != "file":

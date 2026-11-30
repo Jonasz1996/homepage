@@ -405,7 +405,7 @@ class Worker:
                     with_ip = last_network - last_ip > PUBLIC_IP_EVERY
                     if with_ip:
                         last_ip = last_network
-                    self.job("network", lambda: self.network(with_ip))
+                    self.job("network", lambda with_ip=with_ip: self.network(with_ip))
                 if time.monotonic() - last_updates > UPDATES_EVERY:
                     last_updates = time.monotonic()
                     self.job("updates", self.updates)

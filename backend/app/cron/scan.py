@@ -403,7 +403,7 @@ async def _pve_backup_runs(st: Store, job: CronJob, existing: dict, tasks: list[
         if sched and t["started_at"] - sched <= timedelta(minutes=20):
             groups.setdefault((t["node"], sched), []).append(t)
     last = None
-    for (n, sched), ts in sorted(groups.items(), key=lambda kv: kv[0][1]):
+    for (n, _sched), ts in sorted(groups.items(), key=lambda kv: kv[0][1]):
         first = min(ts, key=lambda t: t["started_at"])
         ends = [t["ended_at"] for t in ts if t["ended_at"]]
         bad = [t for t in ts if t["status"] == "fout"]
