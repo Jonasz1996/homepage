@@ -35,7 +35,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    valt zo meteen op, zoals de lijst van routes die van buitenaf uit staan.
 3. [x] (#99) **Klik op een melding van opruimen of een webhook opent het juiste venster.** "3 tegels naar het
    archief" opent Tegels opruimen, een webhook zonder tegel het venster Webhooks. (NPM opende al de NPM-tegel.)
-4. [ ] **Statuspagina: 30 dagen per tegel en berichten.** Een balk met 30 dagen (groen/oranje/rood per dag), zoals
+4. [x] (#100) **Statuspagina: 30 dagen per tegel en berichten.** Een balk met 30 dagen (groen/oranje/rood per dag), zoals
    Uptime Kuma, en een vrij bericht bovenaan (bv. gepland onderhoud).
 5. [ ] **Inloggen met Authentik (OIDC): groepen → account.** Zoals bij forward-auth (#90): de groepen uit het
    ID-token (`groups`) koppelen aan een account, voor wie geen eigen gekoppeld account heeft.

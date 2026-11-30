@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 87,
+    datum: '2026-11-30',
+    titel: 'Statuspagina: 30 dagen per tegel en een bericht',
+    items: ['Op /status staat onder elke tegel een balk met de laatste 30 dagen (groen, oranje onder 99,9 %, rood onder 95 %), zoals bij Uptime Kuma. In Instellingen → Openbare statuspagina zet je ook een bericht bovenaan, bv. gepland onderhoud.'],
+    instellen: [],
+  },
+  {
     nr: 86,
     datum: '2026-11-30',
     titel: 'Meldingen openen het juiste venster',

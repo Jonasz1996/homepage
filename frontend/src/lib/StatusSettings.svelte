@@ -37,7 +37,7 @@
     msg = ''
     try {
       const tiles = services.filter((s) => picked.has(s.id)).map((s) => ({ id: s.id, name: (names[s.id] || '').trim() }))
-      cfg = await api('/statuspagina', { method: 'PUT', body: { enabled: cfg.enabled, title: cfg.title, intro: cfg.intro, tiles } })
+      cfg = await api('/statuspagina', { method: 'PUT', body: { enabled: cfg.enabled, title: cfg.title, intro: cfg.intro, tiles, bericht: cfg.bericht, bericht_niveau: cfg.bericht_niveau } })
       msg = cfg.enabled ? `Opgeslagen: ${tiles.length} tegels op /status.` : 'Opgeslagen (de pagina staat uit).'
       error = ''
     } catch (err) { error = err.message }
@@ -57,6 +57,10 @@
       <div class="row">
         <label class="lbl">Titel <input bind:value={cfg.title} maxlength="80" /></label>
         <label class="lbl grow">Uitleg bovenaan (optioneel) <input bind:value={cfg.intro} maxlength="500" /></label>
+      </div>
+      <div class="row">
+        <label class="lbl grow">Bericht bovenaan (bv. gepland onderhoud; leeg: geen) <input bind:value={cfg.bericht} maxlength="500" /></label>
+        <label class="lbl">soort <select bind:value={cfg.bericht_niveau}><option value="info">info</option><option value="onderhoud">onderhoud</option><option value="storing">storing</option></select></label>
       </div>
       <div class="row">
         <input type="search" placeholder="tegels filteren" bind:value={filter} aria-label="Tegels filteren" />

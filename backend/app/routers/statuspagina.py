@@ -29,6 +29,8 @@ router = APIRouter(tags=["statuspagina"])
 KEY = "statuspagina"
 MAX_TILES = 100
 CACHE_S = 30
+DAY = 86400
+DAYS = 30
 _cache: dict[int, tuple[float, dict]] = {}
 
 # Zoveel verzoeken per minuut per IP op de openbare routes (ronde 2 nr. 1); daarna 429.
@@ -58,7 +60,8 @@ async def settings(db: AsyncSession) -> dict:
     row = await db.get(AppState, KEY)
     v = dict(row.value or {}) if row else {}
     return {"enabled": bool(v.get("enabled")), "title": v.get("title") or "Status",
-            "intro": v.get("intro") or "", "tiles": list(v.get("tiles") or [])}
+            "intro": v.get("intro") or "", "tiles": list(v.get("tiles") or []),
+            "bericht": v.get("bericht") or "", "bericht_niveau": v.get("bericht_niveau") or "info"}
 
 
 def _utc(t: datetime | None) -> datetime | None:
@@ -80,6 +83,7 @@ async def build(db: AsyncSession, cfg: dict, now: datetime | None = None) -> dic
     down = sum(1 for x in out if x["status"] == "down")
     overall = "storing" if down else "onderhoud" if any(x["status"] == "onderhoud" for x in out) else "ok"
     return {"title": cfg["title"], "intro": cfg["intro"], "at": now.isoformat(), "overall": overall, "down": down,
+            "bericht": cfg["bericht"], "bericht_niveau": cfg["bericht_niveau"] if cfg["bericht"] else None,
             "services": out}
 
 
@@ -93,6 +97,10 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
         select(ServiceState).where(ServiceState.service_id.in_(wanted)))).scalars()}
     day = await rollup.totals(db, now - timedelta(hours=24), service_id=only, hourly=False)
     week = await rollup.totals(db, now - timedelta(days=7), service_id=only)
+    # De laatste DAYS dagen (UTC), oudste eerst, zoals de balk van Uptime Kuma (ronde 2 nr. 4).
+    today = int(now.timestamp()) // DAY
+    per_day = await rollup.totals(db, datetime.fromtimestamp((today - DAYS + 1) * DAY, timezone.utc), size=DAY,
+                                  service_id=only)
     out = []
     for sid, t in wanted.items():
         s = services.get(sid)
@@ -102,6 +110,8 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
         out.append((sid, {"name": (t.get("name") or s.name)[:80], "status": state,
                     "uptime_24h": day[(sid, 0)].uptime if (sid, 0) in day else None,
                     "uptime_7d": week[(sid, 0)].uptime if (sid, 0) in week else None,
+                    "days": [per_day[(sid, d)].uptime if (sid, d) in per_day else None
+                             for d in range(today - DAYS + 1, today + 1)],
                     "onderhoud_tot": _utc(s.maintenance_until).isoformat() if state == "onderhoud" else None}))
     return out
 
@@ -138,6 +148,9 @@ class SettingsIn(BaseModel):
     title: str = Field(default="Status", max_length=80)
     intro: str = Field(default="", max_length=500)
     tiles: list[TileIn] = Field(default_factory=list, max_length=MAX_TILES)
+    # Een vrij bericht bovenaan de pagina (bv. gepland onderhoud), met hoe ernstig.
+    bericht: str = Field(default="", max_length=500)
+    bericht_niveau: str = Field(default="info", pattern="^(info|onderhoud|storing)$")
 
 
 @router.put("/api/statuspagina")
@@ -147,7 +160,7 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
     known = set((await db.execute(select(Service.id).where(Service.id.in_(ids)))).scalars())
     tiles = [{"id": t.id, "name": t.name.strip()} for t in data.tiles if t.id in known]
     value = {"enabled": data.enabled, "title": data.title.strip() or "Status", "intro": data.intro.strip(),
-             "tiles": tiles}
+             "tiles": tiles, "bericht": data.bericht.strip(), "bericht_niveau": data.bericht_niveau}
     row = await db.get(AppState, KEY)
     if row is None:
         db.add(AppState(key=KEY, value=value))

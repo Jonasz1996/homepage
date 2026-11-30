@@ -25,6 +25,8 @@
   const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(v >= 0.9995 ? 0 : 2)}%`)
   const OVERALL = { ok: 'Alles werkt', storing: 'Storing', onderhoud: 'Onderhoud bezig' }
   const STATE = { up: 'werkt', down: 'storing', onderhoud: 'onderhoud', onbekend: 'onbekend' }
+  const dayClass = (d) => (d == null ? 'none' : d >= 0.999 ? 'g' : d >= 0.95 ? 'o' : 'r')
+  const dayLabel = (back) => (back === 0 ? 'vandaag' : new Date(Date.now() - back * 86400000).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }))
   const at = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
 </script>
 
@@ -36,6 +38,7 @@
       <div class="pad">
         <h1 class="ov {data.overall}">{OVERALL[data.overall]}{data.down ? ` (${data.down})` : ''}</h1>
         {#if data.intro}<p class="intro">{data.intro}</p>{/if}
+        {#if data.bericht}<p class="msg {data.bericht_niveau}">{data.bericht}</p>{/if}
         <ul>
           {#each data.services as s}
             <li class={s.status}>
@@ -43,6 +46,11 @@
               <span class="n">{s.name}</span>
               <span class="st">{STATE[s.status]}{s.onderhoud_tot ? ` tot ${at(s.onderhoud_tot)}` : ''}</span>
               <span class="up" title="uptime 24 uur · 7 dagen">{pct(s.uptime_24h)} · {pct(s.uptime_7d)}</span>
+              {#if s.days}
+                <span class="days" aria-label="laatste 30 dagen">
+                  {#each s.days as d, i}<i class={dayClass(d)} title="{dayLabel(s.days.length - 1 - i)}: {d == null ? 'geen checks' : pct(d)}"></i>{/each}
+                </span>
+              {/if}
             </li>
           {:else}
             <li class="onbekend"><span class="n">Nog geen services gekozen.</span></li>
@@ -65,6 +73,15 @@
   .ov.onderhoud { color: var(--mid) }
   .intro { color: var(--muted); font-size: 13px; margin: 0 0 10px }
   ul { list-style: none; padding: 0; margin: 12px 0 }
+  li { flex-wrap: wrap; }
+  .days { flex: 1 1 100%; display: flex; gap: 2px; height: 14px }
+  .days i { flex: 1; border-radius: 2px; background: var(--fill-h) }
+  .days i.g { background: var(--ok) }
+  .days i.o { background: var(--mid) }
+  .days i.r { background: var(--err) }
+  .msg { padding: 8px 10px; border-radius: 8px; background: var(--fill); font-size: 13px; border-left: 3px solid var(--muted) }
+  .msg.onderhoud { border-left-color: var(--mid) }
+  .msg.storing { border-left-color: var(--err) }
   li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--fill); margin-bottom: 4px; font-size: 13.5px }
   li i { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none }
   li.up i { background: var(--ok) }
