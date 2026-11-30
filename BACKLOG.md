@@ -33,7 +33,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 2. [x] (#128) **ClusterForge: onderhoud van een node wordt onderhoud op de tegel.** Staat een node in ClusterForge in
    onderhoud, dan staat zijn beheerde tegel in onderhoud (geen alarm, oranje op de statuspagina), en weer uit als
    ClusterForge het onderhoud stopt. Je eigen onderhoud op die tegel blijft van jou.
-3. [ ] **Authentik: wie al via een groep binnenkwam.** ⚿ → authentik toont de namen die via een groep binnenkwamen
+3. [x] (#129) **Authentik: wie al via een groep binnenkwam.** ⚿ → authentik toont de namen die via een groep binnenkwamen
    (#119), met groep en wanneer, en *vergeten*: dan geeft de volgende login weer een melding.
 4. [ ] **Weer: plaats zoeken op naam.** Een naam typen (Gent, Leuven) in plaats van breedte- en lengtegraad, via de
    geocoding van Open-Meteo (geen sleutel). Pas bij *zoeken*, en alleen die naam gaat naar buiten.

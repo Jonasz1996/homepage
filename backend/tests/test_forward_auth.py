@@ -226,3 +226,48 @@ async def test_eerste_login_via_groep_geeft_melding(authed):
     assert len(await meldingen()) == 2
     await login("akadmin", groups="")  # een gekoppelde naam, geen groep: geen melding
     assert len(await meldingen()) == 2
+
+
+async def test_groep_logins_lijst_en_vergeten(authed):
+    """Ronde 5 nr. 3: ⚿ → authentik toont wie via een groep binnenkwam; vergeten = de volgende keer weer een melding."""
+    import pyotp
+
+    from .conftest import PASSWORD
+
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    secret = (await _setup(authed, groups={"homepage-kijkers": "kijkers"}))["secret"]
+    h = {"X-Homepage-Forward-Secret": secret}
+    for name in ("gast", "bezoeker"):
+        authed.cookies.clear()
+        r = await authed.post("/api/auth/forward", headers={**h, USER: name, "X-authentik-groups": "homepage-kijkers"})
+        assert r.status_code == 200
+    # Als kijker: niet te zien.
+    assert (await authed.get("/api/auth/groep-logins")).status_code == 403
+    authed.cookies.clear()
+    r = await authed.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
+                                                   "code": pyotp.TOTP(authed.totp_secret).now()})
+    assert r.status_code == 200
+    rows = (await authed.get("/api/auth/groep-logins")).json()
+    assert [(x["name"], x["group"], x["user"], x["via"]) for x in rows] == [
+        ("bezoeker", "homepage-kijkers", "kijkers", "via NPM"), ("gast", "homepage-kijkers", "kijkers", "via NPM")]
+    assert rows[0]["ip"] and rows[0]["at"]
+
+    assert (await authed.delete("/api/auth/groep-logins", params={"key": "bestaat|niet"})).status_code == 404
+    r = await authed.delete("/api/auth/groep-logins", params={"key": rows[1]["key"]})
+    assert r.json() == {"vergeten": 1}
+    assert [x["name"] for x in (await authed.get("/api/auth/groep-logins")).json()] == ["bezoeker"]
+
+    async def meldingen():
+        agen, db = await _db()
+        n = len((await db.execute(select(Notification).where(Notification.title == "Eerste login via een groep"))
+                 ).scalars().all())
+        await agen.aclose()
+        return n
+    before = await meldingen()
+    own = authed.cookies.get("hp_session")
+    authed.cookies.clear()
+    await authed.post("/api/auth/forward", headers={**h, USER: "gast", "X-authentik-groups": "homepage-kijkers"})
+    assert await meldingen() == before + 1  # vergeten: weer een melding
+    authed.cookies.set("hp_session", own)
+    assert (await authed.delete("/api/auth/groep-logins")).json() == {"vergeten": 2}
+    assert (await authed.get("/api/auth/groep-logins")).json() == []

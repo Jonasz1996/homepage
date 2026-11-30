@@ -1034,7 +1034,7 @@ test('kijker: het dashboard vraagt niets wat een kijker niet mag', async ({ brow
 
   const ctx = await browser.newContext()
   const r = await ctx.request.post('/api/auth/forward', { headers: { 'X-Requested-With': 'homepage',
-    'X-Homepage-Forward-Secret': setup.secret, 'X-authentik-username': 'gast', 'X-authentik-groups': 'e2e-kijkers' } })
+    'X-Homepage-Forward-Secret': setup.secret, 'X-authentik-username': 'e2e-bezoeker', 'X-authentik-groups': 'e2e-kijkers' } })
   expect(r.status()).toBe(200)
   const viewer = await ctx.newPage()
   const bad = []
@@ -1052,6 +1052,17 @@ test('kijker: het dashboard vraagt niets wat een kijker niet mag', async ({ brow
   await viewer.waitForTimeout(1500)
   expect(bad).toEqual([])
   await ctx.close()
+  // Ronde 5 nr. 3: ⚿ → authentik toont dat "e2e-bezoeker" via de groep binnenkwam; vergeten haalt het weg.
+  await page.reload()
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'authentik' }).click()
+  const gl = sec.getByRole('region', { name: 'via een groep binnengekomen' })
+  await expect(gl.getByText('e2e-bezoeker', { exact: true })).toBeVisible()
+  await expect(gl.getByText(/via groep e2e-kijkers als e2ekijker/)).toBeVisible()
+  await gl.getByRole('button', { name: 'vergeten' }).click()
+  await expect(gl).toHaveCount(0)
+  await page.reload()
   await page.evaluate(async (H) => {
     await fetch('/api/auth/forward/settings', { method: 'PUT', headers: H, body: JSON.stringify({ enabled: false }) })
   }, H)

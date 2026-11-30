@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 111,
+    datum: '2026-11-30',
+    titel: 'Wie al via een groep binnenkwam',
+    items: ['Onder ⚿ → authentik staat nu wie zonder eigen account via een Authentik-groep binnenkwam: naam, groep, account, wanneer en vanaf welk IP. Met "vergeten" krijg je bij de volgende login van die naam weer een melding.'],
+    instellen: [],
+  },
+  {
     nr: 110,
     datum: '2026-11-30',
     titel: 'Onderhoud uit ClusterForge op de tegel',
