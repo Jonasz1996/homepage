@@ -416,7 +416,7 @@ async def test_https_doel_fouten_en_uitzonderingen():
 async def test_tcp_en_ping_rechtstreeks(monkeypatch):
     seen = []
 
-    async def tcp(target, timeout=5):
+    async def tcp(target, timeout=5, check=None):
         seen.append(("tcp", target))
         return checks.Outcome(True, 1.0)
 
