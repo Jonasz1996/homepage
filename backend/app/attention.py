@@ -523,6 +523,39 @@ async def clusterforge_sync(db: AsyncSession, now: datetime, ctx: dict) -> list[
                  sig=since, since=start)]
 
 
+async def clusterforge_nodes(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Nodes van ClusterForge met beveiligingsupdates of een herstart nodig, één punt per cluster (ronde 3 nr. 5).
+    Uit de laatste sync van het beheer: geen extra verzoeken."""
+    from .clusterforge_sync import MARK, STATE_KEY
+
+    v = await _state(db, STATE_KEY)
+    if not v.get("service_id") or (v.get("last") or {}).get("error"):
+        return []  # beheer uit, of de sync loopt mis (dat staat er al apart): geen oude gegevens tonen
+    tiles = {}
+    for s in (await db.execute(select(Service).where(Service.type == "clusterforge"))).scalars():
+        key = str((s.config or {}).get(MARK) or "")
+        if key.startswith("cluster:"):
+            tiles[key[8:]] = s.id
+    out = []
+    for c in v.get("aandacht") or []:
+        nodes = c.get("nodes") or []
+        sec = [n for n in nodes if n.get("security")]
+        reboot = [n for n in nodes if n.get("reboot")]
+        parts = []
+        if sec:
+            parts.append(f"{len(sec)} met beveiligingsupdates")
+        if reboot:
+            parts.append(f"{len(reboot)} met een herstart nodig")
+        detail = ", ".join(n["host"] + (f" ({n['security']} beveiliging" + (", herstart)" if n.get("reboot") else ")")
+                                        if n.get("security") else " (herstart)") for n in nodes[:10])
+        out.append(item(f"cf-nodes:{c.get('cluster')}", "warn", "updates", f"{c.get('name')}: {' en '.join(parts)}",
+                        detail + (f" en {len(nodes) - 10} meer" if len(nodes) > 10 else "") +
+                        ". Bijwerken en herstarten doe je in ClusterForge.",
+                        {"window": "detail", "service_id": tiles.get(c.get("cluster"), v["service_id"])},
+                        sig=detail))
+    return out
+
+
 async def capacity(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     out = []
     names = ctx.get("names") or {}
@@ -804,7 +837,8 @@ async def token_expiry(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
 
 
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
-           cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync)
+           cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
+           clusterforge_nodes)
 
 
 async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dict:

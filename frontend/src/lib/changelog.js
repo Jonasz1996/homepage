@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 97,
+    datum: '2026-11-30',
+    titel: 'ClusterForge-nodes in Aandacht',
+    items: ['Nodes van ClusterForge met beveiligingsupdates of een herstart nodig staan nu in ! Aandacht, één punt per cluster, met welke nodes het zijn. Komt uit de sync van het beheer (elke 5 minuten), zonder extra verzoeken. Nodes in onderhoud tellen niet mee.'],
+    instellen: [],
+  },
+  {
     nr: 96,
     datum: '2026-11-30',
     titel: 'Docker-labels: container weg',

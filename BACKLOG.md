@@ -36,7 +36,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    tot wanneer down, zonder foutmeldingen of adressen. Zoals de incidenten van Kuma.
 4. [x] (#110) **Docker-label-tegels: container weg.** Verdwijnt een container met labels uit Portainer, dan staat zijn tegel
    in Tegels opruimen als *container weg* (niet vanzelf wissen).
-5. [ ] **ClusterForge-nodes in Aandacht.** Een node met beveiligingsupdates of *reboot nodig* (al in de nodes van
+5. [x] (#111) **ClusterForge-nodes in Aandacht.** Een node met beveiligingsupdates of *reboot nodig* (al in de nodes van
    ClusterForge) komt in Aandacht, per cluster gebundeld.
 6. [ ] **Handleiding ClusterForge.** `docs/clusterforge.md`: de koppeling, beheerde tegels, wat de sync doet, de
    veiligheidsrem, en het dashboard bijwerken via ClusterForge (niet met bootstrap).
