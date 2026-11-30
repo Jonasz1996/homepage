@@ -51,6 +51,8 @@
         return { pages: dash.pages, onclose: close, ondone: reload }
       case 'opruimen':
         return { onclose: close, ondone: () => { reload(); dash.refresh(['widgets', 'aandacht']) } }
+      case 'statuspagina':
+        return { services: dash.services, onclose: close }
       case 'revisions':
         return { onclose: close, ondone: reload }
       default:

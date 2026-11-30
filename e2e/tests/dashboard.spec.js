@@ -853,6 +853,22 @@ test('gsm: compacte lijst en snelkoppelingen uit het app-icoon', async () => {
   await page.keyboard.press('Escape')
 })
 
+test('openbare statuspagina: tegel kiezen, zonder login zichtbaar op /status', async () => {
+  await menu('Instellingen', 'Openbare statuspagina')
+  const win = page.getByRole('dialog', { name: 'openbare statuspagina' })
+  await win.getByLabel('statuspagina aan').check()
+  await win.locator('.list input[type=checkbox]').first().check()
+  await win.getByLabel(/^Openbare naam voor/).first().fill('Publieke naam')
+  await win.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(win.getByText('Opgeslagen: 1 tegels op /status.')).toBeVisible()
+  const anon = await page.context().browser().newContext({ baseURL: page.url() })
+  const p2 = await anon.newPage()
+  await p2.goto('/status')
+  await expect(p2.getByText('Publieke naam')).toBeVisible()
+  await anon.close()
+  await page.reload()
+})
+
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
