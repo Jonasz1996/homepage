@@ -1035,6 +1035,25 @@ test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
   await page.reload()
 })
 
+test('statuspagina: uitleg bij een storing', async () => {
+  // Ronde 6 nr. 4. Hier is geen echte storing: de lijst van het venster krijgt er één bij; bewaren gaat naar de echte API.
+  const van = new Date(Date.now() - 3600000).toISOString()
+  await page.route('**/api/statuspagina', async (r) => {
+    if (r.request().method() !== 'GET') return r.continue()
+    const res = await r.fetch()
+    const json = await res.json()
+    r.fulfill({ response: res, json: { ...json, storingen: [{ name: 'Publieke naam', van, tot: null, duur_s: 3600,
+      key: `1|${van}`, uitleg: null }] } })
+  })
+  await menu('Instellingen', 'Openbare statuspagina')
+  const win = page.getByRole('dialog', { name: 'openbare statuspagina' })
+  await win.getByLabel(/^Uitleg bij Publieke naam/).fill('Router herstart, werkt weer.')
+  await win.getByRole('button', { name: 'bewaren' }).click()
+  await expect(win.getByText('Uitleg bij Publieke naam bewaard.')).toBeVisible()
+  await page.unroute('**/api/statuspagina')
+  await page.reload()
+})
+
 test('ronde 4: feed op /status, groepen-claim en ClusterForge-token testen', async () => {
   // Ronde 5 nr. 10. De statuspagina staat aan (de tests hierboven).
   const anon = await page.context().browser().newContext({ baseURL: page.url() })

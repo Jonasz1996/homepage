@@ -35,7 +35,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    langs Authentik moet.
 3. [x] (#139) **ClusterForge: token testen ook in API-beheer.** Dezelfde test als in het beheer (#124), bij de API van soort
    ClusterForge, ook als het beheer niet aan staat.
-4. [ ] **Statuspagina: uitleg bij een storing.** Een korte tekst bij een storing ("NAS vervangen, werkt weer"), zoals
+4. [x] (#140) **Statuspagina: uitleg bij een storing.** Een korte tekst bij een storing ("NAS vervangen, werkt weer"), zoals
    de incidenten van Uptime Kuma: in het venster van de statuspagina, op de pagina en in de feed.
 5. [ ] **Kalender uit een iCal-adres.** Een tegel van soort *kalender* die de komende afspraken toont uit een
    iCal-adres (Nextcloud, de kalender van Sonarr of Radarr, ...), zoals de kalender-widget van homepage.dev.

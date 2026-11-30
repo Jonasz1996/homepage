@@ -67,7 +67,9 @@ async def settings(db: AsyncSession) -> dict:
             "intro": v.get("intro") or "", "tiles": list(v.get("tiles") or []),
             "bericht": v.get("bericht") or "", "bericht_niveau": v.get("bericht_niveau") or "info",
             # Mag /status in zoekmachines (ronde 5 nr. 7)? Standaard niet.
-            "indexeren": bool(v.get("indexeren"))}
+            "indexeren": bool(v.get("indexeren")),
+            # Uitleg bij een storing (ronde 6 nr. 4): {"<tegel>|<begin>": tekst}.
+            "uitleg": dict(v.get("uitleg") or {})}
 
 
 def _utc(t: datetime | None) -> datetime | None:
@@ -90,7 +92,9 @@ async def build(db: AsyncSession, cfg: dict, now: datetime | None = None) -> dic
     overall = "storing" if down else "onderhoud" if any(x["status"] == "onderhoud" for x in out) else "ok"
     return {"title": cfg["title"], "intro": cfg["intro"], "at": now.isoformat(), "overall": overall, "down": down,
             "bericht": cfg["bericht"], "bericht_niveau": cfg["bericht_niveau"] if cfg["bericht"] else None,
-            "services": out, "storingen": await incidents(db, cfg, now), "indexeren": cfg["indexeren"]}
+            "services": out, "storingen": [{k: v for k, v in x.items() if k != "key"}
+                                           for x in await incidents(db, cfg, now)],
+            "indexeren": cfg["indexeren"]}
 
 
 async def incidents(db: AsyncSession, cfg: dict, now: datetime) -> list[dict]:
@@ -109,13 +113,17 @@ async def incidents(db: AsyncSession, cfg: dict, now: datetime) -> list[dict]:
         if not d.get("down_s") or not d.get("down_at"):
             continue  # alleen "weer bereikbaar": daarin staat hoe lang het duurde
         out.append({"name": label[e.service_id], "van": d["down_at"], "tot": _utc(e.ts).isoformat(),
-                    "duur_s": int(d["down_s"])})
+                    "duur_s": int(d["down_s"]), "key": f"{e.service_id}|{d['down_at']}"})
     for st in (await db.execute(select(ServiceState).where(ServiceState.service_id.in_(label),
                                                            ServiceState.status == "down"))).scalars():
         s = services[st.service_id]
         if st.since is not None and _state(s, st, now) == "down":
-            out.append({"name": label[st.service_id], "van": _utc(st.since).isoformat(), "tot": None,
-                        "duur_s": int((now - _utc(st.since)).total_seconds())})
+            van = _utc(st.since).isoformat()
+            out.append({"name": label[st.service_id], "van": van, "tot": None,
+                        "duur_s": int((now - _utc(st.since)).total_seconds()), "key": f"{st.service_id}|{van}"})
+    uitleg = cfg.get("uitleg") or {}
+    for x in out:
+        x["uitleg"] = uitleg.get(x["key"]) or None
     ongoing = [x for x in out if x["tot"] is None]
     done = sorted((x for x in out if x["tot"] is not None), key=lambda x: x["tot"], reverse=True)
     return (ongoing + done)[:MAX_INCIDENTS]
@@ -190,6 +198,8 @@ def atom(data: dict, base: str) -> str:
         title = f"{x['name']}: storing{' (bezig)' if bezig else ''}"
         text = (f"{x['name']} is onbereikbaar sinds {x['van']}." if bezig else
                 f"{x['name']} was onbereikbaar van {x['van']} tot {x['tot']} ({_duur(x['duur_s'])}).")
+        if x.get("uitleg"):
+            text += f" {x['uitleg']}"
         # Een lopende storing krijgt een nieuwe id als hij voorbij is: een feedlezer toont dan ook het einde.
         items.append((x["tot"] or x["van"], f"storing:{x['name']}:{x['van']}:{'bezig' if bezig else 'voorbij'}",
                       title, text))
@@ -221,7 +231,39 @@ async def public_feed(request: Request, db: AsyncSession = Depends(get_db)):
 
 @router.get("/api/statuspagina")
 async def read(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    return await settings(db)
+    cfg = await settings(db)
+    # Voor de beheerder: de storingen van de week met hun sleutel, om er uitleg bij te zetten (ronde 6 nr. 4).
+    return {**cfg, "storingen": await incidents(db, cfg, datetime.now(timezone.utc))}
+
+
+class UitlegIn(BaseModel):
+    key: str = Field(min_length=3, max_length=120, pattern=r"^\d+\|[0-9T:.+Z\-]+$")
+    tekst: str = Field(default="", max_length=300)
+
+
+@router.put("/api/statuspagina/uitleg")
+async def put_uitleg(data: UitlegIn, request: Request, user: User = Depends(current_user),
+                     db: AsyncSession = Depends(get_db)):
+    """Uitleg bij een storing, zoals de incidenten van Uptime Kuma: op de pagina en in de feed. Leeg = weg."""
+    row = await db.get(AppState, KEY)
+    v = dict(row.value or {}) if row else {}
+    uitleg = dict(v.get("uitleg") or {})
+    tekst = data.tekst.strip()
+    if tekst:
+        uitleg[data.key] = tekst
+    else:
+        uitleg.pop(data.key, None)
+    if len(uitleg) > 200:  # de oudste storingen eerst weg (de sleutel eindigt op het begin)
+        uitleg = dict(sorted(uitleg.items(), key=lambda kv: kv[0].split("|", 1)[1])[-200:])
+    v["uitleg"] = uitleg
+    if row is None:
+        db.add(AppState(key=KEY, value=v))
+    else:
+        row.value = v
+    await audit(db, request, user, "statuspagina_uitleg", key=data.key, leeg=not tekst)
+    await db.commit()
+    _cache.clear()
+    return {"key": data.key, "uitleg": tekst or None}
 
 
 class TileIn(BaseModel):
@@ -252,6 +294,9 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
     value = {"enabled": data.enabled, "title": data.title.strip() or "Status", "intro": data.intro.strip(),
              "tiles": tiles, "bericht": data.bericht.strip(), "bericht_niveau": data.bericht_niveau,
              "indexeren": data.indexeren}
+    old = await db.get(AppState, KEY)
+    if old is not None and (old.value or {}).get("uitleg"):
+        value["uitleg"] = old.value["uitleg"]  # de uitleg bij storingen blijft
     row = await db.get(AppState, KEY)
     if row is None:
         db.add(AppState(key=KEY, value=value))
@@ -261,7 +306,7 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
     await db.commit()
     _cache.clear()
     _badge_cache.clear()
-    return await settings(db)
+    return await read(user, db)
 
 
 # --- badges (ronde 1 nr. 3) --------------------------------------------------------------------------------------

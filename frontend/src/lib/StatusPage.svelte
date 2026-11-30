@@ -80,7 +80,8 @@
           <ul class="inc">
             {#each data.storingen as x}
               <li class:open={!x.tot}><span class="n">{x.name}</span>
-                <span class="st">{at(x.van)} – {x.tot ? at(x.tot) : 'nu'} · {dur(x.duur_s)}{x.tot ? '' : ', loopt nog'}</span></li>
+                <span class="st">{at(x.van)} – {x.tot ? at(x.tot) : 'nu'} · {dur(x.duur_s)}{x.tot ? '' : ', loopt nog'}</span>
+                {#if x.uitleg}<span class="why">{x.uitleg}</span>{/if}</li>
             {/each}
           </ul>
         {:else if data.storingen}
@@ -96,6 +97,7 @@
 </main>
 
 <style>
+  .why { flex: 1 1 100%; color: var(--text); font-size: 12.5px; margin-top: 2px }
   .sec { font-size: 13px; color: var(--muted); margin: 14px 0 -6px; font-weight: 600; text-transform: lowercase }
   .sp { max-width: 720px; margin: 8vh auto; padding: 0 16px }
   .pad { padding: 16px 18px }

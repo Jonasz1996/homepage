@@ -252,3 +252,37 @@ async def test_onderhoud_uit_clusterforge_zonder_eindtijd(authed):
     assert got["Plex"]["status"] == "onderhoud" and got["Plex"]["onderhoud_tot"] is None
     assert got["NAS"]["status"] == "onderhoud" and got["NAS"]["onderhoud_tot"]
     await anon.aclose()
+
+
+async def test_uitleg_bij_een_storing(authed):
+    """Ronde 6 nr. 4: uitleg bij een storing, op de pagina en in de feed; blijft bij het opslaan van de instellingen;
+    leeg = weg. De sleutel komt niet op de openbare pagina."""
+    from app.models import Event
+
+    statuspagina._cache.clear()
+    agen, db = await _db()
+    plex, nas = await _fill(db)
+    end = datetime.now(timezone.utc) - timedelta(hours=3)
+    db.add(Event(kind="storing", level="ok", title="NAS is weer bereikbaar", service_id=nas, ts=end,
+                 data={"down_s": 600, "down_at": (end - timedelta(seconds=600)).isoformat()}))
+    await db.commit()
+    await agen.aclose()
+    cfg = (await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex}, {"id": nas}]})).json()
+    inc = {x["name"]: x for x in cfg["storingen"]}
+    key = inc["NAS"]["key"]
+    assert inc["NAS"]["uitleg"] is None and key.startswith(f"{nas}|")
+    assert (await authed.put("/api/statuspagina/uitleg", json={"key": "<script>", "tekst": "x"})).status_code == 422
+    r = await authed.put("/api/statuspagina/uitleg", json={"key": key, "tekst": " Schijf vervangen, werkt weer. "})
+    assert r.json() == {"key": key, "uitleg": "Schijf vervangen, werkt weer."}
+    # Opslaan van de instellingen laat de uitleg staan.
+    await authed.put("/api/statuspagina", json={"enabled": True, "title": "Thuis", "tiles": [{"id": plex}, {"id": nas}]})
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    pub = (await anon.get("/api/openbaar/status")).json()["storingen"]
+    nasp = next(x for x in pub if x["name"] == "NAS")
+    assert nasp["uitleg"] == "Schijf vervangen, werkt weer." and "key" not in nasp
+    assert "Schijf vervangen, werkt weer." in (await anon.get("/api/openbaar/status.atom")).text
+    await authed.put("/api/statuspagina/uitleg", json={"key": key, "tekst": ""})
+    statuspagina._cache.clear()
+    pub = (await anon.get("/api/openbaar/status")).json()["storingen"]
+    assert next(x for x in pub if x["name"] == "NAS")["uitleg"] is None
+    await anon.aclose()
