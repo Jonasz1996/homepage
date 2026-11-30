@@ -185,3 +185,21 @@ async def test_kijker_ziet_alleen_gekozen_paginas(authed):
         assert (await c.get(f"/api/services/{pve}/history?range=24h")).status_code == 200
     finally:
         await c.aclose()
+
+
+async def test_kijker_krijgt_niets_uit_het_zoeken(authed):
+    """Ronde 7 nr. 9: /api/search doorzoekt notities, cronjobs, SSH-hosts, configuraties en logregels. Een kijker krijgt
+    er niets van: 403, ook met een zoekterm die bestaat. De beheerder vindt het wel."""
+    g = await _group(authed)
+    sid = await _svc(authed, g, "", "https://plex.jbogaert.be", name="Plex")
+    assert (await authed.put(f"/api/services/{sid}/notes", json={"notes": "wachtwoord-xyz in de kluis"})).status_code == 200
+    r = await authed.get("/api/search?q=wachtwoord-xyz")
+    assert r.status_code == 200 and str(sid) in r.text  # de beheerder vindt de notitie
+    c, _ = await _kijker(authed)
+    try:
+        for q in ("plex", "wachtwoord-xyz", "192.168.0.1"):
+            r = await c.get(f"/api/search?q={q}")
+            assert r.status_code == 403 and r.json()["detail"] == viewer.DENIED, q
+        assert not viewer.allowed("GET", "/api/search")
+    finally:
+        await c.aclose()
