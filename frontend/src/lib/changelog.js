@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 126,
+    datum: '2026-11-30',
+    titel: 'ClusterForge: welke tegels zouden weggaan',
+    items: ['Houdt de veiligheidsrem van het ClusterForge-beheer tegels tegen (meer dan de helft zou in één keer weggaan), dan tonen het beheer en de melding nu welke tegels het zijn. Zo weet je wat "nu synchroniseren" weghaalt.'],
+    instellen: [],
+  },
+  {
     nr: 125,
     datum: '2026-11-30',
     titel: 'Statuspagina: gepland onderhoud vooraf',

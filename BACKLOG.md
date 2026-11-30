@@ -29,7 +29,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 1. [x] (#146) **Statuspagina: gepland onderhoud vooraf.** Vensters uit Beheer → Gepland onderhoud van de komende 7 dagen
    voor tegels op de pagina staan erop ("zondag 03:00-04:00: Films"), zoals de geplande onderhouden van Statuspage.
-2. [ ] **ClusterForge: welke tegels zouden weggaan.** Houdt de veiligheidsrem tegels tegen, dan toont het beheer hun
+2. [x] (#147) **ClusterForge: welke tegels zouden weggaan.** Houdt de veiligheidsrem tegels tegen, dan toont het beheer hun
    namen, zodat je weet wat *nu synchroniseren* weghaalt.
 3. [ ] **SSO: een kijker ziet alleen gekozen pagina's.** Per kijker-account (ook dat van een Authentik-groep) kies je
    welke pagina's hij ziet, zoals de rechten per board in Homarr.

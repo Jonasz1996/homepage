@@ -43,6 +43,8 @@ LOOSE = "_los"
 LOOSE_NAME = "Losse nodes"
 PAGE_NAME = "ClusterForge"
 CHECK = {"type": "api", "interval": 60}
+# Zoveel namen van tegels die de veiligheidsrem tegenhoudt, tonen we (ronde 7 nr. 2).
+HELD_NAMES = 20
 # Onderhoud uit ClusterForge op de tegel van een node (ronde 5 nr. 2). In de instellingen van de tegel staat tot wanneer
 # het beheer het onderhoud zette; staat er iets anders in maintenance_until, dan zette jij het en blijft het van jou.
 # Elke ronde een uur verder: stopt de sync, dan loopt het onderhoud vanzelf af.
@@ -261,8 +263,11 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     gone = [s for mark, s in managed.items() if mark not in tiles_want
             and not (nodes is None and mark.startswith("node:"))]
     held = 0
+    held_names: list[str] = []
     if gone and not force and len(gone) > 3 and len(gone) * 2 > len(managed):
         held = len(gone)  # veiligheidsrem: niets weghalen
+        # Welke tegels (ronde 7 nr. 2): zo weet je wat "nu synchroniseren" weghaalt.
+        held_names = sorted(s.name for s in gone)[:HELD_NAMES]
         gone = []
     for s in gone:
         await db.delete(s)
@@ -283,7 +288,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
             gmap.pop(key)
     value["groups"] = gmap
 
-    result = {"added": added, "changed": changed, "removed": removed, "held": held, "onderhoud": onderhoud,
+    result = {"added": added, "changed": changed, "removed": removed, "held": held, "held_names": held_names,
+              "onderhoud": onderhoud,
               "clusters": len(clusters),
               "nodes": None if nodes is None else len(nodes), "error": None}
     if added or changed or removed:
@@ -292,7 +298,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         notify(db, summary, level="info", source="clusterforge", push=False)
     if held:
         notify(db, f"ClusterForge: {held} beheerde tegels zouden weg moeten, niets weggehaald",
-               "Meer dan de helft van de tegels van ClusterForge verdween in één keer (token ingetrokken of beperkt?). "
+               "Meer dan de helft van de tegels van ClusterForge verdween in één keer (token ingetrokken of beperkt?): "
+               + ", ".join(held_names) + (", ..." if held > len(held_names) else "") + ". "
                "Klopt het, kies dan in het mini dashboard van de ClusterForge-tegel 'nu synchroniseren'.",
                level="warn", source="clusterforge", key="clusterforge-rem")
     return done(result)
