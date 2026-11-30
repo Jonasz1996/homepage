@@ -1,5 +1,5 @@
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -343,10 +343,31 @@ class ProefIn(BaseModel):
     url: str | None = Field(default=None, max_length=500)
 
 
+# Ronde 9 nr. 5: nu testen is geen poortscanner. Hoogstens PROEF_MAX keer per PROEF_WINDOW seconden per gebruiker.
+PROEF_MAX = 20
+PROEF_WINDOW = 60.0
+_proef_calls: dict[int, deque[float]] = {}
+
+
+def proef_wait(user_id: int, now: float | None = None) -> int:
+    """0 = mag; anders hoeveel seconden nog wachten. Telt de poging mee als ze mag."""
+    now = time.monotonic() if now is None else now
+    q = _proef_calls.setdefault(user_id, deque())
+    while q and q[0] <= now - PROEF_WINDOW:
+        q.popleft()
+    if len(q) >= PROEF_MAX:
+        return max(1, int(q[0] + PROEF_WINDOW - now + 0.999))
+    q.append(now)
+    return 0
+
+
 @router.post("/checks/proef")
 async def check_proef(data: ProefIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Een check één keer uitvoeren met wat er in het formulier staat, zonder op te slaan (ronde 8 nr. 3). Zelfde
     weg als de worker (ook zonder DNS via de routes), maar niets in de geschiedenis of meldingen."""
+    if wait := proef_wait(user.id):
+        raise HTTPException(429, f"Even wachten: hoogstens {PROEF_MAX} keer per minuut testen (nog {wait} s)",
+                            headers={"Retry-After": str(wait)})
     try:
         check = clean_check(data.check)
     except ValueError as e:
