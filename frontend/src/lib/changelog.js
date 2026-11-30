@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 146,
+    datum: '2026-11-30',
+    titel: 'Een tegel dupliceren',
+    items: ['In de details van een tegel staat ⧉ dupliceren. Dat maakt een kopie in dezelfde groep, met dezelfde check, API en instellingen en "(kopie)" achter de naam. Het push-adres, de geschiedenis en de notities gaan niet mee, en een kopie van een ClusterForge-tegel is een gewone tegel.'],
+    instellen: [],
+  },
+  {
     nr: 145,
     datum: '2026-11-30',
     titel: 'Ping met pakketverlies',

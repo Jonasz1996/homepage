@@ -130,6 +130,16 @@
   const PERIODS = [['24h', '24 u'], ['7d', '7 d'], ['30d', '30 d'], ['1y', '1 jaar']]
   let certDays = $derived(data?.state?.cert_expires_at ? Math.floor((new Date(data.state.cert_expires_at) - Date.now()) / 86400000) : null)
 
+  // Ronde 10 nr. 2: zelfde check, groep en instellingen, met "(kopie)" achter de naam; zonder push-adres of geschiedenis.
+  async function duplicate() {
+    try {
+      await withReauth(() => api(`/services/${service.id}/duplicate`, { method: 'POST' }))
+      pauseMsg = ''
+      onchanged?.()
+      onclose()
+    } catch (e) { pauseMsg = '✕ ' + e.message }
+  }
+
   // Een tegel uit ClusterForge verbergen (ronde 1 nr. 7): weg, en de sync maakt hem niet opnieuw.
   const cfManaged = $derived(service.config?.managed_by === 'clusterforge' || !!(service.config?.cf_key && service.config?.cf_api))
   async function hideCf() {
@@ -163,6 +173,7 @@
       <button class="mini" onclick={() => dash.toggleFav(service.id)} aria-pressed={dash.favs.includes(service.id)}
               title="Favorieten staan bovenaan elke pagina">{dash.favs.includes(service.id) ? '★ favoriet' : '☆ favoriet'}</button>
       <button class="mini" onclick={() => onedit(service.check?.type ? { ...service, check: { ...service.check, paused: paused || undefined } } : service)}>✎ bewerken</button>
+      <button class="mini" onclick={duplicate} title="Een kopie in dezelfde groep: zelfde check en instellingen, zonder push-adres of geschiedenis">⧉ dupliceren</button>
       {#if cfManaged}
         <button class="mini" onclick={hideCf} title="Weg van het dashboard, en de ClusterForge-sync maakt hem niet opnieuw (terug te zetten in API-beheer of Tegels opruimen)">verbergen</button>
       {/if}
