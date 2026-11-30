@@ -21,7 +21,7 @@ OPEN = {
     # Web push: een toestel vernieuwt zijn inschrijving met zijn eigen geheim.
     "PUT /api/webpush/subscriptions/renew",
     # Openbare statuspagina en badges: alleen wat je koos, begrensd per IP.
-    "GET /api/openbaar/status", "GET /api/openbaar/badge/{service_id}.svg",
+    "GET /api/openbaar/status", "GET /api/openbaar/status.atom", "GET /api/openbaar/badge/{service_id}.svg",
     "GET /api/openbaar/badge/{service_id}/uptime.svg",
     "GET /api/openbaar/badge/{service_id}/ping.svg",
     # Websockets controleren de sessie zelf bij het openen.

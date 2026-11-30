@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 104,
+    datum: '2026-11-30',
+    titel: 'Statuspagina als feed',
+    items: ['De storingen van de openbare statuspagina (en het bericht bovenaan) staan nu ook in een Atom-feed op /api/openbaar/status.atom, om te volgen in een feedlezer. Zelfde regels als de pagina: alleen de gekozen tegels, met hun naam daar.'],
+    instellen: ['Zet je /status open in NPM zonder Authentik, dan valt de feed onder dezelfde uitzondering (/api/openbaar/).'],
+  },
+  {
     nr: 103,
     datum: '2026-11-30',
     titel: 'Groepen uit een andere claim',

@@ -151,3 +151,41 @@ async def test_storingen_van_de_week(authed):
     assert "192.168" not in r.text and "Geheim" not in r.text and "ConnectError" not in r.text
     await anon.aclose()
     await agen.aclose()
+
+
+async def test_feed(authed):
+    """Ronde 4 nr. 5: de storingen en het bericht als Atom-feed. Zelfde regels als de pagina: uit = 404, alleen de
+    gekozen tegels met hun naam daar, geen adressen of fouten."""
+    import xml.etree.ElementTree as ET
+
+    from app.models import Event
+
+    statuspagina._cache.clear()
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    assert (await anon.get("/api/openbaar/status.atom")).status_code == 404
+    agen, db = await _db()
+    plex, nas = await _fill(db)
+    end = datetime.now(timezone.utc) - timedelta(hours=2)
+    db.add(Event(kind="storing", level="ok", title="NAS is weer bereikbaar", body="ConnectError 192.168.0.60",
+                 service_id=nas, ts=end, data={"down_s": 4000, "down_at": (end - timedelta(seconds=4000)).isoformat()}))
+    await db.commit()
+    await authed.put("/api/statuspagina", json={"enabled": True, "title": "Thuis & co", "bericht": "Onderhoud <zaterdag>",
+                                                "bericht_niveau": "onderhoud",
+                                                "tiles": [{"id": plex, "name": "Films"}, {"id": nas}]})
+    r = await anon.get("/api/openbaar/status.atom")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/atom+xml")
+    assert "192.168" not in r.text and "ConnectError" not in r.text and "Geheim" not in r.text
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    feed = ET.fromstring(r.content)
+    assert feed.find("a:title", ns).text == "Thuis & co"
+    entries = {e.find("a:title", ns).text: e for e in feed.findall("a:entry", ns)}
+    assert set(entries) == {"Films: storing (bezig)", "NAS: storing", "Onderhoud: Onderhoud <zaterdag>"}
+    assert "1 u 6 min" in entries["NAS: storing"].find("a:content", ns).text
+    ids = [e.find("a:id", ns).text for e in entries.values()]
+    assert len(set(ids)) == 3 and all(i.startswith("http://test/status#") for i in ids)
+    # Een tweede keer: dezelfde ids (een feedlezer toont niets dubbel).
+    statuspagina._cache.clear()
+    again = ET.fromstring((await anon.get("/api/openbaar/status.atom")).content)
+    assert sorted(e.find("a:id", ns).text for e in again.findall("a:entry", ns)) == sorted(ids)
+    await anon.aclose()
+    await agen.aclose()
