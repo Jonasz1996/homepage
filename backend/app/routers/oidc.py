@@ -134,6 +134,9 @@ class SettingsIn(BaseModel):
     # Groep bij Authentik (claim "groups" in het ID-token) → account hier, voor wie geen gekoppeld account heeft
     # (ronde 2 nr. 5, zoals bij forward-auth).
     groups: dict[str, str] = Field(default_factory=dict, max_length=20)
+    # Uit welke claim de groepen komen (ronde 4 nr. 4): Authentik "groups", andere providers soms "roles", Keycloak
+    # "realm_access.roles" (een punt gaat een niveau dieper).
+    groups_claim: str = Field(default="groups", pattern=r"^[A-Za-z0-9_.:-]{0,80}$")  # leeg = groups
 
     @field_validator("issuer", "redirect_base")
     @classmethod
@@ -154,7 +157,7 @@ async def read_settings(request: Request, user: User = Depends(current_user), db
             "has_secret": bool(cfg.get("client_secret")), "label": cfg.get("label") or "Authentik",
             "require_mfa": cfg.get("require_mfa", True), "username_claim": cfg.get("username_claim") or "preferred_username",
             "insecure": bool(cfg.get("insecure")), "redirect_base": cfg.get("redirect_base", ""),
-            "groups": cfg.get("groups") or {}, "last": cfg.get("last"), "redirect_uri": _redirect_uri(request, cfg),
+            "groups": cfg.get("groups") or {}, "groups_claim": cfg.get("groups_claim") or "groups", "last": cfg.get("last"), "redirect_uri": _redirect_uri(request, cfg),
             # Het gekoppelde Authentik-account van deze gebruiker (de sub zelf gaat niet naar de browser).
             "linked": bool(user.oidc_sub) and not stale, "link_stale": stale, "linked_name": user.oidc_name or "",
             "linked_issuer": user.oidc_issuer or ""}
@@ -167,6 +170,7 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     cfg = await _settings(db)
     new = data.model_dump(exclude={"client_secret"})
     new["groups"] = {k.strip()[:100]: v.strip()[:64] for k, v in data.groups.items() if k.strip() and v.strip()}
+    new["groups_claim"] = data.groups_claim or "groups"
     new["last"] = cfg.get("last")  # wie het laatst binnenkwam, blijft staan
     known = set((await db.execute(select(func.lower(User.username)))).scalars())
     unknown = sorted({v for v in new["groups"].values() if v.lower() not in known})
@@ -428,15 +432,21 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     return resp
 
 
-def groups_of(claims: dict) -> set[str]:
-    """De groepen uit het ID-token (Authentik zet ze in de claim "groups" van de scope profile)."""
-    g = claims.get("groups") or []
+def groups_of(claims: dict, claim: str = "groups") -> set[str]:
+    """De groepen uit het ID-token (Authentik zet ze in de claim "groups" van de scope profile). Een andere claim kan:
+    "roles", of met punten dieper, zoals "realm_access.roles"."""
+    g = claims.get(claim)  # een claim met een punt in de naam zelf gaat voor
+    if g is None:
+        g = claims
+        for part in claim.split("."):
+            g = g.get(part) if isinstance(g, dict) else None
+    g = g or []
     return {str(x).strip().lower() for x in (g if isinstance(g, list) else [g]) if str(x).strip()}
 
 
 async def _by_group(db: AsyncSession, cfg: dict, claims: dict) -> tuple[User | None, str | None]:
     """Het account van de eerste groep uit de instellingen waarin Authentik je zet, en die groep."""
-    groups = groups_of(claims)
+    groups = groups_of(claims, cfg.get("groups_claim") or "groups")
     for group, account in (cfg.get("groups") or {}).items():
         if group.lower() in groups:
             user = (await db.execute(select(User).where(func.lower(User.username) == account.lower()))).scalars().first()

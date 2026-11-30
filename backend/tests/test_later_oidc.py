@@ -644,3 +644,38 @@ async def test_oidc_laatst_en_test(authed, provider):
     finally:
         provider.__class__.__call__ = orig
     assert r["ok"] is False and "signing key" in r["error"] and r["keys"] == 0
+
+
+def test_groepen_uit_andere_claim():
+    """Ronde 4 nr. 4: de claim met de groepen is instelbaar; een punt gaat dieper (Keycloak)."""
+    claims = {"groups": ["a"], "roles": ["Beheer"], "realm_access": {"roles": ["kijkers", " "]}, "x.y": "Plat"}
+    assert oidc_router.groups_of(claims) == {"a"}
+    assert oidc_router.groups_of(claims, "roles") == {"beheer"}
+    assert oidc_router.groups_of(claims, "realm_access.roles") == {"kijkers"}
+    assert oidc_router.groups_of(claims, "x.y") == {"plat"}
+    assert oidc_router.groups_of(claims, "bestaat.niet") == set()
+    assert oidc_router.groups_of({"groups": "één"}) == {"één"}
+
+
+async def test_oidc_groep_uit_roles(authed, provider):
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    r = await authed.put("/api/auth/oidc/settings",
+                         json={**SETTINGS, "groups": {"homepage-kijkers": "kijkers"}, "groups_claim": "roles"})
+    assert r.status_code == 200 and r.json()["groups_claim"] == "roles"
+    assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups_claim": "bad claim"})
+            ).status_code == 422
+    await authed.post("/api/auth/logout")
+    # In "groups" telt niet meer, in "roles" wel.
+    provider.claims = {"sub": "iemand-anders", "groups": ["homepage-kijkers"]}
+    await _login(authed, provider)
+    assert (await authed.get("/api/auth/state")).json()["user"] is None
+    provider.claims = {"sub": "iemand-anders", "roles": ["homepage-kijkers"]}
+    await _login(authed, provider)
+    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "kijkers"
+
+
+async def test_groepen_claim_leeg_is_groups(authed, provider):
+    r = await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups_claim": ""})
+    assert r.status_code == 200 and r.json()["groups_claim"] == "groups"
+    r = await authed.put("/api/auth/oidc/settings", json=SETTINGS)  # een oude client zonder het veld
+    assert r.json()["groups_claim"] == "groups"

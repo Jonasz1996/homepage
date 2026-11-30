@@ -34,7 +34,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    passen: een tikfout in een regel valt anders pas op als een kijker iets mist.
 3. [x] (#119) **Melding bij een eerste login via een groep.** Komt iemand voor het eerst via een Authentik-groep binnen (per
    groep en naam bij Authentik), dan een melding met naam, groep en IP. Zoals een nieuw toestel.
-4. [ ] **OIDC: naam van de groepen-claim instelbaar.** Standaard `groups`; sommige providers gebruiken `roles`.
+4. [x] (#120) **OIDC: naam van de groepen-claim instelbaar.** Standaard `groups`; sommige providers gebruiken `roles`.
 5. [ ] **Statuspagina als feed.** `/api/openbaar/status.atom`: de storingen als Atom-feed, om te volgen in een
    feedlezer, zoals de abonnementen van Statuspage. Zelfde regels als de pagina.
 6. [ ] **Op het web zoeken vanuit het zoekveld.** Begint de zoekterm met `?`, dan opent Enter DuckDuckGo met de rest,
