@@ -33,7 +33,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    namen, zodat je weet wat *nu synchroniseren* weghaalt.
 3. [x] (#148) **SSO: een kijker ziet alleen gekozen pagina's.** Per kijker-account (ook dat van een Authentik-groep) kies je
    welke pagina's hij ziet, zoals de rechten per board in Homarr.
-4. [ ] **UX: de statuspagina ook licht.** Een bezoeker met een licht systeemthema krijgt een lichte pagina.
+4. [x] (#149) **UX: de statuspagina ook licht.** Een bezoeker met een licht systeemthema krijgt een lichte pagina.
 5. [ ] **ClusterForge: clustertegels kritiek voor ntfy.** Een vinkje in het beheer: storingen van beheerde
    clustertegels komen meteen via ntfy, niet pas in de samenvatting.
 6. [ ] **Check: TCP met TLS.** Voor LDAPS, SMTPS, IMAPS en dergelijke: verbinding, handshake en hoe lang het
