@@ -22,7 +22,7 @@ Elke ronde met wijzigingen is een revisie (terug te zetten zoals elke wijziging 
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +43,11 @@ LOOSE = "_los"
 LOOSE_NAME = "Losse nodes"
 PAGE_NAME = "ClusterForge"
 CHECK = {"type": "api", "interval": 60}
+# Onderhoud uit ClusterForge op de tegel van een node (ronde 5 nr. 2). In de instellingen van de tegel staat tot wanneer
+# het beheer het onderhoud zette; staat er iets anders in maintenance_until, dan zette jij het en blijft het van jou.
+# Elke ronde een uur verder: stopt de sync, dan loopt het onderhoud vanzelf af.
+CF_ONDERHOUD = "cf_onderhoud"
+ONDERHOUD_VOOR = timedelta(hours=1)
 
 
 def tile_base(src: Service, integ: ClusterForge) -> dict:
@@ -77,8 +82,37 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
         tiles[f"node:{n['id']}"] = {"group": g, "name": str(n.get("hostname") or n["id"])[:80],
                                     "url": integ.link(n.get("url")), "description": desc[:255] or None,
                                     "config": {"node": str(n["id"])}, "icon": "mdi-server",
-                                    "order": (1, str(n.get("hostname") or "").lower())}
+                                    "order": (1, str(n.get("hostname") or "").lower()),
+                                    "onderhoud": bool(n.get("maintenance"))}
     return groups, tiles
+
+
+def _utc(t: datetime | None) -> datetime | None:
+    return t.replace(tzinfo=timezone.utc) if t is not None and t.tzinfo is None else t
+
+
+def maintenance(s: Service, want: bool, now: datetime) -> bool:
+    """Het onderhoud van ClusterForge op de tegel zetten, verlengen of weghalen. Geeft True als het aan- of uitging.
+    Eigen onderhoud (met de hand gezet, of door jou veranderd) laat het staan."""
+    config = dict(s.config or {})
+    ours = config.get(CF_ONDERHOUD)
+    until = _utc(s.maintenance_until)
+    if ours and (until is None or until.isoformat() != ours):
+        config.pop(CF_ONDERHOUD)  # jij veranderde het onderhoud: vanaf nu van jou
+        s.config, ours = config, None
+    if want:
+        if ours is None and until is not None and until > now:
+            return False  # eigen onderhoud loopt nog
+        new = (now + ONDERHOUD_VOOR).replace(microsecond=0)
+        s.maintenance_until = new
+        s.config = {**config, CF_ONDERHOUD: new.isoformat()}
+        return ours is None
+    if ours:
+        s.maintenance_until = None
+        config.pop(CF_ONDERHOUD)
+        s.config = config
+        return True
+    return False
 
 
 def node_attention(clusters: list[dict], nodes: list[dict]) -> list[dict]:
@@ -190,7 +224,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         if mark and mark not in managed:
             managed[mark] = s
     base = tile_base(src, integ)
-    added = changed = removed = 0
+    added = changed = removed = onderhoud = 0
+    when = datetime.now(timezone.utc)
     for mark, t in sorted(tiles_want.items(), key=lambda kv: (kv[1]["group"], kv[1]["order"])):
         g = groups[t["group"]]
         s = managed.get(mark)
@@ -198,20 +233,30 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         if s is None:
             pos = (await db.execute(select(func.coalesce(func.max(Service.position), -1))
                                     .where(Service.group_id == g.id))).scalar_one() + 1
-            db.add(Service(group_id=g.id, name=t["name"], url=(t["url"] or "")[:500] or None, description=t["description"],
-                           icon=t["icon"], position=pos, type="clusterforge", config=config, secrets=base["secrets"],
-                           api_id=base["api_id"], parent_id=src.id, check=dict(CHECK)))
+            s = Service(group_id=g.id, name=t["name"], url=(t["url"] or "")[:500] or None, description=t["description"],
+                        icon=t["icon"], position=pos, type="clusterforge", config=config, secrets=base["secrets"],
+                        api_id=base["api_id"], parent_id=src.id, check=dict(CHECK))
+            if t.get("onderhoud"):
+                maintenance(s, True, when)
+            db.add(s)
             added += 1
             continue
-        before = (s.name, s.url, s.description, s.group_id, s.config, s.api_id)
+
+        def layout(x: Service) -> tuple:
+            # Het onderhoud is geen wijziging aan de indeling: geen versie, niet bij "bijgewerkt".
+            return (x.name, x.url, x.description, x.group_id,
+                    {k: v for k, v in (x.config or {}).items() if k != CF_ONDERHOUD}, x.api_id)
+        before = layout(s)
         s.name, s.url, s.description, s.group_id = t["name"], (t["url"] or "")[:500] or None, t["description"], g.id
         # Eigen instellingen op de tegel (bv. zabbix) houden; de sleutels van ClusterForge gelijkzetten.
         s.config = {**{k: v for k, v in (s.config or {}).items() if k not in ("cluster", "node")}, **config}
         s.api_id = base["api_id"]
         if not base["api_id"]:
             s.secrets = base["secrets"]
-        if before != (s.name, s.url, s.description, s.group_id, s.config, s.api_id):
+        if before != layout(s):
             changed += 1
+        if mark.startswith("node:") and maintenance(s, bool(t.get("onderhoud")), when):
+            onderhoud += 1
 
     gone = [s for mark, s in managed.items() if mark not in tiles_want
             and not (nodes is None and mark.startswith("node:"))]
@@ -238,7 +283,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
             gmap.pop(key)
     value["groups"] = gmap
 
-    result = {"added": added, "changed": changed, "removed": removed, "held": held, "clusters": len(clusters),
+    result = {"added": added, "changed": changed, "removed": removed, "held": held, "onderhoud": onderhoud,
+              "clusters": len(clusters),
               "nodes": None if nodes is None else len(nodes), "error": None}
     if added or changed or removed:
         summary = f"ClusterForge: {added} tegels nieuw, {changed} bijgewerkt, {removed} weg"

@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#127) **Test: een kijker in de browser.** Een e2e-test logt in als kijker via een Authentik-groep, laadt het
    dashboard en zet een favoriet: geen enkel verzoek naar de API mag een fout geven. Een knop of venster die een kijker
    toch ziet, valt zo meteen op (zoals de bug van #117).
-2. [ ] **ClusterForge: onderhoud van een node wordt onderhoud op de tegel.** Staat een node in ClusterForge in
+2. [x] (#128) **ClusterForge: onderhoud van een node wordt onderhoud op de tegel.** Staat een node in ClusterForge in
    onderhoud, dan staat zijn beheerde tegel in onderhoud (geen alarm, oranje op de statuspagina), en weer uit als
    ClusterForge het onderhoud stopt. Je eigen onderhoud op die tegel blijft van jou.
 3. [ ] **Authentik: wie al via een groep binnenkwam.** ⚿ → authentik toont de namen die via een groep binnenkwamen

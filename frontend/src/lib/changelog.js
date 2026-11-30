@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 110,
+    datum: '2026-11-30',
+    titel: 'Onderhoud uit ClusterForge op de tegel',
+    items: ['Staat een node in ClusterForge in onderhoud, dan staat zijn tegel in het dashboard ook in onderhoud: geen alarm, en oranje op de statuspagina. Stopt het onderhoud in ClusterForge, dan stopt het ook op de tegel. Onderhoud dat je zelf op die tegel zette, blijft van jou.'],
+    instellen: [],
+  },
+  {
     nr: 109,
     datum: '2026-11-30',
     titel: 'Handleiding statuspagina',
