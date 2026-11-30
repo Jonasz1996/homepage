@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
-from .. import bestanden, herstel, outside, zonderlogin
+from .. import bestanden, herstel, outside, viewer, zonderlogin
 from ..config import get_settings
 from ..db import get_db
 from ..deps import (COOKIE, audit, full_login, client_country, client_ip, current_session, current_user, limit_ip, notify,
@@ -181,6 +181,10 @@ def new_ip_notice(db: AsyncSession, request: Request, user: User, known: bool, v
 GROUP_LOGINS = "groep_logins"
 
 
+def _seen_at(v) -> str:
+    return v.get("at", "") if isinstance(v, dict) else str(v)
+
+
 async def first_group_login(db: AsyncSession, request: Request, user: User, group: str | None, name: str,
                             via: str) -> None:
     """Melding als iemand voor het eerst via een Authentik-groep binnenkomt (BACKLOG ronde 4 nr. 3): per groep en naam
@@ -198,9 +202,10 @@ async def first_group_login(db: AsyncSession, request: Request, user: User, grou
     notify(db, "Eerste login via een groep",
            f"{name or '?'} kwam voor het eerst binnen{via} via de groep {group} (account {user.username}), "
            f"vanaf {ip}{f' ({cc})' if cc else ''}.", level="warn", source="auth")
-    seen[key] = datetime.now(timezone.utc).isoformat()
+    seen[key] = {"at": datetime.now(timezone.utc).isoformat(), "group": group[:100], "name": (name or "?")[:64],
+                 "user": user.username, "ip": ip, "via": via.strip()}
     if len(seen) > 500:  # de oudste eerst weg
-        seen = dict(sorted(seen.items(), key=lambda kv: kv[1])[-500:])
+        seen = dict(sorted(seen.items(), key=lambda kv: _seen_at(kv[1]))[-500:])
     if row is None:
         db.add(AppState(key=GROUP_LOGINS, value=seen))
     else:
@@ -666,3 +671,42 @@ async def audit_log(before_id: int | None = None, action: str | None = None, lim
     return {"items": [{"id": a.id, "ts": a.ts, "action": a.action, "detail": a.detail, "ip": a.ip,
                        "user": names.get(a.user_id)} for a in rows],
             "more": len(rows) == limit}
+
+
+# --- wie al via een groep binnenkwam (ronde 5 nr. 3) ----------------------------------------------------------------
+
+@router.get("/groep-logins")
+async def group_logins(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Wie al eens via een Authentik-groep binnenkwam (de melding van first_group_login), nieuwste eerst."""
+    row = await db.get(AppState, GROUP_LOGINS)
+    out = []
+    for key, v in (row.value or {}).items() if row else []:
+        group, _, name = key.partition("|")
+        v = v if isinstance(v, dict) else {"at": str(v)}
+        out.append({"key": key, "at": v.get("at"), "group": v.get("group") or group, "name": v.get("name") or name,
+                    "user": v.get("user"), "ip": v.get("ip"), "via": v.get("via")})
+    out.sort(key=lambda x: x["at"] or "", reverse=True)
+    return out
+
+
+@router.delete("/groep-logins")
+async def forget_group_logins(request: Request, key: str | None = None, user: User = Depends(current_user),
+                              db: AsyncSession = Depends(get_db)):
+    """Vergeten (één naam, of zonder key allemaal): de volgende login via die groep geeft weer een melding."""
+    if viewer.is_viewer(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, viewer.DENIED)
+    row = await db.get(AppState, GROUP_LOGINS)
+    seen = dict(row.value or {}) if row else {}
+    if key is None:
+        gone = len(seen)
+        seen = {}
+    elif key in seen:
+        seen.pop(key)
+        gone = 1
+    else:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Niet gevonden")
+    if row is not None:
+        row.value = seen
+    await audit(db, request, user, "groep_logins_vergeten", aantal=gone, **({"key": key[:200]} if key else {}))
+    await db.commit()
+    return {"vergeten": gone}

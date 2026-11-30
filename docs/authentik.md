@@ -122,6 +122,10 @@ binnenkwam meteen afgemeld; ⚿ → sessies toont *groep …* bij zo'n sessie.
 
 ---
 
+**Wie al via een groep binnenkwam**: de eerste keer dat een naam via een groep binnenkomt, krijg je een melding (naam,
+groep, account en IP). ⚿ → authentik toont onderaan de lijst. Met *vergeten* krijg je bij de volgende login van die
+naam weer een melding.
+
 ## Jezelf buitengesloten?
 
 - **Authentik plat of fout ingesteld**: ga naar `https://homepage.jbogaert.be/?lokaal` (geen doorsturen naar

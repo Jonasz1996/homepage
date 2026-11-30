@@ -1,5 +1,6 @@
 <script>
   import ForwardAuth from './ForwardAuth.svelte'
+  import GroepLogins from './GroepLogins.svelte'
   import { untrack } from 'svelte'
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
@@ -422,6 +423,7 @@
       </form>
     {/if}
     <ForwardAuth />
+    <GroepLogins />
   {:else if tab === 'users'}
     {#each users as u (u.id)}
       <div class="sess">
