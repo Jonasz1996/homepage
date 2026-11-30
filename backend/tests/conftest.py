@@ -91,6 +91,13 @@ def dashboard_self(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def verse_status(monkeypatch):
+    """De statuscache (ronde 10 nr. 10) leeft per proces: elke test begint zonder, ook na een lege database."""
+    from app.routers import monitoring
+    monkeypatch.setattr(monitoring, "_status_cache", None)
+
+
+@pytest.fixture(autouse=True)
 def met_login(monkeypatch):
     """De tests melden zich aan zoals vroeger: zonder keuze in ⚿ → van buitenaf geldt hier "altijd aanmelden met 2FA".
     tests/test_zonder_login.py test de stand zonder login."""

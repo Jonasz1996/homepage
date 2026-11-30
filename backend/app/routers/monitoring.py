@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select, update
+from sqlalchemy import event as sa_event
+from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import viewer
@@ -63,8 +65,34 @@ async def _uptime_24h(db: AsyncSession, now: datetime) -> dict[int, float | None
     return uptime
 
 
+# Ronde 10 nr. 10: twee tabbladen (of de gsm en de pc) vragen elk om de paar seconden de status. Binnen
+# STATUS_TTL krijgt de tweede hetzelfde antwoord, zonder de zware vragen (uptime en sparklines) opnieuw. Elke schrijf-
+# actie in dit proces (een check van de knop "nu", onderhoud, pauze, een nieuwe tegel) maakt de cache meteen ongeldig;
+# wat de worker schrijft (een ander proces) is hoogstens STATUS_TTL later zichtbaar.
+STATUS_TTL = 2.0
+_status_cache: tuple[object, int, float, dict] | None = None
+_writes = 0
+
+
+@sa_event.listens_for(OrmSession, "after_flush")
+def _count_write(session, flush_context) -> None:
+    global _writes
+    _writes += 1
+
+
 @router.get("/status")
 async def all_status(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    global _status_cache
+    hit = _status_cache
+    if hit is not None and hit[0] is db.bind and hit[1] == _writes and hit[2] > time.monotonic():
+        return dict(hit[3])
+    gen = _writes
+    out = await _all_status(db)
+    _status_cache = (db.bind, gen, time.monotonic() + STATUS_TTL, out)
+    return dict(out)
+
+
+async def _all_status(db: AsyncSession) -> dict:
     now = datetime.now(timezone.utc)
     states = (await db.execute(select(ServiceState))).scalars().all()
     uptime = await _uptime_24h(db, now)

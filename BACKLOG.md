@@ -45,7 +45,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 8. [x] (#182) **Security-test: geen openbaar adres buiten de lijst.** Een test die alle routes zonder login opvraagt en faalt als
    er een antwoordt die niet in `docs/api.md` staat.
 9. [x] (#183) **Test: e2e voor een DNS-check met TXT.** In het formulier TXT kiezen, een waarde invullen, opslaan en terugzien.
-10. [ ] **Performance: geen dubbele statusrondes.** Twee tabbladen van dezelfde gebruiker vragen de status elk apart op;
+10. [x] (#184) **Performance: geen dubbele statusrondes.** Twee tabbladen van dezelfde gebruiker vragen de status elk apart op;
     de server geeft binnen 2 seconden hetzelfde antwoord uit een kleine cache.
 
 ## Ronde 9 (2026-11-30)
