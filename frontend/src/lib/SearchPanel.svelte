@@ -11,9 +11,19 @@
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
   let { query = $bindable(''), onlogs } = $props()
 
+  // Begint de zoekterm met ?, dan zoekt Enter op het web (DuckDuckGo) naar de rest (BACKLOG ronde 4 nr. 6), zoals de
+  // zoek-widget van homepage.dev. Tot je Enter drukt gaat er niets naar buiten, ook niet naar de eigen zoek-API.
+  const web = $derived(query.trimStart().startsWith('?'))
+  const webTerm = $derived(web ? query.trimStart().slice(1).trim() : '')
+  export function webSearch() {
+    if (!webTerm) return
+    window.open(`https://duckduckgo.com/?q=${encodeURIComponent(webTerm)}`, '_blank', 'noopener,noreferrer')
+    query = ''
+  }
+
   let results = $derived.by(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return []
+    if (!q || web) return []
     return dash.services
       .filter((s) => found.service_ids.includes(s.id) || [s.name, s.description, s.url, s.notes].some((v) => v && v.toLowerCase().includes(q)))
       .slice(0, 40)
@@ -27,7 +37,7 @@
     const q = query.trim()
     clearTimeout(searchTimer)
     const my = ++searchGen
-    if (q.length < 2) { found = NONE; return }
+    if (q.length < 2 || web) { found = NONE; return }
     searchTimer = setTimeout(async () => {
       try {
         const r = await api(`/search?q=${encodeURIComponent(q)}`)
@@ -81,10 +91,10 @@
     quickAt = Date.now()
     try { quick = await api('/actions') } catch { quickAt = 0 }
   }
-  $effect(() => { if (query.trim()) loadQuick(); else quickMsg = '' })
+  $effect(() => { if (query.trim() && !web) loadQuick(); else quickMsg = '' })
   let actionResults = $derived.by(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    if (!words.length) return []
+    if (!words.length || web) return []
     const hit = (text) => words.every((w) => text.toLowerCase().includes(w))
     return [
       ...COMMANDS.filter((c) => hit(c.label)).map((c) => ({ ...c, kind: 'cmd' })),
@@ -118,6 +128,7 @@
 
   /** Enter in de zoekbalk: de eerste tegel, actie of vondst. */
   export function first() {
+    if (web) return webSearch()
     if (results[0]?.url) window.open(results[0].url, '_blank', 'noopener')
     else if (actionResults[0]) runQuick(actionResults[0])
     else if (foundGroups[0]) openFound(foundGroups[0].kind, foundGroups[0].items[0])
@@ -136,6 +147,18 @@
   </div>
 {/snippet}
 
+{#if web}
+<Card title="zoeken op het web" class="results">
+  <div class="pad web">
+    {#if webTerm}
+      <button class="act" onclick={webSearch}><span class="src">DuckDuckGo</span>{webTerm}</button>
+      <p class="hint">Enter opent DuckDuckGo in een nieuw tabblad. Pas dan gaat de zoekterm naar buiten.</p>
+    {:else}
+      <p class="hint">Typ na het vraagteken wat je op het web wil zoeken, en druk Enter.</p>
+    {/if}
+  </div>
+</Card>
+{:else}
 <Card title={`grep -i "${query.trim()}"`} class="results">
   {#if actionResults.length || quickMsg}
     <div class="acts">
@@ -160,6 +183,7 @@
   </div>
   {#each foundGroups.filter((g) => g.kind !== 'lookup') as g (g.kind)}{@render foundGroup(g)}{/each}
 </Card>
+{/if}
 
 <style>
   :global(.results) { margin-top: 18px }

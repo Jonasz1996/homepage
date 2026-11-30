@@ -996,6 +996,26 @@ test('weergave: klok bovenaan aan en uit', async () => {
   await page.reload()
 })
 
+test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
+  // Ronde 4 nr. 6. window.open vervangen: er gaat hier niets naar buiten.
+  await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null } })
+  const calls = []
+  const seen = (req) => { if (req.url().includes('/api/search')) calls.push(req.url()) }
+  page.on('request', seen)
+  const box = page.getByLabel('Zoeken')
+  await box.fill('?homelab dashboard')
+  const card = page.locator('.results')
+  await expect(card.getByText('DuckDuckGo', { exact: true })).toBeVisible()
+  await page.waitForTimeout(400)  // de eigen zoek-API wacht 250 ms: ook die mag niets krijgen
+  expect(calls).toEqual([])
+  expect(await page.evaluate(() => window.__opened)).toEqual([])
+  await box.press('Enter')
+  expect(await page.evaluate(() => window.__opened)).toEqual(['https://duckduckgo.com/?q=homelab%20dashboard'])
+  await expect(box).toHaveValue('')
+  page.off('request', seen)
+  await page.reload()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })

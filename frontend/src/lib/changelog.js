@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 105,
+    datum: '2026-11-30',
+    titel: 'Op het web zoeken vanuit het zoekveld',
+    items: ['Begin je zoekterm in het zoekveld met een vraagteken (?homelab dashboard), dan opent Enter DuckDuckGo met de rest in een nieuw tabblad. Tot je Enter drukt, gaat er niets naar buiten.'],
+    instellen: [],
+  },
+  {
     nr: 104,
     datum: '2026-11-30',
     titel: 'Statuspagina als feed',

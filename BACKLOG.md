@@ -37,7 +37,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 4. [x] (#120) **OIDC: naam van de groepen-claim instelbaar.** Standaard `groups`; sommige providers gebruiken `roles`.
 5. [x] (#121) **Statuspagina als feed.** `/api/openbaar/status.atom`: de storingen als Atom-feed, om te volgen in een
    feedlezer, zoals de abonnementen van Statuspage. Zelfde regels als de pagina.
-6. [ ] **Op het web zoeken vanuit het zoekveld.** Begint de zoekterm met `?`, dan opent Enter DuckDuckGo met de rest,
+6. [x] (#122) **Op het web zoeken vanuit het zoekveld.** Begint de zoekterm met `?`, dan opent Enter DuckDuckGo met de rest,
    zoals de zoek-widget van homepage.dev. Er gaat niets naar buiten tot je Enter drukt.
 7. [ ] **Weer: vandaag min/max en kans op regen.** Uit dezelfde vraag aan Open-Meteo.
 8. [ ] **ClusterForge: token testen.** Een knop in het beheer die zegt welke clusters het token ziet en of `/nodes`
