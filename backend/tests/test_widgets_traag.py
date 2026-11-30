@@ -19,6 +19,10 @@ async def test_trage_tegel_wacht_niet(authed, monkeypatch):
     plex, home = s["Plex"], s["Homepage"]
     await agen.aclose()
     router._cache.clear()
+    # Module-brede stand van eerdere tests: met PostgreSQL kan een vorige test dezelfde id gebruikt hebben, en dan
+    # zou de trage tegel zijn "vorige stand" tonen in plaats van "te traag".
+    router._last_good.clear()
+    router._running.clear()
     monkeypatch.setattr(router, "clients", HttpClients(httpx.MockTransport(Fake())))
     monkeypatch.setattr(router, "WIDGET_TIMEOUT", 0.2)
     gate = asyncio.Event()
