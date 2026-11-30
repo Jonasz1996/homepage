@@ -25,6 +25,29 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 10 (2026-11-30)
+
+1. [x] (#175) **Check: ping met pakketverlies.** Nu stuurt een ping-check één pakket. Voortaan 3 (instelbaar 1-10): de tegel
+   toont het gemiddelde en het verlies, en boven een drempel (standaard 50 %) krijgt hij het label *verlies*, zoals
+   de pakketverlies-grafiek van SmokePing.
+2. [ ] **UX: een tegel dupliceren.** In bewerkmodus bij een tegel *dupliceren*: zelfde check, groep en instellingen,
+   naam met "(kopie)", zonder push-adres of geschiedenis, zoals bij Homarr.
+3. [ ] **SSO: verval van het Authentik-token.** Bij een Authentik-koppeling met `token_identifier` leest Tokenverval de
+   vervaldatum van dat token, zodat het in Aandacht komt voor het verloopt.
+4. [ ] **ClusterForge: de laatste failovers in het mini dashboard.** De laatste 10 VIP-wissels per cluster, met tijd en
+   van welke naar welke node.
+5. [ ] **Integraties: sjablonen voor Speedtest Tracker, Gitea/Forgejo en Vaultwarden.** Laatste
+   down/up/ping, aantal repo's en of Vaultwarden `/alive` antwoordt.
+6. [ ] **Bugs: ruff-bugbear aan.** Regels `B` in CI, en oplossen wat het vindt (veranderlijke standaardwaarden, lussen
+   met late binding, `except` zonder `from`).
+7. [ ] **Docs: de openbare adressen.** `docs/api.md`: welke adressen zonder login werken (push, hooks, healthz, badges,
+   statuspagina, feed), wat ze terugsturen en welke limieten ze hebben.
+8. [ ] **Security-test: geen openbaar adres buiten de lijst.** Een test die alle routes zonder login opvraagt en faalt als
+   er een antwoordt die niet in `docs/api.md` staat.
+9. [ ] **Test: e2e voor een DNS-check met TXT.** In het formulier TXT kiezen, een waarde invullen, opslaan en terugzien.
+10. [ ] **Performance: geen dubbele statusrondes.** Twee tabbladen van dezelfde gebruiker vragen de status elk apart op;
+    de server geeft binnen 2 seconden hetzelfde antwoord uit een kleine cache.
+
 ## Ronde 9 (2026-11-30)
 
 1. [x] (#165) **SSO: een Authentik-tegel.** Integratie `authentik` met een API-token: versie, outposts en of ze gezond zijn,

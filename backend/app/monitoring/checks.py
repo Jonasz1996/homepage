@@ -576,26 +576,65 @@ async def kill(proc: asyncio.subprocess.Process) -> None:
         pass
 
 
-async def check_ping(target: str) -> Outcome:
+PING_COUNT = 3
+LOSS = "verlies"
+_PING_SENT = re.compile(r"(\d+) packets transmitted, (\d+) (?:packets )?received")
+_PING_AVG = re.compile(r"= [\d.]+/([\d.]+)/")
+
+
+def ping_count(check: dict | None) -> int:
+    try:
+        n = int((check or {}).get("ping_count") or PING_COUNT)
+    except (TypeError, ValueError):
+        n = PING_COUNT
+    return min(max(n, 1), 10)
+
+
+def ping_result(text: str, returncode: int, check: dict | None = None) -> Outcome | None:
+    """Ronde 10 nr. 1: de uitvoer van ping met meer pakketten. Gezond zolang er één antwoord terugkomt; het
+    gemiddelde is de responstijd, en boven de drempel (loss_pct, standaard 50 %) de kanttekening "verlies: 67 %"."""
+    sent = _PING_SENT.search(text)
+    if not sent:
+        m = _PING_TIME.search(text)
+        return Outcome(True, float(m.group(1))) if returncode == 0 and m else None
+    total, got = int(sent.group(1)), int(sent.group(2))
+    if not total or not got:
+        return None
+    avg = _PING_AVG.search(text)
+    first = _PING_TIME.search(text)
+    latency = float(avg.group(1)) if avg else float(first.group(1)) if first else None
+    loss = round(100 * (total - got) / total)
+    out = Outcome(True, latency)
+    try:
+        limit = int((check or {}).get("loss_pct") or 50)
+    except (TypeError, ValueError):
+        limit = 50
+    if loss and loss >= limit:
+        out.note = f"{LOSS}: {loss} %"
+    return out
+
+
+async def check_ping(target: str, check: dict | None = None) -> Outcome:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:_-]*", target):
         return Outcome(False, error="Ongeldig doel")
+    count = ping_count(check)
     try:
         proc = await asyncio.create_subprocess_exec(
-            "ping", "-c", "1", "-W", "2", "-n", target,
+            "ping", "-c", str(count), "-i", "0.2", "-W", "2", "-n", target,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
     except FileNotFoundError:
         return Outcome(False, error="ping niet geïnstalleerd")
     try:
-        out, err = await asyncio.wait_for(proc.communicate(), timeout=5)
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=5 + count * 0.2)
     except (asyncio.TimeoutError, asyncio.CancelledError) as e:
         await kill(proc)
         if isinstance(e, asyncio.CancelledError):
             raise
         return Outcome(False, error="Time-out")
-    m = _PING_TIME.search(out.decode(errors="replace"))
-    if proc.returncode == 0 and m:
-        return Outcome(True, float(m.group(1)))
+    res = ping_result(out.decode(errors="replace"), proc.returncode, check)
+    if res is not None:
+        return res
     return Outcome(False, error=(err.decode(errors="replace").strip() or "Geen antwoord")[:300])
 
 
@@ -719,7 +758,7 @@ async def _run_check(check: dict, url: str | None, clients: HttpClients | None =
     if kind == "ping":
         if plan is not None and plan.target:
             target = plan.target
-        return await check_ping(target)
+        return await check_ping(target, check)
     if kind == "dns":
         return await check_dns(target, check)
     return Outcome(False, error=f"Onbekend check-type {kind!r}")

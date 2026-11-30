@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 145,
+    datum: '2026-11-30',
+    titel: 'Ping met pakketverlies',
+    items: ['Een ping-check stuurt nu 3 pakketten (instelbaar van 1 tot 10). De tegel toont het gemiddelde, en vanaf 50 % verlies (instelbaar) het oranje label "verlies". Down is hij pas als er geen enkel antwoord terugkomt.'],
+    instellen: [],
+  },
+  {
     nr: 144,
     datum: '2026-11-30',
     titel: 'Handleiding integraties',

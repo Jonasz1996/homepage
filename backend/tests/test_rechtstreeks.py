@@ -420,7 +420,7 @@ async def test_tcp_en_ping_rechtstreeks(monkeypatch):
         seen.append(("tcp", target))
         return checks.Outcome(True, 1.0)
 
-    async def ping(target):
+    async def ping(target, check=None):
         seen.append(("ping", target))
         return checks.Outcome(True, 1.0)
     monkeypatch.setattr(checks, "check_tcp", tcp)

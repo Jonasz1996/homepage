@@ -44,6 +44,9 @@ class CheckIn(BaseModel):
     remind_hours: int | None = Field(default=None, ge=0, le=168)
     # Gezond maar trager dan zoveel ms: het label "traag" op de tegel, niet down (ronde 9 nr. 4, zoals Gatus).
     slow_ms: int | None = Field(default=None, ge=1, le=60000)
+    # ping: zoveel pakketten (standaard 3) en vanaf zoveel % verlies het label "verlies" (ronde 10 nr. 1).
+    ping_count: int | None = Field(default=None, ge=1, le=10)
+    loss_pct: int | None = Field(default=None, ge=1, le=100)
     # push = hier en op je gsm, centrum = alleen hier, uit = alleen op de tijdlijn.
     notify: Literal["push", "centrum", "uit"] | None = None
     cert_notify: bool | None = None
@@ -177,6 +180,8 @@ class CheckIn(BaseModel):
             raise ValueError("Een push-check verwacht hoogstens elke 60 s een signaal")
         if self.slow_ms and self.type not in ("http", "tcp", "ping", "dns"):
             self.slow_ms = None
+        if self.type != "ping":
+            self.ping_count = self.loss_pct = None
         if self.retry_interval and self.retry_interval > self.interval:
             self.retry_interval = None
         return self
