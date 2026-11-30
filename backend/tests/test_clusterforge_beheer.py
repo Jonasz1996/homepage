@@ -268,3 +268,27 @@ async def test_nodes_in_aandacht(authed, cfn):
     await db.commit()
     await db.close()
     assert not [i for i in (await authed.get("/api/attention")).json()["items"] if i["key"].startswith("cf-nodes")]
+
+
+async def test_token_testen(authed, cfn):
+    """Ronde 4 nr. 8: welke clusters het token ziet en of /nodes werkt. Verandert niets."""
+    fake, _ = cfn
+    g = await _group(authed)
+    src = await _svc(authed, g, "clusterforge", BASE, secrets={"token": TOKEN}, name="CF")
+    assert (await authed.post("/api/clusterforge/beheer/test", json={})).status_code == 400  # beheer staat uit
+    r = (await authed.post("/api/clusterforge/beheer/test", json={"service_id": src})).json()
+    assert r["ok"] and r["clusters"] == sorted(c["name"] for c in fake.clusters) and r["nodes"] == 5
+    assert r["nodes_error"] is None
+    agen, db = await _db()
+    assert len((await db.execute(select(Service))).scalars().all()) == 1  # geen tegels gemaakt
+    await agen.aclose()
+
+    fake.with_nodes = False
+    router._cache.clear()
+    r = (await authed.post("/api/clusterforge/beheer/test", json={"service_id": src})).json()
+    assert r["ok"] and r["nodes"] is None and "nodes" in r["nodes_error"]
+
+    bad = await _svc(authed, g, "clusterforge", BASE, secrets={"token": "fout"}, name="CF2")
+    router._cache.clear()
+    r = (await authed.post("/api/clusterforge/beheer/test", json={"service_id": bad})).json()
+    assert r["ok"] is False and r["status"] == 401 and r["error"]
