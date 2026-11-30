@@ -12,9 +12,10 @@ from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, event, notify, recent_auth
 from ..layout import record_revision
 from ..models import AppState, CheckResult, Group, Service, ServiceState, Session, User
-from ..monitoring import buitencheck, coverage, rollup, routes
+from ..monitoring import buitencheck, checks, coverage, rollup, routes
 from ..monitoring.engine import active, down_after, reset_state
 from ..monitoring.rollup import NOT_MAINT
+from ..schemas import clean_check
 
 router = APIRouter(prefix="/api", tags=["monitoring"])
 
@@ -335,3 +336,30 @@ async def pause_check(service_id: int, data: PauseIn, request: Request, sess: Se
     await record_revision(db, user, f"Check van '{s.name}' {'gepauzeerd' if data.paused else 'hervat'}")
     await db.commit()
     return {"paused": data.paused}
+
+
+class ProefIn(BaseModel):
+    check: dict
+    url: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/checks/proef")
+async def check_proef(data: ProefIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Een check één keer uitvoeren met wat er in het formulier staat, zonder op te slaan (ronde 8 nr. 3). Zelfde
+    weg als de worker (ook zonder DNS via de routes), maar niets in de geschiedenis of meldingen."""
+    try:
+        check = clean_check(data.check)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    if not check:
+        raise HTTPException(422, "Kies eerst een soort check")
+    if check["type"] in checks.NOT_HERE:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Deze check kan je pas na opslaan zien werken")
+    try:
+        table = await routes.load(db)
+    except Exception:  # noqa: BLE001 - dan via de naam, zoals de worker zonder routes
+        table = None
+    from .integrations import clients
+    out = await checks.run_check(check, (data.url or "").strip() or None, clients, table)
+    return {"ok": out.ok, "latency_ms": out.latency_ms, "status_code": out.status_code, "error": out.error,
+            "cert_expires": out.cert_expires, "note": out.note, "redirected_to": out.redirected_to}
