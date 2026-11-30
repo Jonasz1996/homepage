@@ -1234,6 +1234,44 @@ test('weergave: plaats zoeken voor het weer', async () => {
   await page.reload()
 })
 
+test('gsm: compacte lijst, groepen inklappen en het zoekveld', async ({ browser }) => {
+  // Ronde 7 nr. 10 (J4). Een nieuw venster op gsm-breedte met dezelfde sessie; zonder eigen keuze staat de lijst aan.
+  const ctx = await browser.newContext({ storageState: await page.context().storageState(),
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const gsm = await ctx.newPage()
+  try {
+    await gsm.goto(page.url())
+    await gsm.evaluate(() => localStorage.removeItem('compact'))
+    await gsm.reload()
+    await expect(gsm.locator('.view.list')).toBeVisible()
+    await expect(gsm.getByRole('button', { name: '☰ lijst' })).toHaveAttribute('aria-pressed', 'true')
+    const tegels = gsm.locator('.view.list .tile')
+    await expect(tegels.first()).toBeVisible()
+    const box = await tegels.first().boundingBox()
+    expect(box.height).toBeLessThan(60)  // één regel per tegel
+    expect(await gsm.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)  // niet opzij
+    // Een groep dicht- en weer openklappen.
+    const fold = gsm.getByRole('button', { name: 'Dichtklappen' }).first()
+    const n = await tegels.count()
+    await fold.click()
+    await expect(tegels).toHaveCount(n - Number((await gsm.getByRole('button', { name: 'Openklappen' }).first().textContent()).replace(/\D/g, '')))
+    await gsm.getByRole('button', { name: 'Openklappen' }).first().click()
+    await expect(tegels).toHaveCount(n)
+    // Het zoekveld staat bovenaan, ook zonder toetsenbord.
+    const zoek = gsm.getByLabel('Zoeken')
+    await expect(zoek).toBeVisible()
+    await zoek.fill('qzxv-bestaat-niet')
+    await expect(gsm.getByText('Tip: begin met')).toBeVisible()
+    // Terug naar tegels: de keuze blijft na herladen.
+    await zoek.fill('')
+    await gsm.getByRole('button', { name: '☰ lijst' }).click()
+    await gsm.reload()
+    await expect(gsm.locator('.view.list')).toHaveCount(0)
+  } finally {
+    await ctx.close()
+  }
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
