@@ -1,5 +1,6 @@
 """Proxmox VE: nodes, VM's, containers en opslag via de API met een API-token."""
 
+import asyncio
 import re
 from urllib.parse import quote
 
@@ -123,8 +124,38 @@ class Proxmox(Integration):
             res = [r for r in res if r.get("node") == node]
         return res
 
+    async def _recheck_nodes(self, res: list[dict]) -> list[dict]:
+        """Een node die in /cluster/resources niet "online" heet maar wel draait (bv. "unknown" omdat pvestatd even geen
+        cijfers doorgaf, of een token zonder Sys.Audit op die node): nog eens rechtstreeks vragen via
+        /nodes/<node>/status. Antwoordt die, dan is hij online, met zijn cpu en ram van daar. Antwoordt die niet, maar
+        draaien er gasten op, dan is hij ook online (zonder cijfers). Alleen voor nodes die niet online heten, dus
+        meestal geen extra call."""
+        todo = [r for r in res if r.get("type") == "node" and r.get("status") != "online" and r.get("node")][:8]
+        if not todo:
+            return res
+        busy = {r.get("node") for r in res if r.get("type") in ("qemu", "lxc") and r.get("status") == "running"}
+
+        async def one(n: dict) -> dict:
+            try:
+                data = (await self.request("GET", f"/api2/json/nodes/{quote(str(n['node']), safe='')}/status",
+                                           headers=self.headers()) or {}).get("data") or {}
+            except IntegrationError:
+                data = {}
+            if data.get("uptime") or data.get("cpuinfo"):
+                cpus = (data.get("cpuinfo") or {}).get("cpus") or n.get("maxcpu") or 0
+                memory = data.get("memory") or {}
+                return {**n, "status": "online", "cpu": data.get("cpu", n.get("cpu", 0)), "maxcpu": cpus,
+                        "mem": memory.get("used", n.get("mem", 0)), "maxmem": memory.get("total", n.get("maxmem", 0)),
+                        "uptime": data.get("uptime", n.get("uptime"))}
+            if n["node"] in busy:
+                return {**n, "status": "online"}
+            return n
+
+        fixed = dict(zip((id(n) for n in todo), await asyncio.gather(*(one(n) for n in todo))))
+        return [fixed.get(id(r), r) for r in res]
+
     async def summary(self) -> list[dict]:
-        res = await self.resources()
+        res = await self._recheck_nodes(await self.resources())
         nodes = [r for r in res if r.get("type") == "node"]
         guests = [r for r in res if r.get("type") in ("qemu", "lxc") and not r.get("template")]
         vms = [g for g in guests if g["type"] == "qemu"]
@@ -132,6 +163,9 @@ class Proxmox(Integration):
         run = lambda xs: sum(1 for x in xs if x.get("status") == "running")  # noqa: E731
         online = [n for n in nodes if n.get("status") == "online"]
         cpu = pct(sum(n.get("cpu", 0) * n.get("maxcpu", 0) for n in online), sum(n.get("maxcpu", 0) for n in online))
+        if cpu is None and any(n.get("cpu") is not None for n in online):  # geen maxcpu: gewoon het gemiddelde
+            loads = [n["cpu"] for n in online if n.get("cpu") is not None]
+            cpu = 100 * sum(loads) / len(loads)
         mem = pct(sum(n.get("mem", 0) for n in online), sum(n.get("maxmem", 0) for n in online))
         out = [
             field("VM", f"{run(vms)}/{len(vms)}"),
@@ -144,7 +178,7 @@ class Proxmox(Integration):
         return out
 
     async def detail(self) -> dict:
-        res = await self.resources()
+        res = await self._recheck_nodes(await self.resources())
         nodes = sorted((r for r in res if r.get("type") == "node"), key=lambda r: r.get("node", ""))
         guests = sorted((r for r in res if r.get("type") in ("qemu", "lxc") and not r.get("template")),
                         key=lambda r: r.get("vmid", 0))
