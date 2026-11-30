@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 116,
+    datum: '2026-11-30',
+    titel: 'Kleiner over de lijn',
+    items: ['nginx comprimeert nu ook achter NPM (gzip_proxied), en ook de feed van de statuspagina. Antwoorden van de API zijn zo kleiner, vooral op de gsm.'],
+    instellen: [],
+  },
+  {
     nr: 115,
     datum: '2026-11-30',
     titel: 'Statuspagina niet in zoekmachines',
