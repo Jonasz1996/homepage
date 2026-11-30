@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { api, poll, withReauth } from './api.js'
   import { AREA, FIX_LABEL } from './attention.js'
-  import { CHANGELOG } from './changelog.js'
+  import { LATEST_NEWS as latestNews } from './changelog-nr.js'
   import { entries as browserErrors } from './errorring.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
@@ -37,7 +37,6 @@
   }
   // Diagnose: één bestand om bij een foutmelding te voegen. De server maskeert de geheimen; het nummer van
   // "wat is er nieuw" zegt welke frontend de browser geladen heeft.
-  const latestNews = Math.max(0, ...CHANGELOG.map((c) => c.nr))
   async function diagnose() {
     dl = true
     saved = ''

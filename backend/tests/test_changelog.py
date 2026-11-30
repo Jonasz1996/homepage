@@ -34,3 +34,12 @@ def test_dates_valid_and_not_increasing():
 
 def test_titles_not_empty():
     assert all(t.strip() for _, _, t in _entries())
+
+
+def test_latest_nr_gelijk():
+    """Ronde 8 nr. 1: changelog-nr.js draagt het hoogste nummer, zodat de hoofdbundel changelog.js niet nodig heeft.
+    Een nieuw item zonder dat nummer op te hogen, toont het nieuws nooit."""
+    text = (SRC.parent / "changelog-nr.js").read_text(encoding="utf-8")
+    m = re.search(r"export const LATEST_NEWS = (\d+)", text)
+    assert m, "LATEST_NEWS ontbreekt in changelog-nr.js"
+    assert int(m.group(1)) == max(nr for nr, _, _ in _entries()), "zet LATEST_NEWS in changelog-nr.js op het hoogste nr"

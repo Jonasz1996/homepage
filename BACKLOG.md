@@ -25,6 +25,27 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 8 (2026-11-30)
+
+1. [x] (#155) **Performance: het changelog niet in de eerste lading.** `changelog.js` is 86 kB tekst in de hoofdbundel; het
+   dashboard heeft bij het laden alleen het hoogste nummer nodig. De tekst pas laden als er iets te tonen is.
+2. [ ] **Check: STARTTLS.** Een TCP-check met TLS kan ook eerst STARTTLS doen (SMTP op 587, IMAP op 143, POP3 op
+   110), zoals de SMTP-monitor van Uptime Kuma.
+3. [ ] **UX: een check nu testen in het formulier.** Bij bewerken → check een knop *nu testen* die de check één keer
+   uitvoert met wat er nu ingevuld staat, zonder op te slaan.
+4. [ ] **ClusterForge: welke tegels kwamen erbij of gingen weg.** De melding na een ronde en het beheer noemen de
+   namen, niet alleen de aantallen.
+5. [ ] **SSO: e2e voor een groep met gekozen pagina's.** Via forward-auth binnen als kijker van een groep, met één
+   gekozen pagina: alleen die pagina, en de geschiedenis van een andere tegel geeft niets.
+6. [ ] **Statuspagina: uptime over 30 dagen.** Naast 24 uur en 7 dagen, zoals de statuspagina van Uptime Kuma.
+7. [ ] **Security: test op de CSP.** `script-src` zonder `unsafe-inline` of `unsafe-eval`, `frame-ancestors 'none'`,
+   en geen inline scripts in de gebouwde `index.html`.
+8. [ ] **Docs: handleiding checks.** `docs/checks.md`: de soorten checks, wanneer down, meldingen, TLS en
+   certificaten, push-checks, en Uptime Kuma vervangen.
+9. [ ] **e2e: TLS in het checkformulier.** Een TCP-check met TLS en een naam op het certificaat opslaan en terugzien.
+10. [ ] **Agenda: meerdere feeds in één tegel.** Een ICS-tegel met meer dan één adres (bv. de eigen agenda en die van
+    Sonarr), samen in één lijst met per feed een kleur, zoals de kalender-widget van homepage.dev.
+
 ## Ronde 7 (2026-11-30)
 
 1. [x] (#146) **Statuspagina: gepland onderhoud vooraf.** Vensters uit Beheer → Gepland onderhoud van de komende 7 dagen
