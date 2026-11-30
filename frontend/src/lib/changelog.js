@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 137,
+    datum: '2026-11-30',
+    titel: 'Handleiding checks',
+    items: ['Nieuwe handleiding docs/checks.md: welke check je kiest, de opties van HTTP, TCP met TLS en STARTTLS, certificaten, wanneer een tegel down gaat, push-checks, checks zonder DNS en Uptime Kuma vervangen.'],
+    instellen: [],
+  },
+  {
     nr: 136,
     datum: '2026-11-30',
     titel: 'Statuspagina: uptime over 30 dagen',

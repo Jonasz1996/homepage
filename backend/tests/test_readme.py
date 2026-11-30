@@ -27,7 +27,7 @@ def _anchors(text: str) -> set[str]:
 
 def test_readme_links():
     for name in ("README.md", "docs/authentik.md", "docs/clusterforge.md", "docs/statuspagina.md",
-                 "docs/meldingen.md", "docs/backups.md"):
+                 "docs/meldingen.md", "docs/backups.md", "docs/checks.md"):
         path = ROOT / name
         text = path.read_text(encoding="utf-8")
         anchors = _anchors(text)
@@ -43,4 +43,4 @@ def test_readme_links():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "## Inhoud" in readme[:3000] and "docs/authentik.md" in readme[:3000] and "docs/clusterforge.md" in readme[:3500]
     assert "docs/statuspagina.md" in readme[:3500] and "docs/meldingen.md" in readme[:3500]
-    assert "docs/backups.md" in readme[:3500]
+    assert "docs/backups.md" in readme[:3500] and "docs/checks.md" in readme[:3800]
