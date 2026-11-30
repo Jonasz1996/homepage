@@ -7,9 +7,18 @@ niet wat niet mag. deps.current_user past ze toe op elk verzoek met een sessie.
 
 De tegels krijgt een kijker zonder hun instellingen (adressen van API's, headers, notities): alleen naam, url,
 icoon en het soort check.
+
+Per kijker kan de beheerder de pagina's kiezen die hij ziet (ronde 7 nr. 3, AppState PAGES_KEY: {user_id: [page_id]}).
+Niets gekozen = alle pagina's. Dan krijgt hij ook alleen de status, de geschiedenis en de favorieten van de tegels op
+die pagina's.
 """
 
 import re
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .models import AppState, Group, Page, Service
 
 ADMIN = "admin"
 KIJKER = "kijker"
@@ -41,6 +50,10 @@ ALWAYS = re.compile(r"^/api/(auth/(state|setup|login|logout|herstel|password/nie
 # Delen van /api/overzicht voor een kijker: alleen de status van de tegels.
 DELEN = ("status",)
 SERVICE_KEYS = ("id", "group_id", "name", "description", "url", "icon", "position", "parent_id", "maintenance_until")
+# Wat een kijker van de status van een tegel krijgt: niet de foutmelding, notitie, back-up of check van buitenaf.
+STATUS_KEYS = ("status", "since", "last_check", "latency_ms", "uptime_24h", "spark", "maintenance_until", "paused",
+               "fail_count", "down_after", "stale")
+PAGES_KEY = "kijker_paginas"
 
 DENIED = "Alleen-lezen account: dit kan alleen een beheerder"
 
@@ -76,3 +89,35 @@ def pages(pages: list[dict]) -> list[dict]:
         for g in p.get("groups") or []:
             g["services"] = [service(s) for s in g.get("services") or []]
     return pages
+
+
+async def chosen_pages(db: AsyncSession) -> dict[str, list[int]]:
+    """{user_id als tekst: [page_id]} zoals de beheerder ze koos."""
+    row = await db.get(AppState, PAGES_KEY)
+    return dict(row.value or {}) if row else {}
+
+
+async def page_ids(db: AsyncSession, user) -> set[int] | None:
+    """De pagina's die deze kijker ziet; None = alle (een beheerder, of een kijker zonder keuze). Een gekozen pagina
+    die intussen weg is, telt niet; is er geen enkele meer, dan ziet hij niets (niet ineens alles)."""
+    if not is_viewer(user):
+        return None
+    ids = (await chosen_pages(db)).get(str(user.id))
+    if not ids:
+        return None
+    return set((await db.execute(select(Page.id).where(Page.id.in_(ids)))).scalars())
+
+
+async def service_ids(db: AsyncSession, user) -> set[int] | None:
+    pages = await page_ids(db, user)
+    if pages is None:
+        return None
+    return set((await db.execute(select(Service.id).join(Group, Service.group_id == Group.id)
+                                 .where(Group.page_id.in_(pages)))).scalars()) if pages else set()
+
+
+async def status(db: AsyncSession, user, out: dict) -> dict:
+    """De status zoals een kijker ze krijgt: alleen zijn tegels, en per tegel alleen STATUS_KEYS."""
+    ids = await service_ids(db, user)
+    return {sid: {k: v[k] for k in STATUS_KEYS if k in v} for sid, v in out.items()
+            if ids is None or (sid.isdigit() and int(sid) in ids)}

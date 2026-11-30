@@ -31,7 +31,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    voor tegels op de pagina staan erop ("zondag 03:00-04:00: Films"), zoals de geplande onderhouden van Statuspage.
 2. [x] (#147) **ClusterForge: welke tegels zouden weggaan.** Houdt de veiligheidsrem tegels tegen, dan toont het beheer hun
    namen, zodat je weet wat *nu synchroniseren* weghaalt.
-3. [ ] **SSO: een kijker ziet alleen gekozen pagina's.** Per kijker-account (ook dat van een Authentik-groep) kies je
+3. [x] (#148) **SSO: een kijker ziet alleen gekozen pagina's.** Per kijker-account (ook dat van een Authentik-groep) kies je
    welke pagina's hij ziet, zoals de rechten per board in Homarr.
 4. [ ] **UX: de statuspagina ook licht.** Een bezoeker met een licht systeemthema krijgt een lichte pagina.
 5. [ ] **ClusterForge: clustertegels kritiek voor ntfy.** Een vinkje in het beheer: storingen van beheerde

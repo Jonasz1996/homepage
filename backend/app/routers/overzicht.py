@@ -60,8 +60,14 @@ DELEN = ("status", "widgets", "zabbix", "updates", "net", "cron", "health", "aan
 # health, zodat een melding van de workercheck van deze ronde meetelt, zoals bij het eigen endpoint daarna. aandacht
 # komt als laatste, na het wachten op de tegels: het neemt de laatste fout per tegel uit de cache die de tegels net
 # vulden. De functies worden bij elke vraag opgezocht (lambda), niet hier vastgelegd.
+async def _status(user: User, db: AsyncSession) -> dict:
+    """De status van de tegels; een kijker alleen die van zijn pagina's en zonder foutmeldingen (ronde 7 nr. 3)."""
+    out = await monitoring.all_status(user=user, db=db)
+    return await viewer.status(db, user, out) if viewer.is_viewer(user) else out
+
+
 _OP_SESSIE = {
-    "status": lambda request, user, db: monitoring.all_status(user=user, db=db),
+    "status": lambda request, user, db: _status(user, db),
     "zabbix": lambda request, user, db: zabbix.zabbix_status(user=user, db=db),
     "updates": lambda request, user, db: timeline.updates(user=user, db=db),
     "net": lambda request, user, db: network.network(user=user, db=db),

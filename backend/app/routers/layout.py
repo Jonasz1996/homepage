@@ -63,7 +63,11 @@ async def get_layout(request: Request, user: User = Depends(current_user), db: A
     """De indeling. Met een ETag (ronde 2 nr. 9): verandert er niets, dan 304 zonder JSON. De browser stuurt
     If-None-Match zelf mee en geeft fetch() dan het bewaarde antwoord."""
     out = pages_out(await load_pages(db))
-    body = json.dumps(jsonable_encoder({"pages": viewer.pages(out) if viewer.is_viewer(user) else out}),
+    if viewer.is_viewer(user):
+        # Alleen de pagina's die de beheerder voor deze kijker koos (ronde 7 nr. 3).
+        keep = await viewer.page_ids(db, user)
+        out = viewer.pages([p for p in out if keep is None or p["id"] in keep])
+    body = json.dumps(jsonable_encoder({"pages": out}),
                       ensure_ascii=False, separators=(",", ":")).encode()
     # Per gebruiker: een kijker ziet minder, en een gedeelde cache mag het nooit bewaren.
     etag = 'W/"' + hashlib.sha256(f"{user.id}:".encode() + body).hexdigest()[:32] + '"'
