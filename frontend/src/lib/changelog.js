@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 139,
+    datum: '2026-11-30',
+    titel: 'Authentik op een tegel',
+    items: ['Nieuwe integratie authentik: de versie (oranje als er een nieuwere is), actieve gebruikers en de logins en mislukte logins van de laatste 24 uur. Het mini dashboard toont ook de workers en per outpost of hij verbonden is. De check wordt rood als een outpost wegvalt of er geen worker loopt.'],
+    instellen: ['In Authentik: Directory → Tokens and App passwords → Create, soort API Token. Hier: api → + API → sjabloon Authentik, met het adres van Authentik en dat token. Maak er een tegel mee en zet de check op API van de tegel.'],
+  },
+  {
     nr: 138,
     datum: '2026-11-30',
     titel: 'Agenda: meerdere feeds in één tegel',

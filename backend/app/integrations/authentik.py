@@ -1,0 +1,204 @@
+"""Authentik: de login voor de apps (SSO), via zijn API v3 met een API-token.
+
+Zoals de Authentik-widget van homepage.dev: gebruikers, logins en mislukte logins van de laatste 24 uur, plus wat
+homepage.dev niet toont: de versie (en of er een nieuwere is), de workers en of elke outpost verbonden is. Een outpost
+zonder verbonden instantie betekent dat de apps erachter (forward-auth via NPM) niet meer binnenlaten.
+
+Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/ en /outposts/instances/.
+Het token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een (service)account dat
+die dingen mag zien (bv. een eigen groep met de rechten view_user, view_event en view_outpost, of een beheerder).
+"""
+
+from datetime import datetime, timedelta, timezone
+from typing import Any
+from urllib.parse import urlencode
+
+import httpx
+
+from .base import Integration, IntegrationError, ago, cell, field
+
+API = "/api/v3"
+# Een instantie van een outpost meldt zich om de paar seconden; langer stil = niet verbonden.
+OUTPOST_STALE = 5 * 60
+MAX_OUTPOSTS = 50
+
+
+def _n(v: Any) -> int:
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _when(ts: Any) -> datetime | None:
+    if not ts:
+        return None
+    try:
+        d = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _since(ts: Any) -> dict | None:
+    d = _when(ts)
+    return {"age": ago(d.timestamp())} if d else None
+
+
+def version_field(v: dict) -> dict:
+    cur = str(v.get("version_current") or "?")
+    latest = str(v.get("version_latest") or "")
+    if v.get("outdated") and latest:
+        return field("versie", f"{cur} (nieuwer: {latest})", "warn")
+    return field("versie", cur, "ok" if v.get("version_current") else None)
+
+
+def outpost_state(o: dict, health: list[dict], now: datetime) -> tuple[str, str | None]:
+    """(tekst, niveau) van één outpost: verbonden als een instantie zich de laatste minuten meldde."""
+    seen = [d for d in (_when(h.get("last_seen")) for h in health) if d]
+    fresh = [d for d in seen if (now - d).total_seconds() < OUTPOST_STALE]
+    if not health:
+        return "niet verbonden", "err"
+    if not fresh:
+        return "stil sinds " + (max(seen).astimezone(timezone.utc).strftime("%d/%m %H:%M") + " UTC" if seen else "?"), "err"
+    if any(h.get("version_outdated") for h in health):
+        return f"verbonden ({len(fresh)}), oude versie", "warn"
+    return f"verbonden ({len(fresh)})", "ok"
+
+
+class Authentik(Integration):
+    name = "authentik"
+    label = "Authentik"
+    config_help = {
+        "url": "https://auth.jbogaert.be (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)",
+        "insecure": "true bij https met een zelfondertekend certificaat (bv. https://<IP>:9443)",
+    }
+    secret_help = {"token": "API-token (Authentik: Directory → Tokens and App passwords → Create, soort API Token)"}
+    call_prefix = API
+    explain_401 = True
+
+    def headers(self) -> dict:
+        return {"Authorization": f"Bearer {self.need('token')[0]}", "Accept": "application/json"}
+
+    async def call_auth(self) -> dict:
+        return {"headers": self.headers()}
+
+    def _error_detail(self, r: httpx.Response) -> str | None:
+        # Authentik geeft {"detail": "..."} bij 401/403 (token ongeldig, geen recht).
+        try:
+            body = r.json()
+        except ValueError:
+            return None
+        if isinstance(body, dict) and isinstance(body.get("detail"), str) and body["detail"]:
+            return f"Authentik: {body['detail'][:200]} (HTTP {r.status_code})"
+        return None
+
+    async def get(self, path: str, **params) -> Any:
+        q = f"?{urlencode(params)}" if params else ""
+        return await self.request("GET", f"{API}{path}{q}", headers=self.headers())
+
+    async def version(self) -> dict:
+        v = await self.get("/admin/version/")
+        if not isinstance(v, dict) or "version_current" not in v:
+            raise IntegrationError("Geen antwoord van de API van Authentik: klopt de url (zonder /api)?")
+        return v
+
+    async def count(self, path: str, **params) -> int | None:
+        """Het aantal uit de paginering (één resultaat ophalen is genoeg), of None als het token het niet mag zien."""
+        try:
+            data = await self.get(path, page_size=1, **params)
+        except IntegrationError:
+            return None
+        return _n((data or {}).get("pagination", {}).get("count")) if isinstance(data, dict) else None
+
+    async def workers(self) -> int | None:
+        try:
+            w = await self.get("/admin/workers/")
+        except IntegrationError:
+            return None
+        # Oudere versies: {"count": n}; nieuwere: een lijst met een regel per worker.
+        if isinstance(w, list):
+            return len(w)
+        return _n(w.get("count")) if isinstance(w, dict) else None
+
+    async def logins(self, action: str) -> int | None:
+        """Gebeurtenissen van deze soort in de laatste 24 uur (nieuwste eerst, tot 500)."""
+        try:
+            data = await self.get("/events/events/", action=action, ordering="-created", page_size=500)
+        except IntegrationError:
+            return None
+        if not isinstance(data, dict):
+            return None
+        since = datetime.now(timezone.utc) - timedelta(days=1)
+        return sum(1 for e in data.get("results") or [] if (_when(e.get("created")) or since) > since)
+
+    async def outposts(self) -> list[tuple[dict, list[dict]]]:
+        data = await self.get("/outposts/instances/", page_size=MAX_OUTPOSTS)
+        out = []
+        for o in (data.get("results") or []) if isinstance(data, dict) else []:
+            try:
+                h = await self.get(f"/outposts/instances/{o.get('pk')}/health/")
+            except IntegrationError:
+                h = []
+            out.append((o, h if isinstance(h, list) else []))
+        return out
+
+    # --- check van de tegel --------------------------------------------------------
+
+    async def health(self) -> dict:
+        """Rood als het token niet werkt, er geen worker loopt of een outpost niet verbonden is."""
+        v = await self.version()
+        if await self.workers() == 0:
+            raise IntegrationError("Geen worker van Authentik actief (e-mails, outposts en taken blijven liggen)")
+        now = datetime.now(timezone.utc)
+        bad = [str(o.get("name") or "?") for o, h in await self.outposts() if outpost_state(o, h, now)[1] == "err"]
+        if bad:
+            raise IntegrationError(f"Outpost niet verbonden: {', '.join(bad)}"[:200])
+        return {"version": v.get("version_current")}
+
+    # --- tegel ---------------------------------------------------------------------
+
+    async def _fields(self) -> tuple[dict, list[dict]]:
+        v = await self.version()
+        users = await self.count("/core/users/", is_active="true")
+        ok, failed = await self.logins("login"), await self.logins("login_failed")
+        out = [version_field(v)]
+        if users is not None:
+            out.append(field("gebruikers", users))
+        if ok is not None:
+            out.append(field("logins 24u", ok))
+        if failed is not None:
+            out.append(field("mislukt 24u", failed, "warn" if failed else "ok"))
+        return v, out
+
+    async def summary(self) -> list[dict]:
+        _, fields = await self._fields()
+        return fields
+
+    # --- mini dashboard ---------------------------------------------------------------
+
+    async def detail(self) -> dict:
+        v, fields = await self._fields()
+        workers = await self.workers()
+        now = datetime.now(timezone.utc)
+        rows = []
+        for o, h in await self.outposts():
+            text, lvl = outpost_state(o, h, now)
+            last = max((d for d in (_when(x.get("last_seen")) for x in h) if d), default=None)
+            versions = sorted({str(x.get("version") or "?") for x in h})
+            rows.append([cell(o.get("name") or "?"), cell(o.get("type") or "—"), cell(text, lvl),
+                         cell(", ".join(versions) or "—"),
+                         cell({"age": ago(last.timestamp())} if last else "—"),
+                         cell(len(o.get("providers") or []))])
+        info = fields + [
+            field("workers", workers if workers is not None else "—",
+                  "err" if workers == 0 else "ok" if workers else None),
+            field("nieuwste versie", v.get("version_latest") or "—"),
+            field("build", str(v.get("build_hash") or "—")[:12]),
+        ]
+        return {"sections": [
+            {"kind": "kv", "title": "Authentik", "items": info, "href": self.base},
+            {"kind": "table", "title": "outposts", "columns": ["naam", "soort", "status", "versie", "laatst gezien",
+                                                               "providers"],
+             "empty": "Geen outposts (of het token mag ze niet zien).", "rows": rows},
+        ]}

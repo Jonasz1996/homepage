@@ -25,6 +25,27 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 9 (2026-11-30)
+
+1. [x] (#165) **SSO: een Authentik-tegel.** Integratie `authentik` met een API-token: versie, outposts en of ze gezond zijn,
+   aantal gebruikers en mislukte logins van de laatste 24 uur, zoals de Authentik-widget van homepage.dev.
+2. [ ] **Performance: een ICS-feed één keer lezen.** Tegel, mini dashboard en check lezen dezelfde feedtekst nu elk
+   opnieuw; de gelezen afspraken bewaren zolang de tekst niet verandert.
+3. [ ] **Check: DNS met meer soorten records.** Naast A en AAAA ook CNAME, MX, TXT en NS, met een verwachte waarde,
+   zoals de DNS-monitor van Uptime Kuma.
+4. [ ] **Check: traag.** Een drempel in ms: is een HTTP- of TCP-check trager, dan krijgt de tegel het label *traag*
+   (oranje), zonder down te gaan, zoals `[RESPONSE_TIME] < 500` bij Gatus.
+5. [ ] **Security: nu testen niet als poortscanner.** `/api/checks/proef` hoogstens 20 keer per minuut per gebruiker.
+6. [ ] **ClusterForge: een failover melden.** Gaat de VIP van een cluster naar een andere node, dan een melding en een
+   regel op de tijdlijn ("VIP van X: node A → node B").
+7. [ ] **UX: sneltoetsen met `?`.** Een venstertje met de sneltoetsen van het dashboard (Ctrl+K, /, Esc, ...).
+8. [ ] **Docs: overzicht van de integraties.** `docs/integraties.md`: per soort wat de tegel toont en welke
+   instellingen en sleutels hij vraagt.
+9. [ ] **Test: elke integratie staat in de docs.** Elke soort uit het register heeft uitleg bij zijn instellingen en
+   staat in `docs/integraties.md`.
+10. [ ] **Test: de kleur van een feed in het mini dashboard.** Een kleur in een cel wordt alleen als `#rrggbb` getoond,
+    andere tekst niet (geen CSS uit de instellingen in de pagina).
+
 ## Ronde 8 (2026-11-30)
 
 1. [x] (#155) **Performance: het changelog niet in de eerste lading.** `changelog.js` is 86 kB tekst in de hoofdbundel; het

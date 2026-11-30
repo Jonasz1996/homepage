@@ -150,6 +150,12 @@ naam weer een melding.
 - **Koppeling met Authentik kwijt** (gebruiker opnieuw aangemaakt, issuer veranderd): log in met wachtwoord en 2FA en
   koppel opnieuw onder ⚿ → authentik.
 
+## Authentik zelf op een tegel
+
+Een tegel van soort `authentik` (api → + API → sjabloon *Authentik*, met een API-token) toont de versie, de gebruikers
+en de (mislukte) logins van de laatste 24 uur, en in het mini dashboard of elke outpost verbonden is. Zet de check op
+*API van de tegel*: hij wordt rood als een outpost wegvalt, nog voor iemand merkt dat de apps niet meer opengaan.
+
 ## Wat het dashboard controleert
 
 - OIDC: handtekening van het ID-token (JWKS), issuer, audience, nonce, PKCE en (standaard) `amr` met een tweede factor.
