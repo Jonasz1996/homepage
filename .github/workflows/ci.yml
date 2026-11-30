@@ -258,6 +258,12 @@ jobs:
             check 127.0.0.1 "$p" 200; check "$NPM_IP" "$p" 200; check "$SELF" "$p" 200
           done
           for p in /api/healthz /api/push/x /api/hooks/x /api/healthz?x=1; do check "$LAN" "$p" 200; done
+          # Ronde 6 nr. 10: het dashboard nooit in zoekmachines, /status alleen als je het aanzet (meta-tag op de pagina).
+          check 127.0.0.1 /status 200
+          robots() { curl -s -D - -o /dev/null "http://127.0.0.1:8080$1" | tr -d '\r' | grep -i '^x-robots-tag:' || true; }
+          [ -n "$(robots /)" ] || { echo "::error::/ zonder X-Robots-Tag"; fout=1; }
+          [ -n "$(robots /?aanmelden=1)" ] || { echo "::error::/?aanmelden=1 zonder X-Robots-Tag"; fout=1; }
+          [ -z "$(robots /status)" ] || { echo "::error::/status met X-Robots-Tag"; fout=1; }
           for p in / /index.html /api/outside /api/healthz/ /api/push/../outside /api/push/%2e%2e/outside //api/outside; do
             check "$LAN" "$p" 403
           done

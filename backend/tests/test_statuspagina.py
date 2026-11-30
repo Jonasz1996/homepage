@@ -229,7 +229,9 @@ async def test_openbaar_niet_in_zoekmachines(authed):
     assert (await anon.get("/api/openbaar/status")).json()["indexeren"] is False
     await authed.put("/api/statuspagina", json={"enabled": True, "indexeren": True, "tiles": [{"id": plex}]})
     assert (await anon.get("/api/openbaar/status")).json()["indexeren"] is True
-    assert (await authed.get("/api/layout")).headers.get("x-robots-tag") is None
+    # Ronde 6 nr. 10: ook de rest van de API (en de loginvragen) nooit in zoekmachines.
+    assert (await authed.get("/api/layout")).headers.get("x-robots-tag") == "noindex, nofollow"
+    assert (await anon.get("/api/auth/state")).headers.get("x-robots-tag") == "noindex, nofollow"
     await anon.aclose()
 
 

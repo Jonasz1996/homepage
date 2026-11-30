@@ -47,7 +47,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    onderhoud uit ClusterForge, groepen) staan nog niet in *Functies*.
 9. [x] (#144) **UX: tip in het zoekveld.** Vindt het zoekveld niets, dan de tip "?vraag zoekt op het web" met een knop die
    dat meteen doet.
-10. [ ] **Security: het hele dashboard niet in zoekmachines.** Ook de loginpagina en de rest krijgen noindex (nu alleen
+10. [x] (#145) **Security: het hele dashboard niet in zoekmachines.** Ook de loginpagina en de rest krijgen noindex (nu alleen
     de openbare routes, #133); /status volgt de instelling.
 
 ## Ronde 5 (2026-11-30)
