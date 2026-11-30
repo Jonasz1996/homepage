@@ -22,7 +22,7 @@
   async function load() {
     loading = true
     try {
-      data = await api('/notifications')
+      data = await api('/notifications?group=1')
       dash.notif = { unread: data.unread, newest: data.items[0] || null }
     } catch { /* volgende poging */ } finally { loading = false }
   }
@@ -61,8 +61,13 @@
   function pick(n) {
     if (!clickable(n)) return
     closePanel(!!byId[sourceWindow(n.source)?.id]?.big)
-    if (!n.read) api(`/notifications/${n.id}/read`, { method: 'POST' }).then(() => dash.refresh(['meldingen'])).catch(() => {})
+    if (!n.read) markRead(n)
     dash.openNotification(n)
+  }
+  // Een groep (dezelfde storing, of dezelfde melding vaker): alles ervan in één keer gelezen.
+  function markRead(n) {
+    const ids = n.unread_ids?.length ? n.unread_ids : [n.id]
+    api('/notifications/read', { method: 'POST', body: { ids } }).then(() => dash.refresh(['meldingen'])).catch(() => {})
   }
   function go(id) {
     closePanel()
@@ -102,7 +107,7 @@
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="n {n.level}" class:unread={!n.read} class:go={clickable(n)} role={clickable(n) ? 'button' : undefined}
              tabindex={clickable(n) ? 0 : undefined} onclick={() => pick(n)} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); pick(n) } }}>
-          <div class="t"><span class="lvl">{n.level}</span>{n.title}</div>
+          <div class="t"><span class="lvl">{n.level}</span>{n.title}{#if n.count > 1}<span class="cnt" title="{n.count} keer, de nieuwste staat hier">×{n.count}</span>{/if}</div>
           {#if n.body}<div class="b">{n.body}</div>{/if}
           <div class="ts">{fmt(n.ts)} · {n.source}{#if n.source === 'rapport'} · <u>volledig rapport</u>{/if}</div>
         </div>
@@ -123,6 +128,7 @@
   .bell.has { color: var(--mid) }
   .bell b { margin-left: 5px; color: var(--text-h); font-size: 11px }
   .ml { margin-left: 6px }
+  .cnt { margin-left: 6px; font-size: 11px; color: var(--dim); font-weight: normal }
   /* Onder de titelbalk, tegen de rechterrand van de kaart (die is de referentie, niet de knop). */
   .npanel {
     position: absolute; right: 12px; width: min(400px, calc(100% - 24px)); z-index: 10;

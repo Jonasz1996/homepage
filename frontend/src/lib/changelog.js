@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 71,
+    datum: '2026-11-30',
+    titel: 'Meldingen gegroepeerd en vanzelf opgeruimd',
+    items: [
+      'De teller op de bel telt groepen: dezelfde storing (Readarr down, weer up, down ...) of dezelfde melding met alleen een ander getal telt één keer. In de lijst staat de nieuwste met ×N; erop klikken zet de hele groep op gelezen.',
+      'Vanzelf gelezen: oudere meldingen over een storing waarover al nieuwer nieuws is, info en herstel na 3 dagen, waarschuwingen en fouten na 14 dagen. Gelezen meldingen gaan zoals vroeger na 30 dagen weg. Wat nu mis is, blijft onder Aandacht staan.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 70,
     datum: '2026-11-30',
     titel: 'Geen "2.2 ms" en "Status Down" meer op één tegel',

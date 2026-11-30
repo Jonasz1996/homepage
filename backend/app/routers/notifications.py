@@ -1,20 +1,23 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db
 from ..deps import current_user
 from ..models import Notification, PushQueue, User
+from ..monitoring import meldingen
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
 
 async def _unread(db: AsyncSession) -> int:
-    return (await db.execute(
-        select(func.count()).select_from(Notification).where(Notification.read_at.is_(None))
-    )).scalar_one()
+    """Hoeveel groepen ongelezen zijn: dezelfde storing of dezelfde melding telt één keer (meldingen.py)."""
+    rows = (await db.execute(select(Notification.push_key, Notification.source, Notification.title)
+                             .where(Notification.read_at.is_(None)).limit(5000))).all()
+    return len({meldingen.key_of(*r) for r in rows})
 
 
 async def badge(db: AsyncSession) -> dict:
@@ -25,11 +28,17 @@ async def badge(db: AsyncSession) -> dict:
 
 
 @router.get("")
-async def list_notifications(limit: int = 50, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+async def list_notifications(limit: int = 50, group: bool = False, user: User = Depends(current_user),
+                             db: AsyncSession = Depends(get_db)):
+    """De nieuwste meldingen. Met group: per groep (dezelfde storing of melding), met count en unread_ids, uit de
+    laatste 1000 meldingen."""
+    limit = min(max(limit, 1), 200)
     rows = (await db.execute(
-        select(Notification).order_by(Notification.id.desc()).limit(min(max(limit, 1), 200))
+        select(Notification).order_by(Notification.id.desc()).limit(1000 if group else limit)
     )).scalars().all()
     unread = await _unread(db)
+    if group:
+        return {"unread": unread, "items": meldingen.grouped(list(rows), limit)}
     return {
         "unread": unread,
         "items": [
@@ -38,6 +47,19 @@ async def list_notifications(limit: int = 50, user: User = Depends(current_user)
             for n in rows
         ],
     }
+
+
+class IdsIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=1000)
+
+
+@router.post("/read")
+async def read_many(data: IdsIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Een hele groep in één keer gelezen (de unread_ids uit de gegroepeerde lijst)."""
+    await db.execute(update(Notification).where(Notification.id.in_(data.ids), Notification.read_at.is_(None))
+                     .values(read_at=datetime.now(timezone.utc)))
+    await db.commit()
+    return {"ok": True, "unread": await _unread(db)}
 
 
 @router.post("/read-all")
