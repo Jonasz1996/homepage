@@ -540,7 +540,12 @@ async def first_password(data: NewPasswordIn, request: Request, response: Respon
 @router.post("/logout")
 async def logout(request: Request, response: Response, sess: Session | None = Depends(optional_session),
                  db: AsyncSession = Depends(get_db)):
+    from .oidc import authentik_logout  # oidc importeert auth
+
+    out: dict = {"ok": True}
     if sess and not getattr(sess, "vluchtig", False):
+        if url := await authentik_logout(db, sess.method):
+            out["authentik_logout"] = url
         await audit(db, request, sess.user, "logout")
         await db.delete(sess)
         await db.commit()
@@ -548,7 +553,7 @@ async def logout(request: Request, response: Response, sess: Session | None = De
         await bestanden.close_where(lambda f: f.sess_id == sess.id)
     request.state.renew_cookie = None
     response.delete_cookie(COOKIE, path="/")
-    return {"ok": True}
+    return out
 
 
 # --- Sessies en auditlog ----------------------------------------------------------

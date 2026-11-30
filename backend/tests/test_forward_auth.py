@@ -104,3 +104,32 @@ async def test_sessies_tonen_de_methode(authed):
     assert r.status_code == 200
     got = {s["method"] for s in (await authed.get("/api/auth/sessions")).json() if s["current"]}
     assert got == {"forward"}
+
+
+async def test_afmelden_ook_bij_authentik(authed, monkeypatch):
+    """Ronde 1 nr. 5: wie via Authentik binnenkwam, krijgt bij afmelden het afmeldadres van Authentik mee."""
+    from app.routers import oidc as oidc_router
+
+    secret = (await _setup(authed))["secret"]
+    # Met wachtwoord: niets.
+    r = await authed.post("/api/auth/logout")
+    assert r.status_code == 200 and "authentik_logout" not in r.json()
+    # Via forward-auth: de outpost op dezelfde host.
+    authed.cookies.clear()
+    r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": secret})
+    assert r.status_code == 200
+    r = await authed.post("/api/auth/logout")
+    assert r.json()["authentik_logout"] == "/outpost.goauthentik.io/sign_out"
+    # Via OIDC: het end_session_endpoint uit de discovery; lukt die niet, gewoon afmelden.
+    agen, db = await _db()
+    monkeypatch.setattr(oidc_router, "_settings", lambda db: _async({"enabled": True, "issuer": "https://auth", "client_id": "x"}))
+    monkeypatch.setattr(oidc_router, "discovery", lambda c, i: _async({"end_session_endpoint": "https://auth/end-session/"}))
+    assert await oidc_router.authentik_logout(db, "authentik") == "https://auth/end-session/"
+    monkeypatch.setattr(oidc_router, "discovery", lambda c, i: _async({"end_session_endpoint": "javascript:alert(1)"}))
+    assert await oidc_router.authentik_logout(db, "authentik") is None
+    assert await oidc_router.authentik_logout(db, "wachtwoord") is None
+    await agen.aclose()
+
+
+async def _async(v):
+    return v
