@@ -46,12 +46,12 @@ def is_viewer(user) -> bool:
 
 
 def allowed(method: str, path: str) -> bool:
-    return any(m == method and rx.match(path) for m, rx in ALLOWED)
+    return any(m == method and rx.fullmatch(path) for m, rx in ALLOWED)
 
 
 def guard_allows(method: str, path: str) -> bool:
     """Voor de controle op elk verzoek (deps.viewer_guard): de frontend zelf, de loginweg, en wat allowed() toelaat."""
-    return not path.startswith("/api") or bool(ALWAYS.match(path)) or allowed(method, path)
+    return not path.startswith("/api") or bool(ALWAYS.fullmatch(path)) or allowed(method, path)
 
 
 def service(s: dict) -> dict:

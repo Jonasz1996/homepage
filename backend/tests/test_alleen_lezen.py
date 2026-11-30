@@ -95,3 +95,41 @@ async def test_zonder_login_altijd_de_beheerder(authed):
     u = await zonderlogin.home_user(db)
     assert u.username == "jonas"
     await agen.aclose()
+
+
+def _routes():
+    from starlette.routing import Route
+
+    for r in app.router.routes:
+        for sub in getattr(getattr(r, "original_router", None), "routes", None) or [r]:
+            if isinstance(sub, Route) and sub.path.startswith("/api"):
+                yield sub
+
+
+def test_paden_met_een_staart_tellen_niet():
+    """De lijst vergelijkt het hele pad: een nieuwe regel of een achtervoegsel maakt er geen toegelaten pad van."""
+    assert viewer.allowed("GET", "/api/layout")
+    assert not viewer.allowed("GET", "/api/layout\n") and not viewer.allowed("GET", "/api/layoutx")
+    assert not viewer.guard_allows("GET", "/api/healthz\n")
+
+
+async def test_elke_route_weigert_een_kijker(authed):
+    """Alle routes van de API, ook die later bijkomen: een kijker krijgt 403, behalve wat viewer.py toelaat."""
+    import re
+
+    c, _ = await _kijker(authed)
+    tried = 0
+    try:
+        for r in _routes():
+            path = re.sub(r"\{[^}:]+:path\}", "x/y", r.path)
+            path = re.sub(r"\{[^}]+\}", "1", path)
+            for method in sorted(r.methods - {"HEAD", "OPTIONS"}):
+                if viewer.guard_allows(method, path):
+                    continue
+                resp = await c.request(method, path, json={})
+                assert resp.status_code == 403, (method, r.path, resp.status_code)
+                assert resp.json()["detail"] == viewer.DENIED, (method, r.path)
+                tried += 1
+        assert tried > 200  # de lijst van routes is echt doorlopen
+    finally:
+        await c.aclose()
