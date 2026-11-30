@@ -66,8 +66,8 @@
               <CopyCmd cmd={cron} />
               Werkt RTC-wake niet, zet hem dan 's ochtends aan met Wake-on-LAN (net → wake-on-lan).</li>
             <li>{#if data.quorum_left}Met {c.node} uit heb je nog {data.nodes - 1} van de {data.nodes} stemmen: genoeg voor quorum. Zet 's
-              nachts geen tweede node uit (een QDevice geeft extra marge, zie hw → cluster).{:else}Let op: met {c.node} uit verliest de cluster
-              zijn quorum. Zet eerst een QDevice op (hw → cluster).{/if}</li>
+              nachts geen tweede node uit (een QDevice geeft extra marge, zie Infrastructuur → Gezondheid → cluster).{:else}Let op: met {c.node} uit verliest de cluster
+              zijn quorum. Zet eerst een QDevice op (Infrastructuur → Gezondheid → cluster).{/if}</li>
           </ol>
           {#if c.after}<p class="hint small">Ruimte die daarna overblijft (RAM, na de marge): {Object.entries(c.after).map(([n, v]) => `${n} ${v} GB`).join(', ')}.</p>{/if}
         {/if}

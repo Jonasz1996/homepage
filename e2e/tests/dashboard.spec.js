@@ -333,8 +333,8 @@ test('kuma vervangen: push-check, foute header en pauzeren', async () => {
   await page.getByRole('dialog').getByRole('button', { name: '✎ bewerken' }).click()
   await page.getByRole('button', { name: 'Opslaan' }).click()
   await expect(page.locator('#sf-name')).toHaveCount(0)
-  await page.locator('.tile', { hasText: 'Back-up' }).hover()
-  await page.getByRole('button', { name: 'Details van Back-up' }).click()
+  // Na opslaan kom je terug in het detailvenster waar je vandaan kwam.
+  await expect(page.getByRole('dialog', { name: 'stat back-up' })).toBeVisible()
   await expect(page.getByText('De check staat gepauzeerd')).toBeVisible()
   await page.getByRole('button', { name: '▶ hervatten' }).first().click()
   await expect(page.getByRole('button', { name: '⏸ pauzeren' })).toBeVisible()
@@ -548,7 +548,9 @@ test('nieuwe service: proef zegt wat ontbreekt', async () => {
   await expect(win.getByRole('button', { name: 'uitvoeren' })).toHaveCount(0)
   await page.fill('#ns-port', '8081')
   await expect(win.getByText('Gewijzigd na de proef')).toBeVisible()
+  // Ingevulde velden: eerst vragen of je ze weggooit.
   await page.keyboard.press('Escape')
+  await page.getByRole('dialog', { name: 'bevestigen' }).getByRole('button', { name: 'Weggooien' }).click()
   await expect(win).toHaveCount(0)
 })
 
@@ -639,6 +641,10 @@ test('tegel: opruimen… alleen voor namen in het domein', async () => {
   await expect(page.locator('#nc-tile option:checked')).toHaveText(/^Test /)
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
+  // Terug in het detailvenster waar je vandaan kwam.
+  await expect(page.getByRole('dialog', { name: 'stat test' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'stat test' })).toHaveCount(0)
 
   await page.locator('.tile', { hasText: 'PVE' }).hover()
   await page.getByRole('button', { name: 'Details van PVE' }).click()

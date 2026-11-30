@@ -74,7 +74,7 @@
 <Modal title="service new" {onclose} wide>
   <Tabs items={tabs} bind:value={current} label="Nieuwe service" />
   <div class="echt">
-    <label class="chk"><input id="ns-echt" type="checkbox" checked={real} disabled={!echt || echtBusy} onchange={setEcht} />
+    <label class="chk" data-nodirty><input id="ns-echt" type="checkbox" checked={real} disabled={!echt || echtBusy} onchange={setEcht} />
       echt uitvoeren</label>
     <span class="hint small">{real ? 'Aan: maken, opruimen en ongedaan maken veranderen echt iets (met je 2FA-code).'
       : 'Uit: alleen de proef. Klopt een proef op je echte systemen, zet het dan aan (vraagt je 2FA-code).'}</span>

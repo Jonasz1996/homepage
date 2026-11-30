@@ -193,7 +193,7 @@
     <p class="hint">Voor deze service staat nog geen monitoring aan. Kies onder <b>bewerken → Monitoring</b> een check.</p>
   {:else}
     {#if paused}<p class="hint warn">De check staat gepauzeerd: het dashboard kijkt niet en meldt niets. <button class="mini" onclick={() => setPaused(false)}>▶ hervatten</button></p>{/if}
-    {#if data?.state?.stale}<p class="hint warn">Er komt geen resultaat meer binnen van deze check. Kijk in <b>hw → homepage</b> of de worker nog loopt.</p>{/if}
+    {#if data?.state?.stale}<p class="hint warn">Er komt geen resultaat meer binnen van deze check. Kijk in <b>Infrastructuur → Gezondheid → homepage</b> of de worker nog loopt.</p>{/if}
     {#if data?.state?.redirected_to}
       <p class="hint">Deze pagina verwijst door naar <b>{data.state.redirected_to}</b>{service.check.redirect_ok ? ' (zo ingesteld: telt als gezond)' : ', dus de check ziet de loginpagina en niet de app, en staat down. Check een pad zonder login (bv. /api/health), gebruik de check "API van de tegel", of vink in bewerken "doorverwijzing naar een andere host is gezond" aan'}.</p>
     {/if}

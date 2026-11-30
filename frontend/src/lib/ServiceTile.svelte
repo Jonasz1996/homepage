@@ -1,6 +1,7 @@
 <script>
   import { value } from './format.js'
   import { iconIsMono, iconUrl } from './icons.js'
+  import { dash } from './dash.svelte.js'
 
   let { service, status = null, widget = null, updates = null, zbx = null, editing = false, onedit, ondetail, dragging = false, dropBefore = false, ...events } = $props()
 
@@ -36,7 +37,9 @@
   let paused = $derived(!!(status?.paused || service.check?.paused) && !!service.check?.type)
   // Twijfel: de laatste check mislukte, maar nog niet genoeg op rij om down te zijn.
   let doubt = $derived(status?.status === 'up' && status?.fail_count > 0)
-  let health = $derived(maint ? 'maint' : paused ? 'paused' : status?.stale ? 'stale' : doubt ? 'doubt'
+  // De status zelf kon het dashboard al 2 keer niet ophalen: de kleur van de tegel is dan oud, dus grijs.
+  let lost = $derived(dash.statusLost && !!service.check?.type)
+  let health = $derived(lost ? 'lost' : maint ? 'maint' : paused ? 'paused' : status?.stale ? 'stale' : doubt ? 'doubt'
     : status?.status || (service.check?.type ? 'unknown' : null))
   let uptime = $derived(status?.uptime_24h == null ? null : status.uptime_24h * 100)
   // Check van buitenaf (Netwerk → check van buitenaf): een bolletje op elke tegel in de lijst. De tekst alleen als de rest
@@ -51,7 +54,7 @@
   let vbTitle = $derived(!vb ? '' : 'van buitenaf: ' + (vb.status === 'down' ? `down sinds ${until(vb.since)}${vb.why ? ` (${vb.why})` : ''}`
     : vb.status === 'up' ? `bereikbaar${vb.ms != null ? `, ${vb.ms} ms` : ''}${vb.colo ? ` vanuit ${vb.colo}` : ''}` : 'wacht op een check'))
   const stateLabel = { up: 'bereikbaar', down: 'down', unknown: 'nog geen check', maint: 'onderhoud', paused: 'check gepauzeerd',
-    stale: 'check loopt niet meer', doubt: 'twijfel' }
+    stale: 'check loopt niet meer', doubt: 'twijfel', lost: 'status onbekend: het dashboard kan ze niet ophalen' }
   let ms = $derived(status?.latency_ms == null ? '' : status.latency_ms < 10 ? status.latency_ms.toFixed(1) : Math.round(status.latency_ms))
 
   // Zabbix: rood als een host van deze service (of de node waarop ze draait) onbereikbaar is of een ernstig probleem heeft.
@@ -82,7 +85,7 @@
   class:maint
   class:doubt={health === 'doubt'}
   class:outdown={!!outText}
-  class:paused={health === 'paused' || health === 'stale'}
+  class:paused={health === 'paused' || health === 'stale' || health === 'lost'}
   href={service.url || undefined}
   target="_blank"
   rel="noopener noreferrer"
@@ -105,7 +108,8 @@
   <span class="txt">
     <span class="name">{service.name}</span>
     <span class="desc">
-      {#if maint}<span class="mt">onderhoud tot {until(status.maintenance_until)}</span>
+      {#if health === 'lost'}<span class="ps">status onbekend</span>
+      {:else if maint}<span class="mt">onderhoud tot {until(status.maintenance_until)}</span>
       {:else if health === 'down'}<span class="downtxt">down</span>{#if status?.cause}<span class="cause">via {status.cause}</span>{/if}
       {:else if health === 'paused'}<span class="ps">gepauzeerd</span>
       {:else if health === 'stale'}<span class="ps">check loopt niet</span>
