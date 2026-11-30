@@ -122,6 +122,10 @@ binnenkwam meteen afgemeld; ⚿ → sessies toont *groep …* bij zo'n sessie.
 
 ---
 
+**Hoe lang een sessie via een groep geldt**: ⚿ → authentik → *Sessie via een groep geldt*. Standaard zoals elke
+sessie (en die verlengt bij gebruik). Met 1, 7 of 30 dagen verlengt ze niet: daarna opnieuw langs Authentik. Korter
+maken geldt meteen ook voor wie al binnen is.
+
 **Wie al via een groep binnenkwam**: de eerste keer dat een naam via een groep binnenkomt, krijg je een melding (naam,
 groep, account en IP). ⚿ → authentik toont onderaan de lijst. Met *vergeten* krijg je bij de volgende login van die
 naam weer een melding.

@@ -1134,6 +1134,11 @@ test('kijker: het dashboard vraagt niets wat een kijker niet mag', async ({ brow
   await expect(gl.getByText(/via groep e2e-kijkers als e2ekijker/)).toBeVisible()
   await gl.getByRole('button', { name: 'vergeten' }).click()
   await expect(gl).toHaveCount(0)
+  // Ronde 6 nr. 2: hoe lang een sessie via een groep geldt.
+  await sec.getByLabel('Sessie via een groep geldt').selectOption('1')
+  await expect(sec.getByText(/^Opgeslagen; 1 lopende sessies ingekort\.$/)).toBeVisible()
+  await sec.getByLabel('Sessie via een groep geldt').selectOption('')
+  await expect(sec.getByText('Opgeslagen.', { exact: true })).toBeVisible()
   await page.reload()
   await page.evaluate(async (H) => {
     await fetch('/api/auth/forward/settings', { method: 'PUT', headers: H, body: JSON.stringify({ enabled: false }) })

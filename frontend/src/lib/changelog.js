@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 119,
+    datum: '2026-11-30',
+    titel: 'Sessie via een groep: hoe lang',
+    items: ['Onder ⚿ → authentik kies je hoe lang een sessie geldt voor wie zonder eigen account via een Authentik-groep binnenkomt: zoals elke sessie, of 1, 7 of 30 dagen. Daarna moet die persoon opnieuw langs Authentik. Korter maken geldt ook voor wie nu al binnen is.'],
+    instellen: [],
+  },
+  {
     nr: 118,
     datum: '2026-11-30',
     titel: 'Fix: onderhoud uit ClusterForge zonder schuivende eindtijd',

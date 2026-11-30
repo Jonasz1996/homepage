@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#137) **Bug: onderhoud uit ClusterForge toont een schuivende eindtijd.** Het onderhoud dat ClusterForge zet
    (#128) schuift elke ronde een uur op; de statuspagina en de tegel toonden "tot 22:05", en vijf minuten later
    "tot 22:10". Nu "onderhoud (ClusterForge)" op de tegel en geen eindtijd op de statuspagina.
-2. [ ] **SSO: hoe lang een sessie via een groep geldt.** Wie zonder eigen account via een Authentik-groep binnenkomt,
+2. [x] (#138) **SSO: hoe lang een sessie via een groep geldt.** Wie zonder eigen account via een Authentik-groep binnenkomt,
    krijgt nu even lang een sessie als jij. Instelbaar in ⚿ → authentik (bv. 1 dag), zodat zo iemand geregeld opnieuw
    langs Authentik moet.
 3. [ ] **ClusterForge: token testen ook in API-beheer.** Dezelfde test als in het beheer (#124), bij de API van soort
