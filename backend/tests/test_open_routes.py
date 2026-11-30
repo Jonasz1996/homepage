@@ -23,6 +23,7 @@ OPEN = {
     # Openbare statuspagina en badges: alleen wat je koos, begrensd per IP.
     "GET /api/openbaar/status", "GET /api/openbaar/badge/{service_id}.svg",
     "GET /api/openbaar/badge/{service_id}/uptime.svg",
+    "GET /api/openbaar/badge/{service_id}/ping.svg",
     # Websockets controleren de sessie zelf bij het openen.
     "WS /api/ssh/ws/{host_id}", "WS /api/cron/ws/run/{job_id}", "WS /api/cron/ws/tail/{target}",
 }

@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#107) **Sessies via een groep intrekken als de koppeling verdwijnt.** Haal je `homepage-kijkers=huisgenoot` weg (OIDC of
    forward-auth), dan blijven de sessies die via die groep binnenkwamen nu geldig tot ze verlopen. De sessie onthoudt
    de groep (migratie 0032) en wordt meteen ingetrokken; ⚿ → sessies toont *via groep …*.
-2. [ ] **Badge met de responstijd.** `/api/openbaar/badge/<id>/ping.svg` met de gemiddelde responstijd van het laatste
+2. [x] (#108) **Badge met de responstijd.** `/api/openbaar/badge/<id>/ping.svg` met de gemiddelde responstijd van het laatste
    uur, zoals Kuma (groen, oranje boven 500 ms, rood boven 2 s).
 3. [ ] **Statuspagina: storingen van de laatste 7 dagen.** Onder de tegels een korte lijst: welke tegel, van wanneer
    tot wanneer down, zonder foutmeldingen of adressen. Zoals de incidenten van Kuma.
