@@ -39,7 +39,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    Uptime Kuma, en een vrij bericht bovenaan (bv. gepland onderhoud).
 5. [x] (#101) **Inloggen met Authentik (OIDC): groepen → account.** Zoals bij forward-auth (#90): de groepen uit het
    ID-token (`groups`) koppelen aan een account, voor wie geen eigen gekoppeld account heeft.
-6. [ ] **Transmission.** Sjabloon met de sessie-handdruk (409 en `X-Transmission-Session-Id`), die de eigen calls
+6. [x] (#102) **Transmission.** Sjabloon met de sessie-handdruk (409 en `X-Transmission-Session-Id`), die de eigen calls
    nog niet kennen.
 7. [ ] **Tegels uit Docker-labels.** Zoals homepage.dev: containers in Portainer met labels `homepage.name`,
    `homepage.group`, `homepage.href`, `homepage.icon` worden tegels (opt-in, zoals NPM in #86).
