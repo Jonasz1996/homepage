@@ -27,6 +27,9 @@
   let jsonPath = $state(c0.json_path || '')
   let jsonValue = $state(c0.json_value ?? '')
   let dnsServer = $state(c0.dns_server || '')
+  // tcp met TLS (ronde 7 nr. 6): LDAPS, SMTPS, IMAPS.
+  let tcpTls = $state(!!c0.tls)
+  let tlsName = $state(c0.tls_name || '')
   let dnsExpect = $state(c0.expect || '')
   let dnsRecord = $state(c0.record || 'A')
   // Wanneer down, hoe melden, en de HTTP-opties (wat Uptime Kuma ook kon).
@@ -144,6 +147,13 @@
         ...(method !== 'GET' ? { method } : {}),
         ...(method === 'POST' && reqBody.trim() ? { body: reqBody, body_type: bodyType } : {}),
         ...(Object.keys(headers).length ? { headers } : {}),
+      })
+    } else if (t === 'tcp' && tcpTls) {
+      Object.assign(c, {
+        tls: true,
+        ...(tlsName.trim() ? { tls_name: tlsName.trim() } : {}),
+        ...(checkInsecure ? { insecure: true } : {}),
+        ...(!certNotify ? { cert_notify: false } : {}),
       })
     } else if (t === 'dns') {
       Object.assign(c, {
@@ -290,6 +300,19 @@
       </div>
       {#if ['http', 'tcp', 'ping'].includes(checkType)}
         <label class="chk"><input type="checkbox" bind:checked={direct} /> zonder DNS: naar de server achter NPM, of naar het IP van NPM (de link blijft de naam)</label>
+      {/if}
+      {#if checkType === 'tcp'}
+        <label class="chk"><input type="checkbox" bind:checked={tcpTls} /> TLS (LDAPS op 636, SMTPS op 465, IMAPS op 993, ...): ook de handshake en het certificaat</label>
+        {#if tcpTls}
+          <div class="grid">
+            <div>
+              <label class="lbl" for="sf-tlsname">Naam op het certificaat (optioneel)</label>
+              <input id="sf-tlsname" bind:value={tlsName} placeholder="leeg = de host van het doel, bv. ldap.jbogaert.be" />
+            </div>
+          </div>
+          <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend)</label>
+          <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt</label>
+        {/if}
       {/if}
       {#if checkType === 'http'}
         <label class="chk tls"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend, bv. Proxmox op :8006)</label>

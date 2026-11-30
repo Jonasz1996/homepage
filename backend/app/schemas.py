@@ -68,6 +68,10 @@ class CheckIn(BaseModel):
     dns_server: str | None = Field(default=None, max_length=64)
     dns_port: int | None = Field(default=None, ge=1, le=65535)
     record: Literal["A", "AAAA"] | None = None
+    # tcp: ook een TLS-handshake (LDAPS, SMTPS, IMAPS), met de vervaldatum van het certificaat (ronde 7 nr. 6).
+    # tls_name: de naam op het certificaat als het doel een IP is; insecure (hierboven) slaat de controle over.
+    tls: bool | None = None
+    tls_name: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9*][A-Za-z0-9.*-]*$")
     expect: str | None = Field(default=None, max_length=255)
     # container (via de Portainer-tegel)
     portainer_id: int | None = None
@@ -150,6 +154,8 @@ class CheckIn(BaseModel):
                 raise ValueError("Kies een Portainer-tegel en een container")
             if not CONTAINER.match(self.container):
                 raise ValueError("Containernaam klopt niet")
+        if self.type != "tcp" and (self.tls or self.tls_name):
+            self.tls, self.tls_name = None, None
         if self.type == "tcp" and self.target:
             host, _, port = self.target.rpartition(":")
             if not host or not port.isdigit() or not 0 < int(port) < 65536:

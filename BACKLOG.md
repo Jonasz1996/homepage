@@ -36,7 +36,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 4. [x] (#149) **UX: de statuspagina ook licht.** Een bezoeker met een licht systeemthema krijgt een lichte pagina.
 5. [x] (#150) **ClusterForge: clustertegels kritiek voor ntfy.** Een vinkje in het beheer: storingen van beheerde
    clustertegels komen meteen via ntfy, niet pas in de samenvatting.
-6. [ ] **Check: TCP met TLS.** Voor LDAPS, SMTPS, IMAPS en dergelijke: verbinding, handshake en hoe lang het
+6. [x] (#151) **Check: TCP met TLS.** Voor LDAPS, SMTPS, IMAPS en dergelijke: verbinding, handshake en hoe lang het
    certificaat nog geldt, zoals de TLS-optie van Uptime Kuma.
 7. [ ] **Performance: de statuspagina uit de uurtotalen.** De uptime over 7 dagen en de balk van 30 dagen uit de
    opgetelde uren in plaats van uit elke check.
