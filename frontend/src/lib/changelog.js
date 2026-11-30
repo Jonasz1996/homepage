@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 140,
+    datum: '2026-11-30',
+    titel: 'DNS-check: CNAME, MX, TXT en NS',
+    items: ['Een DNS-check kan nu ook CNAME-, MX-, TXT- en NS-records nakijken, met een verwacht antwoord: bv. of je SPF-record (TXT bevat v=spf1) of je mailserver (MX) er nog staat, zoals de DNS-monitor van Uptime Kuma.'],
+    instellen: [],
+  },
+  {
     nr: 139,
     datum: '2026-11-30',
     titel: 'Authentik op een tegel',

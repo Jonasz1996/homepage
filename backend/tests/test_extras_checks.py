@@ -18,6 +18,7 @@ from app.db import get_db
 from app.main import app
 from app.models import AppState, CheckResult, Notification, Service, ServiceState
 from app.monitoring import checks
+from app.schemas import clean_check
 from app.monitoring.checks import HttpClients, Outcome, check_dns, check_http
 from app.monitoring.engine import record
 from app.monitoring.watchers import watch_npm
@@ -109,8 +110,17 @@ async def dns_server():
             q = dns.message.from_wire(data)
             resp = dns.message.make_response(q)
             name = q.question[0].name.to_text()
-            if name == "jellyfin.jbogaert.be.":
+            rtype = dns.rdatatype.to_text(q.question[0].rdtype)
+            extra = {("jbogaert.be.", "MX"): ["10 mail.jbogaert.be.", "20 backup.jbogaert.be."],
+                     ("jbogaert.be.", "TXT"): ['"v=spf1 include:_spf.example ~all"', '"google-site-verification=x"'],
+                     ("jbogaert.be.", "NS"): ["ns1.cloudflare.com.", "ns2.cloudflare.com."],
+                     ("www.jbogaert.be.", "CNAME"): ["jbogaert.be."]}
+            if name == "jellyfin.jbogaert.be." and rtype == "A":
                 resp.answer.append(dns.rrset.from_text(name, 60, "IN", "A", "192.168.0.245"))
+            elif (name, rtype) in extra:
+                resp.answer.append(dns.rrset.from_text_list(name, 60, "IN", rtype, extra[(name, rtype)]))
+            elif name in ("jellyfin.jbogaert.be.", "jbogaert.be.", "www.jbogaert.be."):
+                pass  # de naam bestaat, maar zonder dit soort record
             else:
                 resp.set_rcode(dns.rcode.NXDOMAIN)
             self.t.sendto(resp.to_wire(), addr)
@@ -130,6 +140,28 @@ async def test_dns_check(dns_server):
     assert (await check_dns("-x", base)).error == "Ongeldige naam"
     assert "IP-adres" in (await check_dns("a.be", {"dns_server": "adguard"})).error
     assert checks.target_for({"type": "dns"}, "https://jellyfin.jbogaert.be/web") == "jellyfin.jbogaert.be"
+
+
+async def test_dns_check_andere_records(dns_server):
+    """Ronde 9 nr. 3: CNAME, MX, TXT en NS, met een verwachte waarde."""
+    base = {"type": "dns", "dns_server": "127.0.0.1", "dns_port": dns_server}
+
+    async def ok(name, record, expect=None):
+        out = await check_dns(name, {**base, "record": record, **({"expect": expect} if expect else {})})
+        return out.ok, out.error
+
+    assert await ok("jbogaert.be", "MX", "mail.jbogaert.be") == (True, None)
+    assert await ok("jbogaert.be", "MX", "20 backup.jbogaert.be.") == (True, None)
+    assert (await ok("jbogaert.be", "MX", "mx.elders.be"))[1] == (
+        "jbogaert.be MX → 10 mail.jbogaert.be, 20 backup.jbogaert.be (verwacht mx.elders.be)")
+    assert await ok("jbogaert.be", "TXT", "v=spf1") == (True, None)
+    assert not (await ok("jbogaert.be", "TXT", "v=DMARC1"))[0]
+    assert await ok("jbogaert.be", "NS", "NS1.cloudflare.com") == (True, None)
+    assert await ok("www.jbogaert.be", "CNAME", "jbogaert.be.") == (True, None)
+    assert await ok("jellyfin.jbogaert.be", "MX") == (False, "Geen MX-record voor jellyfin.jbogaert.be")
+    assert clean_check({"type": "dns", "record": "TXT"})["record"] == "TXT"
+    with pytest.raises(ValueError):
+        clean_check({"type": "dns", "record": "SOA"})
 
 
 # --- Onderhoud, afhankelijkheden, certificaatmeldingen ----------------------------

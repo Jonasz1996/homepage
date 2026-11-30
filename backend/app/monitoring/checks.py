@@ -400,8 +400,37 @@ def _seconds(value, default: float) -> float:
     return min(max(v, 1.0), 60.0)
 
 
+DNS_RECORDS = ("A", "AAAA", "CNAME", "MX", "TXT", "NS")
+
+
+def dns_values(record: str, answer) -> list[str]:
+    """De antwoorden als tekst: een IP, een naam zonder punt achteraan (CNAME, NS), "10 mail.x" (MX) of de tekst (TXT)."""
+    out = []
+    for r in answer:
+        if record == "TXT":
+            out.append(b"".join(getattr(r, "strings", ()) or ()).decode("utf-8", "replace"))
+        elif record == "MX":
+            out.append(f"{r.preference} {r.exchange.to_text().rstrip('.').lower()}")
+        elif record in ("CNAME", "NS"):
+            out.append(r.target.to_text().rstrip(".").lower())
+        else:
+            out.append(r.to_text())
+    return sorted(out)
+
+
+def dns_match(record: str, expect: str, values: list[str]) -> bool:
+    """Klopt het verwachte antwoord? TXT: komt erin voor (bv. v=spf1); MX: de naam, met of zonder voorrang; anders gelijk."""
+    if record == "TXT":
+        return any(expect in v for v in values)
+    want = expect.strip().rstrip(".").lower() if record != "A" and record != "AAAA" else expect.strip()
+    if record == "MX":
+        return any(want == v or want == v.partition(" ")[2] for v in values)
+    return want in values
+
+
 async def check_dns(target: str, check: dict) -> Outcome:
-    """Lost de naam op (via een gekozen DNS-server, bv. AdGuard) en vergelijkt eventueel met het verwachte IP."""
+    """Lost de naam op (via een gekozen DNS-server, bv. AdGuard) en vergelijkt eventueel met het verwachte antwoord.
+    Records: A, AAAA, CNAME, MX, TXT en NS (ronde 9 nr. 3)."""
     name = target.strip().rstrip(".")
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", name):
         return Outcome(False, error="Ongeldige naam")
@@ -418,18 +447,21 @@ async def check_dns(target: str, check: dict) -> Outcome:
         return Outcome(False, error="DNS-poort klopt niet")
     start = time.perf_counter()
     try:
-        answer = await resolver.resolve(name, "AAAA" if check.get("record") == "AAAA" else "A")
+        record = check.get("record") if check.get("record") in DNS_RECORDS else "A"
+        answer = await resolver.resolve(name, record)
     except dns.resolver.NXDOMAIN:
         return Outcome(False, error="Naam bestaat niet (NXDOMAIN)")
+    except dns.resolver.NoAnswer:
+        return Outcome(False, error=f"Geen {record}-record voor {name}")
     except dns.exception.Timeout:
         return Outcome(False, error="Time-out")
     except dns.exception.DNSException as e:
         return Outcome(False, error=_short(e))
     ms = round((time.perf_counter() - start) * 1000, 1)
-    ips = sorted(r.to_text() for r in answer)
+    values = dns_values(record, answer)
     expect = (check.get("expect") or "").strip()
-    if expect and expect not in ips:
-        return Outcome(False, ms, error=f"{name} → {', '.join(ips)} (verwacht {expect})"[:300])
+    if expect and not dns_match(record, expect, values):
+        return Outcome(False, ms, error=f"{name} {record} → {', '.join(values) or 'niets'} (verwacht {expect})"[:300])
     return Outcome(True, ms)
 
 

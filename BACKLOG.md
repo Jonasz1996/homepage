@@ -31,7 +31,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    aantal gebruikers en mislukte logins van de laatste 24 uur, zoals de Authentik-widget van homepage.dev.
 2. [x] (#166) **Performance: een ICS-feed één keer lezen.** Tegel, mini dashboard en check lezen dezelfde feedtekst nu elk
    opnieuw; de gelezen afspraken bewaren zolang de tekst niet verandert.
-3. [ ] **Check: DNS met meer soorten records.** Naast A en AAAA ook CNAME, MX, TXT en NS, met een verwachte waarde,
+3. [x] (#167) **Check: DNS met meer soorten records.** Naast A en AAAA ook CNAME, MX, TXT en NS, met een verwachte waarde,
    zoals de DNS-monitor van Uptime Kuma.
 4. [ ] **Check: traag.** Een drempel in ms: is een HTTP- of TCP-check trager, dan krijgt de tegel het label *traag*
    (oranje), zonder down te gaan, zoals `[RESPONSE_TIME] < 500` bij Gatus.

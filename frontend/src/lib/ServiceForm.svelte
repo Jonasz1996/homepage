@@ -33,6 +33,8 @@
   let starttls = $state(c0.starttls || '')
   let dnsExpect = $state(c0.expect || '')
   let dnsRecord = $state(c0.record || 'A')
+  // Ronde 9 nr. 3: wat je bij elk soort record als verwacht antwoord invult.
+  const DNS_HINT = { AAAA: 'fd00::245', CNAME: 'jbogaert.be', MX: 'mail.jbogaert.be', TXT: 'v=spf1', NS: 'ns1.cloudflare.com' }
   // Wanneer down, hoe melden, en de HTTP-opties (wat Uptime Kuma ook kon).
   const baseDown = (t) => (t === 'push' ? 1 : 3)
   let downAfter = $state(c0.down_after || baseDown(c0.type))
@@ -401,12 +403,16 @@
             <input id="sf-dns" bind:value={dnsServer} placeholder="leeg = systeem, bv. IP van AdGuard" />
           </div>
           <div>
-            <label class="lbl" for="sf-exp">Verwacht IP (optioneel)</label>
-            <input id="sf-exp" bind:value={dnsExpect} placeholder="192.168.0.245" />
+            <label class="lbl" for="sf-exp">Verwacht antwoord (optioneel)</label>
+            <input id="sf-exp" bind:value={dnsExpect} placeholder={DNS_HINT[dnsRecord] || '192.168.0.245'} />
           </div>
           <div>
             <label class="lbl" for="sf-rec">Record</label>
-            <select id="sf-rec" bind:value={dnsRecord}><option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option></select>
+            <select id="sf-rec" bind:value={dnsRecord}>
+              <option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option>
+              <option value="CNAME">CNAME (alias)</option><option value="MX">MX (mail)</option>
+              <option value="TXT">TXT (bevat, bv. v=spf1)</option><option value="NS">NS (naamservers)</option>
+            </select>
           </div>
         </div>
       {:else if checkType === 'container'}
