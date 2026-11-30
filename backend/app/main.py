@@ -135,14 +135,14 @@ async def renew_session_cookie(request: Request, call_next):
     return response
 
 
-# Wat zonder login openbaar is (statuspagina, badges, feed) hoort niet in zoekmachines (ronde 5 nr. 7). Een badge in een
-# README blijft gewoon zichtbaar: noindex houdt alleen zoekmachines tegen. De pagina /status zelf zet een meta-tag
-# (StatusPage.svelte), tenzij je indexeren aanzet.
+# Niets van het dashboard hoort in zoekmachines (ronde 5 nr. 7, ronde 6 nr. 10): elk antwoord van de API krijgt
+# noindex, ook de openbare (statuspagina, badges, feed). Een badge in een README blijft gewoon zichtbaar: noindex houdt
+# alleen zoekmachines tegen. De pagina's zelf krijgen de header van nginx (deploy/nginx.conf); /status alleen niet,
+# die zet een meta-tag (StatusPage.svelte), tenzij je indexeren aanzet.
 @app.middleware("http")
-async def openbaar_noindex(request: Request, call_next):
+async def api_noindex(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/openbaar/"):
-        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return response
 
 

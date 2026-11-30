@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 124,
+    datum: '2026-11-30',
+    titel: 'Het dashboard niet in zoekmachines',
+    items: ['De loginpagina, het dashboard en de hele API vragen zoekmachines nu om niets op te nemen (noindex), niet alleen de openbare statuspagina. /status volgt nog altijd de instelling "mag in zoekmachines".'],
+    instellen: [],
+  },
+  {
     nr: 123,
     datum: '2026-11-30',
     titel: 'Zoekveld: op het web zoeken als er niets is',
