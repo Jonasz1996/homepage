@@ -209,6 +209,23 @@ TEMPLATES: dict[str, dict] = {
                   "auth": {"type": "header", "name": "X-API-Key"}, "secret": "API-sleutel (Acties → Instellingen)",
                   "calls": [c("status", "/rest/system/status", [f("uptime", "uptime", "duration")]),
                             c("versie", "/rest/system/version", [f("versie", "version")], show="detail")]},
+    # --- ronde 10 nr. 5 -----------------------------------------------------------------
+    "speedtest": {"label": "Speedtest Tracker", "category": "Netwerk", "match": ["speedtest", "speedtesttracker"],
+                  "auth": {"type": "bearer"}, "secret": "API-token (Settings → API Tokens, met lezen)",
+                  "calls": [c("laatste meting", "/api/v1/results/latest",
+                              [f("down", "data.download_bits_human", "text"), f("up", "data.upload_bits_human", "text"),
+                               f("ping", "data.ping", "number", suffix=" ms", warn=50, err=150),
+                               f("gemeten", "data.created_at", "date")])]},
+    "gitea": {"label": "Gitea / Forgejo", "category": "Overig", "match": ["gitea", "forgejo"],
+              "auth": {"type": "header", "name": "Authorization", "prefix": "token "},
+              "secret": "toegangstoken (Instellingen → Toepassingen, met read:repository)",
+              "calls": [c("repo's", "/api/v1/user/repos?limit=50", [f("repo's", "", "count"),
+                                                                     f("open issues", "*.open_issues_count", "sum")]),
+                        c("versie", "/api/v1/version", [f("versie", "version")], show="detail")]},
+    "vaultwarden": {"label": "Vaultwarden", "category": "Overig", "match": ["vaultwarden", "bitwarden"],
+                    "auth": {"type": "none"},
+                    "calls": [c("leeft", "/alive", [f("antwoordt", "", "date")]),
+                              c("versie", "/api/version", [f("versie", "")], show="detail")]},
     # --- leeg --------------------------------------------------------------------------
     "rest": {"label": "Eigen API (leeg)", "category": "Overig", "match": [], "auth": {"type": "header", "name": "X-Api-Key"}},
 }

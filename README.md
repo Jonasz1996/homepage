@@ -678,7 +678,8 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   koppelt hier veel tegels tegelijk.
   - **⚡ tegels herkennen**: tegels die op een bekende app lijken (Sonarr, Radarr, Lidarr, Readarr, Prowlarr, Bazarr,
     SABnzbd, Jellyfin/Emby, Plex, Tautulli, Overseerr/Jellyseerr, Audiobookshelf, Immich, Nextcloud, Paperless-ngx,
-    Syncthing, Pi-hole v5, Traefik, Prometheus, Grafana, Glances, Healthchecks, changedetection.io, Frigate) krijgen
+    Syncthing, Pi-hole v5, Traefik, Prometheus, Grafana, Glances, Healthchecks, changedetection.io, Frigate, Speedtest
+    Tracker, Gitea/Forgejo, Vaultwarden) krijgen
     in één keer elk een eigen API met calls die meteen werken; je vult per tegel alleen de sleutel in. Tegels die hun
     sleutels nog zelf hebben (Proxmox, PBS, AdGuard, ...) verhuis je met één knop: tegels met hetzelfde adres en
     dezelfde sleutels delen daarna één API

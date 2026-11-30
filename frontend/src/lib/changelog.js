@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 149,
+    datum: '2026-11-30',
+    titel: 'Sjablonen: Speedtest Tracker, Gitea/Forgejo, Vaultwarden',
+    items: ['Drie nieuwe sjablonen in API-beheer (en bij ⚡ tegels herkennen). Speedtest Tracker toont de laatste download, upload en ping (oranje vanaf 50 ms, rood vanaf 150 ms). Gitea en Forgejo tonen je repo\'s en open issues, met de versie in het mini dashboard. Vaultwarden toont of /alive antwoordt, zonder sleutel, met de versie erbij.'],
+    instellen: ['Speedtest Tracker: maak een API-token met leesrechten (Settings → API Tokens). Gitea/Forgejo: een toegangstoken met read:repository.'],
+  },
+  {
     nr: 148,
     datum: '2026-11-30',
     titel: 'ClusterForge: laatste failovers',

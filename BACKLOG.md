@@ -36,7 +36,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    vervaldatum van dat token, zodat het in Aandacht komt voor het verloopt.
 4. [x] (#178) **ClusterForge: de laatste failovers in het mini dashboard.** De laatste 10 VIP-wissels per cluster, met tijd en
    van welke naar welke node.
-5. [ ] **Integraties: sjablonen voor Speedtest Tracker, Gitea/Forgejo en Vaultwarden.** Laatste
+5. [x] (#179) **Integraties: sjablonen voor Speedtest Tracker, Gitea/Forgejo en Vaultwarden.** Laatste
    down/up/ping, aantal repo's en of Vaultwarden `/alive` antwoordt.
 6. [ ] **Bugs: ruff-bugbear aan.** Regels `B` in CI, en oplossen wat het vindt (veranderlijke standaardwaarden, lussen
    met late binding, `except` zonder `from`).
