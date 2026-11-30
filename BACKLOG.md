@@ -25,6 +25,30 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 2 (2026-11-30)
+
+1. [x] (#97) **Openbare routes begrenzen.** `/api/openbaar/*` (statuspagina, badges) zonder login: hoogstens 120
+   verzoeken per minuut per IP, daarna 429. Een README op een drukke wiki of iemand die blijft vragen, kan de
+   database dan niet bezighouden.
+2. [ ] **Test: elke route zonder login staat op een lijst.** Een test die alle routes zonder `current_user` of
+   sessie opsomt en vergelijkt met een vaste lijst (login, push, hooks, healthz, openbaar). Een nieuwe open route
+   valt zo meteen op, zoals de lijst van routes die van buitenaf uit staan.
+3. [ ] **Klik op een melding van opruimen of NPM opent het juiste venster.** "3 tegels naar het archief" opent
+   Tegels opruimen, "2 nieuwe tegels uit NPM" de groep Nieuw.
+4. [ ] **Statuspagina: 30 dagen per tegel en berichten.** Een balk met 30 dagen (groen/oranje/rood per dag), zoals
+   Uptime Kuma, en een vrij bericht bovenaan (bv. gepland onderhoud).
+5. [ ] **Inloggen met Authentik (OIDC): groepen → account.** Zoals bij forward-auth (#90): de groepen uit het
+   ID-token (`groups`) koppelen aan een account, voor wie geen eigen gekoppeld account heeft.
+6. [ ] **Transmission.** Sjabloon met de sessie-handdruk (409 en `X-Transmission-Session-Id`), die de eigen calls
+   nog niet kennen.
+7. [ ] **Tegels uit Docker-labels.** Zoals homepage.dev: containers in Portainer met labels `homepage.name`,
+   `homepage.group`, `homepage.href`, `homepage.icon` worden tegels (opt-in, zoals NPM in #86).
+8. [ ] **ClusterForge-sync in Aandacht.** Lukt de sync van de ClusterForge-tegels een uur niet, dan staat dat in
+   Aandacht met de laatste fout en wanneer het laatst lukte.
+9. [ ] **Minder verkeer bij het pollen.** `/api/layout` met ETag: verandert er niets, dan 304 en geen JSON.
+10. [ ] **README: inhoud bovenaan en verwijzingen naar docs/.** De README is meer dan 1000 regels; een
+    inhoudstafel en een korte lijst naar de handleidingen.
+
 ## Ronde 1 (2026-11-30)
 
 1. [x] (#83) **Widgets: tijdslimiet per integratie.** Eén trage API (bv. een node die niet antwoordt) houdt nu heel

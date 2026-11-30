@@ -10,6 +10,7 @@ Van buitenaf komt /status alleen binnen als NPM (of de tunnel) het doorlaat; zon
 dan over je services ziet."""
 
 import time
+from collections import deque
 from html import escape
 from datetime import datetime, timedelta, timezone
 
@@ -19,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db
-from ..deps import audit, current_user
+from ..deps import audit, current_user, limit_ip
 from ..models import AppState, Service, ServiceState, User
 from ..monitoring import rollup
 
@@ -29,6 +30,28 @@ KEY = "statuspagina"
 MAX_TILES = 100
 CACHE_S = 30
 _cache: dict[int, tuple[float, dict]] = {}
+
+# Zoveel verzoeken per minuut per IP op de openbare routes (ronde 2 nr. 1); daarna 429.
+PER_MINUTE = 120
+_hits: dict[str, deque] = {}
+
+
+def public_rate(request: Request) -> None:
+    """Begrenst de routes zonder login per IP. In het geheugen van dit proces: genoeg tegen iemand die blijft vragen."""
+    ip = limit_ip(request)
+    now = time.monotonic()
+    q = _hits.get(ip)
+    if q is None:
+        if len(_hits) > 5000:  # veel verschillende IP's: de oude opruimen
+            for k in [k for k, v in _hits.items() if not v or now - v[-1] > 60]:
+                del _hits[k]
+        q = _hits[ip] = deque()
+    while q and now - q[0] > 60:
+        q.popleft()
+    if len(q) >= PER_MINUTE:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Te veel verzoeken, probeer zo opnieuw",
+                            headers={"Retry-After": "60"})
+    q.append(now)
 
 
 async def settings(db: AsyncSession) -> dict:
@@ -83,7 +106,7 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
     return out
 
 
-@router.get("/api/openbaar/status")
+@router.get("/api/openbaar/status", dependencies=[Depends(public_rate)])
 async def public_status(response: Response, db: AsyncSession = Depends(get_db)):
     cfg = await settings(db)
     if not cfg["enabled"]:
@@ -185,14 +208,14 @@ def _svg(body: str) -> Response:
                     headers={"Cache-Control": f"public, max-age={CACHE_S}", "X-Content-Type-Options": "nosniff"})
 
 
-@router.get("/api/openbaar/badge/{service_id}.svg")
+@router.get("/api/openbaar/badge/{service_id}.svg", dependencies=[Depends(public_rate)])
 async def badge_status(service_id: int, db: AsyncSession = Depends(get_db)):
     x = await _badge_data(db, service_id)
     label = {"up": "up", "down": "down", "onderhoud": "onderhoud", "onbekend": "?"}[x["status"]]
     return _svg(badge_svg(x["name"], label, _COLORS[x["status"]]))
 
 
-@router.get("/api/openbaar/badge/{service_id}/uptime.svg")
+@router.get("/api/openbaar/badge/{service_id}/uptime.svg", dependencies=[Depends(public_rate)])
 async def badge_uptime(service_id: int, db: AsyncSession = Depends(get_db)):
     x = await _badge_data(db, service_id)
     up = x.get("uptime_24h")

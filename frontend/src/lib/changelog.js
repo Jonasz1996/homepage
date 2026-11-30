@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 85,
+    datum: '2026-11-30',
+    titel: 'Statuspagina en badges begrensd',
+    items: ['De openbare statuspagina en de badges (zonder login) antwoorden hoogstens 120 keer per minuut per IP; daarna even "te veel verzoeken". Een gewone bezoeker of README merkt daar niets van.'],
+    instellen: [],
+  },
+  {
     nr: 84,
     datum: '2026-11-30',
     titel: 'Twee fouten gevonden door nieuwe tests',
