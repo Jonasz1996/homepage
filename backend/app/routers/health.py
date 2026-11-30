@@ -264,7 +264,7 @@ async def delete_snapshot(body: SnapshotRef, request: Request, user: User = Depe
         upid = await snap.delete_snapshot(svc, clients, body.node, body.type, body.vmid, body.name)
     except IntegrationError as e:
         msg = str(e)
-        if "te weinig rechten" in msg:
+        if e.status == 403:
             msg += " — het token heeft VM.Snapshot nodig om snapshots te verwijderen"
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, msg) from e
     st = await db.get(AppState, snap.STATE_KEY)

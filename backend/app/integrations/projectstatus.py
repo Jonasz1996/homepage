@@ -184,7 +184,7 @@ class ProjectStatus(Integration):
                             "(zonder token 60 verzoeken per uur). Geef het token leesrecht op Metadata, Contents, "
                             "Pull requests, Deployments en Actions.") from e
         except IntegrationError as e:
-            if missing_ok and "HTTP 404" in str(e):
+            if missing_ok and e.status == 404:
                 return None
             raise
 

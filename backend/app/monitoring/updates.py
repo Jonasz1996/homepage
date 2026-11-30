@@ -128,7 +128,7 @@ async def from_proxmox(svc: Service, clients: HttpClients) -> list[dict]:
             out.append(target(f"pve:{svc.id}:{node}", node, "node", svc.id, _api_packages(rows)))
         except IntegrationError as e:
             msg = str(e)
-            if "Geweigerd" in msg:
+            if e.status in (401, 403):
                 msg = (f"Het {'actietoken' if getattr(integ, 'split', False) else 'API-token'} mag de updates niet lezen "
                        "(recht Sys.Modify op /nodes nodig)")
             out.append(target(f"pve:{svc.id}:{node}", node, "node", svc.id, error=msg))
@@ -141,7 +141,7 @@ async def from_pbs(svc: Service, clients: HttpClients) -> list[dict]:
         return [target(f"pbs:{svc.id}", svc.name, "pbs", svc.id, _api_packages(rows))]
     except IntegrationError as e:
         msg = str(e)
-        if "Geweigerd" in msg:
+        if e.status in (401, 403):
             msg = "Het API-token mag de updates niet lezen (recht Sys.Audit op /system nodig)"
         return [target(f"pbs:{svc.id}", svc.name, "pbs", svc.id, error=msg)]
 

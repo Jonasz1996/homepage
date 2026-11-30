@@ -222,7 +222,7 @@ async def _probe_api(integ: Integration, act: str, params: dict, decides: bool,
             try:
                 info = await integ.inspect(params)
             except IntegrationError as e:
-                if "HTTP 404" not in str(e):
+                if e.status != 404:
                     raise
                 return [proef.check(f"container {params.get('name') or ''}".strip(), False,
                                     f"id {integ.target(params)[1][:12]} bestaat niet meer: een container die opnieuw "

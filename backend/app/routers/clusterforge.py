@@ -118,7 +118,7 @@ async def koppelen(data: KoppelIn, request: Request, user: User = Depends(curren
         layout, _ = await cfapps.fetch_layout(probe, integ_router.clients, None)
     except IntegrationError as e:
         msg = str(e)
-        if "401" in msg or "403" in msg:
+        if e.status in (401, 403):
             msg = "ClusterForge weigert dit token: maak een nieuw in ClusterForge (Instellingen → Dashboard-API)."
         raise HTTPException(status.HTTP_400_BAD_REQUEST, msg) from None
     except ValueError:

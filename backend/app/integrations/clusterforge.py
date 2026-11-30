@@ -222,7 +222,7 @@ class ClusterForge(Integration):
         try:
             data = await self.get("/nodes")
         except IntegrationError as e:
-            if "HTTP 404" in str(e):
+            if e.status == 404:
                 return None
             raise
         if isinstance(data, dict):  # ook goed als ClusterForge ze later in {"items": [...]} zet

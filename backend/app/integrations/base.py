@@ -19,11 +19,27 @@ TIMEOUT = 8.0
 
 
 class IntegrationError(Exception):
-    """Fout die we zo aan de gebruiker tonen (geen stacktrace, geen geheimen)."""
+    """Fout die we zo aan de gebruiker tonen (geen stacktrace, geen geheimen).
+
+    status: de HTTP-code van het antwoord als de API zelf weigerde of een fout gaf (401, 403, 404, 5xx), anders None
+    (time-out, niet bereikbaar, geen JSON). Code die op een soort fout reageert, kijkt hiernaar en niet naar de tekst.
+    """
+
+    def __init__(self, *args, status: int | None = None):
+        super().__init__(*args)
+        self.status = status
+
+
+def http_status(e: BaseException) -> int | None:
+    """De HTTP-code van een fout van een integratie, of None."""
+    return getattr(e, "status", None)
 
 
 class Forbidden(IntegrationError):
     """HTTP 403: het token of de gebruiker heeft te weinig rechten voor deze call (geen storing)."""
+
+    def __init__(self, *args, status: int | None = 403):
+        super().__init__(*args, status=status)
 
 
 # Netwerkfouten in gewone taal: "ConnectError" alleen zegt niemand iets.
@@ -160,17 +176,17 @@ class Integration:
             raise IntegrationError(f"Niet bereikbaar ({self.base}): {_net_reason(e)}") from e
         if r.status_code == 401:
             if self.explain_401 and (why := self._error_detail(r)):
-                raise IntegrationError(why)
-            raise IntegrationError("Geweigerd (HTTP 401): API-token ontbreekt of is fout")
+                raise IntegrationError(why, status=401)
+            raise IntegrationError("Geweigerd (HTTP 401): API-token ontbreekt of is fout", status=401)
         if r.status_code == 403:
-            raise Forbidden("Geweigerd (HTTP 403): het token heeft te weinig rechten")
+            raise Forbidden("Geweigerd (HTTP 403): het token heeft te weinig rechten", status=403)
         if 300 <= r.status_code < 400:
             to = r.headers.get("location", "")
             raise IntegrationError(f"Doorgestuurd (HTTP {r.status_code}) naar {to[:120] or '?'}: zet die url in de instellingen, "
                                    "of rechtstreeks het adres van de API (bv. https://192.168.0.50:8006). "
-                                   "Een login (Authentik) ervoor laat geen API-token door.")
+                                   "Een login (Authentik) ervoor laat geen API-token door.", status=r.status_code)
         if r.status_code >= 400:
-            raise IntegrationError(self._error_detail(r) or f"HTTP {r.status_code} op {path.split('?')[0]}")
+            raise IntegrationError(self._error_detail(r) or f"HTTP {r.status_code} op {path.split('?')[0]}", status=r.status_code)
         return r
 
     async def summary(self) -> list[dict]:

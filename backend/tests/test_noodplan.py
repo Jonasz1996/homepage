@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db import ensure_state
 from app.integrations import IntegrationError
+from app.integrations.base import Forbidden
 from app.models import AppState, AuditLog, ConfigVersion, Device, Event, Notification
 from app.monitoring import noodplan as nood, noodplan_doc as doc
 from app.monitoring.checks import HttpClients
@@ -430,9 +431,9 @@ async def test_live_ip():
     vm = Px({"result": [{"name": "ens18", "ip-addresses": [{"ip-address-type": "ipv4", "ip-address": "192.168.0.32"}]}]})
     assert await nood._live_ip(vm, "pve50", "qemu", 104) == ("192.168.0.32", "guest agent", None)
     assert vm.seen == ["/nodes/pve50/qemu/104/agent/network-get-interfaces"]
-    no = Px(IntegrationError("Geweigerd (HTTP 403)"))
+    no = Px(Forbidden("Geweigerd (HTTP 403)"))
     assert (await nood._live_ip(no, "pve50", "qemu", 104))[2] == "geen rechten (VM.GuestAgent.Audit)"
-    agent = Px(IntegrationError("HTTP 500: QEMU guest agent is not running"))
+    agent = Px(IntegrationError("HTTP 500: QEMU guest agent is not running", status=500))
     assert (await nood._live_ip(agent, "pve50", "qemu", 104))[2] == "geen QEMU guest agent"
 
 
