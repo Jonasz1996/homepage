@@ -83,7 +83,8 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
 - export naar YAML, en een versiegeschiedenis van de layout waarmee je elke wijziging terugzet
 - eigen meldingencentrum in de titelbalk (bv. login vanaf een nieuw IP). *Wis gelezen* laat meldingen staan die nog
   niet naar je gsm gestuurd zijn
-- zoeken met `Ctrl+K` of `/`, Enter opent het eerste resultaat
+- zoeken met `Ctrl+K` of `/`, Enter opent het eerste resultaat. Begin je met `?` (`?proxmox backup`), dan zoekt
+  Enter op het web, met de zoekmachine uit Instellingen → Weergave (DuckDuckGo, Google, Startpage of je eigen SearXNG)
 - dagelijkse back-up van de database, zonder de logregels (`/var/backups/homepage`, de 5 nieuwste blijven)
 
 **Titelbalk en menu's.** Bovenaan staan **!** Aandacht (alles wat nu mis is; het enige getal dat telt), **◉**
@@ -123,6 +124,11 @@ venster staat in `frontend/src/lib/windows.js`, met de oude korte naam die je in
 - historiek: elke check 90 dagen, per uur opgeteld 400 dagen (genoeg voor de grafiek en de uptime over een jaar);
   met TimescaleDB gecomprimeerd na 7 dagen. Zonder TimescaleDB blijft alles even lang bewaard en ruimt het dashboard
   zelf op, maar wordt niets gecomprimeerd
+- openbare statuspagina op `/status` (standaard uit): de tegels die je kiest, onder een eigen naam en in secties, met
+  uptime, de storingen van de week met een korte uitleg, badges en een Atom-feed; nooit adressen of foutmeldingen,
+  en standaard niet in zoekmachines. Zie [docs/statuspagina.md](docs/statuspagina.md)
+- meldingen in het meldingencentrum, met web push op je gsm en een dagelijkse samenvatting via ntfy. Zie
+  [docs/meldingen.md](docs/meldingen.md)
 
 ### Integraties
 
@@ -738,7 +744,11 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
     plaats, check en notities blijven van jou). Tegels die je al met "tegels per cluster" maakte worden overgenomen.
     Lukt het ophalen niet, dan verandert er niets; zou één ronde meer dan de helft van de beheerde tegels weghalen,
     dan wacht de worker en meldt hij het (**nu synchroniseren** doet het dan wel). Elke ronde met wijzigingen is een
-    revisie, dus terug te zetten. Kent ClusterForge `/nodes` nog niet, dan komen er alleen groepen en clustertegels
+    revisie, dus terug te zetten. Kent ClusterForge `/nodes` nog niet, dan komen er alleen groepen en clustertegels.
+    Staat een node in ClusterForge in onderhoud, dan staat zijn tegel ook in onderhoud ("onderhoud (ClusterForge)"),
+    zonder meldingen, tot ClusterForge het onderhoud weer opheft
+  - **token testen** (in het beheer, en *test verbinding* in API-beheer): welke clusters het token ziet en of `/nodes`
+    werkt, zonder iets te veranderen. Bij 401 of 403 zegt het waar je een nieuw token maakt
 - **vaultx** (een tegel of API van soort `vaultx`): je wachtwoordkluis VaultX, via zijn lees-API voor dashboards
   (`GET /api/v1/stats`). Adres: rechtstreeks op IP, bv. `http://192.168.0.50` (Debian-container, nginx op poort 80) of
   `http://<IP>:8080` met Docker, zonder `/api`; `insecure` = true als je https met het zelfondertekende certificaat van
@@ -866,6 +876,9 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   ook op je LAN; van buitenaf hoort dat bij *acties*). Ze staat in de database (tabel `achtergrond`), dus mee in de
   back-up. Met *effecten erboven* komen de radiale gloed, de scanlijnen en de punten van aiverslag over de foto;
   zonder alleen de foto. Dimmen (0-90%) en vervagen (0-20 px) houden de tegels leesbaar. Geldt voor elk toestel
+- **klok en weer** (Instellingen → Weergave): een klok bovenaan en het weer van nu met de minimum, maximum en kans op
+  regen van vandaag, via Open-Meteo (zonder sleutel). De plaats zoek je op naam (Gent, Leuven); breedte- en lengtegraad
+  invullen kan ook. De container moet `api.open-meteo.com` en `geocoding-api.open-meteo.com` bereiken
 - **fabrieksreset** (Instellingen → Fabrieksreset, `/?open=reset`): wist alles in de database (tegels, pagina's,
   API's en geheimen, SSH-hosts en -sleutels, cronjobs, webhooks, gsm's, alle geschiedenis, instellingen, de
   achtergrond, het account en alle sessies) en begint opnieuw bij de eerste start: account met 2FA, dan een leeg
@@ -896,7 +909,9 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   die naam alleen met het geheim dat NPM meestuurt (`X-Homepage-Forward-Secret`, de regels toont ⚿ na Opslaan); wie
   NPM overslaat, logt gewoon in. Een naam bij Authentik kan naar een ander account wijzen (`akadmin=jonas`), en een
   groep bij Authentik naar een account voor wie er geen eigen heeft (`homepage-kijkers=huisgenoot`: een kijker, zonder
-  2FA; NPM geeft de groepen door met `X-authentik-groups`). Zet
+  2FA; NPM geeft de groepen door met `X-authentik-groups`; bij OIDC kies je de claim met *Groepen uit claim*,
+  standaard `groups`). Komt iemand voor het eerst via een groep binnen, dan krijg je een melding; ⚿ → authentik toont
+  wie al via een groep binnenkwam, en hoe lang hun sessie geldt (zoals elke sessie, of 1, 7 of 30 dagen). Zet
   aanmelden op *altijd met 2FA* om ook thuis aan te melden: met Authentik aan stuurt het loginscherm je dan ook thuis
   meteen door, je eigen wachtwoord en 2FA blijven de noodweg
 - **tegels opruimen** (Beheer → Tegels opruimen): het archief (weg in ClusterForge) en tegels die al minstens 7 dagen
@@ -1127,8 +1142,8 @@ overslaan: zet die uit als ze de checks tegenhoudt. De firewall moet de containe
 2. push-monitors: maak ze hier en pas in je scripts host en token aan; elk script één keer laten lopen
 3. meldingen op je gsm aanzetten (🔔 → gsm) en een test sturen
 4. het web-scenario in Zabbix hierboven
-5. wat Kuma nog elders deed: de Kuma-integratie in Home Assistant, statuspagina's of badges (het dashboard heeft
-   geen openbare statuspagina), en de Kuma-webhook onder meldingen → webhooks
+5. wat Kuma nog elders deed: de Kuma-integratie in Home Assistant, de statuspagina en badges (die heeft het dashboard
+   ook: [docs/statuspagina.md](docs/statuspagina.md)), en de Kuma-webhook onder meldingen → webhooks
 6. dan Kuma stoppen; bewaar zijn data een paar weken voor het geval je nog iets mist
 
 ## Installeren in een Proxmox-container
