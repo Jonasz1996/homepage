@@ -565,6 +565,12 @@ async def test_oidc_groep_wordt_kijker(authed, provider):
     assert st["mfa_ok"] is True and (await authed.get("/api/layout")).status_code == 200  # ronde 4 nr. 1
     login = (await _audit("login"))[-1]
     assert login.detail["group"] == "homepage-kijkers" and login.detail["authentik"] == "gast"
+    # Ronde 4 nr. 3: de eerste keer via deze groep met deze naam: een melding.
+    agen, db = await _db()
+    notes = (await db.execute(select(Notification).where(Notification.title == "Eerste login via een groep"))
+             ).scalars().all()
+    await agen.aclose()
+    assert len(notes) == 1 and "gast" in notes[0].body and "via Authentik" in notes[0].body
     await authed.post("/api/auth/logout")
 
     # Een groep die naar een beheerder wijst: dat account moet 2FA hebben (jonas heeft dat).

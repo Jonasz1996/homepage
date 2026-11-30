@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from app.models import AuditLog, Session
+from app.models import AuditLog, Notification, Session
 
 from .test_buitenaf import _db
 
@@ -196,3 +196,33 @@ async def test_kijker_met_wachtwoord_zonder_2fa(authed):
     st = (await authed.get("/api/auth/state")).json()
     assert st["mfa_ok"] is False and st["user"]["nieuw_wachtwoord"] is True
     assert (await authed.get("/api/layout")).status_code == 401
+
+
+async def test_eerste_login_via_groep_geeft_melding(authed):
+    """Ronde 4 nr. 3: de eerste keer dat iemand via een groep binnenkomt (per groep en naam bij Authentik), een
+    melding met naam, groep en IP. De tweede keer niet meer; een andere naam in dezelfde groep wel."""
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    secret = (await _setup(authed, groups={"homepage-kijkers": "kijkers"}, users={"akadmin": "jonas"}))["secret"]
+    h = {"X-Homepage-Forward-Secret": secret}
+
+    async def login(name, groups="homepage-kijkers"):
+        authed.cookies.clear()
+        r = await authed.post("/api/auth/forward", headers={**h, USER: name, "X-authentik-groups": groups})
+        assert r.status_code == 200, r.text
+
+    async def meldingen():
+        agen, db = await _db()
+        rows = (await db.execute(select(Notification).where(Notification.title == "Eerste login via een groep"))
+                ).scalars().all()
+        await agen.aclose()
+        return [n.body for n in rows]
+
+    await login("gast")
+    first = await meldingen()
+    assert len(first) == 1 and "gast" in first[0] and "homepage-kijkers" in first[0] and "kijkers" in first[0]
+    await login("Gast")  # zelfde naam, andere hoofdletters
+    assert len(await meldingen()) == 1
+    await login("bezoeker")
+    assert len(await meldingen()) == 2
+    await login("akadmin", groups="")  # een gekoppelde naam, geen groep: geen melding
+    assert len(await meldingen()) == 2

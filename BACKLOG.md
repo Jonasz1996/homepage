@@ -32,7 +32,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    zien en afmelden. Bij nakijken erger: ook de tegels zelf gaven "2FA vereist". Opgelost voor alles.
 2. [x] (#118) **Test: elke regel voor kijkers bestaat.** Elke (methode, pad) in `viewer.ALLOWED` moet bij een echte route
    passen: een tikfout in een regel valt anders pas op als een kijker iets mist.
-3. [ ] **Melding bij een eerste login via een groep.** Komt iemand voor het eerst via een Authentik-groep binnen (per
+3. [x] (#119) **Melding bij een eerste login via een groep.** Komt iemand voor het eerst via een Authentik-groep binnen (per
    groep en naam bij Authentik), dan een melding met naam, groep en IP. Zoals een nieuw toestel.
 4. [ ] **OIDC: naam van de groepen-claim instelbaar.** Standaard `groups`; sommige providers gebruiken `roles`.
 5. [ ] **Statuspagina als feed.** `/api/openbaar/status.atom`: de storingen als Atom-feed, om te volgen in een
