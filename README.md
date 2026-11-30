@@ -27,6 +27,7 @@ waarin je alles vanuit de browser beheert.
 ## Handleidingen
 
 - [Authentik](docs/authentik.md): inloggen met Authentik (OIDC), forward-auth via NPM, groepen, en wat als je jezelf buitensluit
+- [ClusterForge](docs/clusterforge.md): apps als tegels, clusters en nodes (beheer), en het dashboard zelf als cluster bijwerken
 - [Installeren in een Proxmox-container](#installeren-in-een-proxmox-container) en [bijwerken](#bijwerken) (op de ClusterForge-cluster: via ClusterForge, niet met bootstrap)
 - [Noodplan instellen](#noodplan-instellen) en [draaiboeken](#draaiboeken)
 - [Uptime Kuma vervangen](#uptime-kuma-vervangen): push-checks, badges en de openbare statuspagina
