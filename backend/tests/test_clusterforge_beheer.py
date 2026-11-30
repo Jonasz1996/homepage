@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app import clusterforge_sync as cfs
-from app.models import Group, Page, Service
+from app.models import Group, Notification, Page, Service
 from app.monitoring import integrationchecks as ic
 from app.monitoring.checks import HttpClients
 from app.routers import integrations as router
@@ -136,7 +136,12 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
     r = await cfs.sync(db, http)
     await db.commit()
     assert r["removed"] == 0 and r["held"] == 5
+    # Ronde 7 nr. 2: welke tegels, gesorteerd, ook in het beheer en in de melding.
+    assert len(r["held_names"]) == 5 and r["held_names"] == sorted(r["held_names"])
+    note = (await db.execute(select(Notification).where(Notification.push_key == "clusterforge-rem"))).scalars().first()
+    assert r["held_names"][0] in note.body
     await db.close()
+    assert (await authed.get("/api/clusterforge/beheer")).json()["last"]["held_names"] == r["held_names"]
     r = (await authed.post("/api/clusterforge/beheer/sync", json={"force": True})).json()
     assert r["removed"] == 5
     st = (await authed.get("/api/clusterforge/beheer")).json()

@@ -57,8 +57,8 @@ Wat de sync doet:
 - Van een beheerde tegel neemt ClusterForge alleen naam, link, omschrijving en groep. Icoon, plaats, check en notities
   blijven van jou. Alleen tegels met `cf_beheer` in de instellingen zijn van ClusterForge.
 - **Veiligheidsrem**: zou één ronde meer dan de helft van de beheerde tegels weghalen, en meer dan 3 (token ingetrokken
-  of beperkt?),
-  dan doet de worker niets en krijg je een melding. Klopt het toch: *nu synchroniseren*.
+  of beperkt?), dan doet de worker niets en krijg je een melding. Het beheer en de melding noemen de tegels die
+  zouden weggaan. Klopt het toch: *nu synchroniseren*.
 - Elke ronde met wijzigingen is een **versie** (Versies), dus terug te zetten.
 - **Lukt de sync een uur niet**, dan staat dat in **! Aandacht** met de laatste fout en wanneer het laatst lukte. De
   tegels blijven intussen zoals ze waren. Het venster van het beheer toont het ook.

@@ -118,7 +118,9 @@
       <p class="last">{when(st.last.at)}: {st.last.clusters} clusters{st.last.nodes == null ? '' : `, ${st.last.nodes} nodes`} ·
         {st.last.added} nieuw, {st.last.changed} bijgewerkt, {st.last.removed} weg{st.last.onderhoud ? `, ${st.last.onderhoud} in of uit onderhoud` : ""}</p>
       {#if st.last.nodes == null && nodes}<p class="warn">Deze ClusterForge geeft nog geen nodes (/api/dashboard/v1/nodes): werk ClusterForge bij, dan komen de nodetegels er vanzelf bij.</p>{/if}
-      {#if st.last.held}<p class="warn">{st.last.held} tegels zouden in één keer weggaan; de worker liet ze staan. Klopt het, kies dan "nu synchroniseren".</p>{/if}
+      {#if st.last.held}<p class="warn">{st.last.held} tegels zouden in één keer weggaan; de worker liet ze staan. Klopt het, kies dan "nu synchroniseren".</p>
+        {#if st.last.held_names?.length}<p class="last held">Dat zijn: {st.last.held_names.join(', ')}{st.last.held > st.last.held_names.length ? `, en nog ${st.last.held - st.last.held_names.length}` : ''}.</p>{/if}
+      {/if}
     {/if}
   {/if}
 {/if}
