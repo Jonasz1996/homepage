@@ -55,6 +55,41 @@ async def watch_npm(db: AsyncSession, clients: HttpClients) -> None:
         state.value = {"hosts": names}
 
 
+async def watch_docker(db: AsyncSession, clients: HttpClients) -> None:
+    """Containers met het label homepage.name in Portainer worden tegels (ronde 2 nr. 7), als dat aan staat. Per
+    Portainer onthouden welke containers al een tegel kregen: een weggehaalde tegel komt niet terug."""
+    if not (await autotegels.settings(db))["docker"]:
+        return
+    tiles_now = (await db.execute(select(Service))).scalars().all()
+    have = {(s.config or {}).get("auto_docker") for s in tiles_now} - {None}
+    # Een container waarvan het adres al een tegel heeft (zelf gemaakt, of uit NPM): geen tweede.
+    urls = {(s.url or "").rstrip("/").lower() for s in tiles_now} - {""}
+    for svc in (await db.execute(select(Service).where(Service.type == "portainer").order_by(Service.id))).scalars().all():
+        try:
+            p = build(svc, clients)
+            containers = []
+            for e in await p.envs():
+                if e.get("Status") == 1:
+                    containers += await p.containers(e["Id"])
+        except IntegrationError as e:
+            log.info("Portainer %s niet bereikbaar: %s", svc.name, e)
+            continue
+        key = f"docker_seen:{svc.id}"
+        state = await db.get(AppState, key)
+        seen = set((state.value or {}).get("keys", [])) if state else set()
+        found = autotegels.docker_tiles(containers, prefix=f"{svc.id}/")
+        tiles = [t for t in found if t["key"] not in seen and t["key"] not in have
+                 and (not t["href"] or t["href"].rstrip("/").lower() not in urls)]
+        await autotegels.add_docker_tiles(db, svc, tiles)
+        seen |= {t["key"] for t in found}
+        have |= {t["key"] for t in tiles}
+        urls |= {t["href"].rstrip("/").lower() for t in tiles if t["href"]}
+        if state is None:
+            db.add(AppState(key=key, value={"keys": sorted(seen)}))
+        else:
+            state.value = {"keys": sorted(seen)}
+
+
 async def watch_pbs(db: AsyncSession, clients: HttpClients) -> None:
     """Meldt back-ups die te oud zijn, een mislukte taak of een mislukte verify hebben (één keer per probleem)."""
     for svc in (await db.execute(select(Service).where(Service.type == "proxmoxbackupserver"))).scalars().all():

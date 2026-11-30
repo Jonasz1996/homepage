@@ -273,7 +273,16 @@ Extra's, deel 2 (beheer):
 - **snelle acties** in de zoekbalk: typ bv. `herstart vaultwarden` of `start 101` en klik, zonder het mini
   dashboard te openen. Ook `logs`, `terminal`, `beveiliging`. Enter voert de eerste uit als er geen tegel past
 - **Portainer**-integratie (type `portainer`, geheim `key` = API-sleutel): omgevingen, draaiende en gestopte
-  containers, en containers starten, stoppen of herstarten
+  containers, en containers starten, stoppen of herstarten. **Tegels uit Docker-labels** (Tegels opruimen → vanzelf):
+  een container met `homepage.name` wordt een tegel, met `homepage.group`, `homepage.href`, `homepage.icon` en
+  `homepage.description`, bv. in docker-compose:
+
+  ```yaml
+  labels:
+    homepage.name: Jellyfin
+    homepage.group: Media
+    homepage.href: http://192.168.0.80:8096
+  ```
 
 Extra's, deel 3 (back-ups en capaciteit):
 
