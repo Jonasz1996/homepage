@@ -451,18 +451,31 @@ async def check_tcp(target: str, timeout: float = 5, check: dict | None = None) 
         return Outcome(False, error="Doel moet host:poort zijn")
     host = host.strip("[]")
     tls = bool(check.get("tls"))
+    starttls = check.get("starttls") if tls else None
     kwargs = {}
     if tls:
         kwargs = {"ssl": tls_context(bool(check.get("insecure"))),
                   "server_hostname": (check.get("tls_name") or "").strip() or host}
     start = time.perf_counter()
     try:
-        _, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port), **kwargs), timeout=timeout)
+        async with asyncio.timeout(timeout):
+            if starttls:
+                reader, writer = await asyncio.open_connection(host, int(port))
+                try:
+                    await _starttls(reader, writer, starttls)
+                    await writer.start_tls(kwargs["ssl"], server_hostname=kwargs["server_hostname"])
+                except BaseException:
+                    writer.close()
+                    raise
+            else:
+                _, writer = await asyncio.open_connection(host, int(port), **kwargs)
         ms = (time.perf_counter() - start) * 1000
         expires = _ssl_expiry(writer.get_extra_info("ssl_object")) if tls else None
         writer.close()
         return Outcome(True, round(ms, 1), cert_expires=expires)
-    except asyncio.TimeoutError:
+    except StartTlsError as e:
+        return Outcome(False, error=str(e)[:300])
+    except (asyncio.TimeoutError, TimeoutError):
         return Outcome(False, error="Time-out")
     except ssl.SSLCertVerificationError as e:
         hint = "" if check.get("tls_name") or not _is_ip(host) else ": vul de naam op het certificaat in, of kies insecure"
@@ -471,6 +484,43 @@ async def check_tcp(target: str, timeout: float = 5, check: dict | None = None) 
         return Outcome(False, error=f"TLS mislukt ({e.reason or e}): spreekt deze poort wel TLS?"[:300])
     except OSError as e:
         return Outcome(False, error=_short(e))
+
+
+class StartTlsError(Exception):
+    pass
+
+
+# STARTTLS (ronde 8 nr. 2): wat de server eerst zegt, en dan (commando, wat hij moet antwoorden) na elkaar. SMTP: eerst
+# EHLO, dan STARTTLS (niet samen versturen: zonder PIPELINING mag dat niet).
+STARTTLS = {
+    "smtp": ("220", [(b"EHLO homepage\r\n", "250"), (b"STARTTLS\r\n", "220")]),
+    "imap": ("* OK", [(b"a1 STARTTLS\r\n", "a1 OK")]),
+    "pop3": ("+OK", [(b"STLS\r\n", "+OK")]),
+}
+
+
+async def _reply(reader) -> str:
+    """Eén antwoord; bij SMTP over meerdere regels (250-...) tot de laatste (250 ...)."""
+    while True:
+        line = (await reader.readline()).decode("utf-8", errors="replace").rstrip("\r\n")
+        if not line:
+            raise StartTlsError("De server sloot de verbinding voor STARTTLS")
+        if not (len(line) > 3 and line[:3].isdigit() and line[3] == "-"):
+            return line
+
+
+async def _starttls(reader, writer, kind: str) -> None:
+    hello, steps = STARTTLS[kind]
+    greeting = await _reply(reader)
+    if not greeting.startswith(hello):
+        raise StartTlsError(f"Geen {kind.upper()}-server: {greeting[:80]}")
+    for command, ok in steps:
+        writer.write(command)
+        await writer.drain()
+        answer = await _reply(reader)
+        if not answer.startswith(ok):
+            word = command.split()[-1 if kind != "smtp" else 0].decode()
+            raise StartTlsError(f"{word} geweigerd: {answer[:80]}")
 
 
 def _is_ip(host: str) -> bool:

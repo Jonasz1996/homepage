@@ -73,3 +73,59 @@ def test_schema():
     assert CheckIn(type="http", tls=True, tls_name="x.be").tls is None
     with pytest.raises(ValidationError):
         CheckIn(type="tcp", target="a:1", tls=True, tls_name="geen spaties")
+
+
+def _mailserver(ctx, kind: str, refuse: bool = False):
+    """Een nep-SMTP/IMAP/POP3-server die na STARTTLS overgaat op TLS (ronde 8 nr. 2)."""
+    async def handle(reader, writer):
+        if kind == "smtp":
+            writer.write(b"220-mail.lan ESMTP\r\n220 klaar\r\n")
+            assert (await reader.readline()).startswith(b"EHLO")
+            writer.write(b"250-mail.lan\r\n250 STARTTLS\r\n")
+            assert (await reader.readline()) == b"STARTTLS\r\n"
+            writer.write(b"454 niet nu\r\n" if refuse else b"220 ga je gang\r\n")
+        elif kind == "imap":
+            writer.write(b"* OK IMAP4rev1 klaar\r\n")
+            assert (await reader.readline()) == b"a1 STARTTLS\r\n"
+            writer.write(b"a1 OK begin TLS\r\n")
+        else:
+            writer.write(b"+OK POP3 klaar\r\n")
+            assert (await reader.readline()) == b"STLS\r\n"
+            writer.write(b"+OK begin TLS\r\n")
+        await writer.drain()
+        if not refuse:
+            await writer.start_tls(ctx)
+            await reader.read(1)  # wachten tot de client sluit
+        writer.close()
+    return handle
+
+
+@pytest.mark.parametrize("kind", ["smtp", "imap", "pop3"])
+async def test_starttls(tmp_path, kind):
+    server = await asyncio.start_server(_mailserver(_cert(tmp_path), kind), "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    async with server:
+        out = await check_tcp(f"127.0.0.1:{port}", 5, {"tls": True, "insecure": True, "starttls": kind})
+        assert out.ok, out.error
+        assert out.cert_expires == END
+
+
+async def test_starttls_geweigerd_en_verkeerde_server(tmp_path):
+    server = await asyncio.start_server(_mailserver(_cert(tmp_path), "smtp", refuse=True), "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    async with server:
+        out = await check_tcp(f"127.0.0.1:{port}", 5, {"tls": True, "insecure": True, "starttls": "smtp"})
+    assert not out.ok and out.error.startswith("STARTTLS geweigerd: 454")
+    server = await asyncio.start_server(_mailserver(_cert(tmp_path), "pop3"), "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    async with server:
+        out = await check_tcp(f"127.0.0.1:{port}", 5, {"tls": True, "insecure": True, "starttls": "imap"})
+    assert not out.ok and out.error.startswith("Geen IMAP-server")
+
+
+def test_starttls_schema():
+    assert CheckIn(type="tcp", target="a:587", tls=True, starttls="smtp").starttls == "smtp"
+    with pytest.raises(ValidationError):
+        CheckIn(type="tcp", target="a:587", starttls="smtp")  # zonder tls
+    with pytest.raises(ValidationError):
+        CheckIn(type="tcp", target="a:587", tls=True, starttls="ftp")

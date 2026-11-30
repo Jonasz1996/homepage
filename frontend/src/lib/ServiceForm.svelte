@@ -30,6 +30,7 @@
   // tcp met TLS (ronde 7 nr. 6): LDAPS, SMTPS, IMAPS.
   let tcpTls = $state(!!c0.tls)
   let tlsName = $state(c0.tls_name || '')
+  let starttls = $state(c0.starttls || '')
   let dnsExpect = $state(c0.expect || '')
   let dnsRecord = $state(c0.record || 'A')
   // Wanneer down, hoe melden, en de HTTP-opties (wat Uptime Kuma ook kon).
@@ -152,6 +153,7 @@
       Object.assign(c, {
         tls: true,
         ...(tlsName.trim() ? { tls_name: tlsName.trim() } : {}),
+        ...(starttls ? { starttls } : {}),
         ...(checkInsecure ? { insecure: true } : {}),
         ...(!certNotify ? { cert_notify: false } : {}),
       })
@@ -308,6 +310,15 @@
             <div>
               <label class="lbl" for="sf-tlsname">Naam op het certificaat (optioneel)</label>
               <input id="sf-tlsname" bind:value={tlsName} placeholder="leeg = de host van het doel, bv. ldap.jbogaert.be" />
+            </div>
+            <div>
+              <label class="lbl" for="sf-starttls">Eerst STARTTLS</label>
+              <select id="sf-starttls" bind:value={starttls}>
+                <option value="">nee, meteen TLS (636, 465, 993)</option>
+                <option value="smtp">SMTP (587, 25)</option>
+                <option value="imap">IMAP (143)</option>
+                <option value="pop3">POP3 (110)</option>
+              </select>
             </div>
           </div>
           <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend)</label>

@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 133,
+    datum: '2026-11-30',
+    titel: 'Check: STARTTLS voor mail',
+    items: ['Een TCP-check met TLS kan nu eerst STARTTLS doen: SMTP (587), IMAP (143) of POP3 (110). Zo check je ook een mailserver die TLS pas na de begroeting start, met de vervaldatum van zijn certificaat.'],
+    instellen: [],
+  },
+  {
     nr: 132,
     datum: '2026-11-30',
     titel: 'Het dashboard laadt sneller',

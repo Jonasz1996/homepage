@@ -972,7 +972,7 @@ Optimalisaties:
 Het dashboard doet alles wat je in Uptime Kuma gebruikte, zodat Kuma weg kan. Per tegel onder **✎ bewerken →
 Monitoring**:
 
-- **soorten checks**: HTTP(S), ping, TCP-poort (met *TLS* ook de handshake en de vervaldatum van het certificaat, voor LDAPS, SMTPS of IMAPS), DNS (A of AAAA, via een gekozen DNS-server zoals AdGuard, met een
+- **soorten checks**: HTTP(S), ping, TCP-poort (met *TLS* ook de handshake en de vervaldatum van het certificaat, voor LDAPS, SMTPS of IMAPS, en na STARTTLS voor SMTP, IMAP of POP3), DNS (A of AAAA, via een gekozen DNS-server zoals AdGuard, met een
   verwacht IP), **push** (een script meldt zich, zie hieronder), **Docker-container** (draait hij en is hij niet
   unhealthy, via je Portainer-tegel) en **API van de tegel** (de API van de integratie met zijn eigen versleutelde
   sleutels, dus ook achter een login, met een pad en een JSON-veld naar keuze)
