@@ -46,6 +46,10 @@ WEEKDAYS = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
 
 # feed-url -> (opgehaald op (monotonic), opgehaald op (epoch), tekst)
 _FEEDS: dict[str, tuple[float, float, str]] = {}
+# Gelezen afspraken per feedtekst (ronde 9 nr. 2): tegel, mini dashboard en check lezen dezelfde tekst maar één keer.
+# Sleutel: sha256 van de tekst; hoogstens PARSED_MAX feeds, de oudste eerst weg.
+_PARSED: dict[str, list] = {}
+PARSED_MAX = 32
 
 
 # --- ICS lezen ---------------------------------------------------------------------------------------------------
@@ -114,6 +118,18 @@ def parse(text: str) -> list[dict[str, list[Prop]]]:
         if cur is not None and stack and stack[-1] == "VEVENT":
             cur.setdefault(p.name, []).append(p)
     return events
+
+
+def parse_cached(text: str) -> list[dict[str, list[Prop]]]:
+    """parse(), maar één keer per tekst. De afspraken zelf worden nooit gewijzigd (expand leest alleen)."""
+    key = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
+    hit = _PARSED.pop(key, None)
+    if hit is None:
+        hit = parse(text)
+    _PARSED[key] = hit  # achteraan: het laatst gebruikt
+    while len(_PARSED) > PARSED_MAX:
+        _PARSED.pop(next(iter(_PARSED)))
+    return hit
 
 
 def unescape(v: str) -> str:
@@ -466,7 +482,7 @@ class IcsAgenda(Integration):
 
     async def _one(self, now: datetime) -> tuple[list[Occurrence], float, str | None, int]:
         text, at, warn = await self.fetch()
-        events = parse(text)
+        events = parse_cached(text)
         midnight = now.astimezone(self.tz).replace(hour=0, minute=0, second=0, microsecond=0)
         occ = expand(events, now, midnight + timedelta(days=self.days + 1), self.tz)
         return occ, at, warn, len(events)
@@ -507,7 +523,7 @@ class IcsAgenda(Integration):
                 raise IntegrationError(f"{f.feed_name}: {e}" if f is not self else str(e)) from None
             if warn:
                 raise IntegrationError(f"{f.feed_name}: {warn}" if f is not self else warn)
-            n += len(parse(text))
+            n += len(parse_cached(text))
         return {"events": n}
 
     async def summary(self) -> list[dict]:

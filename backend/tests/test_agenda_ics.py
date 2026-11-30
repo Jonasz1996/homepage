@@ -104,8 +104,10 @@ def _feed_now() -> str:
 @pytest.fixture(autouse=True)
 def _leeg():
     ics._FEEDS.clear()
+    ics._PARSED.clear()
     yield
     ics._FEEDS.clear()
+    ics._PARSED.clear()
 
 
 async def test_tegel_haalt_af_en_toe_op_en_houdt_query():
@@ -215,3 +217,21 @@ async def test_eerste_feed_moet_lukken():
         i = IcsAgenda("https://agenda.example/ics", {"feeds": ["https://b.example/b.ics"]}, {}, c)
         with pytest.raises(IntegrationError, match="Geen ICS-agenda"):
             await i.summary()
+
+
+async def test_feed_een_keer_lezen(monkeypatch):
+    calls = []
+    real = ics.parse
+    monkeypatch.setattr(ics, "parse", lambda t: calls.append(1) or real(t))
+    text = _feed_now()
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, text=text))) as c:
+        i = IcsAgenda("https://agenda.example/ics", {}, {}, c)
+        await i.summary()
+        await i.detail()
+        await i.health()
+        assert len(calls) == 1
+    # Een andere tekst wordt wel opnieuw gelezen; er blijven er hoogstens PARSED_MAX bewaard.
+    for n in range(ics.PARSED_MAX + 3):
+        ics.parse_cached(cal(f"UID:{n}\r\nSUMMARY:x\r\nDTSTART:20261201T100000Z"))
+    assert len(ics._PARSED) == ics.PARSED_MAX
