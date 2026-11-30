@@ -341,6 +341,23 @@ test('kuma vervangen: push-check, foute header en pauzeren', async () => {
   await page.keyboard.press('Escape')
 })
 
+test('check nu testen in het formulier, zonder op te slaan', async () => {
+  // Ronde 8 nr. 3. De API van de e2e luistert op 127.0.0.1:8000; poort 1 is dicht.
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
+  await page.fill('#sf-name', 'Proef')
+  await page.locator('summary', { hasText: 'Monitoring' }).click()
+  await page.selectOption('#sf-ct', 'tcp')
+  await page.fill('#sf-target', '127.0.0.1:8000')
+  await page.getByRole('button', { name: 'nu testen' }).click()
+  await expect(page.locator('.proef [role=status]')).toHaveText(/^✓ werkt \(\d+ ms\)/)
+  await page.fill('#sf-target', '127.0.0.1:1')
+  await page.getByRole('button', { name: 'nu testen' }).click()
+  await expect(page.locator('.proef [role=status]')).toHaveText(/^✕ /)
+  await page.reload()
+  await expect(page.locator('.tile', { hasText: 'Proef' })).toHaveCount(0)
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })

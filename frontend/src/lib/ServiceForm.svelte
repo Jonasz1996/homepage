@@ -118,6 +118,18 @@
     return out
   }
 
+  // Ronde 8 nr. 3: de check één keer uitvoeren met wat er nu staat, zonder op te slaan.
+  let proef = $state(null) // { busy } of het antwoord van /checks/proef
+  async function testCheck() {
+    proef = { busy: true }
+    try {
+      proef = await api('/checks/proef', { method: 'POST', body: { check: buildCheck(), url: url.trim() || null } })
+    } catch (e) { proef = { ok: false, error: e.message } }
+  }
+  const proefText = (p) => p.ok
+    ? `✓ werkt${p.latency_ms != null ? ` (${Math.round(p.latency_ms)} ms)` : ''}${p.status_code ? ` · HTTP ${p.status_code}` : ''}${p.cert_expires ? ` · certificaat tot ${new Date(p.cert_expires).toLocaleDateString('nl-BE')}` : ''}${p.note ? ` · ${p.note}` : ''}`
+    : `✕ ${p.error || 'mislukt'}`
+
   function buildCheck() {
     const t = checkType
     const withTarget = ['http', 'tcp', 'ping', 'dns'].includes(t)
@@ -300,6 +312,12 @@
           </div>
         {/if}
       </div>
+      {#if ['http', 'tcp', 'ping', 'dns'].includes(checkType)}
+        <div class="proef">
+          <button type="button" class="mini" onclick={testCheck} disabled={proef?.busy}>{proef?.busy ? 'bezig...' : 'nu testen'}</button>
+          {#if proef && !proef.busy}<span class:ok={proef.ok} class:bad={!proef.ok} role="status">{proefText(proef)}</span>{/if}
+        </div>
+      {/if}
       {#if ['http', 'tcp', 'ping'].includes(checkType)}
         <label class="chk"><input type="checkbox" bind:checked={direct} /> zonder DNS: naar de server achter NPM, of naar het IP van NPM (de link blijft de naam)</label>
       {/if}
@@ -588,4 +606,7 @@
   .secret code.gone { text-decoration: line-through; color: var(--dim) }
   .right { margin-left: auto }
   @media (max-width: 560px) { .grid { grid-template-columns: 1fr } }
+  .proef { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 6px 0; font-size: 12.5px }
+  .proef .ok { color: var(--ok) }
+  .proef .bad { color: var(--err); overflow-wrap: anywhere }
 </style>

@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 134,
+    datum: '2026-11-30',
+    titel: 'Check nu testen',
+    items: ['Bij bewerken → Monitoring staat nu "nu testen": de check (HTTP, TCP, ping of DNS) loopt één keer met wat er ingevuld staat, zonder op te slaan, en zegt meteen of het werkt, hoe snel, en waarom niet.'],
+    instellen: [],
+  },
+  {
     nr: 133,
     datum: '2026-11-30',
     titel: 'Check: STARTTLS voor mail',
