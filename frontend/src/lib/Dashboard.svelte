@@ -211,7 +211,7 @@
       {#if !dash.viewer}<input
         class="search"
         type="search"
-        placeholder="Zoeken...  (Ctrl+K of /)"
+        placeholder="Zoeken...  (Ctrl+K of /, ?vraag = op het web)"
         aria-label="Zoeken"
         bind:value={query}
         bind:this={searchEl}
