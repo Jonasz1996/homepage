@@ -1,0 +1,116 @@
+# Checks
+
+Een check kijkt elke minuut (of zo vaak als je kiest) of een tegel werkt. Daaruit komen de kleur van de tegel, de
+uptime, de meldingen en de openbare statuspagina. Het dashboard vervangt zo Uptime Kuma.
+
+Instellen: **✎ bewerken → Monitoring** op een tegel. Met **nu testen** loopt de check één keer met wat er staat,
+zonder op te slaan.
+
+---
+
+## Welke check kies je?
+
+| Soort | Voor | Doel (leeg = uit de URL van de tegel) |
+|---|---|---|
+| **HTTP(S)** | een website of web-app | `https://plex.jbogaert.be` |
+| **TCP** | een poort die open moet staan (SSH, een database) | `192.168.0.10:22` |
+| **TCP met TLS** | LDAPS, SMTPS, IMAPS (636, 465, 993), of mail met STARTTLS (587, 143, 110) | `192.168.0.12:636` |
+| **ping** | een toestel zonder dienst (switch, printer) | `192.168.0.2` |
+| **DNS** | geeft je DNS-server (AdGuard) het juiste IP? | `nas.jbogaert.be` |
+| **push** | een script of back-up meldt zich zelf | (een push-adres) |
+| **Docker-container** | draait een container, en is hij niet *unhealthy*? | (via je Portainer-tegel) |
+| **API van de tegel** | een app achter een login, met de sleutels van de integratie | een pad en een JSON-veld |
+
+Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
+
+---
+
+## HTTP
+
+- **Goede statuscodes**: standaard alles onder 400; bv. `200-299,401` als een 401 normaal is.
+- **Woord op de pagina**: down als het woord ontbreekt, of met *mag er juist niet staan* als het er staat.
+- **JSON-veld**: bv. `status.health` = `ok`.
+- **Doorverwijzing naar een andere host** (meestal de loginpagina van Authentik) is **down**: de check ziet dan de
+  login, niet de app. Vink *doorverwijzing naar een andere host is gezond* aan als dat zo hoort, of gebruik de check
+  *API van de tegel*.
+- **Zelfondertekend**: een https-adres op een privé-IP (Proxmox op `:8006`) met een eigen certificaat is gezond, met
+  het label *zelfondertekend*. Op een naam blijft een fout certificaat down; *certificaatfouten negeren* zet dat uit.
+- Geen wachtwoorden in de headers: daarvoor is de check *API van de tegel*, met versleutelde sleutels.
+
+---
+
+## TCP met TLS
+
+Vink bij een TCP-check **TLS** aan. Dan kijkt hij ook:
+
+- of de TLS-handshake lukt ("spreekt deze poort wel TLS?" als het geen TLS is);
+- of het certificaat klopt, tenzij je *certificaatfouten negeren* aanvinkt;
+- hoe lang het certificaat nog geldt.
+
+Check je op IP, vul dan de **naam op het certificaat** in (bv. `ldap.jbogaert.be`). Voor mail die TLS pas na de
+begroeting start, kies **Eerst STARTTLS**: SMTP (587, 25), IMAP (143) of POP3 (110).
+
+---
+
+## Certificaten
+
+Bij HTTPS en TCP met TLS onthoudt het dashboard hoe lang het certificaat nog geldt. Je krijgt een melding 14 dagen
+en nog eens 3 dagen voor het verloopt. Uitzetten per tegel: *melding als het certificaat bijna verloopt*.
+
+---
+
+## Wanneer down, en wat meldt het
+
+- **Down** na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Daartussen staat de tegel oranje op
+  *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller.
+- **Melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: geen herinnering,
+  of elk uur, elke 4 uur of elke dag. Zie [Meldingen](meldingen.md).
+- **Afhankelijkheden**: hangt een CT af van zijn node, dan krijg je bij een node die down is één melding.
+- **Pauzeren** en **onderhoud** zetten de meldingen uit. Ze vragen een recente 2FA en geven zelf een melding: dat is
+  het eerste wat iemand met een gestolen sessie zou doen.
+
+---
+
+## Push-checks
+
+Een script meldt zich zelf, zoals de push-monitors van Uptime Kuma.
+
+1. Kies *push* als check, opslaan.
+2. Mini dashboard van de tegel → **push-adres maken**.
+3. Laat het script dat adres aanroepen, bv. `curl -fsS -m 10 "https://<dashboard>/api/push/<token>?status=up&msg=OK"`.
+
+Blijft het signaal langer uit dan het interval plus wat speling, of meldt het script `status=down`, dan gaat de tegel
+down. Standaard werkt het adres alleen thuis; voor een VPS vink je *ook van buitenaf* aan en zet je een uitzondering
+voor `/api/push/*` in Authentik of Cloudflare Access. Het adres zelf is het geheim: *nieuw adres* maakt het oude
+meteen ongeldig.
+
+---
+
+## Zonder DNS
+
+Een check op `https://jelly.jbogaert.be` zou via DNS bij NPM uitkomen. Met een NPM-tegel stuurt het dashboard HTTP-
+checks rechtstreeks naar de server achter NPM (met dezelfde headers), en anders naar het IP van NPM met de naam erbij.
+Klik je op de tegel, dan opent nog altijd de naam. Ping en TCP testen de naam (dus NPM): vul het IP van de server in
+als doel als je de server zelf wil. Meer in de README, [Checks rechtstreeks, zonder DNS](../README.md#uptime-kuma-vervangen).
+
+---
+
+## Uptime Kuma vervangen
+
+1. **! → instellingen → Checks op je tegels**: elke service uit Kuma heeft een tegel met een check.
+2. Push-monitors: maak ze hier en pas in je scripts host en token aan.
+3. Meldingen op je gsm aanzetten (🔔 → gsm) en een test sturen.
+4. De statuspagina en badges: [docs/statuspagina.md](statuspagina.md).
+5. Dan Kuma stoppen; bewaar zijn data een paar weken.
+
+---
+
+## Problemen
+
+- **Alle tegels down tegelijk**: de container bereikt zijn DNS of het netwerk niet. Eén melding in plaats van honderd,
+  en bovenaan **!**. Kijk de DNS-server van de container na.
+- **"Doorverwezen naar ... (loginpagina?)"**: Authentik staat voor de app. Zie HTTP hierboven.
+- **"ConnectError"**: de container bereikt het doel niet, meestal de firewall tussen de VLAN's. **net → firewall** geeft
+  de regel voor OPNsense.
+- **"Certificaat niet vertrouwd"** bij TCP met TLS op een IP: vul de naam op het certificaat in.
+- **Een tegel staat grijs**: de check geeft geen resultaat meer (de worker loopt niet). Kijk in **!**.

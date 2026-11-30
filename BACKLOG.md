@@ -40,7 +40,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 6. [x] (#160) **Statuspagina: uptime over 30 dagen.** Naast 24 uur en 7 dagen, zoals de statuspagina van Uptime Kuma.
 7. [x] (#161) **Security: test op de CSP.** `script-src` zonder `unsafe-inline` of `unsafe-eval`, `frame-ancestors 'none'`,
    en geen inline scripts in de gebouwde `index.html`.
-8. [ ] **Docs: handleiding checks.** `docs/checks.md`: de soorten checks, wanneer down, meldingen, TLS en
+8. [x] (#162) **Docs: handleiding checks.** `docs/checks.md`: de soorten checks, wanneer down, meldingen, TLS en
    certificaten, push-checks, en Uptime Kuma vervangen.
 9. [ ] **e2e: TLS in het checkformulier.** Een TCP-check met TLS en een naam op het certificaat opslaan en terugzien.
 10. [ ] **Agenda: meerdere feeds in één tegel.** Een ICS-tegel met meer dan één adres (bv. de eigen agenda en die van
