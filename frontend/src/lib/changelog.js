@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 96,
+    datum: '2026-11-30',
+    titel: 'Docker-labels: container weg',
+    items: ['Verdwijnt een container met homepage-labels uit Portainer, dan staat zijn tegel in Tegels opruimen als "container weg". Niets wordt vanzelf gewist, en komt de container terug, dan verdwijnt het label weer. Is een omgeving in Portainer offline, dan wacht het dashboard.'],
+    instellen: [],
+  },
+  {
     nr: 95,
     datum: '2026-11-30',
     titel: 'Statuspagina: storingen van de week',

@@ -103,11 +103,12 @@ async def test_dode_tegels_naar_archief(authed):
 
 
 class _FakePortainer:
-    def __init__(self, containers):
+    def __init__(self, containers, envs=None):
         self.containers_ = containers
+        self.envs_ = envs if envs is not None else [{"Id": 1, "Status": 1}, {"Id": 2, "Status": 2}]
 
     async def envs(self):
-        return [{"Id": 1, "Status": 1}, {"Id": 2, "Status": 2}]
+        return self.envs_
 
     async def containers(self, env_id):
         assert env_id == 1  # een omgeving die offline is, niet vragen
@@ -158,4 +159,41 @@ async def test_docker_labels(authed, monkeypatch):
     await db.commit()
     names = [s.name for s in (await db.execute(select(Service).where(Service.group_id == media.id))).scalars()]
     assert names == ["Sonarr"]  # groep "media" = de bestaande groep Media
+    await agen.aclose()
+
+
+async def test_docker_container_weg(authed, monkeypatch):
+    """Ronde 3 nr. 4: verdwijnt een container met labels, dan staat zijn tegel in Tegels opruimen (niet gewist). Is een
+    omgeving offline, dan beslist het niets; komt de container terug, dan is hij weer gewoon een tegel."""
+    agen, db = await _db()
+    g, _ = await _base(db)
+    db.add(Service(group_id=g.id, name="Portainer", url="http://192.168.0.70:9000", type="portainer", config={}))
+    await db.commit()
+    envs = [{"Id": 1, "Status": 1}]
+    containers = [_c("jellyfin", name="Jellyfin", href="http://192.168.0.80:8096"), _c("db", name="Postgres")]
+    monkeypatch.setattr(watchers, "build", lambda svc, clients: _FakePortainer(containers, envs))
+    await autotegels.save(db, {"docker": True})
+    await watchers.watch_docker(db, None)
+    await db.commit()
+
+    async def reasons():
+        return {c["name"]: c["reason"] for c in (await authed.get("/api/opruimen")).json()["candidates"]}
+
+    gone = containers.pop()  # Postgres weg
+    envs.append({"Id": 2, "Status": 2})  # en een omgeving offline: dan niets beslissen
+    await watchers.watch_docker(db, None)
+    await db.commit()
+    assert "Postgres" not in await reasons()
+    envs.pop()
+    await watchers.watch_docker(db, None)
+    await db.commit()
+    assert (await reasons()).get("Postgres") == "container" and "Jellyfin" not in await reasons()
+    assert (await db.execute(select(Service).where(Service.name == "Postgres"))).scalars().one()  # niet gewist
+
+    containers.append(gone)
+    await watchers.watch_docker(db, None)
+    await db.commit()
+    db.expire_all()
+    pg = (await db.execute(select(Service).where(Service.name == "Postgres"))).scalars().one()
+    assert "docker_weg" not in pg.config and "Postgres" not in await reasons()
     await agen.aclose()

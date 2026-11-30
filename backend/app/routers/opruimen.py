@@ -48,8 +48,8 @@ async def _save_hidden(db: AsyncSession, keys: dict[str, str]) -> None:
 
 @router.get("")
 async def candidates(days: int = DEFAULT_DAYS, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Wat weg mag: alles in het archief, tegels die minstens `days` dagen down zijn (zonder lopend onderhoud) en
-    tegels met dezelfde link als een andere."""
+    """Wat weg mag: alles in het archief, tegels uit Docker-labels waarvan de container weg is, tegels die minstens
+    `days` dagen down zijn (zonder lopend onderhoud) en tegels met dezelfde link als een andere."""
     days = max(1, min(days, 365))
     groups = list((await db.execute(select(Group))).scalars().all())
     names = {g.id: g.name for g in groups}
@@ -64,6 +64,9 @@ async def candidates(days: int = DEFAULT_DAYS, user: User = Depends(current_user
         reason, since = None, None
         if (archive is not None and s.group_id == archive.id) or cfg.get("cf_weg"):
             reason, since = "archief", cfg.get("cf_weg") or cfg.get("auto_weg")
+        elif cfg.get("docker_weg"):
+            # Tegel uit Docker-labels waarvan de container uit Portainer verdween (ronde 3 nr. 4).
+            reason, since = "container", cfg["docker_weg"]
         elif st is not None and st.status == "down" and not (s.check or {}).get("paused") \
                 and (s.maintenance_until is None or _utc(s.maintenance_until) < now) \
                 and _utc(st.since) <= now - timedelta(days=days):
