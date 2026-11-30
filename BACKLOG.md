@@ -32,7 +32,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    komt meteen.
 2. [x] (#88) **Openbare statuspagina (vervanger van de statuspagina van Uptime Kuma).** Opt-in, alleen-lezen, geen
    login: gekozen tegels met up/down, uptime 24 u/7 d en lopend onderhoud. Geen adressen, fouten of notities.
-3. [ ] **Statusbadges.** `/api/badge/<sleutel>.svg` per tegel (up/down, uptime), voor een README of wiki, zoals
+3. [x] (#89) **Statusbadges.** `/api/badge/<sleutel>.svg` per tegel (up/down, uptime), voor een README of wiki, zoals
    Kuma. Alleen voor tegels die op de statuspagina staan.
 4. [ ] **Authentik-groepen → rol.** Forward-auth geeft ook `X-authentik-groups` door: een groep (bv.
    `homepage-kijkers`) maakt van een onbekende naam een alleen-lezen login op een gekoppeld kijkersaccount, een

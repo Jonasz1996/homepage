@@ -10,6 +10,7 @@ Van buitenaf komt /status alleen binnen als NPM (of de tunnel) het doorlaat; zon
 dan over je services ziet."""
 
 import time
+from html import escape
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -52,26 +53,34 @@ def _state(s: Service, st: ServiceState | None, now: datetime) -> str:
 async def build(db: AsyncSession, cfg: dict, now: datetime | None = None) -> dict:
     """Wat de openbare pagina toont. Alleen de gekozen tegels, met de naam die je ervoor koos."""
     now = now or datetime.now(timezone.utc)
+    out = [e for _, e in await entries(db, cfg, now)]
+    down = sum(1 for x in out if x["status"] == "down")
+    overall = "storing" if down else "onderhoud" if any(x["status"] == "onderhoud" for x in out) else "ok"
+    return {"title": cfg["title"], "intro": cfg["intro"], "at": now.isoformat(), "overall": overall, "down": down,
+            "services": out}
+
+
+async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None = None) -> list[tuple[int, dict]]:
+    """(id, wat de pagina over die tegel toont) voor de gekozen tegels, of alleen `only`."""
     wanted = {int(t["id"]): t for t in cfg["tiles"] if str(t.get("id", "")).isdigit()}
+    if only is not None:
+        wanted = {k: v for k, v in wanted.items() if k == only}
     services = {s.id: s for s in (await db.execute(select(Service).where(Service.id.in_(wanted)))).scalars()}
     states = {s.service_id: s for s in (await db.execute(
         select(ServiceState).where(ServiceState.service_id.in_(wanted)))).scalars()}
-    day = await rollup.totals(db, now - timedelta(hours=24), hourly=False)
-    week = await rollup.totals(db, now - timedelta(days=7))
+    day = await rollup.totals(db, now - timedelta(hours=24), service_id=only, hourly=False)
+    week = await rollup.totals(db, now - timedelta(days=7), service_id=only)
     out = []
     for sid, t in wanted.items():
         s = services.get(sid)
         if s is None:
             continue
         state = _state(s, states.get(sid), now)
-        out.append({"name": (t.get("name") or s.name)[:80], "status": state,
+        out.append((sid, {"name": (t.get("name") or s.name)[:80], "status": state,
                     "uptime_24h": day[(sid, 0)].uptime if (sid, 0) in day else None,
                     "uptime_7d": week[(sid, 0)].uptime if (sid, 0) in week else None,
-                    "onderhoud_tot": _utc(s.maintenance_until).isoformat() if state == "onderhoud" else None})
-    down = sum(1 for x in out if x["status"] == "down")
-    overall = "storing" if down else "onderhoud" if any(x["status"] == "onderhoud" for x in out) else "ok"
-    return {"title": cfg["title"], "intro": cfg["intro"], "at": now.isoformat(), "overall": overall, "down": down,
-            "services": out}
+                    "onderhoud_tot": _utc(s.maintenance_until).isoformat() if state == "onderhoud" else None}))
+    return out
 
 
 @router.get("/api/openbaar/status")
@@ -124,4 +133,68 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
     await audit(db, request, user, "statuspagina", enabled=data.enabled, tiles=len(tiles))
     await db.commit()
     _cache.clear()
+    _badge_cache.clear()
     return await settings(db)
+
+
+# --- badges (ronde 1 nr. 3) --------------------------------------------------------------------------------------
+# /api/openbaar/badge/<id>.svg (status) en /api/openbaar/badge/<id>/uptime.svg (uptime 24 u), zoals de badges van
+# Kuma, voor een README of wiki. Alleen voor tegels op de statuspagina (en alleen als die aan staat), met de naam die je
+# daar koos.
+
+_COLORS = {"up": "#3fb950", "down": "#e5534b", "onderhoud": "#d29922", "onbekend": "#8b949e"}
+
+
+def _w(text: str) -> int:
+    return 10 + int(len(text) * 6.4)
+
+
+def badge_svg(label: str, value: str, color: str) -> str:
+    lw, vw = _w(label), _w(value)
+    label, value = escape(label), escape(value)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{lw + vw}" height="20" role="img" '
+            f'aria-label="{label}: {value}"><title>{label}: {value}</title>'
+            f'<rect width="{lw}" height="20" fill="#555"/><rect x="{lw}" width="{vw}" height="20" fill="{color}"/>'
+            f'<g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">'
+            f'<text x="{lw / 2}" y="14">{label}</text><text x="{lw + vw / 2}" y="14">{value}</text></g></svg>')
+
+
+_badge_cache: dict[tuple[int, int], tuple[float, dict]] = {}
+
+
+async def _badge_data(db: AsyncSession, service_id: int) -> dict:
+    """Wat de badge toont, 30 s onthouden (een README op een drukke wiki vraagt hem vaak)."""
+    key = (id(db.bind), service_id)
+    hit = _badge_cache.get(key)
+    if hit and hit[0] > time.monotonic():
+        return hit[1]
+    cfg = await settings(db)
+    if not cfg["enabled"] or service_id not in {int(t["id"]) for t in cfg["tiles"]}:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen badge voor deze tegel")
+    found = await entries(db, cfg, datetime.now(timezone.utc), only=service_id)
+    if not found:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen badge voor deze tegel")
+    if len(_badge_cache) > 500:
+        _badge_cache.clear()
+    _badge_cache[key] = (time.monotonic() + CACHE_S, found[0][1])
+    return found[0][1]
+
+
+def _svg(body: str) -> Response:
+    return Response(body, media_type="image/svg+xml",
+                    headers={"Cache-Control": f"public, max-age={CACHE_S}", "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/api/openbaar/badge/{service_id}.svg")
+async def badge_status(service_id: int, db: AsyncSession = Depends(get_db)):
+    x = await _badge_data(db, service_id)
+    label = {"up": "up", "down": "down", "onderhoud": "onderhoud", "onbekend": "?"}[x["status"]]
+    return _svg(badge_svg(x["name"], label, _COLORS[x["status"]]))
+
+
+@router.get("/api/openbaar/badge/{service_id}/uptime.svg")
+async def badge_uptime(service_id: int, db: AsyncSession = Depends(get_db)):
+    x = await _badge_data(db, service_id)
+    up = x.get("uptime_24h")
+    color = "#8b949e" if up is None else "#3fb950" if up >= 0.99 else "#d29922" if up >= 0.95 else "#e5534b"
+    return _svg(badge_svg(f"{x['name']} 24 u", "—" if up is None else f"{up * 100:.2f}%".replace(".00%", "%"), color))
