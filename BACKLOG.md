@@ -45,7 +45,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    nu na elkaar; tegelijk opent het venster sneller.
 8. [x] (#143) **Docs: de functielijst in de README bijwerken.** Ronde 4 en 5 (feed, secties, zoekmachine, weer op naam,
    onderhoud uit ClusterForge, groepen) staan nog niet in *Functies*.
-9. [ ] **UX: tip in het zoekveld.** Vindt het zoekveld niets, dan de tip "?vraag zoekt op het web" met een knop die
+9. [x] (#144) **UX: tip in het zoekveld.** Vindt het zoekveld niets, dan de tip "?vraag zoekt op het web" met een knop die
    dat meteen doet.
 10. [ ] **Security: het hele dashboard niet in zoekmachines.** Ook de loginpagina en de rest krijgen noindex (nu alleen
     de openbare routes, #133); /status volgt de instelling.

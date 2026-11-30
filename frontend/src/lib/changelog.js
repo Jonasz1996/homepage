@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 123,
+    datum: '2026-11-30',
+    titel: 'Zoekveld: op het web zoeken als er niets is',
+    items: ['Vindt het zoekveld niets in het dashboard, dan staat er een knop om meteen op het web te zoeken met je zoekmachine, en de tip dat ?vraag dat ook doet.'],
+    instellen: [],
+  },
+  {
     nr: 122,
     datum: '2026-11-30',
     titel: 'Weergave opent sneller',
