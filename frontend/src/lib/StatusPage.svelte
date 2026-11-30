@@ -28,6 +28,7 @@
   const dayClass = (d) => (d == null ? 'none' : d >= 0.999 ? 'g' : d >= 0.95 ? 'o' : 'r')
   const dayLabel = (back) => (back === 0 ? 'vandaag' : new Date(Date.now() - back * 86400000).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }))
   const at = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const dur = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 360) / 10} u` : `${Math.round(s / 86400)} dagen`)
 </script>
 
 <main class="sp">
@@ -56,6 +57,17 @@
             <li class="onbekend"><span class="n">Nog geen services gekozen.</span></li>
           {/each}
         </ul>
+        {#if data.storingen?.length}
+          <h2>Storingen, laatste 7 dagen</h2>
+          <ul class="inc">
+            {#each data.storingen as x}
+              <li class:open={!x.tot}><span class="n">{x.name}</span>
+                <span class="st">{at(x.van)} – {x.tot ? at(x.tot) : 'nu'} · {dur(x.duur_s)}{x.tot ? '' : ', loopt nog'}</span></li>
+            {/each}
+          </ul>
+        {:else if data.storingen}
+          <p class="hint">Geen storingen in de laatste 7 dagen.</p>
+        {/if}
         <p class="hint">Bijgewerkt {at(data.at)} · uptime over 24 uur · 7 dagen</p>
       </div>
     </Card>
@@ -79,6 +91,9 @@
   .days i.g { background: var(--ok) }
   .days i.o { background: var(--mid) }
   .days i.r { background: var(--err) }
+  h2 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600 }
+  .inc li { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; padding: 4px 0 }
+  .inc li.open .n { color: var(--err) }
   .msg { padding: 8px 10px; border-radius: 8px; background: var(--fill); font-size: 13px; border-left: 3px solid var(--muted) }
   .msg.onderhoud { border-left-color: var(--mid) }
   .msg.storing { border-left-color: var(--err) }

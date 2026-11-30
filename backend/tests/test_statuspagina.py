@@ -119,3 +119,35 @@ async def test_dertig_dagen_en_bericht(authed):
     assert sum(d is not None for d in days) >= 2
     assert (await authed.put("/api/statuspagina", json={"bericht_niveau": "paniek"})).status_code == 422
     await agen.aclose()
+
+
+async def test_storingen_van_de_week(authed):
+    """Ronde 3 nr. 3: de storingen van de laatste 7 dagen, nieuwste eerst, een lopende storing bovenaan. Alleen
+    tegels op de pagina, met hun naam daar; geen foutmelding."""
+    from app.models import Event
+
+    statuspagina._cache.clear()
+    agen, db = await _db()
+    plex, nas = await _fill(db)
+    other = Service(group_id=(await db.get(Service, plex)).group_id, name="Geheim")
+    db.add(other)
+    await db.flush()
+    now = datetime.now(timezone.utc)
+
+    def hersteld(sid, days, minutes):
+        end = now - timedelta(days=days)
+        return Event(kind="storing", level="ok", title="Plex is weer bereikbaar", body="ConnectError 192.168.0.50",
+                     service_id=sid, ts=end, data={"down_s": minutes * 60,
+                                                   "down_at": (end - timedelta(minutes=minutes)).isoformat()})
+    db.add_all([hersteld(plex, 1, 5), hersteld(nas, 3, 90), hersteld(plex, 10, 7), hersteld(other.id, 1, 3),
+                Event(kind="storing", level="err", title="Plex is down", service_id=plex, ts=now, data={"down": True})])
+    await db.commit()
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "name": "Films"}, {"id": nas}]})
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    r = await anon.get("/api/openbaar/status")
+    got = r.json()["storingen"]
+    assert [(x["name"], x["tot"] is None, x["duur_s"]) for x in got][1:] == [("Films", False, 300), ("NAS", False, 5400)]
+    assert got[0]["name"] == "Films" and got[0]["tot"] is None  # loopt nog (Plex is nu down)
+    assert "192.168" not in r.text and "Geheim" not in r.text and "ConnectError" not in r.text
+    await anon.aclose()
+    await agen.aclose()

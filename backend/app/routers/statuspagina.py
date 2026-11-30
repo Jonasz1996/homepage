@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db
 from ..deps import audit, current_user, limit_ip
-from ..models import AppState, Service, ServiceState, User
+from ..models import AppState, Event, Service, ServiceState, User
 from ..monitoring import rollup
 
 router = APIRouter(tags=["statuspagina"])
@@ -31,6 +31,8 @@ MAX_TILES = 100
 CACHE_S = 30
 DAY = 86400
 DAYS = 30
+INCIDENT_DAYS = 7
+MAX_INCIDENTS = 20
 _cache: dict[int, tuple[float, dict]] = {}
 
 # Zoveel verzoeken per minuut per IP op de openbare routes (ronde 2 nr. 1); daarna 429.
@@ -84,7 +86,35 @@ async def build(db: AsyncSession, cfg: dict, now: datetime | None = None) -> dic
     overall = "storing" if down else "onderhoud" if any(x["status"] == "onderhoud" for x in out) else "ok"
     return {"title": cfg["title"], "intro": cfg["intro"], "at": now.isoformat(), "overall": overall, "down": down,
             "bericht": cfg["bericht"], "bericht_niveau": cfg["bericht_niveau"] if cfg["bericht"] else None,
-            "services": out}
+            "services": out, "storingen": await incidents(db, cfg, now)}
+
+
+async def incidents(db: AsyncSession, cfg: dict, now: datetime) -> list[dict]:
+    """De storingen van de laatste INCIDENT_DAYS dagen (ronde 3 nr. 3), nieuwste eerst: welke tegel (de naam van de
+    pagina), van wanneer tot wanneer. Geen foutmeldingen of adressen. Een storing die nog loopt, heeft geen einde."""
+    names = {int(t["id"]): t.get("name") or "" for t in cfg["tiles"] if str(t.get("id", "")).isdigit()}
+    if not names:
+        return []
+    services = {s.id: s for s in (await db.execute(select(Service).where(Service.id.in_(names)))).scalars()}
+    label = {sid: (names[sid] or s.name)[:80] for sid, s in services.items()}
+    out = []
+    since = now - timedelta(days=INCIDENT_DAYS)
+    for e in (await db.execute(select(Event).where(Event.kind == "storing", Event.service_id.in_(label),
+                                                   Event.ts >= since).order_by(Event.ts.desc()))).scalars():
+        d = e.data or {}
+        if not d.get("down_s") or not d.get("down_at"):
+            continue  # alleen "weer bereikbaar": daarin staat hoe lang het duurde
+        out.append({"name": label[e.service_id], "van": d["down_at"], "tot": _utc(e.ts).isoformat(),
+                    "duur_s": int(d["down_s"])})
+    for st in (await db.execute(select(ServiceState).where(ServiceState.service_id.in_(label),
+                                                           ServiceState.status == "down"))).scalars():
+        s = services[st.service_id]
+        if st.since is not None and _state(s, st, now) == "down":
+            out.append({"name": label[st.service_id], "van": _utc(st.since).isoformat(), "tot": None,
+                        "duur_s": int((now - _utc(st.since)).total_seconds())})
+    ongoing = [x for x in out if x["tot"] is None]
+    done = sorted((x for x in out if x["tot"] is not None), key=lambda x: x["tot"], reverse=True)
+    return (ongoing + done)[:MAX_INCIDENTS]
 
 
 async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None = None) -> list[tuple[int, dict]]:
