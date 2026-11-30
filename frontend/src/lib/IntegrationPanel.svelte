@@ -142,7 +142,7 @@
                 <tbody>
                   {#each visible(sec, i) as r}
                     <tr>
-                      {#each rowCells(r) as c}<td class="lv-{c.level || 'none'}">{#if c.href}<a href={c.href} target="_blank" rel="noopener">{value(c.v)}</a>{:else}{value(c.v)}{/if}</td>{/each}
+                      {#each rowCells(r) as c}<td class="lv-{c.level || 'none'}">{#if /^#[0-9a-f]{6}$/i.test(c.color || '')}<span class="feed" style="background:{c.color}" aria-hidden="true"></span>{/if}{#if c.href}<a href={c.href} target="_blank" rel="noopener">{value(c.v)}</a>{:else}{value(c.v)}{/if}</td>{/each}
                       {#if rowActions(r).length}
                         <td class="acts">
                           {#each rowActions(r) as a}
@@ -201,6 +201,7 @@
   .tbl th { position: sticky; top: 0; background: #151515; text-align: left; color: var(--muted); font-weight: 400; font-size: 11.5px; padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1) }
   .tbl td { padding: 4px 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); white-space: nowrap }
   .tbl td.lv-ok { color: var(--ok) }
+  .feed { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle }
   .tbl td.lv-warn { color: var(--mid) }
   .tbl td.lv-err { color: var(--err) }
   .tbl td.lv-muted { color: var(--dim) }

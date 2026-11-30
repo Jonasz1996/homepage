@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 138,
+    datum: '2026-11-30',
+    titel: 'Agenda: meerdere feeds in één tegel',
+    items: ['Een agendategel (ICS) kan nu meer dan één feed tonen, bv. je eigen agenda en die van Sonarr of Radarr, samen in één lijst. Het mini dashboard krijgt een kolom agenda met per feed een eigen kleur. Lukt een extra feed niet, dan blijft de rest staan met een oranje waarschuwing.'],
+    instellen: ['Optioneel, bij de agendategel: feeds = extra adressen, één per regel als naam = url (de sleutel in de url, bv. ?apikey=...), en name = de naam van de eerste feed.'],
+  },
+  {
     nr: 137,
     datum: '2026-11-30',
     titel: 'Handleiding checks',

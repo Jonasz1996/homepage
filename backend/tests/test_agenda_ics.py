@@ -1,5 +1,6 @@
 """Agenda uit een ICS-feed: lezen, herhalingen, tijdzones, cache en de tegel."""
 
+import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -156,3 +157,61 @@ async def test_geen_ics_en_aanmelding():
 
 def test_geregistreerd():
     assert REGISTRY["ics"] is IcsAgenda
+
+
+def test_extra_feeds_lezen():
+    assert ics.extra_feeds("Sonarr = https://sonarr.example/Sonarr.ics?apikey=a=b\n\nwebcal://radarr.example/r.ics\nftp://x\nkapot") == [
+        ("Sonarr", "https://sonarr.example/Sonarr.ics?apikey=a=b"), ("radarr", "https://radarr.example/r.ics")]
+    assert ics.extra_feeds([{"name": "Werk", "url": "https://werk.example/a.ics"}, "https://b.example/b.ics"]) == [
+        ("Werk", "https://werk.example/a.ics"), ("b", "https://b.example/b.ics")]
+    assert len(ics.extra_feeds("\n".join(f"https://f{i}.example/x.ics" for i in range(20)))) == ics.MAX_FEEDS - 1
+    assert ics.extra_feeds(None) == [] and ics.extra_feeds(5) == []
+
+
+async def test_meerdere_feeds_in_een_tegel():
+    now = datetime.now(BXL).replace(minute=0, second=0, microsecond=0)
+    fmt = "%Y%m%dT%H%M%S"
+    sonarr = cal(f"UID:s1\r\nSUMMARY:Serie S01E01\r\nDTSTART;TZID=Europe/Brussels:{(now + timedelta(hours=1)):{fmt}}\r\n"
+                 "DURATION:PT30M")
+    seen = []
+
+    def handler(req: httpx.Request):
+        seen.append(req)
+        if req.url.host == "sonarr.example":
+            return httpx.Response(200, text=sonarr)
+        if req.url.host == "weg.example":
+            return httpx.Response(502)
+        return httpx.Response(200, text=_feed_now())
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        cfg = {"name": "Jonas", "feeds": "Sonarr = https://sonarr.example/s.ics?apikey=k\nWeg = https://weg.example/w.ics"}
+        i = IcsAgenda("https://agenda.example/ics", cfg, {"token": "geheim"}, c)
+        detail = await i.detail()
+        table = detail["sections"][0]
+        assert table["columns"] == ["wanneer", "wat", "waar", "agenda"]
+        assert [(r[1]["v"], r[3]["v"]) for r in table["rows"]] == [
+            ("Nu bezig", "Jonas"), ("Serie S01E01", "Sonarr"), ("Overleg", "Jonas")]
+        assert table["rows"][0][3]["color"] != table["rows"][1][3]["color"]
+        assert all(re.fullmatch(r"#[0-9a-f]{6}", r[3]["color"]) for r in table["rows"])
+        # De sleutel van de eerste feed gaat niet mee naar de andere.
+        by_host = {r.url.host: r for r in seen}
+        assert by_host["agenda.example"].headers["authorization"] == "Bearer geheim"
+        assert "authorization" not in by_host["sonarr.example"].headers
+        assert str(by_host["sonarr.example"].url) == "https://sonarr.example/s.ics?apikey=k"
+        # Een extra feed die niet lukt: een waarschuwing, de rest blijft.
+        fields = {f["label"]: f for f in await i.summary()}
+        assert fields["feed"]["level"] == "warn" and "Weg:" in fields["feed"]["value"]
+        assert "(Sonarr)" in fields["volgende"]["value"]
+        with pytest.raises(IntegrationError, match="^Weg: "):
+            await i.health()
+
+
+async def test_eerste_feed_moet_lukken():
+    def handler(req: httpx.Request):
+        return httpx.Response(200, text="<html></html>") if req.url.host == "agenda.example" else \
+            httpx.Response(200, text=_feed_now())
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        i = IcsAgenda("https://agenda.example/ics", {"feeds": ["https://b.example/b.ics"]}, {}, c)
+        with pytest.raises(IntegrationError, match="Geen ICS-agenda"):
+            await i.summary()

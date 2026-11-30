@@ -789,7 +789,11 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   maandelijks, jaarlijks, met interval, aantal, einddatum, weekdagen zoals "laatste vrijdag"), uitzonderingen,
   verplaatste en geannuleerde afspraken tellen mee; `tz` (standaard `Europe/Brussels`) geldt voor afspraken zonder
   tijdzone. Geheimen alleen als de feed een login vraagt: `token` (Bearer) of `username`/`password` (basic). De check
-  (soort **api**) wordt rood als de feed niet te halen is of geen agenda is (bv. een loginpagina van Authentik)
+  (soort **api**) wordt rood als de feed niet te halen is of geen agenda is (bv. een loginpagina van Authentik).
+  Meer feeds in één tegel: `feeds` met extra adressen, één per regel (of als lijst) als `naam = url`, bv.
+  `Sonarr = https://sonarr.jbogaert.be/feed/calendar/Sonarr.ics?apikey=…`, en `name` voor de eerste feed. De
+  geheimen gelden alleen voor de eerste feed; een extra feed heeft zijn sleutel in de url. Het mini dashboard krijgt
+  een kolom *agenda* met per feed een kleur; een extra feed die niet lukt geeft een waarschuwing
 - **van buitenaf** (⚿ → van buitenaf): komt een bezoek via Cloudflare (NPM kreeg het met een `CF-Connecting-IP` van
   Cloudflare of een tunnel), met een vervalste header van Cloudflare of vanaf een publiek IP, dan staan de terminal
   (ook cronjobs starten of bewaken, rsyslog uitrollen, sleutels vastzetten), updates installeren, acties (aan/uit,
