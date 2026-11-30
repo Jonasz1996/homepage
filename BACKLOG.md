@@ -48,7 +48,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 9. [x] (#135) **Handleiding meldingen.** `docs/meldingen.md`: het meldingencentrum, web push, ntfy, het dagelijkse
    overzicht, minder meldingen (per tegel, onderhoud, gepland onderhoud, afhankelijkheden), en wat waar terechtkomt.
    Stille uren bestaan niet als aparte functie: gepland onderhoud dekt dat.
-10. [ ] **e2e voor ronde 4.** De feed-link op /status, het veld *Groepen uit claim*, en de knop *token testen*.
+10. [x] (#136) **e2e voor ronde 4.** De feed-link op /status, het veld *Groepen uit claim*, en de knop *token testen*.
 
 ## Ronde 4 (2026-11-30)
 

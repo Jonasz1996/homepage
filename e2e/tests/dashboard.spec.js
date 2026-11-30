@@ -1035,6 +1035,59 @@ test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
   await page.reload()
 })
 
+test('ronde 4: feed op /status, groepen-claim en ClusterForge-token testen', async () => {
+  // Ronde 5 nr. 10. De statuspagina staat aan (de tests hierboven).
+  const anon = await page.context().browser().newContext({ baseURL: page.url() })
+  const p2 = await anon.newPage()
+  await p2.goto('/status')
+  const feed = p2.getByRole('link', { name: 'volgen (feed)' })
+  await expect(feed).toHaveAttribute('href', '/api/openbaar/status.atom')
+  const atom = await p2.request.get('/api/openbaar/status.atom')
+  expect(atom.status()).toBe(200)
+  expect(atom.headers()['content-type']).toContain('application/atom+xml')
+  expect(await atom.text()).toContain('<feed xmlns="http://www.w3.org/2005/Atom">')
+  await anon.close()
+
+  // De claim met de groepen (#120) wordt bewaard.
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'authentik' }).click()
+  await expect(sec.locator('#oi-gclaim')).toHaveValue('groups')
+  await sec.locator('#oi-gclaim').fill('roles')
+  await sec.locator('form:has(#oi-gclaim)').getByRole('button', { name: 'Opslaan' }).click()
+  await confirm2fa(sec.getByText('Opgeslagen (staat uit).'))
+  await expect(sec.getByText('Opgeslagen (staat uit).')).toBeVisible()
+  await page.reload()
+  await menu('Instellingen', 'Beveiliging')
+  await sec.getByRole('tab', { name: 'authentik' }).click()
+  await expect(sec.locator('#oi-gclaim')).toHaveValue('roles')
+  await page.reload()
+
+  // Token testen (#124): een ClusterForge-tegel; ClusterForge zelf is hier niet bereikbaar, dus de antwoorden van de
+  // integratie en van de test worden nagebootst. Wat getest wordt: de knop en wat het venster ermee doet.
+  const H = { 'X-Requested-With': 'homepage', 'Content-Type': 'application/json' }
+  const id = await page.evaluate(async (H) => {
+    const layout = await (await fetch('/api/layout', { headers: H })).json()
+    const group = layout.pages.flatMap((p) => p.groups)[0].id
+    const r = await fetch('/api/services', { method: 'POST', headers: H, body: JSON.stringify({ group_id: group,
+      name: 'CF e2e', url: 'http://192.0.2.10:8080', type: 'clusterforge', config: {}, secrets: { token: 'cfa_x' } }) })
+    return (await r.json()).id
+  }, H)
+  await page.route(`**/api/services/${id}/integration`, (r) => r.fulfill({ json: { sections: [
+    { kind: 'clusterforge-beheer', title: 'dashboard laten beheren door ClusterForge' }] } }))
+  await page.route('**/api/clusterforge/beheer/test', (r) => r.fulfill({ json: {
+    ok: true, clusters: ['Databasecluster', 'Homepage'], nodes: 5, nodes_error: null } }))
+  await page.reload()
+  await page.getByRole('button', { name: 'Details van CF e2e' }).click()
+  await page.getByRole('button', { name: 'token testen' }).click()
+  await expect(page.getByText('✓ Het token ziet 2 clusters: Databasecluster, Homepage.')).toBeVisible()
+  await expect(page.getByText('✓ /nodes werkt: 5 nodes.')).toBeVisible()
+  await page.unroute(`**/api/services/${id}/integration`)
+  await page.unroute('**/api/clusterforge/beheer/test')
+  await page.evaluate(async ({ H, id }) => { await fetch(`/api/services/${id}`, { method: 'DELETE', headers: H }) }, { H, id })
+  await page.reload()
+})
+
 test('kijker: het dashboard vraagt niets wat een kijker niet mag', async ({ browser }) => {
   // Ronde 5 nr. 1. Een kijker via een Authentik-groep (forward-auth) laadt het dashboard en zet een favoriet: geen
   // enkel verzoek naar de API mag een fout geven (een knop of venster dat een kijker toch ziet, geeft anders 403).
