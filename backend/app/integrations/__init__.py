@@ -1,6 +1,7 @@
 """Register van alle integraties. Het type van een service kiest de integratie."""
 
 from .adguard import AdGuard
+from .authentik import Authentik
 from .clusterforge import ClusterForge
 from .cloudflare import CloudflareDns, CloudflareTunnel
 from .homeassistant import HomeAssistant
@@ -21,7 +22,7 @@ from .zabbix import Zabbix
 
 REGISTRY: dict[str, type[Integration]] = {
     cls.name: cls for cls in (Proxmox, ProxmoxBackupServer, AdGuard, NginxProxyManager, Portainer, OPNsense,
-                                CloudflareTunnel, CloudflareDns, HomeAssistant, Zabbix, ClusterForge, VaultX, ProjectStatus, IcsAgenda, Transmission, RestApi, JsonApi, CustomApi)
+                                CloudflareTunnel, CloudflareDns, HomeAssistant, Zabbix, ClusterForge, VaultX, ProjectStatus, IcsAgenda, Transmission, Authentik, RestApi, JsonApi, CustomApi)
 }
 
 # Instellingen die van de API komen en die een tegel niet mag overschrijven (anders gaan de sleutels elders heen).

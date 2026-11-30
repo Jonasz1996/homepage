@@ -779,6 +779,13 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   de velden apart), het mini dashboard de repo's met links, alle open pull requests (concept of klaar voor review),
   de laatste uitrol per repo en de resterende limiet van GitHub. De check (soort **api**) wordt rood als het token niet
   (meer) werkt, een repo niet te lezen is of de laatste uitrol mislukte (`alert_failed` = false zet dat laatste uit)
+- **authentik** (een tegel of API van soort `authentik`, sjabloon *Authentik*): de login voor je apps, via de API v3
+  met een API-token (Authentik: Directory → Tokens and App passwords → Create, soort API Token, van een account dat
+  gebruikers, gebeurtenissen en outposts mag zien). De tegel toont de versie (oranje als er een nieuwere is), het
+  aantal actieve gebruikers en de logins en mislukte logins van de laatste 24 uur; het mini dashboard ook de workers
+  en per outpost of hij verbonden is, zijn versie en hoeveel providers erachter hangen. De check (soort **api**) wordt
+  rood als het token niet werkt, er geen worker loopt of een outpost niet verbonden is (dan laten de apps achter
+  forward-auth niemand meer binnen). Alleen lezen
 - **ics** (een tegel of API van soort `ics`, sjabloon *Agenda (ICS)*): een agenda uit een ICS-feed, zoals de
   kalender-widget van homepage.dev: de eigen agenda op `https://agenda.jbogaert.be/ics`, of een iCal-link van
   Nextcloud, Google of Outlook. Adres: de url van de feed (`webcal://` mag ook; een sleutel in de url, `?token=…`,

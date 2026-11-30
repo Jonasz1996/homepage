@@ -59,6 +59,10 @@ TEMPLATES: dict[str, dict] = {
                      "hint": "Adres: het adres waarop je ClusterForge opent (zonder /api), bv. https://clusterforge.<jouw domein> "
                              "of http://<IP van ClusterForge>:8080. Token: in ClusterForge bij Instellingen → "
                              "Dashboard-API (homepage) → Token maken (cfa_…)."},
+    "authentik": {"label": "Authentik", "category": "Overig", "kind": "authentik", "match": ["authentik"],
+                  "hint": "Adres: het adres van Authentik zonder /api, bv. https://auth.jbogaert.be of http://<IP>:9000. "
+                          "Token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een "
+                          "account dat gebruikers, gebeurtenissen en outposts mag zien."},
     "vaultx": {"label": "VaultX", "category": "Overig", "kind": "vaultx", "match": ["vaultx"],
                "hint": "Adres: rechtstreeks op IP, bv. http://192.168.0.50 (Debian-container, poort 80) of :8080 met Docker, "
                        "zonder /api. Sleutel: in VaultX je account → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…)."},
