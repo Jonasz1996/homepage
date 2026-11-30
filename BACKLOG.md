@@ -45,7 +45,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    maar voor één tegel), en de verborgen lijst ook in ClusterForge-beheer, met terugzetten.
 8. [x] (#94) **e2e-tests voor de nieuwe vensters.** Tegels opruimen (aanvinken, bevestigen, weg) en de gegroepeerde
    meldingen (×N, groep gelezen) in Playwright.
-9. [ ] **Handleiding Authentik.** `docs/authentik.md`: OIDC-login, forward-auth in NPM (stap voor stap met het blok
+9. [x] (#95) **Handleiding Authentik.** `docs/authentik.md`: OIDC-login, forward-auth in NPM (stap voor stap met het blok
    van Authentik), thuis ook aanmelden, noodweg, en wat te doen als je jezelf buitensluit.
 10. [ ] **Waarschuwingen in de tests weg.** `HTTP_422_UNPROCESSABLE_ENTITY` is verouderd in Starlette
     (`HTTP_422_UNPROCESSABLE_CONTENT`), en wat pytest nog meer meldt.

@@ -1,0 +1,138 @@
+# Authentik en het dashboard
+
+Drie manieren om met Authentik aan te melden, van eenvoudig naar volledig. Je eigen wachtwoord met 2FA blijft altijd
+de noodweg. Alles staat in het dashboard onder **⚿ Beveiliging → authentik**.
+
+| | Wat | Waar je het instelt |
+|---|---|---|
+| A | **Inloggen met Authentik (OIDC)**: een knop op het loginscherm, van buitenaf ook meteen | Authentik (provider) + ⚿ → authentik |
+| B | **Forward-auth via NPM**: Authentik staat vóór het dashboard, het dashboard meldt je vanzelf aan | Authentik (proxy provider + outpost) + NPM + ⚿ → authentik |
+| C | **Groepen**: wie in een groep bij Authentik zit, komt binnen op een gekozen account (bv. alleen-lezen) | ⚿ → authentik → forward-auth |
+
+Je kan A en B samen gebruiken. C werkt alleen met B.
+
+---
+
+## A. Inloggen met Authentik (OIDC)
+
+1. **Authentik → Applications → Providers → Create → OAuth2/OpenID Provider**
+   - Client type: *Confidential*. Kies een *Signing key* (anders zijn de tokens niet ondertekend).
+   - Redirect URI: `https://homepage.jbogaert.be/api/auth/oidc/callback` (het dashboard toont het exacte adres onder ⚿
+     → authentik).
+   - **Subject mode: Based on the User's hashed ID.** Met username of e-mail weigert het dashboard te koppelen: een
+     naam kan later van iemand anders zijn.
+   - Wil je dat Authentik zegt dat je een tweede factor gebruikte (de standaard in het dashboard), zet dan een
+     *Authenticator validation stage* in je login-flow. Dan staat `amr` met `mfa` in het ID-token.
+2. **Applications → Create**: naam *homepage*, slug `homepage`, provider van stap 1.
+3. **Dashboard → ⚿ → authentik**: issuer `https://auth.jbogaert.be/application/o/homepage/`, client-id, client secret,
+   aanzetten, opslaan.
+4. **Koppel je account**: log in met wachtwoord en 2FA en kies ⚿ → authentik → *Koppel Authentik-account*. Doe dat
+   op het adres uit de redirect-URI. Het dashboard onthoudt je vaste ID bij Authentik, niet je naam.
+
+Daarna heeft het loginscherm een knop *Inloggen met Authentik*. Van buitenaf stuurt het loginscherm je er meteen heen
+(⚿ → van buitenaf → aanmelden *thuis zonder*); thuis ook als aanmelden op *altijd met 2FA* staat.
+
+**Afmelden** stuurt je na het dashboard ook langs Authentik (het *end session*-adres uit de discovery), anders was je
+via Authentik meteen terug binnen.
+
+---
+
+## B. Forward-auth via NPM
+
+Authentik zit dan vóór het dashboard: NPM vraagt bij elk verzoek aan de outpost van Authentik of je aangemeld bent.
+Het dashboard meldt je daarna vanzelf aan met de naam die Authentik doorgeeft. Het gelooft die naam alleen samen met
+een geheim dat alleen NPM kent; wie NPM overslaat (bv. rechtstreeks op het IP) moet gewoon inloggen.
+
+1. **Authentik → Providers → Create → Proxy Provider**, *Forward auth (single application)*, external host
+   `https://homepage.jbogaert.be`. Maak er een application bij en zet die in je outpost (de *embedded outpost* is
+   goed).
+2. **Dashboard → ⚿ → authentik → forward-auth via NPM**: aanvinken, opslaan. Je krijgt één keer een geheim en een
+   stukje nginx. Kwijt? *nieuw geheim* (het oude werkt dan niet meer).
+3. **NPM → Proxy Hosts → homepage → Advanced**: plak het blok van Authentik voor nginx (Authentik → Applications → je
+   provider → *Nginx (Proxy Manager)*). Zet het stukje van het dashboard **binnen `location /`**, onder de
+   `auth_request_set`-regels. Het ziet er ongeveer zo uit:
+
+   ```nginx
+   location / {
+       proxy_pass          $forward_scheme://$server:$port;
+       auth_request        /outpost.goauthentik.io/auth/nginx;
+       error_page          401 = @goauthentik_proxy_signin;
+       auth_request_set    $auth_cookie $upstream_http_set_cookie;
+       add_header          Set-Cookie $auth_cookie;
+       auth_request_set    $authentik_username $upstream_http_x_authentik_username;
+       auth_request_set    $authentik_groups $upstream_http_x_authentik_groups;
+
+       # het stukje uit het dashboard:
+       proxy_set_header X-Homepage-Forward-Secret "<geheim>";
+       proxy_set_header X-authentik-username $authentik_username;
+       proxy_set_header X-authentik-groups $authentik_groups;
+   }
+   # ... en de blokken location /outpost.goauthentik.io en @goauthentik_proxy_signin van Authentik
+   ```
+
+4. **Uitzonderingen zonder login**, ook in Advanced, als je ze gebruikt:
+
+   ```nginx
+   # Push-monitors, webhooks (Proxmox, PBS, ...) en de healthcheck voor Zabbix: die loggen niet in.
+   location ~ ^/api/(push|hooks)/ { proxy_pass $forward_scheme://$server:$port; }
+   location = /api/healthz        { proxy_pass $forward_scheme://$server:$port; }
+   # De openbare statuspagina en badges (Instellingen → Openbare statuspagina).
+   location ~ ^/(status$|api/openbaar/|assets/|favicon\.svg$|manifest\.webmanifest$) {
+       proxy_pass $forward_scheme://$server:$port;
+   }
+   ```
+
+5. Test: open het dashboard in een privévenster. Authentik vraagt je aan te melden, daarna sta je meteen op het
+   dashboard. Onder ⚿ → authentik staat *Laatst aangemeld: jouw-naam als jonas*; ⚿ → sessies toont *via
+   forward-auth (NPM)*.
+
+**Een andere naam bij Authentik** (bv. `akadmin`) dan in het dashboard: zet `akadmin=jonas` bij *Naam bij Authentik =
+account hier*. Een beheerder moet 2FA hebben in het dashboard; de eerste gevaarlijke actie (terminal, updates, ...)
+vraagt die code toch nog.
+
+**Afmelden** stuurt je naar `/outpost.goauthentik.io/sign_out` op hetzelfde adres: dan ben je ook bij de outpost
+afgemeld.
+
+**Ook thuis altijd aanmelden**: ⚿ → van buitenaf → aanmelden op *altijd met 2FA*. Via NPM kom je dan meteen binnen
+via Authentik; op het IP (zonder NPM) met je eigen wachtwoord en 2FA.
+
+---
+
+## C. Groepen bij Authentik → account
+
+Voor wie geen eigen account in het dashboard heeft, bv. een huisgenoot die alleen de tegels mag zien:
+
+1. ⚿ → gebruikers: maak een alleen-lezen account, bv. `huisgenoot`.
+2. Authentik → Directory → Groups: maak `homepage-kijkers` en zet de mensen erin.
+3. ⚿ → authentik → forward-auth: bij *Groep bij Authentik = account hier* `homepage-kijkers=huisgenoot`, opslaan.
+4. Staat in NPM de regel `proxy_set_header X-authentik-groups $authentik_groups;` (het stukje van het dashboard heeft
+   hem sinds deze versie; anders zelf toevoegen).
+
+Wie geen eigen account heeft maar in die groep zit, komt binnen als `huisgenoot`, alleen-lezen. Een kijker heeft daar
+geen 2FA voor nodig: hij kan niets veranderen. Een groep die naar een beheerder wijst, kan ook, maar dat account moet
+2FA hebben. Een eigen account (naam of koppeling) gaat altijd voor de groep; de eerste groep in de lijst die past,
+wint.
+
+---
+
+## Jezelf buitengesloten?
+
+- **Authentik plat of fout ingesteld**: ga naar `https://homepage.jbogaert.be/?lokaal` (geen doorsturen naar
+  Authentik) en log in met je wachtwoord en 2FA. Laat NPM je niet door omdat forward-auth faalt: zet in NPM het
+  Advanced-blok van de proxy host even leeg (rechtstreeks op het IP laat het dashboard alleen de container zelf toe).
+- **Wachtwoord of 2FA-app kwijt**: op de container als root
+  - `homepage-beheer herstel <code>` met de code van *Wachtwoord vergeten of kan niet inloggen?* op het loginscherm,
+  - `homepage-beheer 2fa-reset [naam]` of `homepage-beheer wachtwoord [naam]`.
+  - Op een node van de homepage-cluster van ClusterForge: `bash <map van de homepage>/deploy/beheer.sh ...`.
+- **Forward-auth uitzetten zonder browser**: het geheim uit NPM halen is genoeg; zonder geheim gelooft het dashboard
+  niemand en moet je gewoon inloggen.
+- **Koppeling met Authentik kwijt** (gebruiker opnieuw aangemaakt, issuer veranderd): log in met wachtwoord en 2FA en
+  koppel opnieuw onder ⚿ → authentik.
+
+## Wat het dashboard controleert
+
+- OIDC: handtekening van het ID-token (JWKS), issuer, audience, nonce, PKCE en (standaard) `amr` met een tweede factor.
+  Alleen een gekoppeld account (vaste ID) komt binnen.
+- Forward-auth: de naam en groepen tellen alleen met het juiste geheim (`X-Homepage-Forward-Secret`, versleuteld
+  bewaard, vergeleken in constante tijd). Een fout geheim telt als poging en staat in het auditlog.
+- Elke aanmelding staat in het auditlog met de methode (wachtwoord, authentik, forward) en eventueel de groep.
