@@ -25,7 +25,7 @@ from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, limit_ip, recent_auth
 from ..models import AppState, Session, User
 from ..security import decrypt, encrypt, limiter
-from .auth import _start_session, revoke_group_sessions
+from .auth import _start_session, first_group_login, revoke_group_sessions
 
 router = APIRouter(prefix="/api/auth/forward", tags=["auth"])
 
@@ -163,6 +163,7 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
                     reason="geen account" if user is None else "geen 2FA")
         await db.commit()
         raise HTTPException(status.HTTP_403_FORBIDDEN, f"Geen account met 2FA voor {name} bij Authentik")
+    await first_group_login(db, request, user, group, name, via=" via NPM")
     now = datetime.now(timezone.utc)
     user.last_login_at = now
     user.last_login_ip = client_ip(request) or "?"

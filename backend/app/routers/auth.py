@@ -178,6 +178,35 @@ def new_ip_notice(db: AsyncSession, request: Request, user: User, known: bool, v
                level="info" if known else "warn", source="auth")
 
 
+GROUP_LOGINS = "groep_logins"
+
+
+async def first_group_login(db: AsyncSession, request: Request, user: User, group: str | None, name: str,
+                            via: str) -> None:
+    """Melding als iemand voor het eerst via een Authentik-groep binnenkomt (BACKLOG ronde 4 nr. 3): per groep en naam
+    bij Authentik, zoals een nieuw toestel. Wie de groep in Authentik krijgt, komt zonder account hier binnen; zo zie
+    je het meteen."""
+    if not group:
+        return
+    key = f"{group.lower()}|{(name or '?').lower()}"[:200]
+    row = await db.get(AppState, GROUP_LOGINS)
+    seen = dict(row.value or {}) if row else {}
+    if key in seen:
+        return
+    ip = client_ip(request) or "?"
+    cc = client_country(request)
+    notify(db, "Eerste login via een groep",
+           f"{name or '?'} kwam voor het eerst binnen{via} via de groep {group} (account {user.username}), "
+           f"vanaf {ip}{f' ({cc})' if cc else ''}.", level="warn", source="auth")
+    seen[key] = datetime.now(timezone.utc).isoformat()
+    if len(seen) > 500:  # de oudste eerst weg
+        seen = dict(sorted(seen.items(), key=lambda kv: kv[1])[-500:])
+    if row is None:
+        db.add(AppState(key=GROUP_LOGINS, value=seen))
+    else:
+        row.value = seen
+
+
 async def _start_session(db: AsyncSession, request: Request, response: Response, user: User, mfa_ok: bool,
                          fresh: bool = True, method: str = "wachtwoord", group: str | None = None) -> None:
     """fresh=False (inloggen via Authentik): de sessie is aangemeld, maar telt niet als een verse 2FA van het

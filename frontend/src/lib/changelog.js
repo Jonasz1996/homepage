@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 102,
+    datum: '2026-11-30',
+    titel: 'Melding bij een eerste login via een groep',
+    items: ['Komt iemand voor het eerst via een Authentik-groep binnen (via de login met Authentik of via NPM), dan krijg je een melding met de naam bij Authentik, de groep, het account en het IP. Per groep en naam één keer, zoals bij een nieuw toestel.'],
+    instellen: [],
+  },
+  {
     nr: 101,
     datum: '2026-11-30',
     titel: 'Fix: kijkers via een Authentik-groep komen echt binnen',
