@@ -3,6 +3,15 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 81,
+    datum: '2026-11-30',
+    titel: 'Sessies tonen hoe je aanmeldde',
+    items: [
+      '⚿ → sessies: bij elke sessie staat nu of ze aanmeldde met wachtwoord, via Authentik of via forward-auth (NPM). Een sessie met een methode die je niet gebruikt, valt zo op. Sessies van voor deze update tonen niets.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 80,
     datum: '2026-11-30',
     titel: 'Authentik-groepen bepalen wie je bent',

@@ -60,6 +60,9 @@ class Session(Base):
     user_agent: Mapped[str | None] = mapped_column(String(255))
     # Landcode van Cloudflare (CF-IPCountry), alleen als het verzoek via NPM binnenkwam.
     country: Mapped[str | None] = mapped_column(String(2))
+    # Hoe deze sessie aanmeldde: "wachtwoord", "authentik" (OIDC) of "forward" (forward-auth via NPM). Leeg: van
+    # voor migratie 0031.
+    method: Mapped[str | None] = mapped_column(String(16))
     # Hoogstens om de 5 minuten bijgewerkt, om niet bij elk verzoek te schrijven.
     last_seen_at: Mapped[datetime | None]
 

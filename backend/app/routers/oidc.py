@@ -347,7 +347,7 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     user.last_login_at = datetime.now(timezone.utc)
     user.last_login_ip = client_ip(request) or "?"
     resp = _done("/")
-    await _start_session(db, request, resp, user, mfa_ok=True, fresh=False)
+    await _start_session(db, request, resp, user, mfa_ok=True, fresh=False, method="authentik")
     await audit(db, request, user, "login", method="oidc", amr=claims.get("amr"))
     await db.commit()
     return resp

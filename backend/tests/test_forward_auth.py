@@ -93,3 +93,14 @@ async def test_groep_wordt_kijker(authed):
     # Een bekende naam gaat voor de groep.
     r = await authed.post("/api/auth/forward", headers={**h, USER: "jonas", "X-authentik-groups": "homepage-kijkers"})
     assert r.json()["username"] == "jonas"
+
+
+async def test_sessies_tonen_de_methode(authed):
+    """Ronde 1 nr. 6: ⚿ → sessies zegt hoe elke sessie aanmeldde."""
+    secret = (await _setup(authed))["secret"]
+    assert {s["method"] for s in (await authed.get("/api/auth/sessions")).json()} == {"wachtwoord"}
+    authed.cookies.clear()
+    r = await authed.post("/api/auth/forward", headers={USER: "jonas", "X-Homepage-Forward-Secret": secret})
+    assert r.status_code == 200
+    got = {s["method"] for s in (await authed.get("/api/auth/sessions")).json() if s["current"]}
+    assert got == {"forward"}

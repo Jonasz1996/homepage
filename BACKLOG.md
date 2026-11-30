@@ -39,7 +39,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    andere groep beheerder. Zonder groep: zoals nu.
 5. [ ] **Afmelden ook bij Authentik.** Na "afmelden" ook de sessie bij Authentik beëindigen (OIDC
    end_session_endpoint), anders ben je via Authentik meteen terug binnen.
-6. [ ] **Sessies tonen hoe je aanmeldde.** ⚿ → sessies: wachtwoord, Authentik (OIDC) of forward-auth (NPM), zodat
+6. [x] (#91) **Sessies tonen hoe je aanmeldde.** ⚿ → sessies: wachtwoord, Authentik (OIDC) of forward-auth (NPM), zodat
    een vreemde sessie opvalt.
 7. [ ] **ClusterForge: één tegel verbergen.** In de details van een beheerde tegel "verbergen" (zoals opruimen,
    maar voor één tegel), en de verborgen lijst ook in ClusterForge-beheer, met terugzetten.
