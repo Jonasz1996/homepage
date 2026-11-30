@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 136,
+    datum: '2026-11-30',
+    titel: 'Statuspagina: uptime over 30 dagen',
+    items: ['De openbare statuspagina toont per tegel nu ook de uptime over 30 dagen, naast 24 uur en 7 dagen.'],
+    instellen: [],
+  },
+  {
     nr: 135,
     datum: '2026-11-30',
     titel: 'ClusterForge: welke tegels erbij kwamen of weggingen',

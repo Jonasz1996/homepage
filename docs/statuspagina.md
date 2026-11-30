@@ -29,7 +29,7 @@ dashboard.
 - **Bovenaan** de totale stand: *alles werkt*, *storing* (met het aantal) of *onderhoud*.
 - **Per tegel**:
   - up, down, onderhoud of `?` (nog geen check, of de check is gepauzeerd);
-  - de uptime over 24 uur en 7 dagen;
+  - de uptime over 24 uur, 7 dagen en 30 dagen;
   - een balk van 30 dagen, één streepje per dag (UTC);
   - in onderhoud: tot wanneer.
 - **Storingen van de laatste 7 dagen**: welke tegel, van wanneer tot wanneer, en hoe lang. Lopende storingen staan

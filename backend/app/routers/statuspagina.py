@@ -172,6 +172,7 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
         select(ServiceState).where(ServiceState.service_id.in_(wanted)))).scalars()}
     day = await rollup.totals(db, now - timedelta(hours=24), service_id=only, hourly=False)
     week = await rollup.totals(db, now - timedelta(days=7), service_id=only)
+    month = await rollup.totals(db, now - timedelta(days=DAYS), service_id=only)  # ronde 8 nr. 6
     # De laatste DAYS dagen (UTC), oudste eerst, zoals de balk van Uptime Kuma (ronde 2 nr. 4).
     today = int(now.timestamp()) // DAY
     per_day = await rollup.totals(db, datetime.fromtimestamp((today - DAYS + 1) * DAY, timezone.utc), size=DAY,
@@ -186,6 +187,7 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
                           "status": state,
                     "uptime_24h": day[(sid, 0)].uptime if (sid, 0) in day else None,
                     "uptime_7d": week[(sid, 0)].uptime if (sid, 0) in week else None,
+                    "uptime_30d": month[(sid, 0)].uptime if (sid, 0) in month else None,
                     "days": [per_day[(sid, d)].uptime if (sid, d) in per_day else None
                              for d in range(today - DAYS + 1, today + 1)],
                     # Onderhoud uit ClusterForge (#128) loopt zolang het daar duurt: de eindtijd schuift elke 5 minuten

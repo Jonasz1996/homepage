@@ -37,7 +37,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    namen, niet alleen de aantallen.
 5. [x] (#159) **SSO: e2e voor een groep met gekozen pagina's.** Via forward-auth binnen als kijker van een groep, met één
    gekozen pagina: alleen die pagina, en de geschiedenis van een andere tegel geeft niets.
-6. [ ] **Statuspagina: uptime over 30 dagen.** Naast 24 uur en 7 dagen, zoals de statuspagina van Uptime Kuma.
+6. [x] (#160) **Statuspagina: uptime over 30 dagen.** Naast 24 uur en 7 dagen, zoals de statuspagina van Uptime Kuma.
 7. [ ] **Security: test op de CSP.** `script-src` zonder `unsafe-inline` of `unsafe-eval`, `frame-ancestors 'none'`,
    en geen inline scripts in de gebouwde `index.html`.
 8. [ ] **Docs: handleiding checks.** `docs/checks.md`: de soorten checks, wanneer down, meldingen, TLS en
