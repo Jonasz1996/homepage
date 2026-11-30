@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 106,
+    datum: '2026-11-30',
+    titel: 'Weer: vandaag min/max en kans op regen',
+    items: ['Het weer bovenaan toont nu ook de laagste en hoogste temperatuur van vandaag en de kans op regen, uit dezelfde vraag aan Open-Meteo.'],
+    instellen: [],
+  },
+  {
     nr: 105,
     datum: '2026-11-30',
     titel: 'Op het web zoeken vanuit het zoekveld',
