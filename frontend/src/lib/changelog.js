@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 153,
+    datum: '2026-12-01',
+    titel: 'Geschiedenis als CSV',
+    items: ['In de details van een tegel staat naast de periode een link CSV. Die downloadt de losse checks van die periode (tot 30 dagen) met tijd, status, ms, HTTP-code, onderhoud en fout, om in een rekenblad te openen.'],
+    instellen: [],
+  },
+  {
     nr: 152,
     datum: '2026-12-01',
     titel: 'Check: een verwachte header',
