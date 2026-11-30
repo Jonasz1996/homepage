@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 135,
+    datum: '2026-11-30',
+    titel: 'ClusterForge: welke tegels erbij kwamen of weggingen',
+    items: ['De melding na een ronde van het ClusterForge-beheer en het beheer zelf noemen nu de tegels die erbij kwamen en die weggingen, niet alleen hoeveel.'],
+    instellen: [],
+  },
+  {
     nr: 134,
     datum: '2026-11-30',
     titel: 'Check nu testen',

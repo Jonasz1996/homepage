@@ -245,6 +245,9 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     base = tile_base(src, integ)
     want_critical = value.get("kritiek") if value.get("kritiek") in KRITIEK_KEUZES else ""
     added = changed = removed = onderhoud = 0
+    # Welke tegels erbij kwamen of weggingen (ronde 8 nr. 4), voor de melding en het beheer.
+    added_names: list[str] = []
+    removed_names: list[str] = []
     when = datetime.now(timezone.utc)
     for mark, t in sorted(tiles_want.items(), key=lambda kv: (kv[1]["group"], kv[1]["order"])):
         g = groups[t["group"]]
@@ -261,6 +264,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
             critical(s, mark, want_critical)
             db.add(s)
             added += 1
+            added_names.append(s.name)
             continue
 
         def layout(x: Service) -> tuple:
@@ -288,9 +292,10 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     if gone and not force and len(gone) > 3 and len(gone) * 2 > len(managed):
         held = len(gone)  # veiligheidsrem: niets weghalen
         # Welke tegels (ronde 7 nr. 2): zo weet je wat "nu synchroniseren" weghaalt.
-        held_names = sorted(s.name for s in gone)[:HELD_NAMES]
+        held_names = sorted((s.name for s in gone), key=str.lower)[:HELD_NAMES]
         gone = []
     for s in gone:
+        removed_names.append(s.name)
         await db.delete(s)
         removed += 1
     await db.flush()
@@ -309,14 +314,20 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
             gmap.pop(key)
     value["groups"] = gmap
 
+    added_names = sorted(added_names, key=str.lower)[:HELD_NAMES]
+    removed_names = sorted(removed_names, key=str.lower)[:HELD_NAMES]
     result = {"added": added, "changed": changed, "removed": removed, "held": held, "held_names": held_names,
+              "added_names": added_names, "removed_names": removed_names,
               "onderhoud": onderhoud,
               "clusters": len(clusters),
               "nodes": None if nodes is None else len(nodes), "error": None}
     if added or changed or removed:
         summary = f"ClusterForge: {added} tegels nieuw, {changed} bijgewerkt, {removed} weg"
         await record_revision(db, None, summary)
-        notify(db, summary, level="info", source="clusterforge", push=False)
+        body = "\n".join(f"{what}: {', '.join(names)}{', ...' if n > len(names) else ''}"
+                          for what, names, n in (("Nieuw", added_names, added), ("Weg", removed_names, removed))
+                          if names) or None
+        notify(db, summary, body, level="info", source="clusterforge", push=False)
     if held:
         notify(db, f"ClusterForge: {held} beheerde tegels zouden weg moeten, niets weggehaald",
                "Meer dan de helft van de tegels van ClusterForge verdween in één keer (token ingetrokken of beperkt?): "
