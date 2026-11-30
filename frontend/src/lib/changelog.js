@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 122,
+    datum: '2026-11-30',
+    titel: 'Weergave opent sneller',
+    items: ['Het venster Weergave laadt de achtergrond, het thema, klok en weer en de zoekmachine nu tegelijk in plaats van na elkaar.'],
+    instellen: [],
+  },
+  {
     nr: 121,
     datum: '2026-11-30',
     titel: 'Statuspagina: uitleg bij een storing',
