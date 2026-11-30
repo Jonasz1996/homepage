@@ -102,3 +102,16 @@ def test_geregistreerd():
     assert REGISTRY["authentik"] is Authentik
     assert "authentik" in HEALTH
     assert TEMPLATES["authentik"]["kind"] == "authentik"
+
+
+async def test_drempel_mislukte_logins():
+    """Ronde 11 nr. 6: rood (tegel en check) vanaf failed_err mislukte logins in 24 uur."""
+    handler, _ = api({"ldap": [{"last_seen": iso(NOW)}]})
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        a = Authentik("https://auth.example", {"failed_err": 1}, {"token": "tok"}, c)
+        f = {x["label"]: x for x in await a.summary()}
+        assert f["mislukt 24u"]["level"] == "err"
+        with pytest.raises(IntegrationError, match="1 mislukte logins in 24 uur"):
+            await a.health()
+        b = Authentik("https://auth.example", {"failed_err": "x"}, {"token": "tok"}, c)
+        assert b.failed_limit() == 25 and await b.health() == {"version": "2025.10.1"}
