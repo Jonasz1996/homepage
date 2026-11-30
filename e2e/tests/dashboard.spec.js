@@ -391,6 +391,37 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   await page.reload()
 })
 
+test('DNS-check met TXT: opslaan en terugzien', async () => {
+  // Ronde 10 nr. 9 (ronde 9 nr. 3): het soort record en de verwachte waarde komen terug, en de hint past zich aan.
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
+  await page.fill('#sf-name', 'SPF')
+  await page.locator('summary', { hasText: 'Monitoring' }).click()
+  await page.selectOption('#sf-ct', 'dns')
+  await page.fill('#sf-target', 'jbogaert.be')
+  await page.selectOption('#sf-rec', 'TXT')
+  await expect(page.locator('#sf-exp')).toHaveAttribute('placeholder', 'v=spf1')
+  await page.fill('#sf-exp', 'v=spf1 include:_spf.example')
+  await page.fill('#sf-dns', '192.0.2.53')
+  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(page.locator('#sf-name')).toHaveCount(0)
+  const H = { 'X-Requested-With': 'homepage' }
+  const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
+    .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'SPF')
+  expect(svc.check).toMatchObject({ type: 'dns', target: 'jbogaert.be', record: 'TXT',
+    expect: 'v=spf1 include:_spf.example', dns_server: '192.0.2.53' })
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+  await page.locator('.tile', { hasText: 'SPF' }).hover()
+  await page.getByRole('button', { name: 'Details van SPF' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '✎ bewerken' }).click()
+  if (!(await page.locator('#sf-rec').isVisible())) await page.locator('summary', { hasText: 'Monitoring' }).click()
+  await expect(page.locator('#sf-rec')).toHaveValue('TXT')
+  await expect(page.locator('#sf-exp')).toHaveValue('v=spf1 include:_spf.example')
+  await page.reload()
+  await page.request.delete(`/api/services/${svc.id}`, { headers: H })
+  await page.reload()
+})
+
 test('een tegel dupliceren', async () => {
   // Ronde 10 nr. 2: zelfde check en instellingen, "(kopie)" achter de naam.
   const H = { 'X-Requested-With': 'homepage' }
