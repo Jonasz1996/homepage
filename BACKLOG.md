@@ -41,7 +41,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    Weergave. Zoals homepage.dev.
 6. [x] (#132) **Statuspagina: secties.** De tegels op de pagina in groepen met een kop (bv. "Media", "Thuis"), zoals de groepen
    op de statuspagina van Uptime Kuma. Zonder secties blijft het zoals nu.
-7. [ ] **Security: openbare routes niet in zoekmachines.** `X-Robots-Tag: noindex` op `/status` en `/api/openbaar/`
+7. [x] (#133) **Security: openbare routes niet in zoekmachines.** `X-Robots-Tag: noindex` op `/status` en `/api/openbaar/`
    (uit te zetten), en een test op de headers van elke openbare route (nosniff, geen cookie).
 8. [ ] **Performance: gzip voor JSON, de feed en SVG in nginx.** Nakijken welke types nginx comprimeert en
    `application/json`, `application/atom+xml` en `image/svg+xml` toevoegen; een test op de nginx-config.

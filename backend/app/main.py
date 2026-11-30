@@ -135,6 +135,17 @@ async def renew_session_cookie(request: Request, call_next):
     return response
 
 
+# Wat zonder login openbaar is (statuspagina, badges, feed) hoort niet in zoekmachines (ronde 5 nr. 7). Een badge in een
+# README blijft gewoon zichtbaar: noindex houdt alleen zoekmachines tegen. De pagina /status zelf zet een meta-tag
+# (StatusPage.svelte), tenzij je indexeren aanzet.
+@app.middleware("http")
+async def openbaar_noindex(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/openbaar/"):
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
 # Zonder inloggen: draait de API? (/api/health is het gezondheidsoverzicht in hw en vraagt een login.)
 @app.get("/api/ping")
 async def ping():

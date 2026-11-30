@@ -40,7 +40,7 @@
     msg = ''
     try {
       const tiles = services.filter((s) => picked.has(s.id)).map((s) => ({ id: s.id, name: (names[s.id] || '').trim(), sectie: (secties[s.id] || '').trim() }))
-      cfg = await api('/statuspagina', { method: 'PUT', body: { enabled: cfg.enabled, title: cfg.title, intro: cfg.intro, tiles, bericht: cfg.bericht, bericht_niveau: cfg.bericht_niveau } })
+      cfg = await api('/statuspagina', { method: 'PUT', body: { enabled: cfg.enabled, title: cfg.title, intro: cfg.intro, tiles, bericht: cfg.bericht, bericht_niveau: cfg.bericht_niveau, indexeren: cfg.indexeren } })
       msg = cfg.enabled ? `Opgeslagen: ${tiles.length} tegels op /status.` : 'Opgeslagen (de pagina staat uit).'
       error = ''
     } catch (err) { error = err.message }
@@ -59,6 +59,7 @@
   {#if cfg}
     <form onsubmit={save}>
       <label class="chk"><input type="checkbox" bind:checked={cfg.enabled} /> statuspagina aan</label>
+      <label class="chk"><input type="checkbox" bind:checked={cfg.indexeren} /> mag in zoekmachines (Google, ...); standaard niet</label>
       <div class="row">
         <label class="lbl">Titel <input bind:value={cfg.title} maxlength="80" /></label>
         <label class="lbl grow">Uitleg bovenaan (optioneel) <input bind:value={cfg.intro} maxlength="500" /></label>

@@ -207,3 +207,27 @@ async def test_secties(authed):
     assert (await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "sectie": "x" * 61}]})
             ).status_code == 422
     await anon.aclose()
+
+
+async def test_openbaar_niet_in_zoekmachines(authed):
+    """Ronde 5 nr. 7: elke openbare route zegt noindex en zet geen cookie; /status mag in zoekmachines als je het
+    aanzet (de pagina leest indexeren)."""
+    statuspagina._cache.clear()
+    statuspagina._badge_cache.clear()
+    agen, db = await _db()
+    plex, _ = await _fill(db)
+    await agen.aclose()
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex}]})
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    paths = ["/api/openbaar/status", "/api/openbaar/status.atom", f"/api/openbaar/badge/{plex}.svg",
+             f"/api/openbaar/badge/{plex}/uptime.svg", f"/api/openbaar/badge/{plex}/ping.svg", "/api/openbaar/badge/999.svg"]
+    for p in paths:
+        r = await anon.get(p)
+        assert r.status_code in (200, 404), p
+        assert r.headers.get("x-robots-tag") == "noindex, nofollow", p
+        assert "set-cookie" not in r.headers, p
+    assert (await anon.get("/api/openbaar/status")).json()["indexeren"] is False
+    await authed.put("/api/statuspagina", json={"enabled": True, "indexeren": True, "tiles": [{"id": plex}]})
+    assert (await anon.get("/api/openbaar/status")).json()["indexeren"] is True
+    assert (await authed.get("/api/layout")).headers.get("x-robots-tag") is None
+    await anon.aclose()

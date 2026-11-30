@@ -937,6 +937,7 @@ test('statuspagina: bericht bovenaan, balk van 30 dagen en storingen', async () 
   await p2.goto('/status')
   await expect(p2.locator('.msg.onderhoud')).toHaveText('Zaterdag onderhoud aan de NAS')
   await expect(p2.locator('h2.sec')).toHaveText('Thuis')
+  await expect(p2.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')  // ronde 5 nr. 7
   await expect(p2.locator('li', { hasText: 'Publieke naam' }).locator('.days i')).toHaveCount(30)
   await expect(p2.getByText('Geen storingen in de laatste 7 dagen.')).toBeVisible()
   const ping = await p2.request.get(await win.locator('img[alt="ping"]').first().getAttribute('src'))
