@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 151,
+    datum: '2026-12-01',
+    titel: 'Permissions-Policy',
+    items: ['nginx stuurt nu ook een Permissions-Policy mee: geen script op het dashboard kan nog om je camera, microfoon, locatie of USB vragen. Het dashboard gebruikt die zelf niet.'],
+    instellen: ['Na de update: sudo cp deploy/nginx-headers.conf /etc/nginx/snippets/homepage-headers.conf && sudo nginx -t && sudo systemctl reload nginx.'],
+  },
+  {
     nr: 150,
     datum: '2026-12-01',
     titel: 'Uptime Kuma importeren',
