@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#97) **Openbare routes begrenzen.** `/api/openbaar/*` (statuspagina, badges) zonder login: hoogstens 120
    verzoeken per minuut per IP, daarna 429. Een README op een drukke wiki of iemand die blijft vragen, kan de
    database dan niet bezighouden.
-2. [ ] **Test: elke route zonder login staat op een lijst.** Een test die alle routes zonder `current_user` of
+2. [x] (#98) **Test: elke route zonder login staat op een lijst.** Een test die alle routes zonder `current_user` of
    sessie opsomt en vergelijkt met een vaste lijst (login, push, hooks, healthz, openbaar). Een nieuwe open route
    valt zo meteen op, zoals de lijst van routes die van buitenaf uit staan.
 3. [ ] **Klik op een melding van opruimen of NPM opent het juiste venster.** "3 tegels naar het archief" opent
