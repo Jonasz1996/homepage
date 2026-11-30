@@ -72,6 +72,8 @@ class Authentik(Integration):
     config_help = {
         "url": "https://auth.jbogaert.be (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)",
         "insecure": "true bij https met een zelfondertekend certificaat (bv. https://<IP>:9443)",
+        "token_identifier": "de Identifier van het API-token in Authentik (voor Tokenverval; leeg = het enige API-token "
+                            "dat dit account ziet)",
     }
     secret_help = {"token": "API-token (Authentik: Directory → Tokens and App passwords → Create, soort API Token)"}
     call_prefix = API
