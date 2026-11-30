@@ -1016,6 +1016,47 @@ test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
   await page.reload()
 })
 
+test('kijker: het dashboard vraagt niets wat een kijker niet mag', async ({ browser }) => {
+  // Ronde 5 nr. 1. Een kijker via een Authentik-groep (forward-auth) laadt het dashboard en zet een favoriet: geen
+  // enkel verzoek naar de API mag een fout geven (een knop of venster dat een kijker toch ziet, geeft anders 403).
+  const H = { 'X-Requested-With': 'homepage', 'Content-Type': 'application/json' }
+  const { code, at } = await freshCode(secret, usedStep)
+  usedStep = at
+  const setup = await page.evaluate(async ({ H, code }) => {
+    const post = (url, body, method = 'POST') => fetch(url, { method, headers: H, body: JSON.stringify(body) })
+    await post('/api/auth/reauth', { code })
+    const u = await post('/api/users', { username: 'e2ekijker' })
+    const f = await post('/api/auth/forward/settings', { enabled: true, groups: { 'e2e-kijkers': 'e2ekijker' } }, 'PUT')
+    return { user: u.status, forward: f.status, secret: (await f.json()).secret }
+  }, { H, code })
+  expect(setup.user).toBe(201)
+  expect(setup.forward).toBe(200)
+
+  const ctx = await browser.newContext()
+  const r = await ctx.request.post('/api/auth/forward', { headers: { 'X-Requested-With': 'homepage',
+    'X-Homepage-Forward-Secret': setup.secret, 'X-authentik-username': 'gast', 'X-authentik-groups': 'e2e-kijkers' } })
+  expect(r.status()).toBe(200)
+  const viewer = await ctx.newPage()
+  const bad = []
+  viewer.on('response', (res) => {
+    if (res.url().includes('/api/') && res.status() >= 400) bad.push(`${res.request().method()} ${res.url()} ${res.status()}`)
+  })
+  viewer.on('pageerror', (e) => bad.push(String(e)))
+  await viewer.goto('/')
+  await expect(viewer.getByText('alleen lezen')).toBeVisible()
+  const star = viewer.locator('button.fav').first()
+  await expect(star).toBeVisible()
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await star.click()
+  await viewer.waitForTimeout(1500)
+  expect(bad).toEqual([])
+  await ctx.close()
+  await page.evaluate(async (H) => {
+    await fetch('/api/auth/forward/settings', { method: 'PUT', headers: H, body: JSON.stringify({ enabled: false }) })
+  }, H)
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
