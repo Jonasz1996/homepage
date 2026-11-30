@@ -163,7 +163,7 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
     now = datetime.now(timezone.utc)
     user.last_login_at = now
     user.last_login_ip = client_ip(request) or "?"
-    await _start_session(db, request, response, user, mfa_ok=True, fresh=False)
+    await _start_session(db, request, response, user, mfa_ok=True, fresh=False, method="forward")
     await _save(db, {**cfg, "last": {"at": now.isoformat(), "name": name, "user": user.username, "group": group}})
     await audit(db, request, user, "login", method="forward", authentik=name, **({"group": group} if group else {}))
     await db.commit()

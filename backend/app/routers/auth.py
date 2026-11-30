@@ -179,7 +179,7 @@ def new_ip_notice(db: AsyncSession, request: Request, user: User, known: bool, v
 
 
 async def _start_session(db: AsyncSession, request: Request, response: Response, user: User, mfa_ok: bool,
-                         fresh: bool = True) -> None:
+                         fresh: bool = True, method: str = "wachtwoord") -> None:
     """fresh=False (inloggen via Authentik): de sessie is aangemeld, maar telt niet als een verse 2FA van het
     dashboard. De eerste gevaarlijke actie (terminal, acties, ...) vraagt dan toch je eigen 2FA-code."""
     s = get_settings()
@@ -189,7 +189,7 @@ async def _start_session(db: AsyncSession, request: Request, response: Response,
     db.add(Session(
         id=token_id(token), user_id=user.id, mfa_ok=mfa_ok, created_at=now, auth_at=auth_at,
         expires_at=now + timedelta(days=s.session_days), ip=client_ip(request), country=client_country(request),
-        last_seen_at=now, user_agent=(request.headers.get("user-agent") or "")[:255],
+        last_seen_at=now, user_agent=(request.headers.get("user-agent") or "")[:255], method=method,
     ))
     response.set_cookie(
         COOKIE, token, max_age=s.session_days * 86400, httponly=True,
@@ -556,7 +556,7 @@ async def logout(request: Request, response: Response, sess: Session | None = De
 def _session_out(s: Session, current: str) -> dict:
     return {"id": s.id[:16], "current": s.id == current, "ip": s.ip, "country": s.country,
             "user_agent": s.user_agent, "created_at": s.created_at, "last_seen_at": s.last_seen_at or s.created_at,
-            "expires_at": s.expires_at, "mfa_ok": s.mfa_ok}
+            "expires_at": s.expires_at, "mfa_ok": s.mfa_ok, "method": s.method}
 
 
 @router.get("/sessions")
