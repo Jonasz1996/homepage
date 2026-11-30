@@ -55,6 +55,7 @@ async def test_statuspagina(authed):
     by = {s["name"]: s for s in data["services"]}
     assert set(by) == {"Films", "NAS"}
     assert by["Films"]["status"] == "down" and by["Films"]["uptime_24h"] == 0.5
+    assert by["Films"]["uptime_30d"] == 0.5  # ronde 8 nr. 6
     assert by["NAS"]["status"] == "onderhoud" and by["NAS"]["onderhoud_tot"]
     text = r.text
     assert "192.168" not in text and "ConnectError" not in text and "Plex" not in text and "Geheim" not in text

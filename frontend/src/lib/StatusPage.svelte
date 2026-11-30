@@ -68,7 +68,7 @@
               <i></i>
               <span class="n">{s.name}</span>
               <span class="st">{STATE[s.status]}{s.onderhoud_tot ? ` tot ${at(s.onderhoud_tot)}` : ''}</span>
-              <span class="up" title="uptime 24 uur · 7 dagen">{pct(s.uptime_24h)} · {pct(s.uptime_7d)}</span>
+              <span class="up" title="uptime 24 uur · 7 dagen · 30 dagen">{pct(s.uptime_24h)} · {pct(s.uptime_7d)}{s.uptime_30d !== undefined ? ` · ${pct(s.uptime_30d)}` : ''}</span>
               {#if s.days}
                 <span class="days" aria-label="laatste 30 dagen">
                   {#each s.days as d, i}<i class={dayClass(d)} title="{dayLabel(s.days.length - 1 - i)}: {d == null ? 'geen checks' : pct(d)}"></i>{/each}
@@ -100,7 +100,7 @@
         {:else if data.storingen}
           <p class="hint">Geen storingen in de laatste 7 dagen.</p>
         {/if}
-        <p class="hint">Bijgewerkt {at(data.at)} · uptime over 24 uur · 7 dagen ·
+        <p class="hint">Bijgewerkt {at(data.at)} · uptime over 24 uur · 7 dagen · 30 dagen ·
           <a href="/api/openbaar/status.atom" type="application/atom+xml">volgen (feed)</a></p>
       </div>
     </Card>
