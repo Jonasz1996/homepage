@@ -836,6 +836,23 @@ test('favorieten: ster op een tegel, rij bovenaan, en weer weg', async () => {
   await expect(page.locator('.favs')).toHaveCount(0)
 })
 
+test('gsm: compacte lijst en snelkoppelingen uit het app-icoon', async () => {
+  const tile = page.locator('.groups .tile').first()
+  const tall = (await tile.boundingBox()).height
+  await page.getByRole('button', { name: '▦ tegels' }).click()
+  await expect(page.locator('.view.list')).toHaveCount(1)
+  expect((await page.locator('.groups .tile').first().boundingBox()).height).toBeLessThan(tall)
+  // Onthouden na herladen, en weer uit.
+  await page.reload()
+  await page.getByRole('button', { name: '☰ lijst' }).click()
+  await expect(page.locator('.view.list')).toHaveCount(0)
+  await page.goto('/?open=zoeken')
+  await expect(page.getByRole('searchbox', { name: 'Zoeken' })).toBeFocused()
+  await page.goto('/?open=meldingen')
+  await expect(page.locator('.npanel')).toBeVisible()
+  await page.keyboard.press('Escape')
+})
+
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')

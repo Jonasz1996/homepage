@@ -17,9 +17,11 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Aandacht", "url": "/?open=aandacht", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Meldingen", "url": "/?open=meldingen", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Zoeken", "url": "/?open=zoeken", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Tijdlijn", "url": "/?open=history", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Updates", "url": "/?open=updates", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Netwerk", "url": "/?open=network", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Terminal", "url": "/?open=terminal", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }

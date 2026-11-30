@@ -71,6 +71,12 @@ class Dash {
   notifOpen = $state(false)
   // Alleen de tegels met een probleem tonen, over alle pagina's heen.
   problemsOnly = $state(false)
+  // Compacte lijst (BACKLOG J4): één regel per tegel. Standaard aan op een smal scherm, daarna wat je koos.
+  compact = $state(compactDefault())
+  setCompact(on) {
+    this.compact = on
+    try { localStorage.setItem('compact', on ? '1' : '0') } catch { /* privé venster */ }
+  }
   // Effecten aan of uit (ook in fx.js en op <html> als class "calm", zie setFx).
   fx = $state(fxEnabled())
 
@@ -336,6 +342,14 @@ function bigStart(o, prev) {
   // files: de bestanden van die host (📁) in plaats van een shell.
   if (o.id === 'terminal') return o.hostId || o.sub ? { hostId: o.hostId ?? null, modal: o.sub ?? null, files: !!o.files } : prev?.initial ?? null
   return null
+}
+
+function compactDefault() {
+  try {
+    const v = localStorage.getItem('compact')
+    if (v !== null) return v === '1'
+  } catch { /* privé venster */ }
+  return typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches
 }
 
 export const dash = new Dash()

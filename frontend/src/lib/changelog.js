@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 77,
+    datum: '2026-11-30',
+    titel: 'Compacte lijst voor de gsm, snelkoppelingen in het app-icoon',
+    items: [
+      'Naast "alleen problemen" staat een knop ▦ tegels / ☰ lijst: één regel per tegel met naam, status of ms en de chips, zonder grafiekje. Op de gsm staat de lijst standaard aan; je keuze blijft bewaard op dat toestel. Groepen klap je dicht met ▾.',
+      'Lang drukken op het app-icoon (geïnstalleerde PWA): Aandacht, Meldingen en Zoeken staan nu bovenaan de snelkoppelingen.',
+    ],
+    instellen: ['Al geïnstalleerd als app? De nieuwe snelkoppelingen verschijnen na de volgende update van de app door de browser (soms pas na een dag).'],
+  },
+  {
     nr: 76,
     datum: '2026-11-30',
     titel: 'Tegels vanzelf uit NPM, dode tegels vanzelf naar het archief',

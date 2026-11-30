@@ -256,6 +256,8 @@
       <button class="mini ok" onclick={() => (v.form = { kind: 'page' })}>+ pagina</button>
     {/if}
     <span class="sp"></span>
+    <button class="mini lst" class:on={dash.compact} onclick={() => dash.setCompact(!dash.compact)} aria-pressed={dash.compact}
+            title="Compacte lijst: één regel per tegel (handig op de gsm)">{dash.compact ? '☰ lijst' : '▦ tegels'}</button>
     <button class="mini prob" class:on={dash.problemsOnly} class:e={v.problemCount} onclick={() => (dash.problemsOnly = !dash.problemsOnly)}
             aria-pressed={dash.problemsOnly} title="Alleen de tegels die down zijn, twijfelen of niet meer gecheckt worden, van alle pagina's">
       alleen problemen{#if v.problemCount}<b>{v.problemCount}</b>{/if}</button>
@@ -277,6 +279,7 @@
 {#if v.error}<p class="err banner">{v.error} <button class="mini x" onclick={() => (v.error = '')} aria-label="Melding sluiten">✕</button></p>{/if}
 {#if dash.layoutError}<p class="err banner">{dash.layoutError}</p>{/if}
 
+<div class="view" class:list={dash.compact && !dash.editing}>
 {#if dash.problemsOnly}
   <div class="groups">
     {#each v.problemGroups as x (x.group.id)}
@@ -355,6 +358,7 @@
     {/each}
   </div>
 {/if}
+</div>
 
 {/if}
 
@@ -410,7 +414,18 @@
   .add:hover { color: var(--text-h); border-color: var(--btn-h) }
   .add.drop { border-color: var(--ok); color: var(--ok) }
   .none { margin: 0; padding: 6px }
+  /* Compacte lijst (J4): één regel per tegel, naam · status/ms, zonder grafiekje en velden. */
+  .list .tiles { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px }
+  .list :global(.tile) { min-height: 0; padding: 6px 10px; gap: 8px }
+  .list :global(.tile .ic), .list :global(.tile .letter) { width: 20px; height: 20px }
+  .list :global(.tile .ic img) { max-width: 20px; max-height: 20px }
+  .list :global(.tile .letter) { font-size: 11px; border-radius: 5px }
+  .list :global(.tile .txt) { flex-direction: row; align-items: baseline; gap: 8px; flex: 1 }
+  .list :global(.tile .name) { flex: none; max-width: 55% }
+  .list :global(.tile .wf), .list :global(.tile .spark) { display: none }
+  .view { display: contents }
   @media (max-width: 560px) {
+    .list .tiles { grid-template-columns: 1fr }
     .tiles { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)) }
     .groups { gap: 12px; margin-top: 12px }
     .tabs, .tools { padding-left: 16px; padding-right: 16px }

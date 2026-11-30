@@ -115,6 +115,9 @@
     if (!what) return
     history.replaceState(null, '', location.pathname)
     if (what === 'melding') return openPushed(q.get('n'))
+    // Snelkoppelingen in het app-icoon (J4): het belletje open, of het zoekveld met het toetsenbord erbij.
+    if (what === 'meldingen' || what === 'notifications') return (dash.notifOpen = true)
+    if (what === 'zoeken') return setTimeout(() => searchEl?.focus(), 50)
     if (what === 'security') {
       return dash.open('security', { tab: ssoErr || q.get('tab') === 'sso' ? 'sso' : undefined, error: ssoErr })
     }
