@@ -134,6 +134,10 @@ const SOURCES = {
   nieuweservice: { id: 'nieuweservice', tab: 'geschiedenis' },
   buitencheck: { id: 'network', tab: 'buitencheck' },
   blootstelling: { id: 'network', tab: 'publiek' },
+  // "3 tegels naar het archief" (autotegels): terugzetten of echt weghalen.
+  opruimen: { id: 'opruimen' },
+  // Een webhook zonder tegel: het venster waar je de bron ziet.
+  webhook: { id: 'webhooks' },
 }
 export const sourceWindow = (source) => (SOURCES[source] ? { ...SOURCES[source] } : null)
 export const NOTIFICATION_SOURCES = Object.keys(SOURCES)
