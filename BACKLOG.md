@@ -44,8 +44,9 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    binnenkwam (naam, account, groep), en een knop die de discovery en de sleutels van Authentik nu controleert.
 8. [x] (#114) **Klok en weer bovenaan (opt-in).** Zoals de info-widgets van homepage.dev: tijd en het weer van Open-Meteo
    (geen sleutel nodig), één regel boven de tegels, uit te zetten in Weergave.
-9. [ ] **Aandacht sneller.** `/api/attention` doet bij elke poll alle bronnen opnieuw; 15 s onthouden per proces
-   (leeg na negeren of een wijziging), en meten hoe lang elke bron duurt (diagnose).
+9. [x] (#115) **Aandacht meten.** Eerst bedoeld als 15 s cache, maar Aandacht wordt maar elke 2 minuten per tabblad
+   gevraagd (via /api/overzicht): een cache zou vooral een opgelost punt laten staan. Wel: per bron meten hoe lang
+   ze duurt, trager dan 1 s in de log, en de tijden in de diagnose (traagste eerst).
 10. [ ] **e2e voor de nieuwe stukken.** Statuspagina met bericht en 30-dagenbalk, de groepen bij ⚿ → authentik, en
     het vinkje voor Docker-labels in Tegels opruimen.
 
@@ -102,3 +103,5 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 - Mergen: de stapel #63 → … → #82, daarna #83 → … → #106 en verder (elk bovenop de vorige, in die volgorde).
 - Na het mergen: in NPM het forward-auth-blok van Authentik zetten voor het dashboard (#82); dat kan ik niet.
+- Als je klok en weer aanzet (#114): in OPNsense de container naar api.open-meteo.com:443 laten (als uitgaand verkeer
+  beperkt is).

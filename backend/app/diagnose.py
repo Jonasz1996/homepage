@@ -601,6 +601,8 @@ async def _export(db: AsyncSession, user: User, frontend_nr: int | None, ring: l
     rules = list((await db.execute(select(HealRule).order_by(HealRule.id))).scalars())
     aandacht = await attention.collect(db, integ.last_errors())
     aandacht.pop("stale", None)
+    # Per bron hoe lang ze duurde (ms), traagste eerst: zo zie je wat Aandacht traag maakt.
+    aandacht["duur_ms"] = dict(sorted(attention.TIMINGS.items(), key=lambda kv: -kv[1]))
     export = {
         "formaat": FORMAAT,
         "gemaakt": now.isoformat(),

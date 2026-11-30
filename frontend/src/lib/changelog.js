@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 100,
+    datum: '2026-11-30',
+    titel: 'Aandacht gemeten',
+    items: ['Het dashboard meet nu hoe lang elke bron van ! Aandacht duurt. Een bron die langer dan een seconde duurt, komt in de log, en de diagnose (! → diagnose ↓) toont de tijden, traagste eerst.'],
+    instellen: [],
+  },
+  {
     nr: 99,
     datum: '2026-11-30',
     titel: 'Klok en weer bovenaan',
