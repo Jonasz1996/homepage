@@ -3,6 +3,15 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 69,
+    datum: '2026-11-30',
+    titel: 'Proxmox-tegel: een draaiende node niet meer als 0/1',
+    items: [
+      'Heet een node in het clusteroverzicht van Proxmox niet "online" (bv. "unknown" als pvestatd even niets doorgaf), dan vraagt de tegel het nog eens rechtstreeks aan die node. Antwoordt die, dan staat hij online met zijn eigen CPU en RAM; draaien er gasten op, dan ook. Alleen een node die echt weg is, toont nog "nodes 0/1".',
+    ],
+    instellen: [],
+  },
+  {
     nr: 68,
     datum: '2026-11-30',
     titel: 'Geen dubbele groepen of links meer',
