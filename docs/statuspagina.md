@@ -34,6 +34,8 @@ dashboard.
   - in onderhoud: tot wanneer.
 - **Storingen van de laatste 7 dagen**: welke tegel, van wanneer tot wanneer, en hoe lang. Lopende storingen staan
   bovenaan. Er staan er hoogstens 20.
+- **Uitleg bij een storing** (optioneel): onderaan het venster staan de storingen van de week. Zet er een korte tekst
+  bij ("schijf vervangen, werkt weer"), dan staat die onder de storing en in de feed. Leeg maken haalt ze weg.
 - **Bericht bovenaan** (optioneel): bv. "Zaterdag 9:00-10:00 gepland onderhoud aan de NAS". Je kiest de soort *info*,
   *onderhoud* of *storing*, en daar hangt de kleur van af. Laat je het leeg, dan staat er geen bericht.
 

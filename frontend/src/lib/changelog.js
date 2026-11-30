@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 121,
+    datum: '2026-11-30',
+    titel: 'Statuspagina: uitleg bij een storing',
+    items: ['In het venster van de openbare statuspagina zet je nu een korte uitleg bij een storing van de laatste week ("schijf vervangen, werkt weer"). Die staat op /status onder de storing en in de feed, zoals de incidenten van Uptime Kuma.'],
+    instellen: [],
+  },
+  {
     nr: 120,
     datum: '2026-11-30',
     titel: 'ClusterForge: token testen in API-beheer',

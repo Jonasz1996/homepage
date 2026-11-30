@@ -22,6 +22,7 @@
     try {
       cfg = await api('/statuspagina')
       picked = new Set(cfg.tiles.map((t) => t.id))
+      uitleg = Object.fromEntries((cfg.storingen || []).map((x) => [x.key, x.uitleg || '']))
       names = Object.fromEntries(cfg.tiles.map((t) => [t.id, t.name]))
       secties = Object.fromEntries(cfg.tiles.map((t) => [t.id, t.sectie || '']))
     } catch (e) { error = e.message }
@@ -34,6 +35,19 @@
     s.has(id) ? s.delete(id) : s.add(id)
     picked = s
   }
+
+  // Uitleg bij een storing (ronde 6 nr. 4): op de pagina en in de feed.
+  let uitleg = $state({})
+  let uitlegMsg = $state('')
+  async function saveUitleg(x) {
+    uitlegMsg = ''
+    try {
+      const r = await api('/statuspagina/uitleg', { method: 'PUT', body: { key: x.key, tekst: (uitleg[x.key] ?? '').trim() } })
+      x.uitleg = r.uitleg
+      uitlegMsg = r.uitleg ? `Uitleg bij ${x.name} bewaard.` : `Uitleg bij ${x.name} weg.`
+    } catch (err) { error = err.message }
+  }
+  const when = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
 
   async function save(e) {
     e?.preventDefault()
@@ -98,6 +112,21 @@
       {#if msg}<p class="ok">{msg}</p>{/if}
       <button class="btn">Opslaan</button>
     </form>
+    {#if cfg.storingen?.length}
+      <h4 class="sh">Storingen van de week: uitleg</h4>
+      <p class="hint">Een korte uitleg bij een storing ("schijf vervangen, werkt weer") staat op de pagina en in de feed.</p>
+      <ul class="list">
+        {#each cfg.storingen as x (x.key)}
+          <li>
+            <span class="inc">{x.name} · {when(x.van)}{x.tot ? '' : ', loopt nog'}</span>
+            <input class="pub" placeholder="uitleg (leeg: geen)" bind:value={uitleg[x.key]} maxlength="300"
+                   aria-label="Uitleg bij {x.name} van {when(x.van)}" />
+            <button type="button" class="mini" onclick={() => saveUitleg(x)}>bewaren</button>
+          </li>
+        {/each}
+      </ul>
+      {#if uitlegMsg}<p class="ok">{uitlegMsg}</p>{/if}
+    {/if}
   {/if}
 </Modal>
 
@@ -114,5 +143,7 @@
   .list label { display: flex; gap: 6px; align-items: center; cursor: pointer; flex: 1 1 200px }
   .pub { flex: 1 1 200px; font-size: 12px }
   .sct { flex: 0 1 150px; font-size: 12px }
+  .sh { margin: 14px 0 2px; font-size: 13px }
+  .inc { flex: 0 1 220px; font-size: 12.5px }
   .badge { flex: 1 1 100%; display: grid; gap: 6px }
 </style>
