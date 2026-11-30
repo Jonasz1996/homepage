@@ -74,6 +74,10 @@ async def test_badges(authed):
     assert ">down<" in r.text and "Films &lt;b&gt;" in r.text and "<b>" not in r.text
     r = await anon.get(f"/api/openbaar/badge/{plex}/uptime.svg")
     assert r.status_code == 200 and "50%" in r.text
+    # Ronde 3 nr. 2: de responstijd van het laatste uur (groen onder 500 ms).
+    r = await anon.get(f"/api/openbaar/badge/{plex}/ping.svg")
+    assert r.status_code == 200 and ">5 ms<" in r.text and "#3fb950" in r.text and "Films &lt;b&gt; ping" in r.text
+    assert (await anon.get(f"/api/openbaar/badge/{nas}/ping.svg")).status_code == 404
     assert (await anon.get(f"/api/openbaar/badge/{nas}.svg")).status_code == 404  # niet op de pagina
     assert (await anon.get("/api/openbaar/badge/abc.svg")).status_code in (404, 422)
     await anon.aclose()

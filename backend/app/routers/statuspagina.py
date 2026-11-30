@@ -174,7 +174,8 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
 
 
 # --- badges (ronde 1 nr. 3) --------------------------------------------------------------------------------------
-# /api/openbaar/badge/<id>.svg (status) en /api/openbaar/badge/<id>/uptime.svg (uptime 24 u), zoals de badges van
+# /api/openbaar/badge/<id>.svg (status), /api/openbaar/badge/<id>/uptime.svg (uptime 24 u) en
+# /api/openbaar/badge/<id>/ping.svg (gemiddelde responstijd van het laatste uur, ronde 3 nr. 2), zoals de badges van
 # Kuma, voor een README of wiki. Alleen voor tegels op de statuspagina (en alleen als die aan staat), met de naam die je
 # daar koos.
 
@@ -210,10 +211,14 @@ async def _badge_data(db: AsyncSession, service_id: int) -> dict:
     found = await entries(db, cfg, datetime.now(timezone.utc), only=service_id)
     if not found:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen badge voor deze tegel")
+    # Gemiddelde responstijd van het laatste uur, voor de ping-badge (ronde 3 nr. 2). Alleen voor de badges: de
+    # statuspagina zelf toont geen milliseconden.
+    hour = await rollup.totals(db, datetime.now(timezone.utc) - timedelta(hours=1), service_id=service_id, hourly=False)
+    data = {**found[0][1], "ms_1h": hour[(service_id, 0)].avg if (service_id, 0) in hour else None}
     if len(_badge_cache) > 500:
         _badge_cache.clear()
-    _badge_cache[key] = (time.monotonic() + CACHE_S, found[0][1])
-    return found[0][1]
+    _badge_cache[key] = (time.monotonic() + CACHE_S, data)
+    return data
 
 
 def _svg(body: str) -> Response:
@@ -234,3 +239,16 @@ async def badge_uptime(service_id: int, db: AsyncSession = Depends(get_db)):
     up = x.get("uptime_24h")
     color = "#8b949e" if up is None else "#3fb950" if up >= 0.99 else "#d29922" if up >= 0.95 else "#e5534b"
     return _svg(badge_svg(f"{x['name']} 24 u", "—" if up is None else f"{up * 100:.2f}%".replace(".00%", "%"), color))
+
+
+PING_WARN_MS = 500
+PING_ERR_MS = 2000
+
+
+@router.get("/api/openbaar/badge/{service_id}/ping.svg", dependencies=[Depends(public_rate)])
+async def badge_ping(service_id: int, db: AsyncSession = Depends(get_db)):
+    x = await _badge_data(db, service_id)
+    ms = x.get("ms_1h")
+    color = ("#8b949e" if ms is None else "#3fb950" if ms < PING_WARN_MS else "#d29922" if ms < PING_ERR_MS
+             else "#e5534b")
+    return _svg(badge_svg(f"{x['name']} ping", "—" if ms is None else f"{ms:.0f} ms", color))

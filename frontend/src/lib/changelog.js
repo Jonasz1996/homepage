@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 94,
+    datum: '2026-11-30',
+    titel: 'Badge met de responstijd',
+    items: ['Naast de status- en uptime-badge nu ook /api/openbaar/badge/<id>/ping.svg: de gemiddelde responstijd van het laatste uur (groen, oranje boven 500 ms, rood boven 2 s), zoals bij Uptime Kuma. Alleen voor tegels op de openbare statuspagina.'],
+    instellen: [],
+  },
+  {
     nr: 93,
     datum: '2026-11-30',
     titel: 'Groep weg bij Authentik = meteen afgemeld',
