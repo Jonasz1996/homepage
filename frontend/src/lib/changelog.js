@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 120,
+    datum: '2026-11-30',
+    titel: 'ClusterForge: token testen in API-beheer',
+    items: ['In API-beheer zegt "test verbinding" bij een API van soort ClusterForge nu welke clusters het token ziet en hoeveel nodes, zoals "token testen" in het beheer. Ook als het beheer niet aan staat.'],
+    instellen: [],
+  },
+  {
     nr: 119,
     datum: '2026-11-30',
     titel: 'Sessie via een groep: hoe lang',

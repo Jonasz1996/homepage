@@ -96,7 +96,8 @@ Draait het dashboard als cluster (template `homepage`), dan:
 
 ## Problemen
 
-- **Eerst**: mini dashboard van de ClusterForge-tegel → beheer → *token testen*. Dat zegt welke clusters het token
+- **Eerst**: API-beheer → de API van soort ClusterForge → *test verbinding*, of mini dashboard van de
+  ClusterForge-tegel → beheer → *token testen*. Dat zegt welke clusters het token
   ziet en of `/nodes` werkt, zonder iets te veranderen.
 - **"401" of "fout token"** in het beheer of op de tegel: het token is ingetrokken of verlopen. Maak een nieuw en
   plak het in API-beheer bij de ClusterForge-API.
