@@ -41,7 +41,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    ID-token (`groups`) koppelen aan een account, voor wie geen eigen gekoppeld account heeft.
 6. [x] (#102) **Transmission.** Sjabloon met de sessie-handdruk (409 en `X-Transmission-Session-Id`), die de eigen calls
    nog niet kennen.
-7. [ ] **Tegels uit Docker-labels.** Zoals homepage.dev: containers in Portainer met labels `homepage.name`,
+7. [x] (#103) **Tegels uit Docker-labels.** Zoals homepage.dev: containers in Portainer met labels `homepage.name`,
    `homepage.group`, `homepage.href`, `homepage.icon` worden tegels (opt-in, zoals NPM in #86).
 8. [ ] **ClusterForge-sync in Aandacht.** Lukt de sync van de ClusterForge-tegels een uur niet, dan staat dat in
    Aandacht met de laatste fout en wanneer het laatst lukte.

@@ -6,6 +6,10 @@
   Archief, met een gepauzeerde check (telt dan niet meer als down). Tegels opruimen toont hem bij "archief"; daar zet
   je hem terug of haal je hem echt weg. Nodes van Proxmox en PBS blijven altijd staan.
 
+- Containers in Portainer met het label `homepage.name` worden een tegel (ronde 2 nr. 7, zoals homepage.dev), met
+  `homepage.group`, `homepage.href`, `homepage.icon` en `homepage.description`. Eén keer per container: haal je de tegel
+  weg, dan komt hij niet terug.
+
 Elke actie geeft één melding en één versie (Versies), zodat je ziet wat er gebeurde en het terug kan zetten."""
 
 from datetime import datetime, timedelta, timezone
@@ -28,7 +32,7 @@ _ARCHIVE_NAMES = ("archief", "opruimen")
 async def settings(db: AsyncSession) -> dict:
     row = await db.get(AppState, KEY)
     v = dict(row.value or {}) if row else {}
-    return {"npm": bool(v.get("npm")), "archive": bool(v.get("archive")),
+    return {"npm": bool(v.get("npm")), "docker": bool(v.get("docker")), "archive": bool(v.get("archive")),
             "archive_days": int(v.get("archive_days") or DEFAULT_DAYS)}
 
 
@@ -81,6 +85,51 @@ async def add_npm_hosts(db: AsyncSession, npm: Service, hosts: list[tuple[str, s
            f"{shown}. Ze staan in de groep {NEW_GROUP}; verplaats ze of haal ze weg.", level="info", source="npm",
            service_id=npm.id, push=False)
     return len(hosts)
+
+
+LABEL = "homepage."
+
+
+def docker_tiles(containers: list[dict], prefix: str = "") -> list[dict]:
+    """Uit de containers van Portainer: {key, name, group, href, icon, description} voor wie `homepage.name` heeft."""
+    out = []
+    for c in containers:
+        labels = {k[len(LABEL):].lower(): str(v).strip() for k, v in (c.get("Labels") or {}).items()
+                  if isinstance(k, str) and k.lower().startswith(LABEL)}
+        name = labels.get("name", "")[:80]
+        if not name:
+            continue
+        href = labels.get("href", "")
+        if href and not href.lower().startswith(("http://", "https://")):
+            href = ""
+        cname = str(((c.get("Names") or [""])[0]) or c.get("Id") or "").lstrip("/")
+        out.append({"key": prefix + (cname or name), "name": name, "group": labels.get("group", "")[:80], "href": href[:500],
+                    "icon": labels.get("icon", "")[:200], "description": labels.get("description", "")[:200]})
+    return out
+
+
+async def add_docker_tiles(db: AsyncSession, portainer: Service, tiles: list[dict]) -> int:
+    """Een tegel per container met labels, in de groep uit `homepage.group` (anders Nieuw). Geeft het aantal terug."""
+    made = []
+    for t in tiles:
+        group = await _group(db, t["group"] or NEW_GROUP, position=-1 if not t["group"] else 1000)
+        if group is None:
+            return 0
+        pos = (await db.execute(select(func.coalesce(func.max(Service.position), -1))
+                                .where(Service.group_id == group.id))).scalar_one() + 1
+        db.add(Service(group_id=group.id, name=t["name"], url=t["href"] or None, icon=t["icon"] or None,
+                       description=t["description"] or None, position=pos, type="link",
+                       config={"auto_docker": t["key"], "auto_docker_bron": portainer.id},
+                       check={"type": "http", "interval": 60} if t["href"] else {}))
+        made.append(t["name"])
+    if not made:
+        return 0
+    shown = ", ".join(made[:5]) + (f" en {len(made) - 5} meer" if len(made) > 5 else "")
+    await record_revision(db, None, f"{len(made)} tegels vanzelf uit Docker-labels")
+    notify(db, f"{len(made)} nieuwe tegel{'s' if len(made) > 1 else ''} uit Docker-labels",
+           f"{shown}, uit {portainer.name}. Verplaats ze gerust of haal ze weg: ze komen niet terug.", level="info",
+           source="portainer", service_id=portainer.id, push=False)
+    return len(made)
 
 
 def host_name(url: str) -> str:

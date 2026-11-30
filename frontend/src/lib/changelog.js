@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 90,
+    datum: '2026-11-30',
+    titel: 'Tegels uit Docker-labels',
+    items: ['Zoals bij homepage.dev: een container in Portainer met het label homepage.name wordt vanzelf een tegel, met homepage.group (de groep), homepage.href (het adres, met een http-check), homepage.icon en homepage.description. Eén keer per container: haal je de tegel weg, dan komt hij niet terug. Een adres dat al een tegel heeft, krijgt er geen tweede.'],
+    instellen: ['Tegels opruimen → vanzelf: vink "een container in Portainer met het label homepage.name" aan. Zet de labels in je docker-compose.'],
+  },
+  {
     nr: 89,
     datum: '2026-11-30',
     titel: 'Transmission',

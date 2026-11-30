@@ -100,3 +100,62 @@ async def test_dode_tegels_naar_archief(authed):
     assert (await authed.post(f"/api/opruimen/terug/{ids[0]}")).status_code == 409
     assert await db.get(AppState, autotegels.KEY) is not None
     await agen.aclose()
+
+
+class _FakePortainer:
+    def __init__(self, containers):
+        self.containers_ = containers
+
+    async def envs(self):
+        return [{"Id": 1, "Status": 1}, {"Id": 2, "Status": 2}]
+
+    async def containers(self, env_id):
+        assert env_id == 1  # een omgeving die offline is, niet vragen
+        return self.containers_
+
+
+def _c(cname, **labels):
+    return {"Names": [f"/{cname}"], "Labels": {f"homepage.{k}": v for k, v in labels.items()} | {"other": "x"}}
+
+
+async def test_docker_labels(authed, monkeypatch):
+    """Ronde 2 nr. 7: containers met homepage.name in Portainer worden tegels (opt-in), één keer per container."""
+    agen, db = await _db()
+    g, _ = await _base(db)
+    port = Service(group_id=g.id, name="Portainer", url="http://192.168.0.70:9000", type="portainer", config={})
+    db.add_all([port, Service(group_id=g.id, name="Plex", url="https://plex.jbogaert.be/")])
+    await db.commit()
+    containers = [_c("jellyfin", name="Jellyfin", group="Media", href="http://192.168.0.80:8096", icon="jellyfin.png",
+                     description="films"),
+                  _c("plex", name="Plex", href="https://plex.jbogaert.be"),  # heeft al een tegel
+                  _c("db", name="Postgres", href="javascript:alert(1)"),  # geen http: geen link, geen check
+                  {"Names": ["/zonder"], "Labels": {"homepage.group": "Media"}}]  # geen naam: niets
+    monkeypatch.setattr(watchers, "build", lambda svc, clients: _FakePortainer(containers))
+
+    await watchers.watch_docker(db, None)  # staat uit
+    await db.commit()
+    assert not (await db.execute(select(Service).where(Service.name == "Jellyfin"))).scalars().first()
+
+    r = await authed.put("/api/opruimen/auto", json={"npm": False, "docker": True, "archive": False})
+    assert r.status_code == 200 and r.json()["docker"] is True
+    await watchers.watch_docker(db, None)
+    await db.commit()
+    jf = (await db.execute(select(Service).where(Service.name == "Jellyfin"))).scalars().one()
+    media = await db.get(Group, jf.group_id)
+    assert media.name == "Media" and jf.url == "http://192.168.0.80:8096" and jf.icon == "jellyfin.png"
+    assert jf.description == "films" and jf.check["type"] == "http" and jf.config["auto_docker"] == f"{port.id}/jellyfin"
+    pg = (await db.execute(select(Service).where(Service.name == "Postgres"))).scalars().one()
+    assert pg.url is None and not pg.check and (await db.get(Group, pg.group_id)).name == "Nieuw"
+    assert len((await db.execute(select(Service).where(Service.name == "Plex"))).scalars().all()) == 1
+    titles = [n.title for n in (await db.execute(select(Notification))).scalars()]
+    assert "2 nieuwe tegels uit Docker-labels" in titles
+
+    # Weggehaald: komt niet terug. Een nieuwe container wel.
+    await db.delete(jf)
+    await db.commit()
+    containers.append(_c("sonarr", name="Sonarr", group="media", href="http://192.168.0.81:8989"))
+    await watchers.watch_docker(db, None)
+    await db.commit()
+    names = [s.name for s in (await db.execute(select(Service).where(Service.group_id == media.id))).scalars()]
+    assert names == ["Sonarr"]  # groep "media" = de bestaande groep Media
+    await agen.aclose()

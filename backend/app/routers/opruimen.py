@@ -159,6 +159,7 @@ async def unhide(key: str, request: Request, user: User = Depends(current_user),
 
 class AutoIn(BaseModel):
     npm: bool = False
+    docker: bool = False
     archive: bool = False
     archive_days: int = Field(default=autotegels.DEFAULT_DAYS, ge=1, le=365)
 

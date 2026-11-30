@@ -113,9 +113,12 @@
   </ul>
   {#if auto}
     <details class="auto">
-      <summary>vanzelf{auto.npm || auto.archive ? ' (aan)' : ''}</summary>
+      <summary>vanzelf{auto.npm || auto.docker || auto.archive ? ' (aan)' : ''}</summary>
       <label class="chk"><input type="checkbox" bind:checked={auto.npm} onchange={saveAuto} /> een nieuwe proxy host in NPM
         wordt vanzelf een tegel (groep <i>Nieuw</i>)</label>
+      <label class="chk"><input type="checkbox" bind:checked={auto.docker} onchange={saveAuto} /> een container in Portainer
+        met het label <code>homepage.name</code> wordt een tegel (ook <code>homepage.group</code>, <code>.href</code>,
+        <code>.icon</code>, <code>.description</code>)</label>
       <label class="chk"><input type="checkbox" bind:checked={auto.archive} onchange={saveAuto} /> een tegel die al
         <input class="d" type="number" min="1" max="365" bind:value={auto.archive_days} onchange={saveAuto} /> dagen down is
         vanzelf naar het archief</label>
