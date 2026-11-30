@@ -92,3 +92,26 @@ async def test_openbaar_begrensd(authed, monkeypatch):
     statuspagina._hits.clear()
     assert (await anon.get("/api/openbaar/status")).status_code == 404
     await anon.aclose()
+
+
+async def test_dertig_dagen_en_bericht(authed):
+    """Ronde 2 nr. 4: per tegel 30 dagen (oudste eerst) en een vrij bericht bovenaan."""
+    statuspagina._cache.clear()
+    statuspagina._hits.clear()
+    agen, db = await _db()
+    plex, _ = await _fill(db)
+    now = datetime.now(timezone.utc)
+    db.add_all([CheckResult(service_id=plex, ts=now - timedelta(days=3), ok=False, latency_ms=5),
+                CheckResult(service_id=plex, ts=now - timedelta(days=3, minutes=1), ok=True, latency_ms=5)])
+    await db.commit()
+    r = await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex}],
+                                                     "bericht": "Zaterdag onderhoud", "bericht_niveau": "onderhoud"})
+    assert r.status_code == 200 and r.json()["bericht"] == "Zaterdag onderhoud"
+    data = (await authed.get("/api/openbaar/status")).json()
+    assert data["bericht"] == "Zaterdag onderhoud" and data["bericht_niveau"] == "onderhoud"
+    days = data["services"][0]["days"]
+    # Vandaag en drie dagen terug hebben checks (vlak na middernacht UTC kan een paar minuten een dag vroeger vallen).
+    assert len(days) == 30 and all(d is None for d in days[:25]) and days[-1] is not None
+    assert sum(d is not None for d in days) >= 2
+    assert (await authed.put("/api/statuspagina", json={"bericht_niveau": "paniek"})).status_code == 422
+    await agen.aclose()
