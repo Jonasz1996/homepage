@@ -450,6 +450,8 @@ async def housekeeping(db: AsyncSession) -> None:
                                                 Notification.ts < now - timedelta(days=30)))
     await db.execute(delete(Notification).where(Notification.read_at.is_(None),
                                                 Notification.ts < now - timedelta(days=KEEP_UNREAD_DAYS)))
+    from . import meldingen
+    await meldingen.tidy(db, now)
     # Alleen afgeronde runs: een run die (nog) loopt blijft staan, hoe oud ook.
     await db.execute(delete(UpdateRun).where(UpdateRun.status.in_(DONE),
                                              UpdateRun.created_at < now - timedelta(days=KEEP_UPDATE_RUNS_DAYS)))
