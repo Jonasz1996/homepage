@@ -78,3 +78,17 @@ async def test_badges(authed):
     assert (await anon.get("/api/openbaar/badge/abc.svg")).status_code in (404, 422)
     await anon.aclose()
     await agen.aclose()
+
+
+async def test_openbaar_begrensd(authed, monkeypatch):
+    """Ronde 2 nr. 1: de routes zonder login hoogstens PER_MINUTE keer per minuut per IP."""
+    statuspagina._hits.clear()
+    monkeypatch.setattr(statuspagina, "PER_MINUTE", 3)
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    codes = [(await anon.get("/api/openbaar/status")).status_code for _ in range(4)]
+    assert codes == [404, 404, 404, 429]  # 404: de pagina staat uit, maar het telt wel
+    r = await anon.get("/api/openbaar/badge/1.svg")
+    assert r.status_code == 429 and r.headers["retry-after"] == "60"
+    statuspagina._hits.clear()
+    assert (await anon.get("/api/openbaar/status")).status_code == 404
+    await anon.aclose()
