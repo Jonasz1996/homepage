@@ -41,7 +41,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 7. [x] (#171) **UX: sneltoetsen met `?`.** Een venstertje met de sneltoetsen van het dashboard (Ctrl+K, /, Esc, ...).
 8. [x] (#172) **Docs: overzicht van de integraties.** `docs/integraties.md`: per soort wat de tegel toont en welke
    instellingen en sleutels hij vraagt.
-9. [ ] **Test: elke integratie staat in de docs.** Elke soort uit het register heeft uitleg bij zijn instellingen en
+9. [x] (#173) **Test: elke integratie staat in de docs.** Elke soort uit het register heeft uitleg bij zijn instellingen en
    staat in `docs/integraties.md`.
 10. [ ] **Test: de kleur van een feed in het mini dashboard.** Een kleur in een cel wordt alleen als `#rrggbb` getoond,
     andere tekst niet (geen CSS uit de instellingen in de pagina).
