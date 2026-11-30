@@ -16,7 +16,7 @@ zonder op te slaan.
 | **TCP** | een poort die open moet staan (SSH, een database) | `192.168.0.10:22` |
 | **TCP met TLS** | LDAPS, SMTPS, IMAPS (636, 465, 993), of mail met STARTTLS (587, 143, 110) | `192.168.0.12:636` |
 | **ping** | een toestel zonder dienst (switch, printer) | `192.168.0.2` |
-| **DNS** | geeft je DNS-server (AdGuard) het juiste IP? | `nas.jbogaert.be` |
+| **DNS** | geeft je DNS-server (AdGuard) het juiste antwoord? A, AAAA, CNAME, MX, TXT of NS | `nas.jbogaert.be` |
 | **push** | een script of back-up meldt zich zelf | (een push-adres) |
 | **Docker-container** | draait een container, en is hij niet *unhealthy*? | (via je Portainer-tegel) |
 | **API van de tegel** | een app achter een login, met de sleutels van de integratie | een pad en een JSON-veld |
@@ -36,6 +36,14 @@ Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
 - **Zelfondertekend**: een https-adres op een privé-IP (Proxmox op `:8006`) met een eigen certificaat is gezond, met
   het label *zelfondertekend*. Op een naam blijft een fout certificaat down; *certificaatfouten negeren* zet dat uit.
 - Geen wachtwoorden in de headers: daarvoor is de check *API van de tegel*, met versleutelde sleutels.
+
+---
+
+## DNS
+
+Kies het **record** en eventueel het **verwachte antwoord**: een IP bij A en AAAA, een naam bij CNAME en NS, de
+mailserver bij MX (met of zonder voorrang: `mail.jbogaert.be` of `10 mail.jbogaert.be`), en bij TXT een stuk tekst dat
+erin moet staan (bv. `v=spf1`). Bestaat de naam wel maar zonder zo'n record, dan is de check down.
 
 ---
 
