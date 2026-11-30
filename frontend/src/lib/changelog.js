@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 148,
+    datum: '2026-11-30',
+    titel: 'ClusterForge: laatste failovers',
+    items: ['Het mini dashboard van een clustertegel toont de laatste 10 failovers: wanneer, welke VIP, en van welke naar welke node.'],
+    instellen: [],
+  },
+  {
     nr: 147,
     datum: '2026-11-30',
     titel: 'Authentik in Tokenverval',

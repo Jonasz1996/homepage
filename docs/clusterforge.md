@@ -72,7 +72,8 @@ Wat de sync doet:
   onderhoud tellen niet mee.
 - **Failover**: gaat de VIP van een cluster naar een andere node, dan krijg je een oranje melding ("failover naar
   db2", met de vorige node) en staat het op de tijdlijn. Een VIP die even geen node heeft, is geen failover: dat toont
-  de clustertegel zelf in het rood.
+  de clustertegel zelf in het rood. Het mini dashboard van de clustertegel toont de laatste 10 failovers (wanneer, de
+  VIP, van welke naar welke node).
 
 Een tegel per cluster of per node kan ook met de hand: soort *ClusterForge* met `cluster` = slug, naam of id, of
 `node` = id of hostname. De check wordt rood als het cluster niet gezond is of de node offline (nooit in onderhoud).

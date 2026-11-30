@@ -34,7 +34,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    naam met "(kopie)", zonder push-adres of geschiedenis, zoals bij Homarr.
 3. [x] (#177) **SSO: verval van het Authentik-token.** Bij een Authentik-koppeling met `token_identifier` leest Tokenverval de
    vervaldatum van dat token, zodat het in Aandacht komt voor het verloopt.
-4. [ ] **ClusterForge: de laatste failovers in het mini dashboard.** De laatste 10 VIP-wissels per cluster, met tijd en
+4. [x] (#178) **ClusterForge: de laatste failovers in het mini dashboard.** De laatste 10 VIP-wissels per cluster, met tijd en
    van welke naar welke node.
 5. [ ] **Integraties: sjablonen voor Speedtest Tracker, Gitea/Forgejo en Vaultwarden.** Laatste
    down/up/ping, aantal repo's en of Vaultwarden `/alive` antwoordt.

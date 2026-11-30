@@ -17,7 +17,7 @@ from ..integrations.clusterforge import ClusterForge
 from ..integrations.rest import RestApi
 from ..integrations.npm import NginxProxyManager, host_url
 from ..layout import record_revision
-from ..models import Group, Service, ServiceState, User
+from ..models import AppState, Group, Service, ServiceState, User
 from ..monitoring.checks import HttpClients
 from ..wol import normalize_mac
 
@@ -169,13 +169,30 @@ async def _detail(i: Integration) -> dict:
     return data
 
 
+async def _extra_sections(db: AsyncSession, s: Service) -> list[dict]:
+    """Wat de homepage zelf bijhoudt over een tegel en niet uit zijn API komt. Ronde 10 nr. 4: de laatste failovers
+    van een ClusterForge-cluster (uit het beheer, monitoring/clusterforge_sync.py)."""
+    cluster = str((s.config or {}).get("cluster") or "") if s.type == "clusterforge" else ""
+    if not cluster:
+        return []
+    from .. import clusterforge_sync
+    st = await db.get(AppState, clusterforge_sync.STATE_KEY)
+    value = (st.value if st is not None else None) or {}
+    if not value.get("service_id"):
+        return []
+    return [clusterforge_sync.failover_section(value.get("failover_log"), cluster)]
+
+
 @router.get("/services/{service_id}/integration")
 async def integration_detail(service_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     s = await _service(db, service_id)
     if s.type not in REGISTRY:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Deze service heeft geen integratie")
+    extra = await _extra_sections(db, s)
     await db.close()
     data = await _cached(s, "detail", DETAIL_TTL, _detail)
+    if extra:
+        data = {**data, "sections": [*data.get("sections", []), *extra]}
     api = s.__dict__.get("api")
     return {"label": REGISTRY[s.type].label + (f" · {api.name}" if api else ""), "api_id": s.api_id, **data}
 
