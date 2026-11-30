@@ -18,15 +18,18 @@
   // Welke zoekmachine (ronde 5 nr. 5, Instellingen → Weergave); tot ze geladen is: DuckDuckGo.
   let engine = $state({ naam: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' })
   let engineAsked = false
-  $effect(() => {
-    if (!web || engineAsked) return
+  function loadEngine() {
+    if (engineAsked) return
     engineAsked = true
     api('/zoekmachine').then((e) => { if (e?.url) engine = e }).catch(() => { /* oudere backend: DuckDuckGo */ })
-  })
-  export function webSearch() {
-    if (!webTerm) return
-    window.open(`${engine.url}${encodeURIComponent(webTerm)}`, '_blank', 'noopener,noreferrer')
+  }
+  $effect(() => { if (web) loadEngine() })
+  function openWeb(term) {
+    window.open(`${engine.url}${encodeURIComponent(term)}`, '_blank', 'noopener,noreferrer')
     query = ''
+  }
+  export function webSearch() {
+    if (webTerm) openWeb(webTerm)
   }
 
   let results = $derived.by(() => {
@@ -54,6 +57,8 @@
     }, 250)
   })
   let foundGroups = $derived(query.trim().length >= 2 ? found.groups : [])
+  // Niets gevonden: dan pas de zoekmachine ophalen (bij de eigen API) voor de knop "op het web zoeken".
+  $effect(() => { if (query.trim() && !web && !results.length && !actionResults.length && !foundGroups.length) loadEngine() })
 
   function openFound(kind, it) {
     const k = it.kind || kind
@@ -186,7 +191,14 @@
                    zbx={dash.zbx[s.id]} editing={dash.editing} onedit={(svc) => dash.open('service', { service: svc })}
                    ondetail={(svc) => dash.open('detail', { service: svc })} />
     {:else}
-      {#if !actionResults.length && !foundGroups.length}<p class="hint">Niets gevonden.</p>{/if}
+      {#if !actionResults.length && !foundGroups.length}
+        <!-- Ronde 6 nr. 9: niets gevonden, dan de tip dat ?vraag op het web zoekt, met een knop die het meteen doet.
+             De zoekterm gaat pas naar buiten na de klik. -->
+        <div class="none">
+          <p class="hint">Niets gevonden. Tip: begin met <code>?</code> om op het web te zoeken.</p>
+          <button class="act" onclick={() => openWeb(query.trim())}><span class="src">{engine.naam}</span>{query.trim()}</button>
+        </div>
+      {/if}
     {/each}
   </div>
   {#each foundGroups.filter((g) => g.kind !== 'lookup') as g (g.kind)}{@render foundGroup(g)}{/each}
@@ -206,6 +218,7 @@
   .act .src { color: var(--muted); font-size: 11.5px }
   .act b { font-weight: 500; color: var(--text-h) }
   .qmsg { font-size: 12px; color: var(--ok); margin-left: 4px }
+  .none { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start }
   .qmsg.bad { color: var(--err) }
   .fgrp { padding: 10px 12px 0; display: flex; flex-direction: column }
   .frow { all: unset; cursor: pointer; display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 8px;

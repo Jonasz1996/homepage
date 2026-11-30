@@ -1035,6 +1035,19 @@ test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
   await page.reload()
 })
 
+test('zoekveld: niets gevonden, dan de tip en een knop om op het web te zoeken', async () => {
+  // Ronde 6 nr. 9.
+  await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null } })
+  await page.getByLabel('Zoeken').fill('qzxv-bestaat-niet')
+  const card = page.locator('.results')
+  await expect(card.getByText('Tip: begin met')).toBeVisible()
+  expect(await page.evaluate(() => window.__opened)).toEqual([])
+  await card.getByRole('button', { name: /DuckDuckGo/ }).click()
+  expect(await page.evaluate(() => window.__opened)).toEqual(['https://duckduckgo.com/?q=qzxv-bestaat-niet'])
+  await expect(page.getByLabel('Zoeken')).toHaveValue('')
+  await page.reload()
+})
+
 test('statuspagina: uitleg bij een storing', async () => {
   // Ronde 6 nr. 4. Hier is geen echte storing: de lijst van het venster krijgt er één bij; bewaren gaat naar de echte API.
   const van = new Date(Date.now() - 3600000).toISOString()
