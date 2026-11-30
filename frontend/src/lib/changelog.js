@@ -3,6 +3,15 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 73,
+    datum: '2026-11-30',
+    titel: 'Een trage tegel houdt de andere niet meer op',
+    items: [
+      'Antwoordt de API van één tegel niet (bv. een node die uit staat), dan wachtten alle mini-dashboards daarop. Nu wacht het dashboard hoogstens 6 s per tegel: de trage toont zijn vorige stand (of "te traag") en is er bij de volgende ronde, de rest komt meteen.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 72,
     datum: '2026-11-30',
     titel: 'Ook thuis aanmelden, via Authentik en forward-auth in NPM',

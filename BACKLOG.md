@@ -5,9 +5,28 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ideeën van Jonas (2026-11-30), eerst
+
+Wat al bestaat, staat erbij; alleen wat ontbreekt wordt gebouwd.
+
+J1. [ ] **Eén persoonlijk startscherm met zoeken over alle apps.** Bestaat: Ctrl+K zoekt over tegels, vensters en
+   acties. Ontbreekt: een zoekveld bovenaan de pagina zelf (ook op de gsm, zonder toetsenbord), dat tegels van alle
+   pagina's live filtert en met Enter de eerste opent, en per gebruiker een rij favorieten bovenaan.
+J2. [ ] **Tegels met live info in plaats van alleen up/down.** Bestaat: mini-dashboards voor Proxmox, PBS, AdGuard,
+   NPM, OPNsense, Home Assistant, Zabbix, ClusterForge, *arr, Plex, Jellyfin, SABnzbd, ... Ontbreekt: downloadclients
+   (qBittorrent, Transmission, NZBGet: actief, snelheid, wachtrij), en op elke tegel van een CT/VM de laatste
+   back-up uit PBS en open alarmen uit Zabbix, ook zonder eigen integratie.
+J3. [ ] **Tegels vanzelf uit NPM en ClusterForge, dode tegels vanzelf weg.** Bestaat: ClusterForge maakt en
+   archiveert zijn tegels; NPM meldt nieuwe proxy hosts en importeren kan met de hand. Ontbreekt: een nieuwe proxy
+   host in NPM wordt vanzelf een tegel (opt-in, in een groep "Nieuw"), en een tegel die al N dagen down is gaat
+   vanzelf naar het archief (opt-in, met melding), zodat Tegels opruimen alleen het archief nog moet wissen.
+J4. [ ] **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA, mobiele lay-out, web push. Ontbreekt:
+   een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
+   bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
+
 ## Ronde 1 (2026-11-30)
 
-1. [ ] **Widgets: tijdslimiet per integratie.** Eén trage API (bv. een node die niet antwoordt) houdt nu heel
+1. [x] (#83) **Widgets: tijdslimiet per integratie.** Eén trage API (bv. een node die niet antwoordt) houdt nu heel
    `/api/widgets` op, dus alle mini-dashboards. Per tegel een limiet; wie te laat is, krijgt "te traag" en de rest
    komt meteen.
 2. [ ] **Openbare statuspagina (vervanger van de statuspagina van Uptime Kuma).** Opt-in, alleen-lezen, geen
