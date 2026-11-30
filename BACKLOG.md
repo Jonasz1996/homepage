@@ -35,7 +35,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    ClusterForge het onderhoud stopt. Je eigen onderhoud op die tegel blijft van jou.
 3. [x] (#129) **Authentik: wie al via een groep binnenkwam.** ⚿ → authentik toont de namen die via een groep binnenkwamen
    (#119), met groep en wanneer, en *vergeten*: dan geeft de volgende login weer een melding.
-4. [ ] **Weer: plaats zoeken op naam.** Een naam typen (Gent, Leuven) in plaats van breedte- en lengtegraad, via de
+4. [x] (#130) **Weer: plaats zoeken op naam.** Een naam typen (Gent, Leuven) in plaats van breedte- en lengtegraad, via de
    geocoding van Open-Meteo (geen sleutel). Pas bij *zoeken*, en alleen die naam gaat naar buiten.
 5. [ ] **Zoekveld: zoekmachine kiezen.** DuckDuckGo (standaard), Google, Startpage, of je eigen SearXNG (adres), in
    Weergave. Zoals homepage.dev.
@@ -149,4 +149,4 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 - Mergen: de stapel #63 → … → #82, daarna #83 → … → #116 en verder (elk bovenop de vorige, in die volgorde).
 - Na het mergen: in NPM het forward-auth-blok van Authentik zetten voor het dashboard (#82); dat kan ik niet.
 - Als je klok en weer aanzet (#114): in OPNsense de container naar api.open-meteo.com:443 laten (als uitgaand verkeer
-  beperkt is).
+  beperkt is), en voor *plaats zoeken* (#130) ook geocoding-api.open-meteo.com:443.

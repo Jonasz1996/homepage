@@ -5,12 +5,14 @@ hoeveel mensen het dashboard ook open hebben, het vraagt hoogstens 4 keer per uu
 twee decimalen, ~1 km) gaan naar Open-Meteo.
 
 - GET /api/klokweer: instellingen en het weer van nu (iedereen die ingelogd is, ook een kijker).
-- PUT /api/klokweer: aan/uit en plaats (beheerder)."""
+- PUT /api/klokweer: aan/uit en plaats (beheerder).
+- GET /api/klokweer/zoek?q=Gent: plaatsen met die naam bij de geocoding van Open-Meteo (beheerder, ronde 5 nr. 4):
+  alleen de naam gaat naar buiten, en pas als je op zoeken drukt."""
 
 import time
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +25,7 @@ router = APIRouter(prefix="/api/klokweer", tags=["weergave"])
 
 KEY = "klok_weer"
 URL = "https://api.open-meteo.com/v1/forecast"
+GEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
 CACHE_S = 900
 _cache: dict[tuple[float, float], tuple[float, dict]] = {}
 
@@ -123,3 +126,33 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
     await audit(db, request, user, "klok_weer", klok=data.klok, weer=data.weer)
     await db.commit()
     return await read(user, db)
+
+
+async def geocode(name: str) -> dict:
+    """Plaatsen met die naam bij Open-Meteo. Apart zodat de tests het kunnen vervangen."""
+    params = {"name": name, "count": 6, "language": "nl", "format": "json"}
+    async with httpx.AsyncClient(timeout=6) as c:
+        r = await c.get(GEO_URL, params=params)
+    r.raise_for_status()
+    return r.json()
+
+
+@router.get("/zoek")
+async def search(q: str = Query(min_length=2, max_length=60), user: User = Depends(current_user),
+                 db: AsyncSession = Depends(get_db)):
+    """Een plaats op naam zoeken (ronde 5 nr. 4): naam, streek, land en de coördinaten (afgerond op ~1 km)."""
+    if viewer.is_viewer(user):
+        raise HTTPException(403, "Alleen-lezen account")
+    await db.commit()  # geen transactie open terwijl Open-Meteo antwoordt
+    try:
+        data = await geocode(q.strip())
+    except (httpx.HTTPError, ValueError) as e:
+        raise HTTPException(502, f"Open-Meteo niet bereikbaar ({type(e).__name__})") from e
+    out = []
+    for x in (data.get("results") or []) if isinstance(data, dict) else []:
+        if not isinstance(x, dict) or x.get("latitude") is None or x.get("longitude") is None:
+            continue
+        out.append({"naam": str(x.get("name") or "")[:60], "streek": str(x.get("admin1") or "")[:60],
+                    "land": str(x.get("country") or "")[:60], "lat": round(float(x["latitude"]), 2),
+                    "lon": round(float(x["longitude"]), 2)})
+    return out

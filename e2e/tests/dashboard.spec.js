@@ -1068,6 +1068,27 @@ test('kijker: het dashboard vraagt niets wat een kijker niet mag', async ({ brow
   }, H)
 })
 
+test('weergave: plaats zoeken voor het weer', async () => {
+  // Ronde 5 nr. 4. Open-Meteo is hier niet bereikbaar: het antwoord van de server wordt nagebootst.
+  await page.route('**/api/klokweer/zoek?*', (r) => r.fulfill({ json: [
+    { naam: 'Gent', streek: 'Vlaanderen', land: 'België', lat: 51.05, lon: 3.72 }] }))
+  await menu('Instellingen', 'Weergave')
+  const win = page.getByRole('dialog', { name: 'weergave' })
+  await win.getByLabel('het weer van nu').check()
+  await win.getByLabel('plaats zoeken').fill('Gent')
+  await win.getByRole('button', { name: 'zoeken', exact: true }).click()
+  await expect(win.getByText('Vlaanderen, België · 51.05, 3.72')).toBeVisible()
+  await win.getByRole('button', { name: 'Gent', exact: true }).click()
+  await expect(win.getByLabel('breedtegraad')).toHaveValue('51.05')
+  await expect(win.getByLabel('lengtegraad')).toHaveValue('3.72')
+  await expect.poll(() => page.evaluate(() => fetch('/api/klokweer', { headers: { 'X-Requested-With': 'homepage' } })
+    .then((r) => r.json()).then((r) => `${r.plaats} ${r.lat} ${r.lon}`))).toBe('Gent 51.05 3.72')
+  await page.evaluate(() => fetch('/api/klokweer', { method: 'PUT', headers: { 'X-Requested-With': 'homepage',
+    'Content-Type': 'application/json' }, body: JSON.stringify({ klok: false, weer: false }) }))
+  await page.unroute('**/api/klokweer/zoek?*')
+  await page.reload()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })

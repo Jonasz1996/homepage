@@ -57,3 +57,24 @@ def test_vandaag_ontbreekt():
     assert klokweer.today(None) == {"min": None, "max": None, "regen": None}
     assert klokweer.today({"temperature_2m_max": [], "temperature_2m_min": "x"}) == {"min": None, "max": None,
                                                                                      "regen": None}
+
+
+async def test_plaats_zoeken(authed, monkeypatch):
+    """Ronde 5 nr. 4: een plaats op naam, via de geocoding van Open-Meteo; coördinaten afgerond op ~1 km."""
+    asked = []
+
+    async def fake(name):
+        asked.append(name)
+        return {"results": [{"name": "Gent", "admin1": "Vlaanderen", "country": "België", "latitude": 51.05432,
+                             "longitude": 3.71742}, {"name": "zonder plaats"}]}
+    monkeypatch.setattr(klokweer, "geocode", fake)
+    r = await authed.get("/api/klokweer/zoek", params={"q": " Gent "})
+    assert r.status_code == 200 and asked == ["Gent"]
+    assert r.json() == [{"naam": "Gent", "streek": "Vlaanderen", "land": "België", "lat": 51.05, "lon": 3.72}]
+    assert (await authed.get("/api/klokweer/zoek", params={"q": "G"})).status_code == 422
+
+    async def down(name):
+        raise httpx.ConnectError("weg")
+    monkeypatch.setattr(klokweer, "geocode", down)
+    r = await authed.get("/api/klokweer/zoek", params={"q": "Gent"})
+    assert r.status_code == 502 and "niet bereikbaar" in r.json()["detail"]

@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 112,
+    datum: '2026-11-30',
+    titel: 'Weer: plaats zoeken op naam',
+    items: ['Bij Instellingen → Weergave → Klok en weer zoek je de plaats nu op naam (bv. Gent) in plaats van de coördinaten op te zoeken. Alleen die naam gaat naar Open-Meteo, en pas als je op zoeken drukt.'],
+    instellen: ['Beperkt OPNsense het uitgaande verkeer van de container: laat ook geocoding-api.open-meteo.com:443 door.'],
+  },
+  {
     nr: 111,
     datum: '2026-11-30',
     titel: 'Wie al via een groep binnenkwam',
