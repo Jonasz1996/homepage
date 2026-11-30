@@ -138,6 +138,12 @@ async def remove(data: BulkIn, request: Request, sess: Session = Depends(current
     return {"ok": True, "removed": len(names)}
 
 
+@router.get("/verborgen")
+async def hidden_list(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """De ClusterForge-tegels die je verborg (hier of met "verbergen" in de details van een tegel)."""
+    return [{"key": k, "name": v} for k, v in sorted((await hidden_keys(db)).items())]
+
+
 @router.delete("/verborgen/{key:path}")
 async def unhide(key: str, request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Een verborgen ClusterForge-tegel mag terug: de volgende sync maakt hem opnieuw (als hij daar nog bestaat)."""
