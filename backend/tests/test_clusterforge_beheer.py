@@ -445,7 +445,7 @@ def test_failover_eenheid():
     cl[0]["vip_owner"] = "db2"
     now, moved = cfs.failovers(now, cl)
     assert now == {"a": "db2"}
-    assert moved == [{"cluster": "a", "name": "DB", "vip": "10.0.0.1", "van": "db1", "naar": "db2"}]
+    assert moved == [{"cluster": "a", "slug": "a", "name": "DB", "vip": "10.0.0.1", "van": "db1", "naar": "db2"}]
     assert cfs.failovers(now, cl)[1] == []  # niet twee keer
 
 
@@ -468,4 +468,22 @@ async def test_failover_melding(authed, cfn):
     r = await cfs.sync(db, http)
     await db.commit()
     assert r["failovers"] == []
+    # Ronde 10 nr. 4: de wissel staat in het mini dashboard van de clustertegel.
+    from app.routers.integrations import _extra_sections
+    [sec] = await _extra_sections(db, tile)
+    assert sec["title"] == "laatste failovers"
+    assert [[c["v"] for c in row[1:]] for row in sec["rows"]] == [[fake.clusters[0]["vip"], "db1", "db2"]]
     await agen.aclose()
+
+
+def test_failover_logboek():
+    log = None
+    for i in range(60):
+        log = cfs.log_failovers(log, [{"cluster": "7", "slug": "db", "vip": "v", "van": f"n{i}", "naar": f"n{i + 1}"}],
+                                f"2026-11-30T10:{i % 60:02d}:00+00:00")
+    assert len(log) == cfs.FAILOVER_LOG and log[0]["van"] == "n59"
+    sec = cfs.failover_section(log, "db")
+    assert len(sec["rows"]) == cfs.FAILOVER_SHOWN and sec["rows"][0][3] == {"v": "n60", "level": "warn"}
+    assert cfs.failover_section(log, "7")["rows"] == sec["rows"]  # op id of slug
+    assert cfs.failover_section(log, "ander")["rows"] == []
+    assert cfs.failover_section(None, "db")["empty"]

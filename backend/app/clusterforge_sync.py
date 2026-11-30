@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .db import ensure_state
 from .deps import notify
 from .integrations import IntegrationError, build
+from .integrations.base import cell
 from .integrations.clusterforge import ClusterForge
 from .layout import record_revision
 from .models import Group, Page, Service
@@ -171,9 +172,35 @@ def failovers(prev: dict, clusters: list[dict]) -> tuple[dict, list[dict]]:
             continue
         now[key] = owner
         if old and old != owner:
-            moved.append({"cluster": key, "name": str(c.get("name") or key), "vip": str(c.get("vip")),
-                          "van": old, "naar": owner})
+            moved.append({"cluster": key, "slug": str(c.get("slug") or key), "name": str(c.get("name") or key),
+                          "vip": str(c.get("vip")), "van": old, "naar": owner})
     return now, moved
+
+
+FAILOVER_LOG = 50
+FAILOVER_SHOWN = 10
+
+
+def log_failovers(log: list | None, moved: list[dict], at: str) -> list[dict]:
+    """Ronde 10 nr. 4: de laatste VIP-wissels, nieuwste eerst, voor het mini dashboard van de clustertegel."""
+    return ([{**m, "at": at} for m in moved] + [e for e in (log or []) if isinstance(e, dict)])[:FAILOVER_LOG]
+
+
+def failover_section(log: list | None, cluster: str) -> dict:
+    """De tabel "laatste failovers" voor een cluster (config.cluster van de tegel: slug of id)."""
+    rows = [e for e in (log or []) if isinstance(e, dict) and cluster and cluster in (e.get("cluster"), e.get("slug"))]
+    return {"kind": "table", "title": "laatste failovers", "columns": ["wanneer", "VIP", "van", "naar"],
+            "empty": "Geen failover gezien sinds het beheer loopt.",
+            "rows": [[cell(_local(e.get("at"))), cell(e.get("vip")), cell(e.get("van")), cell(e.get("naar"), "warn")]
+                     for e in rows[:FAILOVER_SHOWN]]}
+
+
+def _local(at) -> str:
+    from .config import tzinfo
+    try:
+        return datetime.fromisoformat(str(at)).astimezone(tzinfo()).strftime("%d/%m %H:%M")
+    except (TypeError, ValueError):
+        return str(at or "—")
 
 
 async def _page(db: AsyncSession, value: dict) -> Page:
@@ -219,6 +246,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
 
     groups_want, tiles_want = _desired(integ, clusters, nodes)
     value["vip"], moved = failovers(value.get("vip") or {}, clusters)
+    if moved:
+        value["failover_log"] = log_failovers(value.get("failover_log"), moved, now)
     if nodes is not None:
         value["aandacht"] = node_attention(clusters, nodes)
     page = await _page(db, value)
