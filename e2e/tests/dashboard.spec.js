@@ -391,6 +391,26 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   await page.reload()
 })
 
+test('een tegel dupliceren', async () => {
+  // Ronde 10 nr. 2: zelfde check en instellingen, "(kopie)" achter de naam.
+  const H = { 'X-Requested-With': 'homepage' }
+  const all = async () => (await (await page.request.get('/api/layout', { headers: H })).json()).pages
+    .flatMap((p) => p.groups.flatMap((g) => g.services))
+  const group = (await (await page.request.get('/api/layout', { headers: H })).json()).pages[0].groups[0].id
+  const made = await (await page.request.post('/api/services', { headers: H, data: {
+    group_id: group, name: 'Kopieerbaar', url: 'http://192.0.2.80', check: { type: 'tcp', target: '192.0.2.80:80', interval: 300 } } })).json()
+  await page.reload()
+  await page.locator('.tile', { hasText: 'Kopieerbaar' }).first().hover()
+  await page.getByRole('button', { name: 'Details van Kopieerbaar' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '⧉ dupliceren' }).click()
+  await expect(page.locator('.tile', { hasText: 'Kopieerbaar (kopie)' })).toBeVisible()
+  const copy = (await all()).find((x) => x.name === 'Kopieerbaar (kopie)')
+  expect(copy.check).toMatchObject({ type: 'tcp', target: '192.0.2.80:80', interval: 300 })
+  await page.request.delete(`/api/services/${copy.id}`, { headers: H })
+  await page.request.delete(`/api/services/${made.id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })

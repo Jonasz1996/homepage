@@ -207,6 +207,40 @@ async def create_service(data: ServiceIn, request: Request, sess: Session = Depe
     return {"id": service.id}
 
 
+COPY = " (kopie)"
+
+
+
+def _copy_config(src: Service) -> dict:
+    """De kopie is met de hand gemaakt, niet van ClusterForge: anders zou de sync hem als de zijne beheren en
+    archiveren. Dus zonder de merktekens van de ClusterForge-tegels (monitoring/clusterforge.py) en van de sync van
+    de clustertegels (clusterforge_sync.MARK)."""
+    from .. import clusterforge_sync
+    from ..monitoring import clusterforge as cfm
+    drop = {clusterforge_sync.MARK} | (set(cfm.AUTO_KEYS) if cfm.is_managed(src) else set())
+    return {k: v for k, v in (src.config or {}).items() if k not in drop}
+
+
+@router.post("/services/{service_id}/duplicate", status_code=201)
+async def duplicate_service(service_id: int, request: Request, sess: Session = Depends(current_session),
+                            user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Ronde 10 nr. 2: zelfde check, groep, adres, API en instellingen, met "(kopie)" achter de naam. Niet mee: het
+    push-adres (een eigen tabel), de geschiedenis, notities en onderhoud."""
+    src = await _get(db, Service, service_id)
+    if src.type in REGISTRY and src.api_id is None:
+        await outside.require(request, db, "acties", sess, user)
+    name = src.name[: 80 - len(COPY)] + COPY
+    copy = Service(group_id=src.group_id, name=name, description=src.description, url=src.url, icon=src.icon,
+                   type=src.type, check=dict(src.check or {}),
+                   config=_copy_config(src),
+                   secrets=src.secrets, parent_id=src.parent_id, api_id=src.api_id,
+                   position=await _next_position(db, Service.position, Service.group_id, src.group_id))
+    db.add(copy)
+    await record_revision(db, user, f"Service '{src.name}' gedupliceerd")
+    await db.commit()
+    return {"id": copy.id, "name": copy.name}
+
+
 @router.get("/services/{service_id}")
 async def get_service(service_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     return service_out(await _get(db, Service, service_id))

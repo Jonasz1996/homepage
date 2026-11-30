@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#175) **Check: ping met pakketverlies.** Nu stuurt een ping-check één pakket. Voortaan 3 (instelbaar 1-10): de tegel
    toont het gemiddelde en het verlies, en boven een drempel (standaard 50 %) krijgt hij het label *verlies*, zoals
    de pakketverlies-grafiek van SmokePing.
-2. [ ] **UX: een tegel dupliceren.** In bewerkmodus bij een tegel *dupliceren*: zelfde check, groep en instellingen,
+2. [x] (#176) **UX: een tegel dupliceren.** In bewerkmodus bij een tegel *dupliceren*: zelfde check, groep en instellingen,
    naam met "(kopie)", zonder push-adres of geschiedenis, zoals bij Homarr.
 3. [ ] **SSO: verval van het Authentik-token.** Bij een Authentik-koppeling met `token_identifier` leest Tokenverval de
    vervaldatum van dat token, zodat het in Aandacht komt voor het verloopt.
