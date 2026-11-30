@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 68,
+    datum: '2026-11-30',
+    titel: 'Geen dubbele groepen of links meer',
+    items: [
+      'ClusterForge: een groep die de sync maakte naast een groep van dezelfde soort (Media en Media-platform, AI en AI apps) wordt samengevoegd; de tegels schuiven naar jouw groep. Groepen die je zelf maakte blijven.',
+      'Tegels opruimen toont ook tegels met dezelfde link als een andere (bv. Llm api die naar filebrowser wijst naast Filebrowser), met welke tegel blijft. Proxmox-nodes op hetzelfde clusteradres tellen niet.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 67,
     datum: '2026-11-30',
     titel: 'Tegels opruimen in bulk',

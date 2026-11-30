@@ -104,3 +104,57 @@ async def test_opruimen_in_bulk(authed):
 
 async def test_lege_lijst_mag_niet(authed):
     assert (await authed.post("/api/opruimen", json={"ids": []})).status_code == 422
+
+
+async def test_dubbele_link_in_de_lijst(authed):
+    agen, db = await _db()
+    page = Page(name="Home")
+    db.add(page)
+    await db.flush()
+    g = Group(page_id=page.id, name="Tools", position=0)
+    db.add(g)
+    await db.flush()
+    db.add_all([
+        Service(group_id=g.id, name="Llm api", url="https://filebrowser.jbogaert.be/"),
+        Service(group_id=g.id, name="Filebrowser", url="https://filebrowser.jbogaert.be"),
+        Service(group_id=g.id, name="pve1", url="https://192.168.0.10:8006", type="proxmox", config={"node": "pve1"}),
+        Service(group_id=g.id, name="pve2", url="https://192.168.0.10:8006", type="proxmox", config={"node": "pve2"}),
+    ])
+    await db.commit()
+    r = await authed.get("/api/opruimen")
+    got = r.json()["candidates"]
+    assert [(c["name"], c["reason"], c["error"]) for c in got] == [("Llm api", "dubbel", "zelfde link als Filebrowser")]
+    await agen.aclose()
+
+
+async def test_dubbele_groep_van_de_sync_samengevoegd(client):
+    agen, db = await _db()
+    page = Page(name="Home")
+    db.add(page)
+    await db.flush()
+    media = Group(page_id=page.id, name="Media", position=0)
+    platform = Group(page_id=page.id, name="Media-platform", position=1003)
+    eigen = Group(page_id=page.id, name="Media apps", position=2)  # zelf gemaakt: blijft
+    db.add_all([media, platform, eigen])
+    conn = ApiConnection(name="cf", kind="clusterforge", url="http://cf.lan:8080")
+    db.add(conn)
+    await db.flush()
+    db.add_all([Service(group_id=media.id, name="Jellyfin", position=0),
+                Service(group_id=platform.id, name="Immich", position=0)])
+    await db.commit()
+    stats = await clusterforge.apply(db, conn, _layout(("sonarr@docker", "sonarr", "Sonarr")) | {
+        "groups": [{"name": "Media-platform", "tiles": [{"key": "sonarr@docker", "app": "sonarr", "name": "Sonarr",
+                                                         "icon": "", "href": "https://sonarr.jbogaert.be", "gone": False}]}]})
+    await db.commit()
+    assert stats["merged"] == 1
+    groups = {g.name for g in (await db.execute(select(Group))).scalars()}
+    assert groups == {"Media", "Media apps"}
+    where = {s.name: s.group_id for s in (await db.execute(select(Service))).scalars()}
+    assert where == {"Jellyfin": media.id, "Immich": media.id, "Sonarr": media.id}
+    await agen.aclose()
+
+
+def test_soort_van_een_groep():
+    assert clusterforge.category_of("Media-platform") == "Media"
+    assert clusterforge.category_of("AI apps") == "AI"
+    assert clusterforge.category_of("Platform") is None

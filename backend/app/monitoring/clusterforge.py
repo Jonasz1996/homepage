@@ -31,7 +31,7 @@ from typing import Any, Awaitable, Callable
 from urllib.parse import urlsplit
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import ensure_state
@@ -219,8 +219,15 @@ def _target(t: dict) -> str | None:
     return None
 
 
+# Een woord achteraan dat niets aan de soort verandert: "Media-platform", "AI apps" en "Media" zijn dezelfde groep.
+_GROUP_TAILS = ("platform", "platformen", "apps", "app", "diensten", "services", "stack", "servers", "server")
+
+
 def category_of(gname: str) -> str | None:
     g = gname.strip().lower()
+    parts = [p for p in re.split(r"[\s\-_/]+", g) if p]
+    if len(parts) > 1 and parts[-1] in _GROUP_TAILS:
+        g = " ".join(parts[:-1])
     for cat, names in ALIASES.items():
         if g == cat.lower() or g == names[0]:
             return cat
@@ -236,6 +243,35 @@ def resolve_group(gname: str, groups: dict[str, "Group"]) -> "Group | None":
         if alias in groups:
             return groups[alias]
     return None
+
+
+async def merge_groups(db: AsyncSession, groups: list["Group"]) -> int:
+    """Een groep die de sync ooit maakte (positie vanaf 1000) terwijl er al een groep van dezelfde soort was (eerst
+    "Media", later "Media-platform" uit ClusterForge): de tegels schuiven naar die groep, de lege groep gaat weg.
+    Geeft het aantal samengevoegde groepen terug. Groepen die je zelf maakte blijven altijd."""
+    merged = 0
+    for g in sorted(groups, key=lambda g: g.position):
+        if g.position < 1000 or is_overig(g.name) or g.name.strip().lower().startswith(_ARCHIVE_NAMES):
+            continue
+        others = {o.name.lower(): o for o in groups if o is not g and o.page_id == g.page_id
+                  and not o.name.strip().lower().startswith(_ARCHIVE_NAMES)}
+        target = resolve_group(g.name, others)
+        if target is None:
+            cat = category_of(g.name)
+            target = next((o for o in others.values() if cat and category_of(o.name) == cat), None)
+        if target is None or target.position >= 1000 and target.position > g.position:
+            continue
+        start = (await db.execute(select(func.coalesce(func.max(Service.position), -1))
+                                  .where(Service.group_id == target.id))).scalar_one() + 1
+        tiles = (await db.execute(select(Service).where(Service.group_id == g.id)
+                                  .order_by(Service.position, Service.id))).scalars().all()
+        for i, s in enumerate(tiles):
+            s.group_id, s.position = target.id, start + i
+        await db.flush()
+        await db.delete(g)
+        groups.remove(g)
+        merged += 1
+    return merged
 
 
 def is_overig(gname: str | None) -> bool:
@@ -527,6 +563,7 @@ async def apply(db: AsyncSession, conn: ApiConnection, layout: dict,  # noqa: C9
     # back-up): die neemt deze API over in plaats van er dubbels naast te zetten.
     alive = set((await db.execute(select(ApiConnection.id).where(ApiConnection.kind == "clusterforge"))).scalars())
     stats = {"added": 0, "updated": 0, "removed": 0, "archived": 0, "kwijt": 0}
+    stats["merged"] = await merge_groups(db, groups)
     by_key: dict[str, Service] = {}
     for s in services:
         cf_api = (s.config or {}).get("cf_api", s.api_id)
@@ -771,4 +808,4 @@ async def run_sync(db: AsyncSession, http: HttpClients) -> None:
 
 
 # Versie van de regels hierboven: verandert ze, dan past de volgende ronde de indeling opnieuw toe (ook bij 304).
-RULES = 8
+RULES = 9

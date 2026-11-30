@@ -4,6 +4,7 @@ Een beheerde tegel van ClusterForge die daar nog bestaat, zou bij de volgende sy
 de homepage de sleutel ervan (AppState "cf_verborgen"): de sync slaat die over tot je hem terugzet. Een revisie
 terugzetten (Versies) brengt de tegels zelf terug, de sleutels blijven verborgen tot je ze hier terugzet."""
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -47,7 +48,8 @@ async def _save_hidden(db: AsyncSession, keys: dict[str, str]) -> None:
 
 @router.get("")
 async def candidates(days: int = DEFAULT_DAYS, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Wat weg mag: alles in het archief, en tegels die minstens `days` dagen down zijn (zonder lopend onderhoud)."""
+    """Wat weg mag: alles in het archief, tegels die minstens `days` dagen down zijn (zonder lopend onderhoud) en
+    tegels met dezelfde link als een andere."""
     days = max(1, min(days, 365))
     groups = list((await db.execute(select(Group))).scalars().all())
     names = {g.id: g.name for g in groups}
@@ -71,8 +73,37 @@ async def candidates(days: int = DEFAULT_DAYS, user: User = Depends(current_user
         out.append({"id": s.id, "name": s.name, "group": names.get(s.group_id, ""), "url": s.url, "reason": reason,
                     "since": since, "error": st.last_error if st and reason == "down" else None,
                     "clusterforge": is_managed(s)})
+    out += _duplicates([s for s in services if s.id not in {c["id"] for c in out}], names)
     hidden = await hidden_keys(db)
     return {"days": days, "candidates": out, "hidden": [{"key": k, "name": v} for k, v in sorted(hidden.items())]}
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (text or "").lower())
+
+
+def _duplicates(services: list[Service], names: dict[int, str]) -> list[dict]:
+    """Tegels met dezelfde link als een andere (bv. "Llm api" en Filebrowser allebei naar filebrowser.jbogaert.be). Van
+    elk stel blijft de tegel waarvan de naam in de link staat (anders de oudste); de rest staat in de lijst. Niet voor
+    Proxmox- en PBS-nodes, die vaak hetzelfde clusteradres delen."""
+    by_addr: dict[str, list[Service]] = {}
+    for s in services:
+        if s.type in ("proxmox", "pbs") or (s.config or {}).get("node"):
+            continue
+        if addr := cfapps.address(s.url):
+            by_addr.setdefault(addr, []).append(s)
+    out = []
+    for addr, same in by_addr.items():
+        if len(same) < 2:
+            continue
+        host = _squash(addr.split("/")[0].split(":")[0].split(".")[0])
+        keep = next((s for s in same if host and (_squash(s.name) in host or host in _squash(s.name))), same[0])
+        for s in same:
+            if s is keep:
+                continue
+            out.append({"id": s.id, "name": s.name, "group": names.get(s.group_id, ""), "url": s.url, "reason": "dubbel",
+                        "since": None, "error": f"zelfde link als {keep.name}", "clusterforge": is_managed(s)})
+    return out
 
 
 class BulkIn(BaseModel):

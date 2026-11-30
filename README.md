@@ -835,7 +835,8 @@ Later, deel 3 (Authentik en gsm):
 - **tegels opruimen** (Beheer → Tegels opruimen): het archief (weg in ClusterForge) en tegels die al minstens 7 dagen
   down zijn (instelbaar, niet wat in onderhoud of gepauzeerd is) in één lijst; aanvinken, één keer bevestigen, weg. Een
   lopende check stilleggen vraagt zoals bij één tegel je 2FA. Een ClusterForge-tegel die daar nog bestaat, maakt de
-  sync niet opnieuw tot je hem onderaan terugzet. Versies zet de indeling van daarvoor terug
+  sync niet opnieuw tot je hem onderaan terugzet. Ook tegels met dezelfde link als een andere staan erin (de tegel
+  waarvan de naam in de link staat blijft). Versies zet de indeling van daarvoor terug
 - **runbooks** (Beheer → Runbooks): een bewaarde reeks stappen, elk een commando op een SSH-host uit de terminal
   (bv. eerst de CT's netjes stoppen met `pct shutdown 105 --timeout 120`, dan de nodes afsluiten). Per stap een
   time-out (5 s tot 30 minuten) en of de run stopt of verder gaat bij een fout; hoogstens 30 stappen. *proef* toont
