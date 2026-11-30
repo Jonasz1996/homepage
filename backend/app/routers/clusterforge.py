@@ -9,9 +9,9 @@ from .. import clusterforge_sync as cfs
 from .. import outside
 from ..db import ensure_state, get_db
 from ..deps import audit, current_user
-from ..integrations import IntegrationError, build
+from ..integrations import IntegrationError, build, from_api
 from ..integrations.clusterforge import ClusterForge
-from ..models import Page, Service, User
+from ..models import ApiConnection, Page, Service, User
 from . import integrations as integ_router
 
 router = APIRouter(prefix="/api/clusterforge", tags=["clusterforge"])
@@ -89,21 +89,12 @@ async def sync_now(data: SyncIn, request: Request, user: User = Depends(current_
 
 class TestIn(BaseModel):
     service_id: int | None = None  # leeg: de tegel van het beheer
+    api_id: int | None = None  # of een API van soort ClusterForge uit API-beheer (ronde 6 nr. 3)
 
 
-@router.post("/beheer/test")
-async def test_token(data: TestIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Token testen (ronde 4 nr. 8), zoals *Authentik nu testen*: welke clusters het token ziet en of /nodes werkt.
-    Verandert niets: geen tegels, geen versie, niets in ClusterForge."""
-    sid = data.service_id
-    if sid is None:
-        sid = ((await ensure_state(db, cfs.STATE_KEY, {})).value or {}).get("service_id")
-    s = await db.get(Service, sid) if sid else None
-    if s is None or not _sources([s]):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Kies een ClusterForge-tegel met het overzicht (zonder cluster, node of soc)")
-    await db.commit()  # geen transactie open terwijl ClusterForge antwoordt
+async def _probe(integ) -> dict:
+    """Welke clusters het token ziet en of /nodes werkt. Leest alleen."""
     try:
-        integ = build(s, integ_router.clients)
         if not isinstance(integ, ClusterForge):
             raise IntegrationError("Geen ClusterForge-integratie")
         clusters = await integ.clusters()
@@ -120,6 +111,34 @@ async def test_token(data: TestIn, user: User = Depends(current_user), db: Async
         if nodes is None:
             out["nodes_error"] = "Deze ClusterForge kent /api/dashboard/v1/nodes nog niet: werk hem bij voor nodetegels."
     return out
+
+
+@router.post("/beheer/test")
+async def test_token(data: TestIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Token testen (ronde 4 nr. 8), zoals *Authentik nu testen*: welke clusters het token ziet en of /nodes werkt.
+    Verandert niets: geen tegels, geen versie, niets in ClusterForge. Met api_id: de API uit API-beheer."""
+    if data.api_id is not None:
+        a = await db.get(ApiConnection, data.api_id)
+        if a is None or a.kind != "clusterforge":
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Kies een API van soort ClusterForge")
+        await db.commit()
+        try:
+            integ = from_api(a, {}, integ_router.clients)
+        except IntegrationError as e:
+            return {"ok": False, "error": str(e)[:300], "status": getattr(e, "status", None)}
+        return await _probe(integ)
+    sid = data.service_id
+    if sid is None:
+        sid = ((await ensure_state(db, cfs.STATE_KEY, {})).value or {}).get("service_id")
+    s = await db.get(Service, sid) if sid else None
+    if s is None or not _sources([s]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Kies een ClusterForge-tegel met het overzicht (zonder cluster, node of soc)")
+    await db.commit()  # geen transactie open terwijl ClusterForge antwoordt
+    try:
+        integ = build(s, integ_router.clients)
+    except IntegrationError as e:
+        return {"ok": False, "error": str(e)[:300], "status": getattr(e, "status", None)}
+    return await _probe(integ)
 
 
 # --- in één stap koppelen (welkomstscherm) -------------------------------------------------------------------

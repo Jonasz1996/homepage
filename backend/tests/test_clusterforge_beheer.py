@@ -368,3 +368,19 @@ def test_onderhoud_eenheid():
     assert cfs.maintenance(s, True, now) is True and s.config[cfs.CF_ONDERHOUD] == s.maintenance_until.isoformat()
     assert cfs.maintenance(s, True, now) is False  # verlengd
     assert cfs.maintenance(s, False, now) is True and s.maintenance_until is None and s.config == {"node": "1"}
+
+
+async def test_token_testen_in_api_beheer(authed, cfn):
+    """Ronde 6 nr. 3: dezelfde test voor een API van soort ClusterForge, ook zonder beheer of tegel."""
+    fake, _ = cfn
+    api = await _api(authed)
+    r = (await authed.post("/api/clusterforge/beheer/test", json={"api_id": api})).json()
+    assert r["ok"] and r["nodes"] == 5 and len(r["clusters"]) == len(fake.clusters)
+    bad = await _api(authed, token="fout")
+    router._cache.clear()
+    r = (await authed.post("/api/clusterforge/beheer/test", json={"api_id": bad})).json()
+    assert r["ok"] is False and r["status"] == 401
+    other = await authed.post("/api/apis", json={"name": "x", "category": "Monitoring", "kind": "rest",
+                                                 "url": "http://192.0.2.1", "config": {}, "secrets": {}})
+    assert (await authed.post("/api/clusterforge/beheer/test", json={"api_id": other.json()["id"]})).status_code == 400
+    assert (await authed.post("/api/clusterforge/beheer/test", json={"api_id": 99999})).status_code == 400

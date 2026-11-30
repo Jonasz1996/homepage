@@ -185,6 +185,14 @@
   async function test() {
     testResult = { busy: true }
     try {
+      if (sel.kind === 'clusterforge') {
+        // Ronde 6 nr. 3: zoals "token testen" in het beheer: welke clusters het token ziet, en of /nodes werkt.
+        const r = await api('/clusterforge/beheer/test', { method: 'POST', body: { api_id: sel.id } })
+        testResult = !r.ok ? { ok: false, text: r.error }
+          : { ok: true, text: `het token ziet ${r.clusters.length} ${r.clusters.length === 1 ? 'cluster' : 'clusters'}${r.clusters.length ? ` (${r.clusters.join(', ')})` : ''}` +
+              (r.nodes != null ? `, ${r.nodes} nodes` : `; ${r.nodes_error}`) }
+        return
+      }
       // Van buitenaf vraagt elk verzoek dat de server iets laat ophalen een verse 2FA (thuis niet).
       const r = await withReauth(() => api(`/apis/${sel.id}/try`, { method: 'POST', body: { call: { name: 'test', path: '' } } }))
       testResult = r.ok ? { ok: true, text: `bereikbaar in ${r.ms} ms` } : { ok: false, text: r.error }
