@@ -68,9 +68,12 @@ async def watch_docker(db: AsyncSession, clients: HttpClients) -> None:
         try:
             p = build(svc, clients)
             containers = []
-            for e in await p.envs():
+            envs = await p.envs()
+            for e in envs:
                 if e.get("Status") == 1:
                     containers += await p.containers(e["Id"])
+            # Alleen als elke omgeving antwoordde, weten we zeker welke containers weg zijn.
+            complete = all(e.get("Status") == 1 for e in envs)
         except IntegrationError as e:
             log.info("Portainer %s niet bereikbaar: %s", svc.name, e)
             continue
@@ -83,6 +86,8 @@ async def watch_docker(db: AsyncSession, clients: HttpClients) -> None:
         await autotegels.add_docker_tiles(db, svc, tiles)
         seen |= {t["key"] for t in found}
         have |= {t["key"] for t in tiles}
+        if complete:
+            autotegels.mark_gone(tiles_now, f"{svc.id}/", {t["key"] for t in found})
         urls |= {t["href"].rstrip("/").lower() for t in tiles if t["href"]}
         if state is None:
             db.add(AppState(key=key, value={"keys": sorted(seen)}))

@@ -132,6 +132,24 @@ async def add_docker_tiles(db: AsyncSession, portainer: Service, tiles: list[dic
     return len(made)
 
 
+def mark_gone(tiles, prefix: str, present: set[str]) -> int:
+    """Tegels uit Docker-labels van deze Portainer (prefix) waarvan de container weg is: `docker_weg` = vandaag
+    (ronde 3 nr. 4). Tegels opruimen toont ze; niets wordt vanzelf gewist. Is de container terug, dan weer weg."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    n = 0
+    for s in tiles:
+        cfg = s.config or {}
+        key = cfg.get("auto_docker")
+        if not isinstance(key, str) or not key.startswith(prefix):
+            continue
+        if key not in present and not cfg.get("docker_weg"):
+            s.config = {**cfg, "docker_weg": today}
+            n += 1
+        elif key in present and cfg.get("docker_weg"):
+            s.config = {k: v for k, v in cfg.items() if k != "docker_weg"}
+    return n
+
+
 def host_name(url: str) -> str:
     return (urlsplit(url).hostname or "").split(".")[0]
 

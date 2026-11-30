@@ -34,7 +34,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    uur, zoals Kuma (groen, oranje boven 500 ms, rood boven 2 s).
 3. [x] (#109) **Statuspagina: storingen van de laatste 7 dagen.** Onder de tegels een korte lijst: welke tegel, van wanneer
    tot wanneer down, zonder foutmeldingen of adressen. Zoals de incidenten van Kuma.
-4. [ ] **Docker-label-tegels: container weg.** Verdwijnt een container met labels uit Portainer, dan staat zijn tegel
+4. [x] (#110) **Docker-label-tegels: container weg.** Verdwijnt een container met labels uit Portainer, dan staat zijn tegel
    in Tegels opruimen als *container weg* (niet vanzelf wissen).
 5. [ ] **ClusterForge-nodes in Aandacht.** Een node met beveiligingsupdates of *reboot nodig* (al in de nodes van
    ClusterForge) komt in Aandacht, per cluster gebundeld.
