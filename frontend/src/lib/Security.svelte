@@ -28,6 +28,10 @@
   let pwMsg = $state('')
   let sso = $state(null)
   let ssoSecret = $state('')
+  // Groep bij Authentik = account hier, één per regel (zoals bij forward-auth).
+  let ssoGroups = $state('')
+  const groupsText = (m) => Object.entries(m || {}).map(([a, b]) => `${a}=${b}`).join('\n')
+  const groupsMap = (t) => Object.fromEntries(t.split('\n').map((l) => l.split('=')).filter((p) => p.length === 2 && p[0].trim() && p[1].trim()).map(([a, b]) => [a.trim(), b.trim()]))
   let ssoMsg = $state('')
   // Fout van een koppeling: komt terug van Authentik via de adresbalk (?oidc_error=...).
   let ssoErr = $state(untrack(() => oidcError) || '')
@@ -169,17 +173,18 @@
     } catch (e) { error = e.message }
   }
   async function loadSso() {
-    try { sso = await api('/auth/oidc/settings'); ssoOn = sso.enabled; ssoSecret = ''; error = '' } catch (e) { error = e.message }
+    try { sso = await api('/auth/oidc/settings'); ssoOn = sso.enabled; ssoSecret = ''; ssoGroups = groupsText(sso.groups); error = '' } catch (e) { error = e.message }
   }
   async function saveSso(e) {
     e.preventDefault()
     ssoMsg = ''
-    const body = { ...sso, client_secret: ssoSecret ? ssoSecret : null }
-    for (const k of ['has_secret', 'redirect_uri', 'linked', 'linked_name', 'linked_issuer']) delete body[k]
+    const body = { ...sso, client_secret: ssoSecret ? ssoSecret : null, groups: groupsMap(ssoGroups) }
+    for (const k of ['has_secret', 'redirect_uri', 'linked', 'link_stale', 'linked_name', 'linked_issuer']) delete body[k]
     try {
       sso = await withReauth(() => api('/auth/oidc/settings', { method: 'PUT', body }))
       ssoOn = sso.enabled
       ssoSecret = ''
+      ssoGroups = groupsText(sso.groups)
       ssoMsg = sso.enabled ? 'Opgeslagen. Op het loginscherm staat nu een knop.' : 'Opgeslagen (staat uit).'
       error = ''
     } catch (err) { error = err.message }
@@ -385,6 +390,10 @@
             <input id="oi-claim" bind:value={sso.username_claim} />
           </div>
         </div>
+        <label class="lbl" for="oi-groups">Groep bij Authentik = account hier (voor wie geen gekoppeld account heeft)</label>
+        <textarea id="oi-groups" rows="2" bind:value={ssoGroups} placeholder="homepage-kijkers=huisgenoot"></textarea>
+        <p class="hint">Uit de claim <code>groups</code> van het ID-token. De eerste groep die past, wint. Een kijker
+          heeft hier geen 2FA nodig; een beheerder wel.</p>
         <label class="chk"><input type="checkbox" bind:checked={sso.require_mfa} /> Authentik moet 2FA melden (amr-claim), anders weigeren</label>
         <label class="chk"><input type="checkbox" bind:checked={sso.insecure} /> zelfondertekend certificaat aanvaarden</label>
         <p class="hint">Redirect-URI om in Authentik in te vullen: <code class="uri">{sso.redirect_uri}</code><br />

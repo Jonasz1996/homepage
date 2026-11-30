@@ -539,3 +539,42 @@ async def test_oidc_no_transaction_during_provider_calls(authed, provider, monke
     paths = [p for p, _ in seen]
     assert paths.count("/application/o/token/") == 2 and any(p.endswith("openid-configuration") for p in paths)
     assert all(idle == 0 for _, idle in seen), seen
+
+
+async def test_oidc_groep_wordt_kijker(authed, provider):
+    """Ronde 2 nr. 5: wie geen gekoppeld account heeft maar in een groep zit, komt binnen op het account van die groep."""
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    r = await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "groups": {"homepage-kijkers": "bestaat-niet"}})
+    assert r.status_code == 422 and "bestaat-niet" in r.text
+    r = await authed.put("/api/auth/oidc/settings",
+                         json={**SETTINGS, "groups": {" homepage-kijkers ": "kijkers", "homepage-admins": "jonas", "": "x"}})
+    assert r.status_code == 200 and r.json()["groups"] == {"homepage-kijkers": "kijkers", "homepage-admins": "jonas"}
+    await authed.post("/api/auth/logout")
+
+    # Geen groep die past: niet gekoppeld, zoals voorheen.
+    provider.claims = {"sub": "iemand-anders", "preferred_username": "gast", "groups": ["Gebruikers"]}
+    r = await _login(authed, provider)
+    assert (await authed.get("/api/auth/state")).json()["user"] is None
+
+    # In de kijkersgroep (hoofdletters maken niet uit): binnen als kijker, zonder 2FA op dat account.
+    provider.claims["groups"] = ["Gebruikers", "Homepage-Kijkers"]
+    r = await _login(authed, provider)
+    assert 'content="0;url=/"' in r.text, r.text
+    st = (await authed.get("/api/auth/state")).json()
+    assert st["user"]["username"] == "kijkers" and st["user"]["role"] == "kijker"
+    login = (await _audit("login"))[-1]
+    assert login.detail["group"] == "homepage-kijkers" and login.detail["authentik"] == "gast"
+    await authed.post("/api/auth/logout")
+
+    # Een groep die naar een beheerder wijst: dat account moet 2FA hebben (jonas heeft dat).
+    provider.claims["groups"] = ["homepage-admins"]
+    await _login(authed, provider)
+    assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "jonas"
+    assert (await _jonas()).oidc_name is None  # een groep koppelt niets
+    await authed.post("/api/auth/logout")
+
+    # Nog steeds: Authentik moet een tweede factor melden.
+    provider.claims["amr"] = ["pwd"]
+    provider.claims["groups"] = ["homepage-kijkers"]
+    await _login(authed, provider)
+    assert (await authed.get("/api/auth/state")).json()["user"] is None

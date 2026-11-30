@@ -16,11 +16,11 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside, zonderlogin
+from .. import outside, viewer, zonderlogin
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, notify, recent_auth, secure_cookie
 from ..models import AppState, Session, User
@@ -131,6 +131,9 @@ class SettingsIn(BaseModel):
     username_claim: str = Field(default="preferred_username", pattern=r"^[A-Za-z0-9_.-]{1,40}$")
     insecure: bool = False
     redirect_base: str = Field(default="", max_length=300)
+    # Groep bij Authentik (claim "groups" in het ID-token) → account hier, voor wie geen gekoppeld account heeft
+    # (ronde 2 nr. 5, zoals bij forward-auth).
+    groups: dict[str, str] = Field(default_factory=dict, max_length=20)
 
     @field_validator("issuer", "redirect_base")
     @classmethod
@@ -151,7 +154,7 @@ async def read_settings(request: Request, user: User = Depends(current_user), db
             "has_secret": bool(cfg.get("client_secret")), "label": cfg.get("label") or "Authentik",
             "require_mfa": cfg.get("require_mfa", True), "username_claim": cfg.get("username_claim") or "preferred_username",
             "insecure": bool(cfg.get("insecure")), "redirect_base": cfg.get("redirect_base", ""),
-            "redirect_uri": _redirect_uri(request, cfg),
+            "groups": cfg.get("groups") or {}, "redirect_uri": _redirect_uri(request, cfg),
             # Het gekoppelde Authentik-account van deze gebruiker (de sub zelf gaat niet naar de browser).
             "linked": bool(user.oidc_sub) and not stale, "link_stale": stale, "linked_name": user.oidc_name or "",
             "linked_issuer": user.oidc_issuer or ""}
@@ -163,6 +166,11 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     await zonderlogin.need_login_outside(request, db, sess)
     cfg = await _settings(db)
     new = data.model_dump(exclude={"client_secret"})
+    new["groups"] = {k.strip()[:100]: v.strip()[:64] for k, v in data.groups.items() if k.strip() and v.strip()}
+    known = set((await db.execute(select(func.lower(User.username)))).scalars())
+    unknown = sorted({v for v in new["groups"].values() if v.lower() not in known})
+    if unknown:
+        raise HTTPException(422, f"Onbekend account: {', '.join(unknown)}")
     new["client_secret"] = cfg.get("client_secret")
     if data.client_secret is not None:
         new["client_secret"] = encrypt(data.client_secret) if data.client_secret else None
@@ -357,14 +365,20 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     # Alleen het gekoppelde account (uitgever en vaste ID), nooit op naam: die kan van iemand anders zijn.
     iss, sub, name = claims["iss"], claims["sub"], _name(cfg, claims)
     user = (await db.execute(select(User).where(User.oidc_sub == sub, User.oidc_issuer == iss))).scalar_one_or_none()
+    group = None
+    if user is None:
+        user, group = await _by_group(db, cfg, claims)
     if user is None:
         return await _fail(db, request, saved, NOT_LINKED, username=name, sub=sub[:64])
-    if not user.totp_enabled:
-        return await _fail(db, request, saved, "Dit account heeft nog geen 2FA in het dashboard", user)
+    # Een kijker via een groep kan niets veranderen: de login bij Authentik volstaat. Een beheerder heeft 2FA nodig.
+    if not (user.totp_enabled or (group and viewer.is_viewer(user))):
+        return await _fail(db, request, saved, "Dit account heeft nog geen 2FA in het dashboard", user,
+                           **({"group": group} if group else {}))
     if cfg.get("require_mfa", True) and not has_mfa(claims):
         return await _fail(db, request, saved, NO_MFA, user)
 
-    user.oidc_name = name or user.oidc_name
+    if group is None:
+        user.oidc_name = name or user.oidc_name
     await _seen_issuer(db, iss)
     new_ip_notice(db, request, user, known=device_ok(read_device(request.cookies.get(DEVICE_COOKIE)), user),
                   via=" via Authentik")
@@ -372,9 +386,26 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     user.last_login_ip = client_ip(request) or "?"
     resp = _done("/")
     await _start_session(db, request, resp, user, mfa_ok=True, fresh=False, method="authentik")
-    await audit(db, request, user, "login", method="oidc", amr=claims.get("amr"))
+    await audit(db, request, user, "login", method="oidc", amr=claims.get("amr"),
+                **({"group": group, "authentik": name} if group else {}))
     await db.commit()
     return resp
+
+
+def groups_of(claims: dict) -> set[str]:
+    """De groepen uit het ID-token (Authentik zet ze in de claim "groups" van de scope profile)."""
+    g = claims.get("groups") or []
+    return {str(x).strip().lower() for x in (g if isinstance(g, list) else [g]) if str(x).strip()}
+
+
+async def _by_group(db: AsyncSession, cfg: dict, claims: dict) -> tuple[User | None, str | None]:
+    """Het account van de eerste groep uit de instellingen waarin Authentik je zet, en die groep."""
+    groups = groups_of(claims)
+    for group, account in (cfg.get("groups") or {}).items():
+        if group.lower() in groups:
+            user = (await db.execute(select(User).where(func.lower(User.username) == account.lower()))).scalars().first()
+            return user, group
+    return None, None
 
 
 async def _link(db: AsyncSession, request: Request, cfg: dict, saved: dict, claims: dict) -> HTMLResponse:
