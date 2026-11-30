@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 131,
+    datum: '2026-11-30',
+    titel: 'Handleiding back-ups',
+    items: ['Nieuwe handleiding docs/backups.md: is elke VM en CT gedekt, lukken de back-ups, een tweede PBS met sync, de hersteltest, en de back-up van het dashboard zelf, met wat te doen bij problemen.'],
+    instellen: [],
+  },
+  {
     nr: 130,
     datum: '2026-11-30',
     titel: 'Check: TCP met TLS',

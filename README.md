@@ -28,6 +28,7 @@ waarin je alles vanuit de browser beheert.
 
 - [Authentik](docs/authentik.md): inloggen met Authentik (OIDC), forward-auth via NPM, groepen, en wat als je jezelf buitensluit
 - [Meldingen](docs/meldingen.md): het meldingencentrum, web push, ntfy, minder meldingen en wat waar terechtkomt
+- [Back-ups](docs/backups.md): is elke VM en CT gedekt, lukken de back-ups, een tweede PBS, de hersteltest, en het dashboard zelf
 - [Statuspagina](docs/statuspagina.md): de openbare pagina op /status, badges, de feed en wat er nooit op komt
 - [ClusterForge](docs/clusterforge.md): apps als tegels, clusters en nodes (beheer), en het dashboard zelf als cluster bijwerken
 - [Installeren in een Proxmox-container](#installeren-in-een-proxmox-container) en [bijwerken](#bijwerken) (op de ClusterForge-cluster: via ClusterForge, niet met bootstrap)
@@ -338,6 +339,7 @@ Knop `logs` in de titelbalk.
 
 ### Back-ups en capaciteit
 
+Stap voor stap: [docs/backups.md](docs/backups.md).
 
 - **back-ups (PBS)**: per VM/CT de laatste back-up en de verify-status. Oranje als de laatste back-up ouder is dan
   26 uur, rood bij een mislukte back-up of verify (of na 3 dagen niets). Elk half uur kijkt de worker en meldt nieuwe
