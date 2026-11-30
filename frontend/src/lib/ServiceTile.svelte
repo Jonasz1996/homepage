@@ -126,7 +126,7 @@
     <span class="name">{service.name}</span>
     <span class="desc">
       {#if health === 'lost'}<span class="ps">status onbekend</span>
-      {:else if maint}<span class="mt">onderhoud tot {until(status.maintenance_until)}</span>
+      {:else if maint}<span class="mt">{service.config?.cf_onderhoud ? 'onderhoud (ClusterForge)' : `onderhoud tot ${until(status.maintenance_until)}`}</span>
       {:else if health === 'down'}<span class="downtxt">down</span>{#if status?.cause}<span class="cause">via {status.cause}</span>{/if}
       {:else if health === 'paused'}<span class="ps">gepauzeerd</span>
       {:else if health === 'stale'}<span class="ps">check loopt niet</span>

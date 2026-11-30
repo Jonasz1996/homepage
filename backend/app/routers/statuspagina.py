@@ -147,7 +147,10 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
                     "uptime_7d": week[(sid, 0)].uptime if (sid, 0) in week else None,
                     "days": [per_day[(sid, d)].uptime if (sid, d) in per_day else None
                              for d in range(today - DAYS + 1, today + 1)],
-                    "onderhoud_tot": _utc(s.maintenance_until).isoformat() if state == "onderhoud" else None}))
+                    # Onderhoud uit ClusterForge (#128) loopt zolang het daar duurt: de eindtijd schuift elke 5 minuten
+                    # een uur op, dus die tonen we niet (ronde 6 nr. 1).
+                    "onderhoud_tot": _utc(s.maintenance_until).isoformat()
+                    if state == "onderhoud" and not (s.config or {}).get("cf_onderhoud") else None}))
     return out
 
 

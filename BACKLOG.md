@@ -25,6 +25,31 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 6 (2026-11-30)
+
+1. [x] (#137) **Bug: onderhoud uit ClusterForge toont een schuivende eindtijd.** Het onderhoud dat ClusterForge zet
+   (#128) schuift elke ronde een uur op; de statuspagina en de tegel toonden "tot 22:05", en vijf minuten later
+   "tot 22:10". Nu "onderhoud (ClusterForge)" op de tegel en geen eindtijd op de statuspagina.
+2. [ ] **SSO: hoe lang een sessie via een groep geldt.** Wie zonder eigen account via een Authentik-groep binnenkomt,
+   krijgt nu even lang een sessie als jij. Instelbaar in ⚿ → authentik (bv. 1 dag), zodat zo iemand geregeld opnieuw
+   langs Authentik moet.
+3. [ ] **ClusterForge: token testen ook in API-beheer.** Dezelfde test als in het beheer (#124), bij de API van soort
+   ClusterForge, ook als het beheer niet aan staat.
+4. [ ] **Statuspagina: uitleg bij een storing.** Een korte tekst bij een storing ("NAS vervangen, werkt weer"), zoals
+   de incidenten van Uptime Kuma: in het venster van de statuspagina, op de pagina en in de feed.
+5. [ ] **Kalender uit een iCal-adres.** Een tegel van soort *kalender* die de komende afspraken toont uit een
+   iCal-adres (Nextcloud, de kalender van Sonarr of Radarr, ...), zoals de kalender-widget van homepage.dev.
+6. [ ] **Test: het changelog klopt.** Nummers uniek en aflopend, een geldige datum, en geen lege titels: een
+   dubbel nummer betekent dat iemand "wat is er nieuw" mist.
+7. [ ] **Performance: Weergave laadt zijn delen tegelijk.** Achtergrond, thema, klok en weer en de zoekmachine komen
+   nu na elkaar; tegelijk opent het venster sneller.
+8. [ ] **Docs: de functielijst in de README bijwerken.** Ronde 4 en 5 (feed, secties, zoekmachine, weer op naam,
+   onderhoud uit ClusterForge, groepen) staan nog niet in *Functies*.
+9. [ ] **UX: tip in het zoekveld.** Vindt het zoekveld niets, dan de tip "?vraag zoekt op het web" met een knop die
+   dat meteen doet.
+10. [ ] **Security: het hele dashboard niet in zoekmachines.** Ook de loginpagina en de rest krijgen noindex (nu alleen
+    de openbare routes, #133); /status volgt de instelling.
+
 ## Ronde 5 (2026-11-30)
 
 1. [x] (#127) **Test: een kijker in de browser.** Een e2e-test logt in als kijker via een Authentik-groep, laadt het
