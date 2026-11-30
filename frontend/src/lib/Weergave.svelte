@@ -17,7 +17,24 @@
   let file = $state()
   let saveTimer
 
+  // Klok en weer bovenaan (ronde 3 nr. 8).
+  let kw = $state(null)
+  let kwMsg = $state('')
+  let kwError = $state('')
+  async function saveKw(e) {
+    e?.preventDefault()
+    kwMsg = ''
+    const num = (v) => (v === '' || v == null ? null : Number(String(v).replace(',', '.')))
+    try {
+      kw = await api('/klokweer', { method: 'PUT', body: { klok: kw.klok, weer: kw.weer, plaats: kw.plaats || '', lat: num(kw.lat), lon: num(kw.lon) } })
+      kwError = ''
+      kwMsg = kw.nu?.error ? kw.nu.error : 'Opgeslagen.'
+      window.dispatchEvent(new Event('hp:klokweer'))
+    } catch (err) { kwError = err.message }
+  }
+
   onMount(async () => {
+    try { kw = await api('/klokweer') } catch { /* oudere backend */ }
     try { cfg = await api('/achtergrond') } catch (e) { error = e.message }
     try {
       thema = await api('/thema')
@@ -143,6 +160,26 @@
     <p class="hint">Laden…<span class="cur"></span></p>
   {:else}
     <p class="err">{error}</p>
+  {/if}
+
+  {#if kw}
+    <h3 class="h th">Klok en weer</h3>
+    <form onsubmit={saveKw}>
+      <label class="chk"><input type="checkbox" bind:checked={kw.klok} onchange={saveKw} /> klok en datum bovenaan</label>
+      <label class="chk"><input type="checkbox" bind:checked={kw.weer} /> het weer van nu (Open-Meteo, geen sleutel nodig)</label>
+      {#if kw.weer}
+        <div class="row">
+          <input aria-label="plaats" placeholder="plaats (alleen om te tonen)" bind:value={kw.plaats} maxlength="60" />
+          <input aria-label="breedtegraad" placeholder="breedte, bv. 51.05" bind:value={kw.lat} inputmode="decimal" />
+          <input aria-label="lengtegraad" placeholder="lengte, bv. 3.72" bind:value={kw.lon} inputmode="decimal" />
+          <button class="btn">Opslaan</button>
+        </div>
+        <p class="hint small">De container vraagt het weer hoogstens 4 keer per uur aan api.open-meteo.com, met alleen deze
+          coördinaten (afgerond op ~1 km). Zoek ze op een kaart (rechtsklik → coördinaten).</p>
+      {/if}
+    </form>
+    {#if kwMsg}<p class="hint small">{kwMsg}</p>{/if}
+    {#if kwError}<p class="err">{kwError}</p>{/if}
   {/if}
 
   <h3 class="h th">Thema uit cssthema</h3>
