@@ -462,7 +462,7 @@ async def fetch_layout(conn: ApiConnection, http: HttpClients, etag: str | None)
     if r.status_code == 304:
         return None, etag
     if r.status_code != 200:
-        raise IntegrationError(f"ClusterForge antwoordt {r.status_code}")
+        raise IntegrationError(f"ClusterForge antwoordt {r.status_code}", status=r.status_code)
     return r.json(), r.headers.get("ETag")
 
 
