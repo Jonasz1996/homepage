@@ -1,6 +1,9 @@
+import hashlib
+import json
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,10 +50,27 @@ async def _next_position(db: AsyncSession, column, parent_col=None, parent_id=No
     return (await db.execute(stmt)).scalar_one() + 1
 
 
+def _matches(header: str | None, etag: str) -> bool:
+    """If-None-Match: één of meer ETags; zwak of sterk maakt niet uit (nginx maakt een ETag zwak bij gzip)."""
+    if not header:
+        return False
+    want = etag.removeprefix("W/")
+    return any(t.strip() == "*" or t.strip().removeprefix("W/") == want for t in header.split(","))
+
+
 @router.get("/layout")
-async def get_layout(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+async def get_layout(request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """De indeling. Met een ETag (ronde 2 nr. 9): verandert er niets, dan 304 zonder JSON. De browser stuurt
+    If-None-Match zelf mee en geeft fetch() dan het bewaarde antwoord."""
     out = pages_out(await load_pages(db))
-    return {"pages": viewer.pages(out) if viewer.is_viewer(user) else out}
+    body = json.dumps(jsonable_encoder({"pages": viewer.pages(out) if viewer.is_viewer(user) else out}),
+                      ensure_ascii=False, separators=(",", ":")).encode()
+    # Per gebruiker: een kijker ziet minder, en een gedeelde cache mag het nooit bewaren.
+    etag = 'W/"' + hashlib.sha256(f"{user.id}:".encode() + body).hexdigest()[:32] + '"'
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Cookie"}
+    if _matches(request.headers.get("if-none-match"), etag):
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)
 
 
 # --- Pagina's ---------------------------------------------------------------

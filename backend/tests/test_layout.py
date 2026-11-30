@@ -134,3 +134,23 @@ async def test_notifications(authed):
     assert data["unread"] == 1  # "2FA ingeschakeld"
     await authed.post("/api/notifications/read-all")
     assert (await authed.get("/api/notifications")).json()["unread"] == 0
+
+
+async def test_layout_etag(authed):
+    """Ronde 2 nr. 9: /api/layout met ETag. Niets veranderd: 304 zonder JSON; iets veranderd: een nieuwe ETag."""
+    r = await authed.get("/api/layout")
+    etag = r.headers["etag"]
+    assert r.status_code == 200 and etag.startswith('W/"') and r.headers["cache-control"] == "private, no-cache"
+    assert "pages" in r.json()
+
+    r = await authed.get("/api/layout", headers={"If-None-Match": etag})
+    assert r.status_code == 304 and r.content == b"" and r.headers["etag"] == etag
+    # Zoals nginx hem na gzip doorgeeft, of in een lijst.
+    assert (await authed.get("/api/layout", headers={"If-None-Match": etag.removeprefix("W/")})).status_code == 304
+    assert (await authed.get("/api/layout", headers={"If-None-Match": f'"x", {etag}'})).status_code == 304
+    assert (await authed.get("/api/layout", headers={"If-None-Match": '"oud"'})).status_code == 200
+
+    assert (await authed.post("/api/pages", json={"name": "Nieuw"})).status_code == 201
+    r = await authed.get("/api/layout", headers={"If-None-Match": etag})
+    assert r.status_code == 200 and r.headers["etag"] != etag
+    assert any(p["name"] == "Nieuw" for p in r.json()["pages"])

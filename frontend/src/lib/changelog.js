@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 92,
+    datum: '2026-11-30',
+    titel: 'Minder verkeer bij het verversen',
+    items: ['De indeling (/api/layout) heeft nu een ETag: verandert er niets, dan stuurt de server 304 zonder de hele indeling opnieuw. Scheelt vooral op de gsm.'],
+    instellen: [],
+  },
+  {
     nr: 91,
     datum: '2026-11-30',
     titel: 'ClusterForge-tegels: mislukte sync in Aandacht',
