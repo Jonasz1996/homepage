@@ -5,6 +5,8 @@ het oplost (fix); de frontend maakt er een knop van. "Negeren" verbergt een punt
 """
 
 import hashlib
+import logging
+import time
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -841,13 +843,25 @@ SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, netw
            clusterforge_nodes)
 
 
+log = logging.getLogger("homepage.aandacht")
+# Hoe lang elke bron de laatste keer duurde, in ms (ronde 3 nr. 9). De diagnose toont het; trager dan SLOW_MS komt in
+# de log. Aandacht wordt elke 2 minuten per tabblad gevraagd: meten wat traag is, geen cache die oude punten laat staan.
+TIMINGS: dict[str, float] = {}
+SLOW_MS = 1000
+
+
 async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dict:
     """{items, ignored, counts, stale}: stale zijn genegeerde punten die er niet meer zijn (de router ruimt ze op)."""
     now = datetime.now(timezone.utc)
     ctx: dict = {}
     items: list[dict] = []
     for fn in SOURCES:
+        start = time.perf_counter()
         items += await fn(db, now, ctx)
+        ms = round((time.perf_counter() - start) * 1000, 1)
+        TIMINGS[fn.__name__] = ms
+        if ms > SLOW_MS:
+            log.warning("Aandacht: bron %s duurde %.0f ms", fn.__name__, ms)
     items += integrations(errors or {}, ctx)
     items.sort(key=lambda i: (RANK[i["level"]], AREAS.index(i["area"]), i["title"].lower()))
     acks = (await _state(db, ACK_KEY)).get("items") or {}

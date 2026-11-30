@@ -489,3 +489,18 @@ async def _group(c, sid: int) -> int:
     gid = (await db.get(Service, sid)).group_id
     await agen.aclose()
     return gid
+
+
+async def test_bronnen_gemeten(authed, monkeypatch, caplog):
+    """Ronde 3 nr. 9: elke bron van Aandacht wordt gemeten; een trage bron komt in de log."""
+    import logging
+
+    from app import attention as att
+
+    att.TIMINGS.clear()
+    monkeypatch.setattr(att, "SLOW_MS", -1)  # alles telt als traag
+    with caplog.at_level(logging.WARNING, logger="homepage.aandacht"):
+        assert (await authed.get("/api/attention")).status_code == 200
+    assert set(att.TIMINGS) == {fn.__name__ for fn in att.SOURCES}
+    assert all(v >= 0 for v in att.TIMINGS.values())
+    assert any("Aandacht: bron services duurde" in r.getMessage() for r in caplog.records)

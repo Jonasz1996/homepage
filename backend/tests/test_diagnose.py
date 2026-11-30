@@ -167,6 +167,9 @@ async def test_processen_aandacht_en_integraties(authed, monkeypatch):
     assert row["status"] == "up" and "url" not in row
     assert any(i["key"] == f"api:{sid}" for i in d["aandacht"]["items"])
     assert "stale" not in d["aandacht"]
+    # Ronde 3 nr. 9: per bron hoe lang ze duurde, traagste eerst.
+    duur = d["aandacht"]["duur_ms"]
+    assert "services" in duur and "clusterforge_nodes" in duur and list(duur.values()) == sorted(duur.values(), reverse=True)
     assert d["instellingen"]["counts"]["ok"] >= 0 and d["instellingen"]["groups"]
 
 
