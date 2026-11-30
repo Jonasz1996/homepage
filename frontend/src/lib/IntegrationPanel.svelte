@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { ApiError, api, poll } from './api.js'
   import { ask } from './dialog.svelte.js'
-  import { bytes, value } from './format.js'
+  import { bytes, cellColor, value } from './format.js'
   import NpmImport from './NpmImport.svelte'
   import NpmRoutes from './NpmRoutes.svelte'
   import ClusterForgeImport from './ClusterForgeImport.svelte'
@@ -142,7 +142,7 @@
                 <tbody>
                   {#each visible(sec, i) as r}
                     <tr>
-                      {#each rowCells(r) as c}<td class="lv-{c.level || 'none'}">{#if /^#[0-9a-f]{6}$/i.test(c.color || '')}<span class="feed" style="background:{c.color}" aria-hidden="true"></span>{/if}{#if c.href}<a href={c.href} target="_blank" rel="noopener">{value(c.v)}</a>{:else}{value(c.v)}{/if}</td>{/each}
+                      {#each rowCells(r) as c}<td class="lv-{c.level || 'none'}">{#if cellColor(c)}<span class="feed" style="background:{cellColor(c)}" aria-hidden="true"></span>{/if}{#if c.href}<a href={c.href} target="_blank" rel="noopener">{value(c.v)}</a>{:else}{value(c.v)}{/if}</td>{/each}
                       {#if rowActions(r).length}
                         <td class="acts">
                           {#each rowActions(r) as a}

@@ -29,3 +29,10 @@ export function value(v) {
   if ('full_at' in v) return `vol rond ${new Date(v.full_at * 1000).toLocaleDateString('nl-BE', { dateStyle: 'medium' })}`
   return JSON.stringify(v)
 }
+
+// Ronde 9 nr. 10: een kleur in een cel van het mini dashboard (bv. per agendafeed). Alleen #rrggbb komt in de pagina;
+// al de rest (url(...), expression, een ; met eigen CSS) wordt genegeerd.
+export function cellColor(c) {
+  const v = c && typeof c === 'object' ? c.color : null
+  return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null
+}
