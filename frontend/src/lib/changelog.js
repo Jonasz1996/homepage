@@ -3,6 +3,17 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 67,
+    datum: '2026-11-30',
+    titel: 'Tegels opruimen in bulk',
+    items: [
+      'Beheer → Tegels opruimen: alles in het archief (weg in ClusterForge) en tegels die al dagen down zijn (standaard 7, zonder onderhoud of pauze) in één lijst. Vink aan wat weg mag (of heel het archief), bevestig één keer, weg.',
+      'Een ClusterForge-tegel die daar nog bestaat (bv. Readarr) maakt de sync daarna niet opnieuw. Onderaan staat wat verborgen is; terugzetten laat de volgende sync hem opnieuw maken.',
+      'Via Versies kan je de indeling van vóór het opruimen terugzetten.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 66,
     datum: '2026-11-30',
     titel: 'Runbooks: eerdere runs terugzien en dupliceren',

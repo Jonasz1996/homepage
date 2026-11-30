@@ -1,0 +1,119 @@
+"""Tegels opruimen in bulk: wat in het archief staat (weg in ClusterForge) en wat al lang down is, in één keer weg.
+
+Een beheerde tegel van ClusterForge die daar nog bestaat, zou bij de volgende sync gewoon terugkomen. Daarom onthoudt
+de homepage de sleutel ervan (AppState "cf_verborgen"): de sync slaat die over tot je hem terugzet. Een revisie
+terugzetten (Versies) brengt de tegels zelf terug, de sleutels blijven verborgen tot je ze hier terugzet."""
+
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .. import tilestate
+from ..db import get_db
+from ..deps import audit, current_session, current_user
+from ..layout import record_revision
+from ..models import AppState, Group, Service, ServiceState, Session, User
+from ..monitoring import clusterforge as cfapps
+from ..monitoring.clusterforge import _archive_group, is_managed
+from .layout import _guard_removal
+
+router = APIRouter(prefix="/api/opruimen", tags=["opruimen"])
+
+HIDDEN = cfapps.HIDDEN
+MAX_IDS = 300
+DEFAULT_DAYS = 7
+
+
+def _utc(t: datetime | None) -> datetime | None:
+    return t.replace(tzinfo=timezone.utc) if t is not None and t.tzinfo is None else t
+
+
+async def hidden_keys(db: AsyncSession) -> dict[str, str]:
+    """De verborgen sleutels van ClusterForge-tegels: {cf_key: naam van de tegel toen hij weg ging}."""
+    row = await db.get(AppState, HIDDEN)
+    return dict((row.value or {}).get("keys") or {}) if row else {}
+
+
+async def _save_hidden(db: AsyncSession, keys: dict[str, str]) -> None:
+    row = await db.get(AppState, HIDDEN)
+    if row is None:
+        db.add(AppState(key=HIDDEN, value={"keys": keys}))
+    else:
+        row.value = {"keys": keys}
+
+
+@router.get("")
+async def candidates(days: int = DEFAULT_DAYS, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Wat weg mag: alles in het archief, en tegels die minstens `days` dagen down zijn (zonder lopend onderhoud)."""
+    days = max(1, min(days, 365))
+    groups = list((await db.execute(select(Group))).scalars().all())
+    names = {g.id: g.name for g in groups}
+    archive = _archive_group(groups)
+    services = (await db.execute(select(Service).order_by(Service.group_id, Service.position, Service.id))).scalars().all()
+    states = {s.service_id: s for s in (await db.execute(select(ServiceState))).scalars().all()}
+    now = datetime.now(timezone.utc)
+    out = []
+    for s in services:
+        cfg = s.config or {}
+        st = states.get(s.id)
+        reason, since = None, None
+        if (archive is not None and s.group_id == archive.id) or cfg.get("cf_weg"):
+            reason, since = "archief", cfg.get("cf_weg")
+        elif st is not None and st.status == "down" and not (s.check or {}).get("paused") \
+                and (s.maintenance_until is None or _utc(s.maintenance_until) < now) \
+                and _utc(st.since) <= now - timedelta(days=days):
+            reason, since = "down", _utc(st.since).isoformat()
+        if reason is None:
+            continue
+        out.append({"id": s.id, "name": s.name, "group": names.get(s.group_id, ""), "url": s.url, "reason": reason,
+                    "since": since, "error": st.last_error if st and reason == "down" else None,
+                    "clusterforge": is_managed(s)})
+    hidden = await hidden_keys(db)
+    return {"days": days, "candidates": out, "hidden": [{"key": k, "name": v} for k, v in sorted(hidden.items())]}
+
+
+class BulkIn(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=MAX_IDS)
+
+
+@router.post("")
+async def remove(data: BulkIn, request: Request, sess: Session = Depends(current_session),
+                 user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Haalt de gekozen tegels in één keer weg. Een lopende check stilleggen vraagt (zoals één tegel verwijderen) een
+    recente 2FA en geeft een melding. ClusterForge-tegels blijven daarna weg bij de sync."""
+    ids = sorted(set(data.ids))
+    services = (await db.execute(select(Service).where(Service.id.in_(ids)))).scalars().all()
+    if len(services) != len(ids):
+        missing = sorted(set(ids) - {s.id for s in services})
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Tegels niet gevonden: {', '.join(map(str, missing[:10]))}")
+    await _guard_removal(db, request, sess, user, list(services))
+    hidden = await hidden_keys(db)
+    names = []
+    for s in services:
+        cfg = s.config or {}
+        if is_managed(s) and cfg.get("cf_key"):
+            hidden[str(cfg["cf_key"])] = s.name
+        names.append(s.name)
+        await db.delete(s)
+    await _save_hidden(db, hidden)
+    await tilestate.purge(db, set(ids))
+    await audit(db, request, user, "services_bulk_deleted", count=len(names), names=names[:50])
+    await record_revision(db, user, f"{len(names)} tegels opgeruimd")
+    await db.commit()
+    return {"ok": True, "removed": len(names)}
+
+
+@router.delete("/verborgen/{key:path}")
+async def unhide(key: str, request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Een verborgen ClusterForge-tegel mag terug: de volgende sync maakt hem opnieuw (als hij daar nog bestaat)."""
+    hidden = await hidden_keys(db)
+    if key not in hidden:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Niet verborgen")
+    name = hidden.pop(key)
+    await _save_hidden(db, hidden)
+    await audit(db, request, user, "cf_tile_unhidden", key=key, name=name)
+    await db.commit()
+    return {"ok": True}

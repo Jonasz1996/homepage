@@ -1,0 +1,125 @@
+<script>
+  import { api, withReauth } from './api.js'
+  import { ask } from './dialog.svelte.js'
+  import Modal from './Modal.svelte'
+
+  // Tegels opruimen in bulk: alles in het archief (weg in ClusterForge) en wat al dagen down is. Aanvinken, één keer
+  // bevestigen, weg. Een ClusterForge-tegel blijft daarna weg bij de sync (onderaan terug te zetten).
+  let { onclose, ondone } = $props()
+
+  let days = $state(7)
+  let list = $state([])
+  let hidden = $state([])
+  let picked = $state(new Set())
+  let error = $state('')
+  let done = $state('')
+  let busy = $state(false)
+  let loaded = $state(false)
+
+  const REASON = { archief: 'archief', down: 'down' }
+  const when = (t) => (t ? new Date(t).toLocaleDateString('nl-BE', { dateStyle: 'short' }) : '')
+
+  async function load() {
+    try {
+      const r = await api(`/opruimen?days=${Number(days) || 7}`)
+      list = r.candidates
+      hidden = r.hidden
+      picked = new Set([...picked].filter((id) => list.some((c) => c.id === id)))
+      error = ''
+    } catch (e) { error = e.message }
+    loaded = true
+  }
+  load()
+
+  function toggle(id) {
+    const s = new Set(picked)
+    s.has(id) ? s.delete(id) : s.add(id)
+    picked = s
+  }
+  const pickAll = (reason) => (picked = new Set([...picked, ...list.filter((c) => !reason || c.reason === reason).map((c) => c.id)]))
+  const pickNone = () => (picked = new Set())
+
+  async function go() {
+    const chosen = list.filter((c) => picked.has(c.id))
+    if (!chosen.length) return
+    const names = chosen.slice(0, 12).map((c) => c.name).join(', ') + (chosen.length > 12 ? ` en ${chosen.length - 12} meer` : '')
+    const cf = chosen.filter((c) => c.clusterforge).length
+    const text = `${chosen.length} tegels weghalen: ${names}.` +
+      (cf ? ` ${cf} daarvan komen uit ClusterForge; die maakt de sync niet opnieuw tot je ze hier terugzet.` : '') +
+      ' Via Versies kan je de indeling van daarvoor terugzetten.'
+    if (!(await ask(text, { title: 'tegels opruimen', ok: `${chosen.length} weghalen`, danger: true }))) return
+    busy = true
+    try {
+      const r = await withReauth(() => api('/opruimen', { method: 'POST', body: { ids: chosen.map((c) => c.id) } }))
+      done = `${r.removed} tegels weggehaald.`
+      picked = new Set()
+      await load()
+      ondone?.()
+    } catch (e) { error = e.message }
+    busy = false
+  }
+
+  async function unhide(h) {
+    try {
+      await api(`/opruimen/verborgen/${encodeURIComponent(h.key)}`, { method: 'DELETE' })
+      hidden = hidden.filter((x) => x.key !== h.key)
+    } catch (e) { error = e.message }
+  }
+</script>
+
+<Modal title="opruimen" {onclose} wide>
+  {#if error}<p class="e">{error}</p>{/if}
+  {#if done}<p class="ok">{done}</p>{/if}
+  <p class="hint">Tegels in het archief (weg in ClusterForge) en tegels die al lang down zijn, zonder onderhoud of pauze.
+    Vink aan wat weg mag en bevestig één keer.</p>
+  <div class="row">
+    <label class="sm">down sinds minstens <input type="number" min="1" max="365" bind:value={days} onchange={load} /> dagen</label>
+    <button class="mini" onclick={() => pickAll('archief')} disabled={!list.some((c) => c.reason === 'archief')}>heel het archief</button>
+    <button class="mini" onclick={() => pickAll()} disabled={!list.length}>alles</button>
+    <button class="mini" onclick={pickNone} disabled={!picked.size}>niets</button>
+    <button class="mini x" onclick={go} disabled={busy || !picked.size}>{picked.size} weghalen…</button>
+  </div>
+  {#if loaded && !list.length}<p class="hint">Niets op te ruimen.</p>{/if}
+  <ul class="list">
+    {#each list as c (c.id)}
+      <li>
+        <label>
+          <input type="checkbox" checked={picked.has(c.id)} onchange={() => toggle(c.id)} />
+          <span class="name">{c.name}</span>
+          <span class="tag {c.reason}">{REASON[c.reason]}{c.since ? ` sinds ${when(c.since)}` : ''}</span>
+          {#if c.clusterforge}<span class="tag">ClusterForge</span>{/if}
+          <small>{c.group}{c.url ? ` · ${c.url}` : ''}{c.error ? ` · ${c.error}` : ''}</small>
+        </label>
+      </li>
+    {/each}
+  </ul>
+  {#if hidden.length}
+    <details>
+      <summary>verborgen voor de ClusterForge-sync ({hidden.length})</summary>
+      <p class="hint">Deze tegels haalde je weg terwijl ClusterForge ze nog kent. Zet je er een terug, dan maakt de volgende sync hem opnieuw.</p>
+      <ul class="list">
+        {#each hidden as h (h.key)}
+          <li><span class="name">{h.name}</span> <small>{h.key}</small> <button class="mini" onclick={() => unhide(h)}>terugzetten</button></li>
+        {/each}
+      </ul>
+    </details>
+  {/if}
+</Modal>
+
+<style>
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 }
+  .sm { font-size: 12px; color: var(--muted) }
+  .sm input { width: 64px }
+  .list { list-style: none; padding: 0; margin: 6px 0 }
+  .list li { padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; background: var(--fill) }
+  .list label { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; cursor: pointer }
+  .name { font-weight: 600 }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--fill-h); color: var(--muted) }
+  .tag.down { color: var(--err) }
+  small { color: var(--dim); font-size: 12px; word-break: break-all }
+  details { margin-top: 12px }
+  summary { cursor: pointer; font-size: 13px }
+  .e { color: var(--err); font-size: 13px }
+  .ok { color: var(--ok, #7fd99a); font-size: 13px }
+  .hint { color: var(--muted); font-size: 12px }
+</style>

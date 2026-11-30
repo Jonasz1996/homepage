@@ -35,6 +35,8 @@ export const WINDOWS = [
     load: () => import('./Configs.svelte') },
   { id: 'runbooks', menu: 'beheer', label: 'Runbooks', hint: 'een reeks commando\'s over je machines met één knop',
     load: () => import('./Runbooks.svelte') },
+  { id: 'opruimen', menu: 'beheer', label: 'Tegels opruimen', hint: 'archief en wat al lang down is, in één keer weg',
+    load: () => import('./Opruimen.svelte') },
   { id: 'restoretest', menu: 'beheer', label: 'Hersteltest', hint: 'back-ups maandelijks echt terugzetten (PBS)',
     load: () => import('./RestoreTestWindow.svelte') },
 
