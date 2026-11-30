@@ -258,6 +258,7 @@ HEALTH: dict[str, str | Callable[[Any], Awaitable[Any]]] = {
     "vaultx": lambda i: i.health(),
     # Rood als de feed niet te halen is of geen ICS is.
     "ics": lambda i: i.health(),
+    "transmission": lambda i: i.rpc("session-get", {"fields": ["version"]}),
     # Rood als het GitHub-token niet werkt, een repo niet te lezen is of de laatste uitrol mislukte.
     "projectstatus": lambda i: i.health(),
 }

@@ -15,12 +15,13 @@ from .portainer import Portainer
 from .projectstatus import ProjectStatus
 from .proxmox import Proxmox
 from .rest import RestApi
+from .transmission import Transmission
 from .vaultx import VaultX
 from .zabbix import Zabbix
 
 REGISTRY: dict[str, type[Integration]] = {
     cls.name: cls for cls in (Proxmox, ProxmoxBackupServer, AdGuard, NginxProxyManager, Portainer, OPNsense,
-                                CloudflareTunnel, CloudflareDns, HomeAssistant, Zabbix, ClusterForge, VaultX, ProjectStatus, IcsAgenda, RestApi, JsonApi, CustomApi)
+                                CloudflareTunnel, CloudflareDns, HomeAssistant, Zabbix, ClusterForge, VaultX, ProjectStatus, IcsAgenda, Transmission, RestApi, JsonApi, CustomApi)
 }
 
 # Instellingen die van de API komen en die een tegel niet mag overschrijven (anders gaan de sleutels elders heen).

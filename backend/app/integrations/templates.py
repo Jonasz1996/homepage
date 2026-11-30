@@ -139,6 +139,9 @@ TEMPLATES: dict[str, dict] = {
                                 table={"path": "", "columns": [f("naam", "name"), f("status", "state"),
                                                                f("per s", "dlspeed", "bytes"),
                                                                f("resterend", "amount_left", "bytes")]})]},
+    "transmission": {"label": "Transmission", "category": "Downloads", "kind": "transmission", "match": ["transmission"],
+                     "hint": "Adres: de web-poort, bv. http://192.168.0.50:9091. Gebruiker en wachtwoord alleen als "
+                             "rpc-authentication-required aan staat; zet het IP van de homepage in rpc-whitelist."},
     "nzbget": {"label": "NZBGet", "category": "Downloads", "match": ["nzbget"], "auth": {"type": "basic"},
                "secret": "gebruiker en wachtwoord (Settings → Security, ControlUsername/ControlPassword)",
                "calls": [c("status", "/jsonrpc/status", [f("per s", "result.DownloadRate", "bytes"),

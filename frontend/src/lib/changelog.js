@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 89,
+    datum: '2026-11-30',
+    titel: 'Transmission',
+    items: ['Nieuw sjabloon in API-beheer: Transmission, met snelheid, actieve torrents en fouten op de tegel en de lijst met torrents in het mini dashboard. Het dashboard doet zelf de sessie-handdruk van Transmission (409).'],
+    instellen: ['API-beheer → nieuw → Transmission, adres bv. http://192.168.0.50:9091. Zet het IP van de homepage in rpc-whitelist van Transmission.'],
+  },
+  {
     nr: 88,
     datum: '2026-11-30',
     titel: 'Inloggen met Authentik: groepen → account',
