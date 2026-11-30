@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 128,
+    datum: '2026-11-30',
+    titel: 'Statuspagina ook licht',
+    items: ['De openbare statuspagina volgt het systeemthema van de bezoeker: wie een licht thema heeft, krijgt een lichte pagina. Het dashboard zelf blijft donker.'],
+    instellen: [],
+  },
+  {
     nr: 127,
     datum: '2026-11-30',
     titel: "Kijkers: alleen gekozen pagina's",

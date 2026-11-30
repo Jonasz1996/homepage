@@ -42,6 +42,8 @@ dashboard.
 - **Bericht bovenaan** (optioneel): bv. "Zaterdag 9:00-10:00 gepland onderhoud aan de NAS". Je kiest de soort *info*,
   *onderhoud* of *storing*, en daar hangt de kleur van af. Laat je het leeg, dan staat er geen bericht.
 
+De pagina volgt het systeemthema van de bezoeker: licht of donker.
+
 Een open pagina ververst elke minuut. De server berekent ze hoogstens elke 30 seconden opnieuw, hoeveel bezoekers
 er ook zijn.
 

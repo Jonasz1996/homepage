@@ -46,6 +46,7 @@
 </script>
 
 <svelte:head>
+  <meta name="color-scheme" content="light dark" />
   {#if !data?.indexeren}<meta name="robots" content="noindex, nofollow" />{/if}
   <link rel="alternate" type="application/atom+xml" title="Storingen" href="/api/openbaar/status.atom" />
 </svelte:head>
@@ -143,4 +144,18 @@
   .up { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums }
   .hint { color: var(--muted); font-size: 12px }
   @media (max-width: 560px) { .up { display: none } }
+  /* Ronde 7 nr. 4: een bezoeker met een licht systeemthema krijgt een lichte pagina. Alleen hier: de statuspagina is
+     een eigen pagina (main.js), het dashboard zelf blijft donker. Kleuren met minstens 4,5:1 tegen de kaart. */
+  @media (prefers-color-scheme: light) {
+    :global(:root) {
+      --bg: #eef0f3; --text: #24292f; --text-h: #0d1117; --muted: #57606a; --dim: #5f6873;
+      --ok: #1a7f37; --err: #c4232d; --mid: #8a5a00;
+      --card: rgba(255, 255, 255, .92); --line: rgba(0, 0, 0, .1); --line-2: rgba(0, 0, 0, .16);
+      --fill: rgba(0, 0, 0, .04); --fill-h: rgba(0, 0, 0, .08);
+    }
+    :global(body::after), :global(#bg) { display: none }
+    :global(.card) { box-shadow: 0 10px 30px rgba(0, 0, 0, .08) }
+    :global(.bar) { background: rgba(0, 0, 0, .03) }
+    :global(.card.glow::before) { display: none }
+  }
 </style>
