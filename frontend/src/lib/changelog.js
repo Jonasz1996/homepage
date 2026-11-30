@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 118,
+    datum: '2026-11-30',
+    titel: 'Fix: onderhoud uit ClusterForge zonder schuivende eindtijd',
+    items: ['Een tegel die ClusterForge in onderhoud zet, toont nu "onderhoud (ClusterForge)" in plaats van een eindtijd die elke 5 minuten opschoof, en de statuspagina toont er geen eindtijd bij.'],
+    instellen: [],
+  },
+  {
     nr: 117,
     datum: '2026-11-30',
     titel: 'Handleiding meldingen',

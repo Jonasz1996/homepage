@@ -231,3 +231,24 @@ async def test_openbaar_niet_in_zoekmachines(authed):
     assert (await anon.get("/api/openbaar/status")).json()["indexeren"] is True
     assert (await authed.get("/api/layout")).headers.get("x-robots-tag") is None
     await anon.aclose()
+
+
+async def test_onderhoud_uit_clusterforge_zonder_eindtijd(authed):
+    """Ronde 6 nr. 1: onderhoud dat ClusterForge zette (#128) schuift elke ronde een uur op; de pagina toont dan
+    "onderhoud" zonder die schuivende eindtijd. Eigen onderhoud wel met eindtijd."""
+    from app.models import Service
+
+    statuspagina._cache.clear()
+    agen, db = await _db()
+    plex, nas = await _fill(db)  # nas staat in (eigen) onderhoud
+    s = await db.get(Service, plex)
+    s.maintenance_until = datetime.now(timezone.utc) + timedelta(hours=1)
+    s.config = {**(s.config or {}), "cf_onderhoud": s.maintenance_until.isoformat()}
+    await db.commit()
+    await agen.aclose()
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex}, {"id": nas}]})
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    got = {x["name"]: x for x in (await anon.get("/api/openbaar/status")).json()["services"]}
+    assert got["Plex"]["status"] == "onderhoud" and got["Plex"]["onderhoud_tot"] is None
+    assert got["NAS"]["status"] == "onderhoud" and got["NAS"]["onderhoud_tot"]
+    await anon.aclose()
