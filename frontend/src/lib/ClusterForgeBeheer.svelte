@@ -9,6 +9,7 @@
   let st = $state(null)
   let pageId = $state('')
   let nodes = $state(true)
+  let kritiek = $state('')
   let error = $state('')
   let busy = $state(false)
 
@@ -17,6 +18,7 @@
       st = await api('/clusterforge/beheer')
       pageId = st.page_id ?? ''
       nodes = st.nodes
+      kritiek = st.kritiek ?? ''
     } catch (e) {
       error = e.message
     }
@@ -31,7 +33,7 @@
     busy = true
     error = ''
     try {
-      await api('/clusterforge/beheer', { method: 'PUT', body: { service_id: enable ? service.id : null, page_id: pageId === '' ? null : Number(pageId), nodes } })
+      await api('/clusterforge/beheer', { method: 'PUT', body: { service_id: enable ? service.id : null, page_id: pageId === '' ? null : Number(pageId), nodes, kritiek } })
       await load()
       onchanged?.()
     } catch (e) {
@@ -84,6 +86,14 @@
       {#each st.pages as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
     </select>
     <label class="chk"><input type="checkbox" bind:checked={nodes} disabled={busy} /> ook een tegel per node</label>
+  </div>
+  <div class="row">
+    <label class="lbl" for="cfb-krit">meteen via ntfy</label>
+    <select id="cfb-krit" bind:value={kritiek} disabled={busy}>
+      <option value="">niets (alleen in de samenvatting)</option>
+      <option value="clusters">storingen van een cluster</option>
+      <option value="alles">clusters en nodes</option>
+    </select>
   </div>
   <div class="row">
     {#if on}

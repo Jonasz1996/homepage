@@ -36,7 +36,7 @@ async def get_beheer(user: User = Depends(current_user), db: AsyncSession = Depe
     managed = sum(1 for s in services if (s.config or {}).get(cfs.MARK))
     await db.commit()
     return {"service_id": v.get("service_id"), "page_id": v.get("page_id"), "nodes": v.get("nodes", True),
-            "last": v.get("last"), "last_ok": v.get("last_ok"), "failing_since": v.get("failing_since"),
+            "kritiek": v.get("kritiek") or "", "last": v.get("last"), "last_ok": v.get("last_ok"), "failing_since": v.get("failing_since"),
             "managed": managed, "sources": _sources(services),
             "pages": [{"id": p.id, "name": p.name} for p in pages], "every": cfs.EVERY}
 
@@ -45,6 +45,8 @@ class BeheerIn(BaseModel):
     service_id: int | None = None
     page_id: int | None = None
     nodes: bool = True
+    # Ronde 7 nr. 5: storingen van beheerde tegels meteen via ntfy. "" niets, "clusters", "alles" (ook nodes).
+    kritiek: str = Field(default="", pattern="^(|clusters|alles)$")
 
 
 @router.put("/beheer")
@@ -58,11 +60,12 @@ async def put_beheer(data: BeheerIn, request: Request, user: User = Depends(curr
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Pagina niet gevonden")
     st = await ensure_state(db, cfs.STATE_KEY, {})
     v = dict(st.value or {})
-    v.update(service_id=data.service_id, nodes=data.nodes)
+    v.update(service_id=data.service_id, nodes=data.nodes, kritiek=data.kritiek)
     if data.page_id is not None or data.service_id is None:
         v["page_id"] = data.page_id
     st.value = v
-    await audit(db, request, user, "clusterforge_beheer", service_id=data.service_id, page_id=data.page_id, nodes=data.nodes)
+    await audit(db, request, user, "clusterforge_beheer", service_id=data.service_id, page_id=data.page_id, nodes=data.nodes,
+                kritiek=data.kritiek or "nee")
     await db.commit()
     result = None
     if data.service_id:

@@ -56,6 +56,9 @@ Wat de sync doet:
   tegel in staat.
 - Van een beheerde tegel neemt ClusterForge alleen naam, link, omschrijving en groep. Icoon, plaats, check en notities
   blijven van jou. Alleen tegels met `cf_beheer` in de instellingen zijn van ClusterForge.
+- **Meteen via ntfy**: kies *storingen van een cluster* of *clusters en nodes*, dan zijn die beheerde tegels kritiek
+  voor ntfy (zie [Meldingen](meldingen.md#ntfy)): een storing komt meteen, niet pas in de samenvatting. Terug op
+  *niets* haalt alleen weg wat het beheer zette; een tegel die je zelf kritiek noemde, blijft dat.
 - **Veiligheidsrem**: zou één ronde meer dan de helft van de beheerde tegels weghalen, en meer dan 3 (token ingetrokken
   of beperkt?), dan doet de worker niets en krijg je een melding. Het beheer en de melding noemen de tegels die
   zouden weggaan. Klopt het toch: *nu synchroniseren*.

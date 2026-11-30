@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 129,
+    datum: '2026-11-30',
+    titel: 'ClusterForge: clusters meteen via ntfy',
+    items: ['In het ClusterForge-beheer kies je bij "meteen via ntfy" of storingen van een cluster (of ook van een node) meteen via ntfy komen in plaats van pas in de dagelijkse samenvatting. Wat je zelf kritiek noemde in Instellingen → ntfy blijft staan.'],
+    instellen: [],
+  },
+  {
     nr: 128,
     datum: '2026-11-30',
     titel: 'Statuspagina ook licht',

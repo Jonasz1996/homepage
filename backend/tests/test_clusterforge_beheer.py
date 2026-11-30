@@ -389,3 +389,39 @@ async def test_token_testen_in_api_beheer(authed, cfn):
                                                  "url": "http://192.0.2.1", "config": {}, "secrets": {}})
     assert (await authed.post("/api/clusterforge/beheer/test", json={"api_id": other.json()["id"]})).status_code == 400
     assert (await authed.post("/api/clusterforge/beheer/test", json={"api_id": 99999})).status_code == 400
+
+
+async def test_kritiek_voor_ntfy(authed, cfn):
+    """Ronde 7 nr. 5: het beheer zet "kritiek" op clustertegels (of ook nodes), en haalt alleen weg wat het zelf zette.
+    Geen versie of "bijgewerkt" daarvoor."""
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    r = (await authed.put("/api/clusterforge/beheer", json={"service_id": src, "kritiek": "clusters"})).json()
+    assert r["result"]["added"] == 7
+    assert (await authed.get("/api/clusterforge/beheer")).json()["kritiek"] == "clusters"
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src, "kritiek": "x"})).status_code == 422
+
+    async def crit():
+        agen, db = await _db()
+        out = {t.name: t.config for t in (await db.execute(select(Service).where(Service.type == "clusterforge")))
+               .scalars() if t.config.get(cfs.MARK)}
+        await agen.aclose()
+        return {n for n, c in out.items() if c.get("kritiek")}, out
+
+    on, _ = await crit()
+    assert on == {"Databasecluster", "Homepage"}
+    # db1 noem je zelf kritiek (in Instellingen → ntfy): dat blijft, wat het beheer ook kiest.
+    agen, db = await _db()
+    t = (await db.execute(select(Service).where(Service.name == "db1"))).scalar_one()
+    t.config = {**t.config, "kritiek": True}
+    await db.commit()
+    await agen.aclose()
+    r = (await authed.put("/api/clusterforge/beheer", json={"service_id": src, "kritiek": "alles"})).json()["result"]
+    assert r["changed"] == 0 and r["added"] == 0
+    on, _ = await crit()
+    assert len(on) == 7
+    r = (await authed.put("/api/clusterforge/beheer", json={"service_id": src, "kritiek": ""})).json()["result"]
+    assert r["changed"] == 0
+    on, _ = await crit()
+    assert on == {"db1"}
