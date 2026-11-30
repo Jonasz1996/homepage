@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 95,
+    datum: '2026-11-30',
+    titel: 'Statuspagina: storingen van de week',
+    items: ['Onder de tegels op /status staat nu welke storingen er de laatste 7 dagen waren: welke tegel, van wanneer tot wanneer en hoe lang. Een storing die nog loopt, staat bovenaan. Zonder foutmeldingen of adressen, met de naam die je op de pagina koos.'],
+    instellen: [],
+  },
+  {
     nr: 94,
     datum: '2026-11-30',
     titel: 'Badge met de responstijd',
