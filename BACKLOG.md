@@ -38,9 +38,11 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    clustertegels komen meteen via ntfy, niet pas in de samenvatting.
 6. [x] (#151) **Check: TCP met TLS.** Voor LDAPS, SMTPS, IMAPS en dergelijke: verbinding, handshake en hoe lang het
    certificaat nog geldt, zoals de TLS-optie van Uptime Kuma.
-7. [ ] **Performance: de statuspagina uit de uurtotalen.** De uptime over 7 dagen en de balk van 30 dagen uit de
-   opgetelde uren in plaats van uit elke check.
-8. [ ] **Docs: handleiding back-ups.** `docs/backups.md`: PBS, dekking per CT/VM, sync, de hersteltest en de
+7. [x] **Performance: de statuspagina uit de uurtotalen.** Bestaat al: `rollup.totals` neemt de hele uren uit de
+   uurtotalen (7 dagen en de balk van 30 dagen). Alleen de gekozen tegels optellen kan, maar `IN` met `GROUP BY
+   service_id` raakt een bekende fout van TimescaleDB op gecomprimeerde chunks; dat laten we zonder echte Timescale
+   om te testen.
+8. [x] (#152) **Docs: handleiding back-ups.** `docs/backups.md`: PBS, dekking per CT/VM, sync, de hersteltest en de
    kopie buiten de container, uit de README naar één plek.
 9. [ ] **Test: wat een kijker in het zoeken krijgt.** Een kijker krijgt via `/api/search` geen notities, geheimen of
    logregels.
