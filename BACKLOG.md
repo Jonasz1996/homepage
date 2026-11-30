@@ -43,7 +43,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    op de statuspagina van Uptime Kuma. Zonder secties blijft het zoals nu.
 7. [x] (#133) **Security: openbare routes niet in zoekmachines.** `X-Robots-Tag: noindex` op `/status` en `/api/openbaar/`
    (uit te zetten), en een test op de headers van elke openbare route (nosniff, geen cookie).
-8. [ ] **Performance: gzip voor JSON, de feed en SVG in nginx.** Nakijken welke types nginx comprimeert en
+8. [x] (#134) **Performance: gzip voor JSON, de feed en SVG in nginx.** Nakijken welke types nginx comprimeert en
    `application/json`, `application/atom+xml` en `image/svg+xml` toevoegen; een test op de nginx-config.
 9. [ ] **Handleiding meldingen.** `docs/meldingen.md`: het meldingencentrum, web push, ntfy, het dagelijkse overzicht,
    stille uren en vensters per tegel, en wat waar terechtkomt.
