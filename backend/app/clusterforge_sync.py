@@ -43,6 +43,10 @@ LOOSE = "_los"
 LOOSE_NAME = "Losse nodes"
 PAGE_NAME = "ClusterForge"
 CHECK = {"type": "api", "interval": 60}
+# Kritiek voor ntfy (ronde 7 nr. 5): het beheer zet "kritiek" op beheerde tegels, en onthoudt met CF_KRITIEK dat het
+# dat zelf deed. Zo haalt uitzetten alleen weg wat het beheer zette, niet wat je zelf kritiek noemde.
+CF_KRITIEK = "cf_kritiek"
+KRITIEK_KEUZES = ("", "clusters", "alles")
 # Zoveel namen van tegels die de veiligheidsrem tegenhoudt, tonen we (ronde 7 nr. 2).
 HELD_NAMES = 20
 # Onderhoud uit ClusterForge op de tegel van een node (ronde 5 nr. 2). In de instellingen van de tegel staat tot wanneer
@@ -59,6 +63,19 @@ def tile_base(src: Service, integ: ClusterForge) -> dict:
     config = {k: v for k, v in (src.config or {}).items() if k not in ("cluster", "soc", "node", MARK)}
     # De url van de API altijd in de instellingen: de url van de tegel zelf is de link naar ClusterForge.
     return {"api_id": None, "config": {**config, "url": integ.base}, "secrets": src.secrets}
+
+
+def critical(s: Service, mark: str, want: str) -> None:
+    """want: "" (niets), "clusters" (de clustertegels) of "alles" (ook de nodes)."""
+    on = want == "alles" or (want == "clusters" and mark.startswith("cluster:"))
+    cfg = dict(s.config or {})
+    if on and not cfg.get("kritiek"):
+        cfg["kritiek"] = True
+        cfg[CF_KRITIEK] = True
+    elif not on and cfg.get(CF_KRITIEK):
+        cfg.pop("kritiek", None)
+        cfg.pop(CF_KRITIEK, None)
+    s.config = cfg
 
 
 def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None) -> tuple[dict, dict]:
@@ -226,6 +243,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         if mark and mark not in managed:
             managed[mark] = s
     base = tile_base(src, integ)
+    want_critical = value.get("kritiek") if value.get("kritiek") in KRITIEK_KEUZES else ""
     added = changed = removed = onderhoud = 0
     when = datetime.now(timezone.utc)
     for mark, t in sorted(tiles_want.items(), key=lambda kv: (kv[1]["group"], kv[1]["order"])):
@@ -240,6 +258,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
                         api_id=base["api_id"], parent_id=src.id, check=dict(CHECK))
             if t.get("onderhoud"):
                 maintenance(s, True, when)
+            critical(s, mark, want_critical)
             db.add(s)
             added += 1
             continue
@@ -247,7 +266,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         def layout(x: Service) -> tuple:
             # Het onderhoud is geen wijziging aan de indeling: geen versie, niet bij "bijgewerkt".
             return (x.name, x.url, x.description, x.group_id,
-                    {k: v for k, v in (x.config or {}).items() if k != CF_ONDERHOUD}, x.api_id)
+                    {k: v for k, v in (x.config or {}).items() if k not in (CF_ONDERHOUD, "kritiek", CF_KRITIEK)},
+                    x.api_id)
         before = layout(s)
         s.name, s.url, s.description, s.group_id = t["name"], (t["url"] or "")[:500] or None, t["description"], g.id
         # Eigen instellingen op de tegel (bv. zabbix) houden; de sleutels van ClusterForge gelijkzetten.
@@ -255,6 +275,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         s.api_id = base["api_id"]
         if not base["api_id"]:
             s.secrets = base["secrets"]
+        critical(s, mark, want_critical)
         if before != layout(s):
             changed += 1
         if mark.startswith("node:") and maintenance(s, bool(t.get("onderhoud")), when):
