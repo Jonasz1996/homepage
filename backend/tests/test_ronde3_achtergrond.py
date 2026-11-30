@@ -71,3 +71,42 @@ async def test_toestand_van_een_verwijderde_tegel_gaat_mee(authed):
     keys = set((await db.execute(select(AppState.key).where(AppState.key.like("net_%")))).scalars())
     assert keys == {f"net_gw:{other}"}
     await agen.aclose()
+
+
+class _Res:
+    def __init__(self, v):
+        self.v = v
+
+    def scalar(self):
+        return self.v
+
+
+class _PgDb:
+    """Net genoeg van een AsyncSession op PostgreSQL voor db_connections."""
+
+    def __init__(self, mx, reserved, used):
+        self.vals = {"max_connections": mx, "superuser_reserved_connections": reserved}
+        self.used = used
+
+        class _B:
+            class dialect:
+                name = "postgresql"
+        self.bind = _B
+
+    async def execute(self, stmt):
+        sql = str(stmt)
+        for k, v in self.vals.items():
+            if k in sql:
+                return _Res(str(v))
+        return _Res(self.used)
+
+
+async def test_genoeg_databaseverbindingen():
+    from app.health import selfcheck
+
+    ok = await selfcheck.db_connections(_PgDb(200, 3, 12))
+    assert ok["level"] is None and ok["need"] == 75
+    krap = await selfcheck.db_connections(_PgDb(60, 3, 12))
+    assert krap["level"] == "warn" and "max_connections op minstens 78" in krap["why"]
+    druk = await selfcheck.db_connections(_PgDb(200, 3, 170))
+    assert druk["level"] == "warn" and "170 van de 197" in druk["why"]

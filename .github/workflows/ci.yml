@@ -18,8 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {python: "3.11", pg: "15", sqlite: true}
-          - {python: "3.13", pg: "17", sqlite: false}
+          # TimescaleDB op een vaste versie (verbeterplan ronde 3, stap 3): een nieuwe release breekt CI dan niet
+          # ongemerkt; bijwerken is één regel. Voor PostgreSQL 15 komt er geen nieuwere TimescaleDB meer uit.
+          - {python: "3.11", pg: "15", ts: "2.28.3", sqlite: true}
+          - {python: "3.13", pg: "17", ts: "2.32.1", sqlite: false}
     services:
       postgres:
         image: postgres:${{ matrix.pg }}
@@ -31,7 +33,7 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
       # Zoals in productie: PostgreSQL met TimescaleDB (hypertables, compressie, bewaarbeleid).
       timescale:
-        image: timescale/timescaledb:latest-pg${{ matrix.pg }}
+        image: timescale/timescaledb:${{ matrix.ts }}-pg${{ matrix.pg }}
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: homepage_test
@@ -119,7 +121,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: timescale/timescaledb:latest-pg17
+        image: timescale/timescaledb:2.32.1-pg17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: homepage
