@@ -37,7 +37,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    (#119), met groep en wanneer, en *vergeten*: dan geeft de volgende login weer een melding.
 4. [x] (#130) **Weer: plaats zoeken op naam.** Een naam typen (Gent, Leuven) in plaats van breedte- en lengtegraad, via de
    geocoding van Open-Meteo (geen sleutel). Pas bij *zoeken*, en alleen die naam gaat naar buiten.
-5. [ ] **Zoekveld: zoekmachine kiezen.** DuckDuckGo (standaard), Google, Startpage, of je eigen SearXNG (adres), in
+5. [x] (#131) **Zoekveld: zoekmachine kiezen.** DuckDuckGo (standaard), Google, Startpage, of je eigen SearXNG (adres), in
    Weergave. Zoals homepage.dev.
 6. [ ] **Statuspagina: secties.** De tegels op de pagina in groepen met een kop (bv. "Media", "Thuis"), zoals de groepen
    op de statuspagina van Uptime Kuma. Zonder secties blijft het zoals nu.
