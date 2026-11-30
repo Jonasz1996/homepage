@@ -32,7 +32,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    uit zonder alles over te tikken.
 2. [x] (#186) **Security: Permissions-Policy.** nginx stuurt ook `Permissions-Policy` (geen camera, microfoon, locatie, ...),
    naast de CSP en de andere headers.
-3. [ ] **Check: een verwachte header.** Een HTTP-check kan ook nakijken dat een header een waarde bevat (bv.
+3. [x] (#189) **Check: een verwachte header.** Een HTTP-check kan ook nakijken dat een header een waarde bevat (bv.
    `server` bevat `nginx`, of `x-authentik-...`), zoals de header-conditie van Gatus.
 4. [ ] **UX: de geschiedenis van een tegel als CSV.** In de details een link *CSV* met tijd, status, ms en fout van de
    gekozen periode, om in een rekenblad te openen.
