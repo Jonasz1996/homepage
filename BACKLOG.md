@@ -21,7 +21,7 @@ J3. [x] (#86) **Tegels vanzelf uit NPM en ClusterForge, dode tegels vanzelf weg.
    archiveert zijn tegels; NPM meldt nieuwe proxy hosts en importeren kan met de hand. Ontbreekt: een nieuwe proxy
    host in NPM wordt vanzelf een tegel (opt-in, in een groep "Nieuw"), en een tegel die al N dagen down is gaat
    vanzelf naar het archief (opt-in, met melding), zodat Tegels opruimen alleen het archief nog moet wissen.
-J4. [ ] **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA, mobiele lay-out, web push. Ontbreekt:
+J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA, mobiele lay-out, web push. Ontbreekt:
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
