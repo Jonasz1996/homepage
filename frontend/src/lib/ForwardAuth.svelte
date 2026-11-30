@@ -6,6 +6,7 @@
   // bent en geeft je naam door; met het geheim hieronder gelooft het dashboard dat en meldt je meteen aan.
   let cfg = $state(null)
   let users = $state('')
+  let groups = $state('')
   let msg = $state('')
   let error = $state('')
   let snippet = $state('')
@@ -21,7 +22,7 @@
   }
 
   async function load() {
-    try { cfg = await api('/auth/forward/settings'); users = toText(cfg.users); error = '' } catch (e) { error = e.message }
+    try { cfg = await api('/auth/forward/settings'); users = toText(cfg.users); groups = toText(cfg.groups); error = '' } catch (e) { error = e.message }
   }
   load()
 
@@ -30,7 +31,7 @@
     msg = ''
     try {
       const r = await withReauth(() => api('/auth/forward/settings', { method: 'PUT',
-        body: { enabled: cfg.enabled, user_header: cfg.user_header, users: toMap(users), new_secret: newSecret } }))
+        body: { enabled: cfg.enabled, user_header: cfg.user_header, users: toMap(users), groups: toMap(groups), new_secret: newSecret } }))
       if (r.snippet) snippet = r.snippet
       msg = r.snippet ? 'Opgeslagen. Zet het stukje hieronder in NPM; het geheim zie je maar één keer.' : 'Opgeslagen.'
       await load()
@@ -51,7 +52,10 @@
     <input id="fw-h" bind:value={cfg.user_header} />
     <label class="lbl" for="fw-u">Naam bij Authentik = account hier (één per regel; leeg: dezelfde naam)</label>
     <textarea id="fw-u" rows="2" bind:value={users} placeholder="akadmin=jonas"></textarea>
-    {#if cfg.last}<p class="hint">Laatst aangemeld: {cfg.last.name} als {cfg.last.user}, {new Date(cfg.last.at).toLocaleString('nl-BE')}</p>{/if}
+    <label class="lbl" for="fw-g">Groep bij Authentik = account hier, voor een naam zonder eigen account (één per regel, de eerste
+      die past wint). Een alleen-lezen account maakt er een kijker van, zonder 2FA; een beheerder heeft 2FA nodig.</label>
+    <textarea id="fw-g" rows="2" bind:value={groups} placeholder="homepage-kijkers=huisgenoot"></textarea>
+    {#if cfg.last}<p class="hint">Laatst aangemeld: {cfg.last.name} als {cfg.last.user}{cfg.last.group ? ` (groep ${cfg.last.group})` : ''}, {new Date(cfg.last.at).toLocaleString('nl-BE')}</p>{/if}
     {#if msg}<p class="ok">{msg}</p>{/if}
     <div class="row foot">
       <button class="btn">Opslaan</button>
@@ -60,7 +64,7 @@
   </form>
   {#if snippet}
     <p class="hint">In NPM, bij de proxy host van het dashboard → Advanced, onder het blok van Authentik (binnen
-      <code>location /</code>):</p>
+      <code>location /</code>). De laatste regel geeft je groepen door (voor de koppeling hierboven):</p>
     <CopyCmd cmd={snippet} />
   {/if}
 {/if}

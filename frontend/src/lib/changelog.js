@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 80,
+    datum: '2026-11-30',
+    titel: 'Authentik-groepen bepalen wie je bent',
+    items: [
+      '⚿ → Authentik → forward-auth via NPM: koppel een groep bij Authentik aan een account hier (bv. homepage-kijkers=huisgenoot). Iemand zonder eigen account in die groep komt binnen op dat account; is het een alleen-lezen account, dan als kijker, zonder 2FA (een kijker kan niets gevaarlijks).',
+      'Een eigen account (naam of koppeling) gaat altijd voor de groep. Wie in geen gekoppelde groep zit, moet gewoon inloggen.',
+    ],
+    instellen: ['Nieuw geheim maken en het stukje opnieuw in NPM zetten, of zelf deze regel toevoegen: proxy_set_header X-authentik-groups $authentik_groups;'],
+  },
+  {
     nr: 79,
     datum: '2026-11-30',
     titel: 'Statusbadges voor een README of wiki',

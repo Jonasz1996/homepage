@@ -835,7 +835,9 @@ Later, deel 3 (Authentik en gsm):
 - **forward-auth via NPM** (⚿ → authentik): staat Authentik als forward-auth voor het dashboard in NPM (proxy host →
   Advanced, het nginx-blok van Authentik), dan meldt het dashboard je meteen aan met je naam van Authentik. Het gelooft
   die naam alleen met het geheim dat NPM meestuurt (`X-Homepage-Forward-Secret`, de regels toont ⚿ na Opslaan); wie
-  NPM overslaat, logt gewoon in. Een naam bij Authentik kan naar een ander account wijzen (`akadmin=jonas`). Zet
+  NPM overslaat, logt gewoon in. Een naam bij Authentik kan naar een ander account wijzen (`akadmin=jonas`), en een
+  groep bij Authentik naar een account voor wie er geen eigen heeft (`homepage-kijkers=huisgenoot`: een kijker, zonder
+  2FA; NPM geeft de groepen door met `X-authentik-groups`). Zet
   aanmelden op *altijd met 2FA* om ook thuis aan te melden: met Authentik aan stuurt het loginscherm je dan ook thuis
   meteen door, je eigen wachtwoord en 2FA blijven de noodweg
 - **tegels opruimen** (Beheer → Tegels opruimen): het archief (weg in ClusterForge) en tegels die al minstens 7 dagen
