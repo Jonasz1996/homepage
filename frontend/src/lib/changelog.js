@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 103,
+    datum: '2026-11-30',
+    titel: 'Groepen uit een andere claim',
+    items: ['Bij ⚿ → authentik kies je nu uit welke claim de groepen komen: standaard groups (Authentik), of bv. roles. Met een punt ga je dieper, zoals realm_access.roles bij Keycloak.'],
+    instellen: [],
+  },
+  {
     nr: 102,
     datum: '2026-11-30',
     titel: 'Melding bij een eerste login via een groep',

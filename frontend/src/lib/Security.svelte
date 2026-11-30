@@ -401,7 +401,10 @@
         </div>
         <label class="lbl" for="oi-groups">Groep bij Authentik = account hier (voor wie geen gekoppeld account heeft)</label>
         <textarea id="oi-groups" rows="2" bind:value={ssoGroups} placeholder="homepage-kijkers=huisgenoot"></textarea>
-        <p class="hint">Uit de claim <code>groups</code> van het ID-token. De eerste groep die past, wint. Een kijker
+        <label class="lbl" for="oi-gclaim">Groepen uit claim</label>
+        <input id="oi-gclaim" bind:value={sso.groups_claim} placeholder="groups" />
+        <p class="hint">Standaard <code>groups</code> (Authentik). Andere providers gebruiken soms <code>roles</code>; een
+          punt gaat dieper, zoals <code>realm_access.roles</code> bij Keycloak. De eerste groep die past, wint. Een kijker
           heeft hier geen 2FA nodig; een beheerder wel.</p>
         <label class="chk"><input type="checkbox" bind:checked={sso.require_mfa} /> Authentik moet 2FA melden (amr-claim), anders weigeren</label>
         <label class="chk"><input type="checkbox" bind:checked={sso.insecure} /> zelfondertekend certificaat aanvaarden</label>
