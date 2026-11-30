@@ -62,6 +62,9 @@ Wat de sync doet:
 - Elke ronde met wijzigingen is een **versie** (Versies), dus terug te zetten.
 - **Lukt de sync een uur niet**, dan staat dat in **! Aandacht** met de laatste fout en wanneer het laatst lukte. De
   tegels blijven intussen zoals ze waren. Het venster van het beheer toont het ook.
+- **Onderhoud**: staat een node in ClusterForge in onderhoud, dan staat zijn tegel ook in onderhoud (geen alarm, oranje
+  op de statuspagina), telkens een uur verder zolang het duurt. Stopt het in ClusterForge, dan stopt het op de tegel.
+  Zette je zelf onderhoud op die tegel (of veranderde je het), dan blijft dat van jou.
 - **Nodes met beveiligingsupdates of een herstart nodig** staan in **! Aandacht**, één punt per cluster. Nodes in
   onderhoud tellen niet mee.
 

@@ -292,3 +292,79 @@ async def test_token_testen(authed, cfn):
     router._cache.clear()
     r = (await authed.post("/api/clusterforge/beheer/test", json={"service_id": bad})).json()
     assert r["ok"] is False and r["status"] == 401 and r["error"]
+
+
+async def test_onderhoud_uit_clusterforge(authed, cfn):
+    """Ronde 5 nr. 2: een node in onderhoud in ClusterForge = zijn tegel in onderhoud, en weer uit als het stopt. Geen
+    versie of "bijgewerkt" daarvoor. Eigen onderhoud blijft van jou."""
+    from datetime import datetime, timedelta, timezone
+
+    fake, http = cfn
+    fake.nodes[0]["maintenance"] = True  # db1 al in onderhoud bij het aanzetten
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).json()["result"]["added"] == 7
+
+    async def tiles():
+        agen, db = await _db()
+        out = {t.name: t for t in (await db.execute(select(Service).where(Service.type == "clusterforge"))).scalars()}
+        await agen.aclose()
+        return out
+
+    def until(t):
+        u = t.maintenance_until
+        return u.replace(tzinfo=timezone.utc) if u is not None and u.tzinfo is None else u
+
+    now = datetime.now(timezone.utc)
+    t = await tiles()
+    assert until(t["db1"]) > now + timedelta(minutes=50) and t["db1"].config.get(cfs.CF_ONDERHOUD)
+    assert t["db2"].maintenance_until is None
+
+    # db2 gaat in onderhoud, db1 komt eruit. Geen wijziging aan de indeling.
+    fake.nodes[0]["maintenance"], fake.nodes[1]["maintenance"] = False, True
+    router._cache.clear()
+    r = (await authed.post("/api/clusterforge/beheer/sync", json={})).json()
+    assert r["onderhoud"] == 2 and r["changed"] == 0 and r["added"] == 0
+    t = await tiles()
+    assert t["db1"].maintenance_until is None and cfs.CF_ONDERHOUD not in t["db1"].config
+    assert until(t["db2"]) > now
+
+    # Nog eens: verlengd, telt niet opnieuw.
+    router._cache.clear()
+    assert (await authed.post("/api/clusterforge/beheer/sync", json={})).json()["onderhoud"] == 0
+
+    # Eigen onderhoud op hp1 (langer): ClusterForge zet hp1 in en uit onderhoud, het jouwe blijft staan.
+    mine = (now + timedelta(days=2)).replace(microsecond=0)
+    agen, db = await _db()
+    (await db.get(Service, t["hp1"].id)).maintenance_until = mine
+    await db.commit()
+    await agen.aclose()
+    fake.nodes[2]["maintenance"] = True
+    router._cache.clear()
+    await authed.post("/api/clusterforge/beheer/sync", json={})
+    fake.nodes[2]["maintenance"] = False
+    router._cache.clear()
+    await authed.post("/api/clusterforge/beheer/sync", json={})
+    assert until((await tiles())["hp1"]) == mine
+
+    # Jij verandert het onderhoud dat ClusterForge zette: vanaf dan van jou, ook als ClusterForge het stopt.
+    agen, db = await _db()
+    (await db.get(Service, t["db2"].id)).maintenance_until = mine
+    await db.commit()
+    await agen.aclose()
+    fake.nodes[1]["maintenance"] = False
+    router._cache.clear()
+    await authed.post("/api/clusterforge/beheer/sync", json={})
+    db2 = (await tiles())["db2"]
+    assert until(db2) == mine and cfs.CF_ONDERHOUD not in db2.config
+
+
+def test_onderhoud_eenheid():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 11, 30, 20, 0, tzinfo=timezone.utc)
+    s = Service(name="x", config={"node": "1"})
+    assert cfs.maintenance(s, False, now) is False and s.maintenance_until is None
+    assert cfs.maintenance(s, True, now) is True and s.config[cfs.CF_ONDERHOUD] == s.maintenance_until.isoformat()
+    assert cfs.maintenance(s, True, now) is False  # verlengd
+    assert cfs.maintenance(s, False, now) is True and s.maintenance_until is None and s.config == {"node": "1"}
