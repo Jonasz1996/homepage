@@ -851,7 +851,7 @@ Later, deel 3 (Authentik en gsm):
 - **vervaldatum van tokens** (API-beheer, ⏳ in de lijst): twee keer per dag vraagt het dashboard na wanneer de tokens
   van Proxmox (lees- en actietoken), PBS, Cloudflare (ook het Workers-token), Home Assistant en GitHub verlopen.
   Aandacht toont een token dat binnen 30 dagen verloopt (rood vanaf 7 dagen); één melding 14 dagen vooraf en één
-  als het verlopen is. NPM, OPNsense, Zabbix en AdGuard gebruiken een gebruiker of sleutel zonder vervaldatum
+  als het verlopen is. Na een nieuw token gaat *Bewaren* het meteen na, of *⟳ nu nagaan* bij de API. NPM, OPNsense, Zabbix en AdGuard gebruiken een gebruiker of sleutel zonder vervaldatum
 - **tijdzone** (`HOMEPAGE_TIMEZONE` in `homepage.env`, standaard `Europe/Brussels`): één tijdzone voor gepland
   onderhoud, het noodplan, meldingen, rapporten en cronjobs, los van die van de container (die vaak op UTC staat)
 - **databaseverbindingen** (Aandacht → homepage → *db-verbindingen*): de zelfcontrole kijkt of `max_connections` van
@@ -1296,8 +1296,8 @@ of vergeten: *opnieuw*. Van buitenaf kan dat account alleen binnen als aanmelden
 dezelfde rechten (Proxmox VE: Datacenter → Permissions → API Tokens; PBS: Configuration → Access Control →
 API Token; Cloudflare: My Profile → API Tokens →
 *Roll*; Home Assistant: je profiel → Long-lived access tokens; GitHub: Settings → Developer settings → Fine-grained
-tokens → *Regenerate*), plak het in API-beheer bij die API, *Bewaren* en *▶ test verbinding*. Het punt onder **!** verdwijnt bij de
-volgende controle (twee keer per dag).
+tokens → *Regenerate*), plak het in API-beheer bij die API en *Bewaren*: het dashboard gaat dan meteen na wanneer het nieuwe token verloopt
+(of later met *⟳ nu nagaan* onder de naam), en het punt onder **!** verdwijnt.
 
 **Alles netjes afsluiten** (bv. voor werk aan de stroom). Maak één keer een runbook: eerst per node de CT's en VM's
 (`pct shutdown <id> --timeout 120`, `qm shutdown <id> --timeout 180`, bij fout: verder), dan de nodes

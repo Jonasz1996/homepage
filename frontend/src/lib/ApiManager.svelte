@@ -27,6 +27,8 @@
   let sug = $state(null)
   let closedCats = $state(new Set())
 
+  // Soorten waarvan de worker de vervaldatum van het token nagaat (backend/app/monitoring/tokens.py, KINDS).
+  const TOKEN_KINDS = ['proxmox', 'proxmoxbackupserver', 'cloudflare', 'cloudflared', 'homeassistant', 'projectstatus']
   async function load() {
     try { data = await api('/apis'); error = '' } catch (e) { error = e.message }
   }
@@ -139,11 +141,24 @@
       const b = body(form)
       // Een ander adres of een andere aanmelding voor bewaarde sleutels vraagt een recente 2FA.
       await withReauth(() => api(`/apis/${sel.id}`, { method: 'PATCH', body: b }))
+      // Een nieuw token: meteen nagaan wanneer het verloopt, niet pas bij de volgende ronde van de worker.
+      if (TOKEN_KINDS.includes(b.kind) && Object.keys(b.secrets || {}).length) await checkTokens(sel.id, false)
       await load()
       open(data.apis.find((a) => a.id === selId))
       msg = 'Bewaard.'
       onchanged?.()
     } catch (e) { error = e.message } finally { busy = false }
+  }
+  let tokenBusy = $state(false)
+  async function checkTokens(id, reload = true) {
+    tokenBusy = true
+    try {
+      await api(`/apis/${id}/tokens`, { method: 'POST' })
+      if (reload) {
+        await load()
+        open(data.apis.find((a) => a.id === id))
+      }
+    } catch (e) { if (reload) error = e.message } finally { tokenBusy = false }
   }
   async function delApi() {
     const { id, name, tiles } = sel
@@ -443,12 +458,15 @@
           <button class="mini" onclick={test} disabled={testResult?.busy}>▶ test verbinding</button>
           {#if testResult && !testResult.busy}<span class="tr" class:bad={!testResult.ok}>{testResult.text}</span>{/if}
         </div>
-        {#if sel.tokens?.length}
+        {#if sel.tokens?.length || TOKEN_KINDS.includes(sel.kind)}
           <ul class="tokens" aria-label="Vervaldatum van de tokens">
-            {#each sel.tokens as t (t.label)}
+            {#each sel.tokens || [] as t (t.label)}
               {@const d = daysLeft(t)}
               <li class:warn={d !== null && d <= 30} class:bad={d !== null && d <= 7}>⏳ {t.label}: {tokenText(t)}</li>
+            {:else}
+              <li>⏳ vervaldatum van het token nog niet nagegaan</li>
             {/each}
+            <li><button class="lnk" onclick={() => checkTokens(sel.id)} disabled={tokenBusy}>{tokenBusy ? 'bezig…' : '⟳ nu nagaan'}</button></li>
           </ul>
         {/if}
 
