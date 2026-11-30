@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, event, notify, recent_auth
 from ..layout import record_revision
-from ..models import CheckResult, Group, Service, ServiceState, Session, User
-from ..monitoring import buitencheck, rollup, routes
+from ..models import AppState, CheckResult, Group, Service, ServiceState, Session, User
+from ..monitoring import buitencheck, coverage, rollup, routes
 from ..monitoring.engine import active, down_after, reset_state
 from ..monitoring.rollup import NOT_MAINT
 
@@ -133,6 +133,12 @@ async def all_status(user: User = Depends(current_user), db: AsyncSession = Depe
     # dat is in /api/overzicht al van waar je verbonden bent.
     for sid, view in (await buitencheck.tile_views(db, now, services)).items():
         out.setdefault(str(sid), {"status": None})["vanbuiten"] = view
+    # De laatste back-up van de VM/CT achter de tegel (uit de back-updekking van de worker), ook zonder integratie.
+    cov = await db.get(AppState, coverage.STATE_KEY)
+    if cov is not None:
+        svc_rows = (await db.execute(select(Service.id, Service.name, Service.url, Service.config))).all()
+        for sid, info in coverage.per_service(cov.value, [tuple(r) for r in svc_rows]).items():
+            out.setdefault(str(sid), {"status": None})["backup"] = info
     return out
 
 

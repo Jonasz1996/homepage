@@ -68,6 +68,17 @@
   }
 
   let fav = $derived(dash.favs.includes(service.id))
+  // De laatste back-up van de VM/CT achter de tegel (back-updekking, op naam): hoe oud, en hoe goed gedekt.
+  let backup = $derived.by(() => {
+    const b = status?.backup
+    if (!b) return null
+    if (b.age == null) return { level: b.level, text: 'geen', age: null }
+    const age = b.age + Math.max(0, (Date.now() - new Date(b.at || Date.now())) / 1000)
+    const text = age < 3600 ? `${Math.round(age / 60)} min` : age < 172800 ? `${Math.round(age / 3600)} u` : `${Math.round(age / 86400)} d`
+    // Ouder dan 2 dagen: oranje, ook als de dekking verder goed is.
+    return { level: age > 172800 && b.level === 'ok' ? 'warn' : b.level, text, age }
+  })
+  let backupTitle = $derived(status?.backup ? `Laatste back-up van ${status.backup.type} ${status.backup.vmid} (${status.backup.name}): ${backup?.age == null ? 'geen' : backup.text + ' geleden'} · ${status.backup.why}` : '')
   function star(e) {
     e.preventDefault()
     e.stopPropagation()
@@ -127,6 +138,7 @@
       {#if updates?.count}<span class="upd" class:sec={updates.security} title="{updates.count} updates open{updates.security ? `, ${updates.security} beveiliging` : ''}">↑{updates.count}</span>{/if}
       {#if status?.note && health === 'up'}<span class="nt" title="Gezond, maar: {status.note}">{status.note === 'zelfondertekend certificaat' ? 'zelfondertekend' : status.note}</span>{/if}
       {#if service.config?.cf_kwijt}<span class="kw" title="ClusterForge kent deze app niet meer (sinds {service.config.cf_kwijt}), maar het adres antwoordt nog">bron kwijt</span>{/if}
+      {#if backup}<span class="bk lv-{backup.level}" title={backupTitle}>⛁ {backup.text}</span>{/if}
       {#if certDays !== null && certDays <= 21}<span class="cert" class:bad={certDays <= 3}>cert {certDays} d</span>{/if}
       {#if vb}<span class="vb {vb.status}" role="img" title={vbTitle} aria-label={vbTitle}><i></i></span>{/if}
       {service.description || host}
@@ -226,6 +238,9 @@
   }
   .tile:hover .info, .info:focus-visible { opacity: 1 }
   .info:hover, .info:focus-visible { color: var(--text-h); background: rgba(255, 255, 255, .1); border-color: var(--line-2) }
+  .bk { margin-right: 6px; font-size: 11px; color: var(--muted) }
+  .bk.lv-warn { color: var(--mid) }
+  .bk.lv-err { color: var(--err) }
   /* Favoriet: naast de details, alleen bij hover; een favoriet toont zijn ster altijd. */
   .fav {
     position: absolute; top: 3px; right: 34px; width: 26px; height: 30px; display: grid; place-items: center;

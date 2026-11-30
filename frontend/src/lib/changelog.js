@@ -3,6 +3,17 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 75,
+    datum: '2026-11-30',
+    titel: 'Laatste back-up op elke tegel, en downloadclients',
+    items: [
+      'Elke tegel van een CT of VM toont ⛁ met de leeftijd van zijn laatste back-up in PBS (uit Back-updekking), ook zonder eigen integratie. Oranje na 2 dagen of als de dekking een probleem ziet. De tegel wordt herkend aan vmid in zijn instellingen, aan zijn naam of aan het eerste deel van zijn adres.',
+      'Nieuwe sjablonen in API-koppelingen: qBittorrent (snelheid, actieve downloads, lijst), NZBGet (snelheid, wachtrij, gepauzeerd) en pyLoad.',
+      'Open alarmen uit Zabbix per tegel bestonden al (de zbx-chip).',
+    ],
+    instellen: ['qBittorrent: zet in Opties → Web UI "Authenticatie overslaan voor clients op de whitelist" aan met het IP van de homepage.'],
+  },
+  {
     nr: 74,
     datum: '2026-11-30',
     titel: 'Favorieten bovenaan elke pagina',
