@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 144,
+    datum: '2026-11-30',
+    titel: 'Handleiding integraties',
+    items: ['Nieuwe handleiding docs/integraties.md: per soort tegel (Proxmox, NPM, Authentik, ClusterForge, agenda, ...) wat hij toont, welk sjabloon in API-beheer erbij hoort en welke instellingen en sleutels hij vraagt.'],
+    instellen: [],
+  },
+  {
     nr: 143,
     datum: '2026-11-30',
     titel: 'Sneltoetsen met ?',
