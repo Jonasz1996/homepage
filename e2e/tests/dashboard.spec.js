@@ -422,6 +422,27 @@ test('DNS-check met TXT: opslaan en terugzien', async () => {
   await page.reload()
 })
 
+test('geschiedenis als CSV', async () => {
+  // Ronde 11 nr. 10: de link in de details geeft een CSV met een kopregel.
+  const H = { 'X-Requested-With': 'homepage' }
+  const group = (await (await page.request.get('/api/layout', { headers: H })).json()).pages[0].groups[0].id
+  const made = await (await page.request.post('/api/services', { headers: H, data: {
+    group_id: group, name: 'Rekenblad', url: 'http://192.0.2.81', check: { type: 'tcp', target: '192.0.2.81:80', interval: 300 } } })).json()
+  await page.reload()
+  await page.locator('.tile', { hasText: 'Rekenblad' }).first().hover()
+  await page.getByRole('button', { name: 'Details van Rekenblad' }).click()
+  const link = page.getByRole('dialog').getByRole('link', { name: 'CSV' })
+  await expect(link).toHaveAttribute('href', `/api/services/${made.id}/history.csv?range=24h`)
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+  expect(download.suggestedFilename()).toBe('Rekenblad-24h.csv')
+  const fs = await import('node:fs/promises')
+  const text = await fs.readFile(await download.path(), 'utf-8')
+  expect(text.split('\r\n')[0]).toBe('tijd,status,ms,http,onderhoud,fout')
+  await page.keyboard.press('Escape')
+  await page.request.delete(`/api/services/${made.id}`, { headers: H })
+  await page.reload()
+})
+
 test('een tegel dupliceren', async () => {
   // Ronde 10 nr. 2: zelfde check en instellingen, "(kopie)" achter de naam.
   const H = { 'X-Requested-With': 'homepage' }
