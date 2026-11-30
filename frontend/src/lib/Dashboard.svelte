@@ -12,6 +12,7 @@
   import ReauthDialog from './ReauthDialog.svelte'
   import KlokWeer from './KlokWeer.svelte'
   import SearchPanel from './SearchPanel.svelte'
+  import Sneltoetsen from './Sneltoetsen.svelte'
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
   import { loadWall } from './wall.js'
@@ -87,12 +88,20 @@
 
   // --- Toetsenbord ----------------------------------------------------------
 
+  // Ronde 9 nr. 7: ? toont de sneltoetsen.
+  let keysOpen = $state(false)
+
   function keydown(e) {
     if (dash.viewer) return
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || !!document.activeElement?.isContentEditable
     // Een venster ligt over het dashboard: / is dan gewoon een teken (Ctrl+K blijft de weg naar een ander venster).
     const covered = !!dash.modal || dash.order.length > 0 || !!document.querySelector('.ov')
-    if (covered && e.key === '/') return
+    if (covered && (e.key === '/' || e.key === '?')) return
+    if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      keysOpen = true
+      return
+    }
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
       e.preventDefault()
       searchEl?.focus()
@@ -211,7 +220,7 @@
       {#if !dash.viewer}<input
         class="search"
         type="search"
-        placeholder="Zoeken...  (Ctrl+K of /, ?vraag = op het web)"
+        placeholder="Zoeken...  (Ctrl+K of /, ?vraag = op het web, ? = sneltoetsen)"
         aria-label="Zoeken"
         bind:value={query}
         bind:this={searchEl}
@@ -276,6 +285,8 @@
     <PageView part="groups" />
   {/if}
 </main>
+
+{#if keysOpen}<Sneltoetsen onclose={() => (keysOpen = false)} />{/if}
 
 <PageView part="forms" />
 <WindowHost onnews={markNews} />
