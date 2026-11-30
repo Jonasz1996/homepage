@@ -9,7 +9,7 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 Wat al bestaat, staat erbij; alleen wat ontbreekt wordt gebouwd.
 
-J1. [ ] **Eén persoonlijk startscherm met zoeken over alle apps.** Bestaat: Ctrl+K zoekt over tegels, vensters en
+J1. [x] (#84) **Eén persoonlijk startscherm met zoeken over alle apps.** Bestaat: Ctrl+K zoekt over tegels, vensters en
    acties. Ontbreekt: een zoekveld bovenaan de pagina zelf (ook op de gsm, zonder toetsenbord), dat tegels van alle
    pagina's live filtert en met Enter de eerste opent, en per gebruiker een rij favorieten bovenaan.
 J2. [ ] **Tegels met live info in plaats van alleen up/down.** Bestaat: mini-dashboards voor Proxmox, PBS, AdGuard,

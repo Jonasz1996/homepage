@@ -67,6 +67,12 @@
     ondetail(service)
   }
 
+  let fav = $derived(dash.favs.includes(service.id))
+  function star(e) {
+    e.preventDefault()
+    e.stopPropagation()
+    dash.toggleFav(service.id)
+  }
   function click(e) {
     if (editing) {
       e.preventDefault()
@@ -143,8 +149,11 @@
   {/if}
   {#if editing}
     <span class="edit" aria-hidden="true">✎</span>
-  {:else if !dash.viewer}
-    <button class="info" onclick={detail} aria-label="Details van {service.name}" title="Details">▤</button>
+  {:else}
+    {#if !dash.viewer}<button class="info" onclick={detail} aria-label="Details van {service.name}" title="Details">▤</button>{/if}
+    <button class="fav" class:on={fav} class:solo={dash.viewer} onclick={star} aria-pressed={fav}
+            aria-label={fav ? `${service.name} uit je favorieten` : `${service.name} bij je favorieten`}
+            title={fav ? 'Uit je favorieten' : 'Bij je favorieten (bovenaan elke pagina)'}>{fav ? '★' : '☆'}</button>
   {/if}
 </a>
 
@@ -217,7 +226,19 @@
   }
   .tile:hover .info, .info:focus-visible { opacity: 1 }
   .info:hover, .info:focus-visible { color: var(--text-h); background: rgba(255, 255, 255, .1); border-color: var(--line-2) }
+  /* Favoriet: naast de details, alleen bij hover; een favoriet toont zijn ster altijd. */
+  .fav {
+    position: absolute; top: 3px; right: 34px; width: 26px; height: 30px; display: grid; place-items: center;
+    border: none; background: none; color: var(--muted); cursor: pointer; font-size: 13px; border-radius: 8px;
+    opacity: 0; transition: opacity .15s
+  }
+  .fav.solo { right: 3px }
+  .fav.on { opacity: .8; color: var(--mid) }
+  .tile:hover .fav, .fav:focus-visible { opacity: 1 }
+  .fav:hover, .fav:focus-visible { color: var(--text-h); background: rgba(255, 255, 255, .1) }
   @media (hover: none) {
+    .fav { top: 0; right: 40px; width: 34px; height: 38px }
+    .fav.solo { right: 0; opacity: 1 }
     .info { opacity: 1; top: 0; right: 0; width: 38px; height: 38px; border-radius: 0 10px 0 10px; background: rgba(255, 255, 255, .05) }
     .tile { padding-right: 40px }
   }

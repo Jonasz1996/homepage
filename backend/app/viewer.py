@@ -24,6 +24,9 @@ ALLOWED = [
     # Dezelfde achtergrond en hetzelfde thema als de beheerder.
     ("GET", re.compile(r"^/api/achtergrond(/beeld/[0-9a-f]+)?$")),
     ("GET", re.compile(r"^/api/thema$")),
+    # Eigen favorieten (alleen tegels die hij toch al ziet).
+    ("GET", re.compile(r"^/api/favorieten$")),
+    ("PUT", re.compile(r"^/api/favorieten$")),
     ("POST", re.compile(r"^/api/version/seen$")),
     ("GET", re.compile(r"^/api/auth/sessions$")),
     ("DELETE", re.compile(r"^/api/auth/sessions/[A-Za-z0-9_-]+$")),

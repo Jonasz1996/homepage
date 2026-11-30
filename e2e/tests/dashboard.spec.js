@@ -820,6 +820,22 @@ test('runbook: maken, proef zonder bevestigde hostsleutel', async () => {
   await expect(win).toHaveCount(0)
 })
 
+test('favorieten: ster op een tegel, rij bovenaan, en weer weg', async () => {
+  const first = page.locator('.groups .tile').first()
+  const name = (await first.locator('.name').textContent()).trim()
+  await first.hover()
+  await first.getByRole('button', { name: `${name} bij je favorieten` }).click()
+  const favs = page.locator('.favs .tile')
+  await expect(favs).toHaveCount(1)
+  await expect(favs.first()).toContainText(name)
+  // Na herladen nog altijd (bewaard op de server).
+  await page.reload()
+  await expect(page.locator('.favs .tile')).toHaveCount(1)
+  await page.locator('.favs .tile').first().hover()
+  await page.locator('.favs').getByRole('button', { name: `${name} uit je favorieten` }).click()
+  await expect(page.locator('.favs')).toHaveCount(0)
+})
+
 // Als laatste: alles weg, en de eerste start opnieuw met de setup-code al ingevuld.
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
