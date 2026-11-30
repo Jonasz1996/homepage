@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 79,
+    datum: '2026-11-30',
+    titel: 'Statusbadges voor een README of wiki',
+    items: [
+      'Elke tegel op de openbare statuspagina heeft nu ook badges, zoals bij Uptime Kuma: /api/openbaar/badge/<id>.svg (up/down) en /api/openbaar/badge/<id>/uptime.svg (uptime 24 uur). In Instellingen → Openbare statuspagina → badge kopieer je de Markdown.',
+      'Alleen voor tegels op de statuspagina, en alleen als die aan staat.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 78,
     datum: '2026-11-30',
     titel: 'Openbare statuspagina op /status',

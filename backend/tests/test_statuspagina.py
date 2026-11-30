@@ -35,6 +35,7 @@ async def _fill(db):
 
 async def test_statuspagina(authed):
     statuspagina._cache.clear()
+    statuspagina._badge_cache.clear()
     agen, db = await _db()
     plex, nas = await _fill(db)
     anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
@@ -56,5 +57,24 @@ async def test_statuspagina(authed):
     assert by["NAS"]["status"] == "onderhoud" and by["NAS"]["onderhoud_tot"]
     text = r.text
     assert "192.168" not in text and "ConnectError" not in text and "Plex" not in text and "Geheim" not in text
+    await anon.aclose()
+    await agen.aclose()
+
+
+async def test_badges(authed):
+    statuspagina._cache.clear()
+    statuspagina._badge_cache.clear()
+    agen, db = await _db()
+    plex, nas = await _fill(db)
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    assert (await anon.get(f"/api/openbaar/badge/{plex}.svg")).status_code == 404  # pagina uit
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "name": "Films <b>"}]})
+    r = await anon.get(f"/api/openbaar/badge/{plex}.svg")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
+    assert ">down<" in r.text and "Films &lt;b&gt;" in r.text and "<b>" not in r.text
+    r = await anon.get(f"/api/openbaar/badge/{plex}/uptime.svg")
+    assert r.status_code == 200 and "50%" in r.text
+    assert (await anon.get(f"/api/openbaar/badge/{nas}.svg")).status_code == 404  # niet op de pagina
+    assert (await anon.get("/api/openbaar/badge/abc.svg")).status_code in (404, 422)
     await anon.aclose()
     await agen.aclose()

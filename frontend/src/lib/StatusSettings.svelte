@@ -1,5 +1,6 @@
 <script>
   import { api } from './api.js'
+  import CopyCmd from './CopyCmd.svelte'
   import Modal from './Modal.svelte'
 
   // ⚙ → Openbare statuspagina: welke tegels op /status staan, zonder login (BACKLOG ronde 1 nr. 2).
@@ -11,6 +12,9 @@
   let filter = $state('')
   let error = $state('')
   let msg = $state('')
+  let badgeFor = $state(null)
+  const origin = location.origin
+  const saved = $derived(new Set((cfg?.tiles || []).map((t) => t.id)))
 
   async function load() {
     try {
@@ -44,7 +48,8 @@
   <p class="hint">Een pagina zonder login op <a href="/status" target="_blank" rel="noopener">/status</a>, zoals de
     statuspagina van Uptime Kuma: per gekozen tegel alleen een naam, werkt/storing/onderhoud en de uptime over 24 uur en
     7 dagen. Geen adressen, fouten of notities. Staat Authentik als forward-auth voor het dashboard in NPM, zet daar dan
-    een uitzondering voor <code>/status</code> en <code>/api/openbaar/</code> als het ook zonder login moet.</p>
+    een uitzondering voor <code>/status</code> en <code>/api/openbaar/</code> als het ook zonder login moet. Per tegel
+    op de pagina is er ook een badge (status en uptime) voor een README of wiki.</p>
   {#if error}<p class="e">{error}</p>{/if}
   {#if cfg}
     <form onsubmit={save}>
@@ -64,6 +69,15 @@
             {#if picked.has(s.id)}
               <input class="pub" placeholder="naam op de pagina (leeg: {s.name})" bind:value={names[s.id]} maxlength="80"
                      aria-label="Openbare naam voor {s.name}" />
+              {#if cfg.enabled && saved.has(s.id)}
+                <button type="button" class="mini" onclick={() => (badgeFor = badgeFor === s.id ? null : s.id)}>badge</button>
+              {/if}
+            {/if}
+            {#if badgeFor === s.id}
+              <div class="badge">
+                <img src="/api/openbaar/badge/{s.id}.svg" alt="status" /> <img src="/api/openbaar/badge/{s.id}/uptime.svg" alt="uptime" />
+                <CopyCmd cmd={`![status](${origin}/api/openbaar/badge/${s.id}.svg) ![uptime](${origin}/api/openbaar/badge/${s.id}/uptime.svg)`} />
+              </div>
             {/if}
           </li>
         {/each}
@@ -86,4 +100,5 @@
   .list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; margin-bottom: 3px; background: var(--fill); font-size: 13px }
   .list label { display: flex; gap: 6px; align-items: center; cursor: pointer; flex: 1 1 200px }
   .pub { flex: 1 1 200px; font-size: 12px }
+  .badge { flex: 1 1 100%; display: grid; gap: 6px }
 </style>
