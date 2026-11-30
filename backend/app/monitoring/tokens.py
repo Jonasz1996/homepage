@@ -184,11 +184,15 @@ def days_left(e: dict, now: datetime) -> float | None:
     return (exp - now).total_seconds() / 86400 if exp else None
 
 
-async def run_tokens(db: AsyncSession, http, now: datetime | None = None) -> dict:
-    """De ronde van de worker: per API de tokens nagaan, bewaren, en melden wat binnenkort verloopt."""
+async def run_tokens(db: AsyncSession, http, now: datetime | None = None, only: int | None = None) -> dict:
+    """De ronde van de worker: per API de tokens nagaan, bewaren, en melden wat binnenkort verloopt.
+
+    only: alleen deze API (na een nieuw token in API-beheer); de andere blijven zoals de laatste ronde ze vond."""
     now = now or datetime.now(timezone.utc)
-    conns = (await db.execute(select(ApiConnection).where(ApiConnection.kind.in_(KINDS))
-                              .order_by(ApiConnection.id))).scalars().all()
+    q = select(ApiConnection).where(ApiConnection.kind.in_(KINDS)).order_by(ApiConnection.id)
+    if only is not None:
+        q = q.where(ApiConnection.id == only)
+    conns = (await db.execute(q)).scalars().all()
     todo = []
     for a in conns:
         try:
@@ -201,7 +205,7 @@ async def run_tokens(db: AsyncSession, http, now: datetime | None = None) -> dic
                                      for _, _, kind, i in todo))
     st = await ensure_state(db, STATE_KEY, {})
     prev = (st.value or {}).get("apis") or {}
-    apis = {}
+    apis = {k: v for k, v in prev.items() if k != str(only)} if only is not None else {}
     for (aid, name, kind, _), tokens in zip(todo, results):
         told = dict((prev.get(str(aid)) or {}).get("told") or {})
         for t in tokens:
@@ -216,7 +220,7 @@ async def run_tokens(db: AsyncSession, http, now: datetime | None = None) -> dic
                        level="err" if level == "verlopen" else "warn", source="tokens", key=f"token:{aid}:{k}")
                 told[k] = f"{level}:{t['expires']}"
         apis[str(aid)] = {"name": name, "kind": kind, "tokens": tokens, "told": told}
-    st.value = {"apis": apis, "at": now.isoformat()}
+    st.value = {"apis": apis, "at": now.isoformat() if only is None else (st.value or {}).get("at")}
     return st.value
 
 

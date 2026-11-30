@@ -355,6 +355,17 @@ async def update_api(api_id: int, data: ConnIn, request: Request, sess: Session 
     return {"ok": True}
 
 
+@router.post("/{api_id}/tokens")
+async def check_tokens(api_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """De vervaldatum van de tokens van deze API meteen nagaan (na een nieuw token), niet pas bij de volgende ronde."""
+    a = await _conn(db, api_id)
+    if a.kind not in tokens.KINDS:
+        return {"tokens": []}
+    st = await tokens.run_tokens(db, integrations_router.clients, only=a.id)
+    await db.commit()
+    return {"tokens": (st["apis"].get(str(a.id)) or {}).get("tokens") or []}
+
+
 @router.delete("/{api_id}")
 async def delete_api(api_id: int, request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     a = await _conn(db, api_id)

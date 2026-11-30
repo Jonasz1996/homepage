@@ -112,3 +112,37 @@ async def test_ronde_meldt_en_toont(authed, monkeypatch):
     await db.execute(ApiConnection.__table__.delete().where(ApiConnection.name.in_(["pve", "pbs", "cf", "ha", "gh", "npm"])))
     await db.commit()
     await agen.aclose()
+
+
+async def test_meteen_nagaan_na_een_nieuw_token(authed, monkeypatch):
+    """API-beheer vraagt na bewaren meteen de vervaldatum van die ene API na; de rest blijft zoals de ronde ze vond."""
+    from app.routers import integrations as integrations_router
+
+    monkeypatch.setattr(integrations_router, "clients", HttpClients(httpx.MockTransport(_handler)))
+    agen, db = await _db()
+    pve = _api("pve", "proxmox", "https://192.168.0.50:8006", {"username": "lees@pve!r", "password": "a"})
+    npm = _api("npm", "npm", "https://npm", {"email": "a", "password": "b"})
+    db.add_all([pve, npm, AppState(key=tokens.STATE_KEY, value={"at": "2026-12-01T00:00:00+00:00", "apis": {
+        "999": {"name": "ander", "kind": "cloudflare", "tokens": [{"label": "API-token"}], "told": {}}}})])
+    await db.commit()
+    r = await authed.post(f"/api/apis/{pve.id}/tokens")
+    assert r.status_code == 200, r.text
+    assert [t["label"] for t in r.json()["tokens"]] == ["leestoken lees@pve!r"]
+    st = (await db.get(AppState, tokens.STATE_KEY, populate_existing=True)).value
+    assert set(st["apis"]) >= {"999", str(pve.id)} and st["at"] == "2026-12-01T00:00:00+00:00"
+    assert (await authed.post(f"/api/apis/{npm.id}/tokens")).json() == {"tokens": []}
+    assert (await authed.post("/api/apis/99999/tokens")).status_code == 404
+    await db.execute(AppState.__table__.delete().where(AppState.key == tokens.STATE_KEY))
+    await db.execute(ApiConnection.__table__.delete().where(ApiConnection.id.in_([pve.id, npm.id])))
+    await db.commit()
+    await agen.aclose()
+
+
+def test_frontend_kent_dezelfde_soorten():
+    """API-beheer gaat na bewaren alleen na voor de soorten die de worker kent: dezelfde lijst."""
+    import re
+    from pathlib import Path
+
+    src = (Path(__file__).parents[2] / "frontend/src/lib/ApiManager.svelte").read_text()
+    kinds = re.search(r"const TOKEN_KINDS = \[([^\]]*)\]", src).group(1)
+    assert tuple(re.findall(r"'([a-z]+)'", kinds)) == tokens.KINDS

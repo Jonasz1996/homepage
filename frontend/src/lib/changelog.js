@@ -3,6 +3,16 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 65,
+    datum: '2026-11-30',
+    titel: 'Een nieuw token: meteen zien wanneer het verloopt',
+    items: [
+      'API-beheer: bewaar je een nieuw token voor Proxmox, PBS, Cloudflare, Home Assistant of GitHub, dan gaat het dashboard meteen na wanneer het verloopt. Het punt onder Aandacht verdwijnt dan ook meteen, niet pas bij de volgende ronde (twee keer per dag).',
+      'Onder de naam van zo\'n API staat ⟳ nu nagaan, ook als er nog niets nagegaan is.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 64,
     datum: '2026-11-30',
     titel: 'Genoeg databaseverbindingen',
