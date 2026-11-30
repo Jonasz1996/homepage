@@ -145,3 +145,21 @@ def mask_tree(obj, known: Iterable[str] = (), counts: Counter | None = None):
     if isinstance(obj, (list, tuple)):
         return [mask_tree(v, known, counts) for v in obj]
     return obj
+
+
+_SECRET_KEY = re.compile(r"(?i)^" + _SECRET_NAME + r"$|^(?:authorization|cookie|credentials?|dns_provider_credentials)$")
+
+
+def mask_response(obj, known: Iterable[str] = ()):
+    """Een API-antwoord om te tonen: waarden onder een sleutel die naar een geheim klinkt ("api_token", "password",
+    "dns_provider_credentials") worden ***, en de rest gaat door mask_tree (bekende geheimen en patronen)."""
+    known = list(known)
+
+    def walk(o):
+        if isinstance(o, dict):
+            return {k: (MASK if isinstance(k, str) and _SECRET_KEY.match(k) and o[k] not in (None, "", [], {})
+                               and not isinstance(o[k], bool) else walk(o[k])) for k in o}
+        if isinstance(o, (list, tuple)):
+            return [walk(v) for v in o]
+        return o
+    return mask_tree(walk(obj), known)

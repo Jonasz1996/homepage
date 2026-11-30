@@ -361,6 +361,14 @@ def test_access_apps_soorten():
     assert verdict({"decision": "allow", "include": [{"email_domain": {"domain": "gmail.com"}},
                                                      {"email": {"email": "jonas@voorbeeld.be"}}]}) == "public_mail"
     assert verdict({"decision": "allow", "include": [{"geo": {"country_code": "BE"}}]}) == "everyone"
+    # Bypass voor heel België: iedereen in België komt erin zonder login (ronde 3, Veiligheid).
+    assert verdict({"decision": "bypass", "include": [{"geo": {"country_code": "BE"}}]}) == "bypass"
+    assert verdict({"decision": "bypass", "include": [{"ip": {"ip": "81.82.83.84/32"}}]}) == "login"
+    # Een require die niemand herkent (een land), maakt een open include niet dicht.
+    assert verdict({"decision": "allow", "include": [{"everyone": {}}], "require": [{"geo": {"country_code": "BE"}}]}) \
+        == "everyone"
+    assert verdict({"decision": "allow", "include": [{"everyone": {}}],
+                    "require": [{"email_domain": {"domain": "gmail.com"}}]}) == "public_mail"
     assert set(a) == {"name", "type", "hosts", "verdict"}
     assert "jonas@" not in json.dumps([a, b]) and "aud-geheim" not in json.dumps(a)
 

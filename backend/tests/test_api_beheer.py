@@ -39,6 +39,10 @@ class Apps:
                 return httpx.Response(200, json={"totalRecords": 12})
             if p == "/api/v3/health":
                 return httpx.Response(200, json=[{"type": "warning", "message": "indexer traag"}])
+            if p == "/api/v3/config/geheim":
+                return httpx.Response(200, json=[{"provider": "cloudflare", "meta": {
+                    "dns_provider_credentials": "dns_cloudflare_api_token = cf-wildcard-geheim", "api_token": "abc123",
+                    "letsencrypt_agree": True}, "echo": f"sleutel {KEY} terug", "url": "https://u:wachtwoord@x/"}])
             if p == "/api/v3/system/status":
                 return httpx.Response(200, json={"version": "5.8.3", "startTime": "2026-10-01T10:00:00Z"})
             if p == "/api/v3/command" and req.method == "POST":
@@ -114,6 +118,12 @@ async def test_calls_try_and_validation(authed, apps):
     assert [(f["label"], f["value"], f["level"]) for f in t["fields"]] == [
         ("totaal", 2, None), ("resterend", 2147483648, None), ("bezig", 1, "warn")]
     assert [r[0]["v"] for r in t["table"]["rows"]] == ["Dune", "Alien"]
+    # Geheimen in een antwoord worden nooit getoond, ook thuis niet (ronde 3, Veiligheid).
+    g = (await authed.post(f"/api/apis/{api}/try", json={"call": {"name": "g", "path": "/api/v3/config/geheim"}})).json()
+    txt = json.dumps(g)
+    assert g["ok"] and "cf-wildcard-geheim" not in txt and "abc123" not in txt and KEY not in txt
+    assert "wachtwoord" not in txt and g["data"][0]["meta"]["letsencrypt_agree"] is True
+    assert g["data"][0]["provider"] == "cloudflare"
     bad = (await authed.post(f"/api/apis/{api}/try", json={"call": {**draft, "path": "/nope"}})).json()
     assert not bad["ok"] and "404" in bad["error"]
 

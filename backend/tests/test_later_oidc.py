@@ -293,6 +293,11 @@ async def test_oidc_issuer_veranderd(authed, provider):
     await authed.post("/api/auth/logout")
     await _login(authed, provider)
     assert (await authed.get("/api/auth/state")).json()["mfa_ok"]
+    # Inloggen via Authentik telt niet als een verse 2FA van het dashboard (ronde 3, Veiligheid): koppelen vraagt de code.
+    r = await authed.post("/api/auth/oidc/link")
+    assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
+    r = await authed.post("/api/auth/reauth", json={"code": pyotp.TOTP(authed.totp_secret).now()})
+    assert r.status_code == 200, r.text
 
     # Authentik meldt een andere issuer zonder dat de instellingen opnieuw opgeslagen worden (bv. Issuer mode op
     # global): na opnieuw koppelen staat het weer goed, zoals het inloggen.

@@ -20,6 +20,7 @@ from ..integrations import templates as tpl
 from ..layout import record_revision
 from ..models import ApiCall, ApiConnection, Service, Session, User, utcnow
 from ..schemas import check_header_name
+from ..masking import mask_response
 from ..security import decrypt_json, encrypt_json
 from . import integrations as integrations_router
 
@@ -245,6 +246,14 @@ def _link(s: Service, a: ApiConnection | None) -> None:
         s.api_id, s.type = a.id, a.kind
 
 
+def _known_secrets(a: ApiConnection) -> list[str]:
+    """De geheimen van deze API zelf: die komen nooit terug in een antwoord dat het dashboard toont."""
+    try:
+        return [v for v in (decrypt_json(a.secrets) if a.secrets else {}).values() if isinstance(v, str)]
+    except Exception:  # noqa: BLE001 - een kapotte versleuteling mag uitproberen niet breken
+        return []
+
+
 def _trim(data, depth: int = 0):
     """Voor het voorbeeld in de browser: lange lijsten en diepe nesting inkorten."""
     if depth > 12:
@@ -438,6 +447,7 @@ async def try_call(api_id: int, data: TryIn, sess: Session = Depends(current_ses
         tile = (s.config or {}) if s else {}
     elif tiles := (await db.execute(select(Service).where(Service.api_id == a.id).limit(1))).scalars().all():
         tile = tiles[0].config or {}  # de variabelen van de eerste tegel die deze API gebruikt (bv. {node})
+    known = _known_secrets(a)
     await db.close()
     d = call.values()
     started = time.monotonic()
@@ -447,6 +457,8 @@ async def try_call(api_id: int, data: TryIn, sess: Session = Depends(current_ses
     except IntegrationError as e:
         return {"ok": False, "error": str(e), "ms": round((time.monotonic() - started) * 1000)}
     ms = round((time.monotonic() - started) * 1000)
+    # Geheimen in het antwoord (bv. het Cloudflare-token dat NPM voor wildcardcertificaten bewaart) nooit tonen.
+    result = mask_response(result, known)
     preview = _trim(result)
     text = json.dumps(preview, ensure_ascii=False, default=str)
     if len(text) > MAX_PREVIEW:

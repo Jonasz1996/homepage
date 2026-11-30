@@ -20,7 +20,7 @@
     <section class="e">
       <h3>{e.titel} <small>{e.datum}</small></h3>
       <ul>{#each e.items as it}<li>{it}</li>{/each}</ul>
-      {#if e.instellen.length}
+      {#if e.instellen?.length}
         <div class="todo">
           <span class="lbl">zelf instellen</span>
           <ul>{#each e.instellen as it}<li>{it}</li>{/each}</ul>
