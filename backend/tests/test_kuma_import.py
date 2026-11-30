@@ -1,0 +1,62 @@
+"""Ronde 11 nr. 1: een back-up van Uptime Kuma importeren."""
+import json
+
+from app.routers.importexport import kuma_check, parse_import
+
+BACKUP = {"version": "1.23.16", "notificationList": [], "monitorList": [
+    {"id": 1, "name": "Servers", "type": "group"},
+    {"id": 2, "name": "Jellyfin", "type": "http", "url": "https://jelly.jbogaert.be", "interval": 60, "maxretries": 2,
+     "parent": 1, "accepted_statuscodes": ["200-299"], "ignoreTls": True, "method": "GET", "active": True},
+    {"id": 3, "name": "Login", "type": "keyword", "url": "https://auth.jbogaert.be", "keyword": "authentik",
+     "invertKeyword": True, "interval": 30, "maxretries": 0, "accepted_statuscodes": ["200-299", "302"]},
+    {"id": 4, "name": "SSH NAS", "type": "port", "hostname": "192.168.0.20", "port": 22, "interval": 120,
+     "maxretries": 1, "parent": 1},
+    {"id": 5, "name": "Switch", "type": "ping", "hostname": "192.168.0.2", "interval": 5, "active": False},
+    {"id": 6, "name": "MX", "type": "dns", "hostname": "jbogaert.be", "dns_resolve_type": "MX",
+     "dns_resolve_server": "1.1.1.1, 8.8.8.8"},
+    {"id": 7, "name": "Back-up script", "type": "push", "interval": 3600, "pushToken": "geheim"},
+    {"id": 8, "name": "Minecraft", "type": "gamedig", "hostname": "mc"},
+]}
+
+
+def test_omzetten():
+    [(page, groups)] = parse_import(json.dumps(BACKUP))
+    assert page == "Uptime Kuma"
+    by = {g: {s["name"]: s for s in svcs} for g, svcs in groups}
+    assert set(by) == {"Servers", "Uptime Kuma"}
+    jf = by["Servers"]["Jellyfin"]
+    assert jf["url"] == "https://jelly.jbogaert.be"
+    assert jf["check"] == {"type": "http", "target": "https://jelly.jbogaert.be", "interval": 60, "down_after": 3,
+                           "insecure": True, "method": "GET"}
+    login = by["Uptime Kuma"]["Login"]["check"]
+    assert login["keyword"] == "authentik" and login["keyword_absent"] and login["accept"] == "302"
+    assert by["Servers"]["SSH NAS"]["check"]["target"] == "192.168.0.20:22"
+    sw = by["Uptime Kuma"]["Switch"]["check"]
+    assert sw["type"] == "ping" and sw["interval"] == 15 and sw["paused"] is True
+    mx = by["Uptime Kuma"]["MX"]["check"]
+    assert mx["record"] == "MX" and mx["dns_server"] == "1.1.1.1"
+    push = by["Uptime Kuma"]["Back-up script"]["check"]
+    assert push["type"] == "push" and push["interval"] == 3600 and "geheim" not in json.dumps(push)
+    assert "check" not in by["Uptime Kuma"]["Minecraft"]
+
+
+def test_onbekend_soort():
+    assert kuma_check({"type": "mqtt", "hostname": "x"}) is None
+
+
+async def test_importeren(authed):
+    r = await authed.post("/api/import", json={"yaml": json.dumps(BACKUP)})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["services"] == 7 and out["groups"] == 2
+    assert out["checks_skipped"] == ["Minecraft"]
+    layout = (await authed.get("/api/layout")).json()
+    page = next(p for p in layout["pages"] if p["name"] == "Uptime Kuma")
+    checks = {s["name"]: s["check"] for g in page["groups"] for s in g["services"]}
+    assert checks["SSH NAS"]["type"] == "tcp" and checks["Back-up script"]["type"] == "push"
+    assert checks["Minecraft"] == {}
+
+
+async def test_lege_backup(authed):
+    r = await authed.post("/api/import", json={"yaml": json.dumps({"monitorList": []})})
+    assert r.status_code == 400

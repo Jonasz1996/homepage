@@ -88,12 +88,90 @@ def _walk_homepage(entries, prefix: str, groups: list[tuple[str, list[dict]]]) -
                         services.append(_homepage_service(name, body))
 
 
+# --- Uptime Kuma (ronde 11 nr. 1) ---------------------------------------------------------------------------------
+# De back-up uit Kuma (Settings → Backup → Export, JSON): {"version": ..., "monitorList": [...]}. JSON is ook YAML, dus
+# hetzelfde importvenster. Groepen uit Kuma (type "group") worden groepen; monitors zonder groep komen in "Uptime Kuma".
+KUMA_PAGE = "Uptime Kuma"
+KUMA_GROUP = "Uptime Kuma"
+KUMA_DNS = ("A", "AAAA", "CNAME", "MX", "TXT", "NS")
+
+
+def _kuma_int(v, default: int, lo: int, hi: int) -> int:
+    try:
+        return min(max(int(v), lo), hi)
+    except (TypeError, ValueError):
+        return default
+
+
+def kuma_check(m: dict) -> dict | None:
+    """De check voor één Kuma-monitor, of None als dat soort hier niet bestaat (dan wordt het een gewone link)."""
+    kind = str(m.get("type") or "")
+    check: dict = {"interval": _kuma_int(m.get("interval"), 60, 15, 86400),
+                   "down_after": _kuma_int(m.get("maxretries"), 0, 0, 9) + 1}
+    if m.get("active") is False or m.get("active") == 0:
+        check["paused"] = True
+    if kind in ("http", "keyword"):
+        check.update(type="http", target=_clean_url(m.get("url")))
+        if m.get("ignoreTls"):
+            check["insecure"] = True
+        if str(m.get("method") or "").upper() in ("GET", "HEAD", "POST"):
+            check["method"] = str(m["method"]).upper()
+        codes = [str(c) for c in (m.get("accepted_statuscodes") or []) if str(c) != "200-299"]
+        if codes:
+            check["accept"] = ",".join(codes)
+        if kind == "keyword" and m.get("keyword"):
+            check["keyword"] = str(m["keyword"])[:200]
+            if m.get("invertKeyword"):
+                check["keyword_absent"] = True
+        return check
+    host = str(m.get("hostname") or "").strip()
+    if kind == "port" and host and m.get("port"):
+        return {**check, "type": "tcp", "target": f"{host}:{m['port']}"}
+    if kind == "ping" and host:
+        return {**check, "type": "ping", "target": host}
+    if kind == "dns" and host:
+        check.update(type="dns", target=host)
+        if str(m.get("dns_resolve_type") or "A").upper() in KUMA_DNS[1:]:
+            check["record"] = str(m["dns_resolve_type"]).upper()
+        server = str(m.get("dns_resolve_server") or "").split(",")[0].strip()
+        if server:
+            check["dns_server"] = server
+        return check
+    if kind == "push":
+        # Een nieuw push-adres (de tokens van Kuma komen niet mee): zie de details van de tegel.
+        check["down_after"] = 1
+        return {**check, "type": "push", "interval": max(check["interval"], 60)}
+    return None
+
+
+def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
+    monitors = [m for m in (data.get("monitorList") or []) if isinstance(m, dict) and m.get("name")]
+    names = {m.get("id"): str(m["name"])[:80] for m in monitors if m.get("type") == "group"}
+    groups: dict[str, list[dict]] = {}
+    for m in monitors:
+        if m.get("type") == "group":
+            continue
+        check = kuma_check(m)
+        svc = {"name": str(m["name"])[:80], "description": (str(m.get("description") or "")[:255] or None),
+               "url": _clean_url(m.get("url")) if m.get("type") in ("http", "keyword") else None, "secrets": {}}
+        if check is not None:
+            svc["check"] = check
+        else:
+            svc["kuma_type"] = str(m.get("type") or "?")
+        groups.setdefault(names.get(m.get("parent"), KUMA_GROUP), []).append(svc)
+    if not groups:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Geen monitors in deze back-up van Uptime Kuma")
+    return [(KUMA_PAGE, list(groups.items()))]
+
+
 def parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     """Geeft [(paginanaam of "", [(groepnaam, [service])])] terug."""
     try:
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Ongeldige YAML: {e}") from e
+    if isinstance(data, dict) and "monitorList" in data:
+        return parse_kuma(data)
     if isinstance(data, dict) and "pages" in data:
         pages = []
         for p in data.get("pages") or []:
@@ -143,7 +221,7 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
                     check = clean_check(s.get("check") if isinstance(s.get("check"), dict) else None)
                 except ValueError:
                     check = {}
-                if s.get("check") and not check:
+                if (s.get("check") and not check) or s.get("kuma_type"):
                     skipped.append(str(s["name"])[:80])
                 db.add(Service(
                     group_id=group.id, position=pos, name=str(s["name"])[:80],
