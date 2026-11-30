@@ -88,6 +88,13 @@ async def test_groep_wordt_kijker(authed):
     assert r.status_code == 200 and r.json()["username"] == "kijkers", r.text
     st = (await authed.get("/api/auth/state")).json()
     assert st["user"]["role"] == "kijker"
+    # Ronde 4 nr. 1: de kijker komt echt binnen (vroeger "2FA vereist" op alles), zonder het scherm voor een nieuw
+    # wachtwoord, en ziet zijn eigen sessies.
+    assert st["mfa_ok"] is True and st["user"]["nieuw_wachtwoord"] is False
+    assert (await authed.get("/api/layout")).status_code == 200
+    assert (await authed.get("/api/overzicht", params={"delen": "status"})).status_code == 200
+    sessions = (await authed.get("/api/auth/sessions")).json()
+    assert [s["via_group"] for s in sessions if s["current"]] == ["homepage-kijkers"]
     assert (await authed.get("/api/apis")).status_code == 403
     authed.cookies.clear()
     # Een bekende naam gaat voor de groep.
@@ -176,3 +183,16 @@ async def test_groep_weg_sessies_weg(authed):
     assert (await authed.get("/api/auth/state")).json()["user"] is None
     authed.cookies.set("hp_session", own)
     assert (await authed.get("/api/auth/state")).json()["user"]["username"] == "jonas"
+
+
+
+async def test_kijker_met_wachtwoord_zonder_2fa(authed):
+    """Ronde 4 nr. 1: alleen via Authentik mag een kijker zonder 2FA in het dashboard. Met het tijdelijke wachtwoord
+    moet hij eerst een eigen wachtwoord en 2FA instellen, zoals altijd."""
+    pw = (await authed.post("/api/users", json={"username": "kijkers"})).json()["password"]
+    authed.cookies.clear()
+    r = await authed.post("/api/auth/login", json={"username": "kijkers", "password": pw})
+    assert r.status_code == 200 and r.json()["mfa_ok"] is False
+    st = (await authed.get("/api/auth/state")).json()
+    assert st["mfa_ok"] is False and st["user"]["nieuw_wachtwoord"] is True
+    assert (await authed.get("/api/layout")).status_code == 401

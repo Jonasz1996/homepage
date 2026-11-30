@@ -15,7 +15,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from .. import bestanden, herstel, outside, zonderlogin
 from ..config import get_settings
 from ..db import get_db
-from ..deps import (COOKIE, audit, client_country, client_ip, current_session, current_user, limit_ip, notify,
+from ..deps import (COOKIE, audit, full_login, client_country, client_ip, current_session, current_user, limit_ip, notify,
                     optional_session, recent_auth, secure_cookie)
 from ..models import AppState, AuditLog, HerstelVerzoek, Session, User
 from ..monitoring import webpush
@@ -208,7 +208,9 @@ async def _user_count(db: AsyncSession) -> int:
 async def state(request: Request, response: Response, db: AsyncSession = Depends(get_db),
                 sess: Session | None = Depends(optional_session)):
     user = sess.user if sess else None
-    mfa_ok = bool(sess and sess.mfa_ok and user.totp_enabled)
+    mfa_ok = full_login(sess)
+    # Een kijker via Authentik: zijn tijdelijke wachtwoord doet er niet toe (hij meldt aan via Authentik).
+    sso_viewer = mfa_ok and not user.totp_enabled
     vluchtig = bool(getattr(sess, "vluchtig", False))
     if mfa_ok and not vluchtig:
         # Al ingelogd met 2FA, dus een bekend toestel: ook als het inlogde voor er toestelcookies waren. En een toestel
@@ -220,7 +222,7 @@ async def state(request: Request, response: Response, db: AsyncSession = Depends
         "setup_required": await _user_count(db) == 0,
         "user": {"username": user.username, "totp_enabled": user.totp_enabled,
                  # Na accountherstel: eerst een eigen wachtwoord kiezen, dan 2FA opnieuw.
-                 "nieuw_wachtwoord": user.password_temp_until is not None,
+                 "nieuw_wachtwoord": user.password_temp_until is not None and not sso_viewer,
                  # "kijker": alleen-lezen account (viewer.py), de frontend toont dan alleen de tegels.
                  "role": user.role or "admin"} if user else None,
         "mfa_ok": mfa_ok,

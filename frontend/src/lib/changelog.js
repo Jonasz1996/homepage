@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 101,
+    datum: '2026-11-30',
+    titel: 'Fix: kijkers via een Authentik-groep komen echt binnen',
+    items: ['Wie via een groep bij Authentik als kijker binnenkwam (zonder 2FA in het dashboard), zag "2FA vereist" in plaats van de tegels. Nu ziet zo iemand het dashboard en zijn eigen sessies, zonder het scherm voor een nieuw wachtwoord. Met het wachtwoord van dat account blijft 2FA nodig.'],
+    instellen: [],
+  },
+  {
     nr: 100,
     datum: '2026-11-30',
     titel: 'Aandacht gemeten',
