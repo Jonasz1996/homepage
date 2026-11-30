@@ -308,7 +308,7 @@
       <div class="sess" class:me={s.current}>
         <div class="who">
           <b>{flag(s.country)} {device(s.user_agent)}</b>
-          <small>{s.ip || '?'}{s.country ? ` · ${s.country}` : ''} · ingelogd {when(s.created_at)}{s.method ? ` · ${METHOD[s.method] || s.method}` : ''}</small>
+          <small>{s.ip || '?'}{s.country ? ` · ${s.country}` : ''} · ingelogd {when(s.created_at)}{s.method ? ` · ${METHOD[s.method] || s.method}` : ''}{s.via_group ? `, groep ${s.via_group}` : ''}</small>
         </div>
         <span class="seen" class:live={s.current}>{s.current ? 'dit apparaat' : ago(s.last_seen_at)}</span>
         {#if !s.current}<button class="mini x" onclick={() => revoke(s)}>afmelden</button>{/if}

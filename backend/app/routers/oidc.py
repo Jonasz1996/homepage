@@ -26,7 +26,7 @@ from ..deps import audit, client_ip, current_session, current_user, notify, rece
 from ..models import AppState, Session, User
 from ..oidc import OidcError, check_claims, discovery, has_mfa, jwks, pkce_pair, subject_is_name, verify_signature
 from ..security import DEVICE_COOKIE, decrypt, device_ok, encrypt, read_device
-from .auth import _start_session, new_ip_notice
+from .auth import _start_session, new_ip_notice, revoke_group_sessions
 
 router = APIRouter(prefix="/api/auth/oidc", tags=["oidc"])
 
@@ -191,7 +191,10 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
         st.value = new
     else:
         db.add(AppState(key=KEY, value=new))
-    await audit(db, request, user, "oidc_settings_changed", enabled=data.enabled, issuer=data.issuer)
+    # Een groep die weg is (of naar een ander account wijst): wie daarmee binnenkwam, is meteen afgemeld.
+    revoked = await revoke_group_sessions(db, "authentik", cfg.get("groups") or {}, new["groups"])
+    await audit(db, request, user, "oidc_settings_changed", enabled=data.enabled, issuer=data.issuer,
+                **({"sessions_revoked": revoked} if revoked else {}))
     await db.commit()
     return await read_settings(request, user, db)
 
@@ -385,7 +388,7 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     user.last_login_at = datetime.now(timezone.utc)
     user.last_login_ip = client_ip(request) or "?"
     resp = _done("/")
-    await _start_session(db, request, resp, user, mfa_ok=True, fresh=False, method="authentik")
+    await _start_session(db, request, resp, user, mfa_ok=True, fresh=False, method="authentik", group=group)
     await audit(db, request, user, "login", method="oidc", amr=claims.get("amr"),
                 **({"group": group, "authentik": name} if group else {}))
     await db.commit()

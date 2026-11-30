@@ -115,7 +115,8 @@ factor melden (`amr`), tenzij je dat uitzette.
 Wie geen eigen account heeft maar in die groep zit, komt binnen als `huisgenoot`, alleen-lezen. Een kijker heeft daar
 geen 2FA voor nodig: hij kan niets veranderen. Een groep die naar een beheerder wijst, kan ook, maar dat account moet
 2FA hebben. Een eigen account (naam of koppeling) gaat altijd voor de groep; de eerste groep in de lijst die past,
-wint.
+wint. Haal je een groep uit de lijst (of laat je hem naar een ander account wijzen), dan is wie via die groep
+binnenkwam meteen afgemeld; ⚿ → sessies toont *groep …* bij zo'n sessie.
 
 ---
 

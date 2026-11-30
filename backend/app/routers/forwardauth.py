@@ -25,7 +25,7 @@ from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, limit_ip, recent_auth
 from ..models import AppState, Session, User
 from ..security import decrypt, encrypt, limiter
-from .auth import _start_session
+from .auth import _start_session, revoke_group_sessions
 
 router = APIRouter(prefix="/api/auth/forward", tags=["auth"])
 
@@ -101,8 +101,11 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     if data.enabled and not new.get("secret"):
         raise HTTPException(422, "Eerst een geheim maken")
     await _save(db, new)
+    revoked = await revoke_group_sessions(db, "forward", cfg.get("groups") or {}, groups)
+    if revoked:
+        out["sessions_revoked"] = revoked
     await audit(db, request, user, "forward_auth_settings", enabled=data.enabled, new_secret="secret" in out,
-                users=sorted(users), groups=sorted(groups))
+                users=sorted(users), groups=sorted(groups), **({"sessions_revoked": revoked} if revoked else {}))
     await db.commit()
     return out
 
@@ -163,7 +166,7 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
     now = datetime.now(timezone.utc)
     user.last_login_at = now
     user.last_login_ip = client_ip(request) or "?"
-    await _start_session(db, request, response, user, mfa_ok=True, fresh=False, method="forward")
+    await _start_session(db, request, response, user, mfa_ok=True, fresh=False, method="forward", group=group)
     await _save(db, {**cfg, "last": {"at": now.isoformat(), "name": name, "user": user.username, "group": group}})
     await audit(db, request, user, "login", method="forward", authentik=name, **({"group": group} if group else {}))
     await db.commit()
