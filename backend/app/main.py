@@ -16,7 +16,7 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       netmap, nieuweservice, noodplan, npmroutes, oidc, outside, overzicht, planning, restoretest, search, securitycheck, ssh, timeline, upgrade, versie,
                       webpush, zabbix)
 from .routers import push
-from .routers import fabrieksreset, gebruikers, ntfy as ntfy_router, opruimen, runbooks as runbooks_router, thema, weergave
+from .routers import fabrieksreset, forwardauth, gebruikers, ntfy as ntfy_router, opruimen, runbooks as runbooks_router, thema, weergave
 from .routers import clusterforge as clusterforge_router
 
 log = logging.getLogger("homepage.api")
@@ -69,6 +69,7 @@ app = FastAPI(
     dependencies=[Depends(csrf_guard), Depends(viewer_guard)],
 )
 
+app.include_router(forwardauth.router)
 app.include_router(auth.router)
 app.include_router(layout.router)
 app.include_router(importexport.router)

@@ -58,8 +58,21 @@
     store.del(AFGEMELD_KEY)
     store.set(AUTO_KEY, String(Date.now()))
   }
-  api('/auth/oidc').then((r) => {
+  // Forward-auth via NPM (backend/app/routers/forwardauth.py): kwam je via NPM met Authentik binnen, dan meldt dit je
+  // meteen aan, zonder knop. Lukt het niet (bv. op het IP, zonder NPM), dan gewoon het loginscherm.
+  async function forward() {
+    try {
+      await api('/auth/forward', { method: 'POST' })
+      return true
+    } catch { return false }
+  }
+  api('/auth/oidc').then(async (r) => {
     sso = r
+    if (r.forward && mode === 'login' && !hadError && !params.has('lokaal') && !store.get(AFGEMELD_KEY)) {
+      naarSso = true
+      if (await forward()) { ondone(); return }
+      naarSso = false
+    }
     const recent = Date.now() - Number(store.get(AUTO_KEY) || 0) < 120_000
     if (r.voorkeur && mode === 'login' && !hadError && !params.has('lokaal') && !params.has('aanmelden')
         && !store.get(AFGEMELD_KEY) && !recent) {

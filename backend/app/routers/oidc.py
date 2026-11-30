@@ -83,10 +83,17 @@ def _name(cfg: dict, claims: dict) -> str:
 async def public_config(request: Request, db: AsyncSession = Depends(get_db)):
     """Voor het loginscherm: staat de knop aan, met welk opschrift, en komt dit bezoek van buitenaf. Van buitenaf is
     Authentik de gewone weg (het loginscherm stuurt je er meteen heen) en je eigen login de noodweg."""
+    from . import forwardauth
+
     cfg = await _settings(db)
     on = _enabled(cfg)
     buiten = bool((await outside.where(request, db))["outside"])
-    return {"enabled": on, "label": cfg.get("label") or "Authentik", "buiten": buiten, "voorkeur": on and buiten}
+    # Thuis ook aanmelden (⚿ → aanmelden "altijd"): dan is Authentik ook thuis de gewone weg.
+    altijd = (await zonderlogin.settings(db))["mode"] == "uit"
+    return {"enabled": on, "label": cfg.get("label") or "Authentik", "buiten": buiten,
+            "voorkeur": on and (buiten or altijd),
+            # Forward-auth via NPM: het loginscherm probeert eerst dat (routers/forwardauth.py).
+            "forward": forwardauth.enabled(await forwardauth._settings(db))}
 
 
 class SettingsIn(BaseModel):
