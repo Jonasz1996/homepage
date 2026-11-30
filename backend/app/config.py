@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     login_window_minutes: int = 15
     revisions_keep: int = 200
     site_name: str = "homepage"
+    # Eén tijdzone voor alles (gepland onderhoud, het noodplan, meldingen, rapporten), los van die van de container.
+    timezone: str = "Europe/Brussels"
     # Syslog-ontvanger (fase 6).
     syslog_bind: str = "0.0.0.0"
     syslog_port: int = 514
@@ -68,3 +70,28 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def tzinfo():
+    """De ingestelde tijdzone als ZoneInfo (Europe/Brussels als de instelling ongeldig is)."""
+    from zoneinfo import ZoneInfo
+    try:
+        return ZoneInfo((get_settings().timezone or "").strip())
+    except (ValueError, KeyError, OSError):
+        return ZoneInfo("Europe/Brussels")
+
+
+def apply_timezone() -> str | None:
+    """Zet de tijdzone van het proces (API, worker, syslog) op HOMEPAGE_TIMEZONE: datetime.astimezone() en
+    time.localtime() volgen die dan, ook als de container op UTC staat. Geeft de gekozen zone terug (None: ongeldig)."""
+    import os
+    import time
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    name = (get_settings().timezone or "").strip()
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+    os.environ["TZ"] = name
+    time.tzset()
+    return name

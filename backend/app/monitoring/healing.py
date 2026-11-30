@@ -201,7 +201,7 @@ def _api_steps(integ: Integration, machine: str, act: str, params: dict, decides
 
 
 async def _probe_api(integ: Integration, act: str, params: dict, decides: bool,
-                     steps: Callable[[str | None], list[dict]]) -> tuple[list[dict], list[dict] | None]:
+                     steps: Callable[..., list[dict]]) -> tuple[list[dict], list[dict] | None]:
     """Alleen lezen: bestaat het doel nog, en welke actie zou het dan precies worden."""
     try:
         if isinstance(integ, Proxmox) and params.get("vmid"):
@@ -213,11 +213,11 @@ async def _probe_api(integ: Integration, act: str, params: dict, decides: bool,
             out = [proef.check(f"{'VM' if guest.get('type') == 'qemu' else 'CT'} {vmid} ({guest.get('name') or '?'})",
                                True, f"staat nu {guest.get('status') or '?'} op {guest.get('node') or '?'}")]
             if node and guest.get("node") and guest["node"] != node:
-                out.append(proef.check("juiste node", False, f"{vmid} staat op {guest['node']}, de regel stuurt "
-                                                             f"naar {node}: maak de regel opnieuw"))
+                out.append(proef.check("node", None, f"{vmid} staat nu op {guest['node']} (de regel noemt {node}): "
+                                                     f"de actie gaat naar {guest['node']}"))
             if final == "start" and guest.get("status") == "running":
                 out.append(proef.check("start", False, f"{vmid} draait al: Proxmox weigert dan een start"))
-            return out, steps(final) if decides else None
+            return out, steps(final, guest.get("node")) if decides else None
         if isinstance(integ, Portainer):
             try:
                 info = await integ.inspect(params)
@@ -277,12 +277,19 @@ async def prepare(db: AsyncSession, action: dict, http: HttpClients) -> Prepared
         decides = isinstance(integ, Proxmox) and act in ("reboot", "shutdown") and bool(params.get("vmid"))
         machine = f"{svc.name} ({integ.base})"
 
-        def steps(final: str | None = None) -> list[dict]:
-            return _api_steps(integ, machine, act, params, decides, final)
+        def steps(final: str | None = None, node: str | None = None) -> list[dict]:
+            return _api_steps(integ, machine, act, {**params, "node": node} if node else params, decides, final)
 
         async def go_integration() -> str:
-            final = (await proxmox_act(integ, act, params))[0] if decides else act
-            return await integ.action(final, params)
+            if isinstance(integ, Proxmox) and params.get("vmid"):
+                # Eerst opzoeken waar de VM/CT nu staat: na een migratie of HA-failover staat hij niet meer op de node
+                # van toen de regel gemaakt werd, en zou elke poging mislukken.
+                final, guest = await proxmox_act(integ, act, params)
+                if not decides:
+                    final = act
+                here = {**params, "node": guest["node"]} if guest and guest.get("node") else params
+                return await integ.action(final, here)
+            return await integ.action(act, params)
 
         async def probe() -> tuple[list[dict], list[dict] | None]:
             return await _probe_api(integ, act, params, decides, steps)

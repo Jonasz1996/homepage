@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import outside, zonderlogin
 from ..integrations import IntegrationError, build, from_api
+from ..integrations.proxmox import has_priv
 from ..models import ApiConnection, AppState, AuditLog, Service, Session, SshHost, User
 from ..ssh_pin import STATE_KEY as PIN_KEY
 from .selfcheck import KEY_STALE, STATE_KEY as SELF_KEY
@@ -125,10 +126,23 @@ async def check_sessions(db: AsyncSession) -> dict:
                 fix={"window": "security", "tab": "audit"} if failed else None)
 
 
-async def _privs(integ) -> set[str]:
+async def _perms(integ) -> dict:
     data = await integ.request("GET", "/api2/json/access/permissions", headers=integ.headers())
     perms = (data or {}).get("data") or {}
-    return {p for v in perms.values() if isinstance(v, dict) for p, on in v.items() if on}
+    return perms if isinstance(perms, dict) else {}
+
+
+def _all(perms: dict) -> set[str]:
+    """Elk recht dat het token ergens heeft (de 0/1 is propagate, niet of het recht er is)."""
+    return {p for v in perms.values() if isinstance(v, dict) for p in v}
+
+
+# Wat het actietoken nodig heeft, per pad: CT's en VM's starten, stoppen en herstarten (tegels, zelfherstel, Ctrl+K).
+ACTION_NEEDS = (("VM.PowerMgmt", "/vms"),)
+
+
+async def _privs(integ) -> set[str]:
+    return _all(await _perms(integ))
 
 
 async def _proxmox_one(name: str, integ) -> dict:
@@ -152,9 +166,15 @@ async def _proxmox_one(name: str, integ) -> dict:
                 "geef het alleen PVEAuditor"}
     integ.secrets = {**integ.secrets, "username": integ.secrets["action_username"], "password": integ.secrets["action_password"]}
     try:
-        act = await asyncio.wait_for(_privs(integ), 10)
+        act_perms = await asyncio.wait_for(_perms(integ), 10)
     except (IntegrationError, asyncio.TimeoutError) as e:
         return {"name": name, "level": "warn", "text": f"leestoken in orde, actietoken werkt niet: {e}"}
+    act = _all(act_perms)
+    # Per pad: een recht op één CT (/vms/105) is geen recht op alle CT's.
+    missing = [f"{priv} op {path}" for priv, path in ACTION_NEEDS if not has_priv(act_perms, priv, path)]
+    if missing:
+        return {"name": name, "level": "warn", "text": f"leestoken in orde; het actietoken mist {', '.join(missing)}: "
+                "starten en herstarten lukt dan niet overal"}
     admin = sorted(act & ADMIN_PRIVS)
     if admin:
         return {"name": name, "level": "warn", "text": f"leestoken in orde; het actietoken mag meer dan nodig ({', '.join(admin)})"}

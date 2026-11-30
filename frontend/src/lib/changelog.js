@@ -3,6 +3,20 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 60,
+    datum: '2026-11-30',
+    titel: 'Echte API\'s en achtergrondtaken: wat in de simulatie wel en in het echt niet klopte',
+    items: [
+      'Proxmox-rechten zoals de echte API ze geeft: een recht met "propagate 0" telt nu mee op dat pad. De veiligheidscheck zegt het als het actietoken geen VM.PowerMgmt op /vms heeft (zelfherstel en de knoppen op de tegel werken dan niet).',
+      'Zelfherstel van een CT of VM zoekt eerst op welke node hij nu staat: na een migratie gaat de herstart naar de juiste node.',
+      'Nieuwe service via de tunnel: geen Access-regels meer meegekopieerd van een andere naam, Let\'s Encrypt alleen als de tunnel naar http op poort 80 wijst, en het DNS-record krijgt dezelfde oranje of grijze wolk als je andere namen.',
+      'Check van buitenaf: een tegel is pas hersteld na 2 goede rondes (geen heen-en-weer meer), en je krijgt een melding als de rondes 10 minuten stilvallen.',
+      'Cronjobs: de wrapper (hp-cron) gebruikt een eigen tijdelijke map per run en stuurt alleen de laatste 400 bytes naar syslog; een oude wrapper wordt bij de volgende scan bijgewerkt. Tijden staan in de tijdzone van de instelling (standaard Europe/Brussels), ook in de worker.',
+      'Een verwijderde tegel neemt zijn toestand (tunnel, gateway, PBS-problemen) mee, zodat er geen oude meldingen voor blijven komen.',
+    ],
+    instellen: [],
+  },
+  {
     nr: 59,
     datum: '2026-11-30',
     titel: 'Interface: eerlijker als er iets niet lukt',

@@ -168,6 +168,7 @@ class Worker:
         await self.step("massastoring", mass_check)
         await self.step("vastgelopen checks", lambda db: watchdog.stale_checks(db, running=set(self.running)))
         await self.step("API bereikbaar", lambda db: watchdog.check_api(db, self.http.get(False)))
+        await self.step("check van buitenaf loopt", buitencheck.watch_stall)
 
     async def step(self, name: str, fn) -> None:
         """Eén deelstap in een eigen sessie: een fout rolt alleen deze stap terug, de volgende stappen lopen gewoon."""
@@ -301,6 +302,8 @@ class Worker:
             if self.self_cleanup:
                 await cleanup(db)
             await housekeeping(db)
+            from .. import tilestate
+            await tilestate.purge(db)
             now = datetime.now(timezone.utc)
             await webpush.switch_off_failing(db, now)
             await webpush.forget_gone(db, now)
@@ -466,6 +469,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format=logring.FORMAT)
     # Ook in het geheugen, voor de diagnose; httpx en asyncssh alleen vanaf WARNING.
     logring.install("worker")
+    from ..config import apply_timezone
+    apply_timezone()
     maker = async_sessionmaker(get_engine("worker"), expire_on_commit=False)
     asyncio.run(Worker(maker).run())
 

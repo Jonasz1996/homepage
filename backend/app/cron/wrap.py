@@ -15,23 +15,27 @@ import shlex
 from .probe import WRAPPER, unwrap, wrap
 
 HP_CRON = r"""#!/bin/sh
-# hp-cron: voert een cronjob uit en meldt begin, einde, exitcode en uitvoer aan het homepage-dashboard (syslog).
+# hp-cron v2: voert een cronjob uit en meldt begin, einde, exitcode en uitvoer aan het homepage-dashboard (syslog).
 # Gebruik: hp-cron <id> '<commando>'. Geïnstalleerd door het dashboard; weghalen kan via "bewaken uit".
 ID="$1"; shift
 CMD="$*"
-DIR=/var/lib/hp-cron
-mkdir -p "$DIR" 2>/dev/null
-LOG="$DIR/$ID.log"; RCF="$DIR/$ID.rc"
+# Een eigen tijdelijke map per run: werkt ook voor een cronjob die niet als root draait (geen /var/lib nodig).
+DIR=$(mktemp -d "${TMPDIR:-/tmp}/hp-cron.XXXXXX" 2>/dev/null) || { DIR="${TMPDIR:-/tmp}/hp-cron.$$"; mkdir -p "$DIR"; }
+LOG="$DIR/out"; RCF="$DIR/rc"
 START=$(date +%s)
 logger -t hp-cron -- "@@START {\"id\":\"$ID\",\"start\":$START}" 2>/dev/null
 { sh -c "$CMD" 2>&1; echo $? > "$RCF"; } | tee "$LOG" | awk -v id="$ID" '{ print "[" id "] " $0; fflush() }' | logger -t hp-cron 2>/dev/null
 RC=$(cat "$RCF" 2>/dev/null || echo 1)
 END=$(date +%s)
-OUT=$(tail -c 3000 "$LOG" 2>/dev/null | base64 | tr -d '\n')
+# Het resultaat moet op één syslogregel passen (logger knipt standaard na 1 KiB): alleen de laatste 400 bytes. De
+# volledige uitvoer staat al regel per regel in de log ("[id] ...").
+OUT=$(tail -c 400 "$LOG" 2>/dev/null | base64 | tr -d '\n')
 logger -t hp-cron -- "@@RUN {\"id\":\"$ID\",\"start\":$START,\"end\":$END,\"rc\":$RC,\"out\":\"$OUT\"}" 2>/dev/null
 cat "$LOG"
+rm -rf "$DIR"
 exit "$RC"
 """
+VERSION_MARK = "hp-cron v2"
 
 USER_DIRS = ("/var/spool/cron/crontabs/", "/etc/crontabs/", "/var/spool/cron/")
 
@@ -42,6 +46,13 @@ class WrapError(Exception):
 
 def _b64(text: str) -> str:
     return base64.b64encode(text.encode()).decode()
+
+
+def upgrade_script() -> str:
+    """Staat er al een oudere wrapper op de machine, dan de nieuwe erover (bij elke scan, alleen als hij er is)."""
+    return (f"if [ -f {WRAPPER} ] && ! grep -q '{VERSION_MARK}' {WRAPPER} 2>/dev/null; then "
+            f"echo {_b64(HP_CRON)} | base64 -d > {WRAPPER}.new && chmod 755 {WRAPPER}.new && "
+            f"mv {WRAPPER}.new {WRAPPER}; fi")
 
 
 def install_script() -> str:

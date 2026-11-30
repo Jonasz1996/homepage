@@ -7,18 +7,18 @@ een herstart van de worker volgt geen vloed.
 """
 
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..config import tzinfo
 from ..models import PushMonitor, Service, ServiceState
 from .checks import Outcome
 from .engine import _aware, record
 
 MIN_INTERVAL = 60
 MAX_INTERVAL = 86400
-TZ = ZoneInfo("Europe/Brussels")
+TZ = tzinfo()
 NO_ADDRESS = "Geen push-adres: maak er een aan"
 
 
