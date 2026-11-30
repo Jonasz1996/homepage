@@ -5,10 +5,18 @@ van de tegels) en toont de komende afspraken. Herhalingen (RRULE met DAILY, WEEK
 COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH), uitzonderingen (EXDATE), verplaatste afspraken (RECURRENCE-ID) en
 geannuleerde afspraken (STATUS:CANCELLED) worden meegenomen; tijdzones via TZID.
 
-config: {"url": "https://agenda.jbogaert.be/ics", "days": 14, "refresh": 15, "tz": "Europe/Brussels", "insecure": false}
+config: {"url": "https://agenda.jbogaert.be/ics", "days": 14, "refresh": 15, "tz": "Europe/Brussels", "insecure": false,
+         "name": "Jonas", "feeds": "Sonarr = https://sonarr.jbogaert.be/feed/calendar/Sonarr.ics?apikey=..."}
 secrets (optioneel): {"token": "..."} als Bearer, of {"username": "...", "password": "..."} als basic auth.
 Een sleutel in de url zelf (?token=...) blijft gewoon staan.
+
+Meerdere feeds in één tegel (ronde 8 nr. 10): "feeds" zijn extra adressen, één per regel (of een lijst), elk met een
+naam ervoor ("naam = url"). De sleutels (secrets) horen alleen bij de eerste feed; een extra feed heeft zijn sleutel
+in de url, zoals de agenda van Sonarr en Radarr. Elke feed krijgt een eigen kleur; een extra feed die niet lukt
+geeft een waarschuwing, de rest van de agenda blijft staan.
 """
+
+import asyncio
 
 import calendar
 import hashlib
@@ -29,6 +37,9 @@ MAX_BYTES = 5_000_000
 MAX_EVENTS = 5000  # VEVENTs in één feed
 MAX_STEPS = 20000  # herhalingen doorlopen per afspraak
 STALE_MAX = 24 * 3600  # een oude kopie tonen als de feed even weg is, tot een dag oud
+MAX_FEEDS = 6  # de eerste plus 5 extra
+# Een vaste reeks kleuren, één per feed (de browser toont alleen #rrggbb, nooit tekst uit de config).
+FEED_COLORS = ("#5ec8ff", "#f5a623", "#b48cff", "#4cd98a", "#ff6b8a", "#e8d44d")
 
 DAYS_NL = ("ma", "di", "wo", "do", "vr", "za", "zo")
 WEEKDAYS = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
@@ -278,6 +289,7 @@ class Occurrence:
     location: str
     description: str
     uid: str
+    feed: int = 0  # welke feed (0 = de eerste)
 
 
 def _text(ev: dict, name: str) -> str:
@@ -386,6 +398,9 @@ class IcsAgenda(Integration):
         "refresh": f"om de hoeveel minuten de feed opnieuw ophalen (standaard {DEFAULT_REFRESH})",
         "tz": f"tijdzone voor afspraken zonder tijdzone (standaard {DEFAULT_TZ})",
         "insecure": "true bij een zelfondertekend certificaat",
+        "name": "optioneel: naam van de eerste feed, als er meer dan één is (standaard: agenda)",
+        "feeds": "optioneel: extra feeds, één per regel of als lijst, elk als naam = url "
+                 "(bv. Sonarr = https://sonarr.../Sonarr.ics?apikey=...)",
     }
     secret_help = {"token": "optioneel: Bearer-token", "username": "optioneel: basic auth", "password": "optioneel: basic auth"}
 
@@ -404,6 +419,16 @@ class IcsAgenda(Integration):
         self.tz = _zone(str(self.config.get("tz") or DEFAULT_TZ), ZoneInfo(DEFAULT_TZ))
         self.days = _num(self.config.get("days"), DEFAULT_DAYS, 1, 366)
         self.refresh = _num(self.config.get("refresh"), DEFAULT_REFRESH, 1, 24 * 60) * 60
+        self.feed_name = str(self.config.get("name") or "").strip()[:40] or "agenda"
+        self.extra: list[IcsAgenda] = []
+        if not self.config.get("_extra"):
+            sub = {k: v for k, v in self.config.items() if k in ("days", "refresh", "tz", "insecure")}
+            for name, feed in extra_feeds(self.config.get("feeds")):
+                self.extra.append(IcsAgenda(feed, {**sub, "url": feed, "name": name, "_extra": True}, {}, client))
+
+    def names(self) -> list[tuple[str, str]]:
+        """(naam, kleur) per feed, de eerste vooraan."""
+        return [(f.feed_name, FEED_COLORS[i % len(FEED_COLORS)]) for i, f in enumerate([self, *self.extra])]
 
     def _auth(self) -> dict:
         if self.secrets.get("token"):
@@ -439,19 +464,51 @@ class IcsAgenda(Integration):
         _FEEDS[key] = (time.monotonic(), time.time(), text)
         return text, time.time(), None
 
-    async def upcoming(self, now: datetime | None = None) -> tuple[list[Occurrence], float, str | None, int]:
+    async def _one(self, now: datetime) -> tuple[list[Occurrence], float, str | None, int]:
         text, at, warn = await self.fetch()
-        now = now or datetime.now(timezone.utc)
         events = parse(text)
         midnight = now.astimezone(self.tz).replace(hour=0, minute=0, second=0, microsecond=0)
         occ = expand(events, now, midnight + timedelta(days=self.days + 1), self.tz)
         return occ, at, warn, len(events)
 
+    async def upcoming(self, now: datetime | None = None) -> tuple[list[Occurrence], float, str | None, int]:
+        """Alle feeds samen. De eerste feed moet lukken; een extra feed die niet lukt wordt een waarschuwing."""
+        now = now or datetime.now(timezone.utc)
+        if not self.extra:
+            return await self._one(now)
+        results = await asyncio.gather(self._one(now), *(f._one(now) for f in self.extra), return_exceptions=True)
+        if isinstance(results[0], BaseException):
+            raise results[0]
+        occ: list[Occurrence] = []
+        warns: list[str] = []
+        at, total = time.time(), 0
+        for i, (f, res) in enumerate(zip([self, *self.extra], results, strict=True)):
+            if isinstance(res, IntegrationError):
+                warns.append(f"{f.feed_name}: {res}")
+                continue
+            if isinstance(res, BaseException):
+                raise res
+            o, a, w, n = res
+            for x in o:
+                x.feed = i
+            occ += o
+            at, total = min(at, a), total + n
+            if w:
+                warns.append(f"{f.feed_name}: {w}" if i else w)
+        occ.sort(key=lambda o: (o.start, not o.all_day, o.summary.lower()))
+        return occ, at, "; ".join(warns) or None, total
+
     async def health(self) -> dict:
-        text, _, warn = await self.fetch()
-        if warn:
-            raise IntegrationError(warn)
-        return {"events": len(parse(text))}
+        n = 0
+        for f in [self, *self.extra]:
+            try:
+                text, _, warn = await f.fetch()
+            except IntegrationError as e:
+                raise IntegrationError(f"{f.feed_name}: {e}" if f is not self else str(e)) from None
+            if warn:
+                raise IntegrationError(f"{f.feed_name}: {warn}" if f is not self else warn)
+            n += len(parse(text))
+        return {"events": n}
 
     async def summary(self) -> list[dict]:
         now = datetime.now(timezone.utc)
@@ -465,28 +522,66 @@ class IcsAgenda(Integration):
         fields = []
         if busy:
             fields.append(field("nu", busy.summary, "ok"))
-        fields.append(field("volgende", f"{when(nxt, now, self.tz)} · {nxt.summary}" if nxt else "niets gepland"))
+        names = self.names()
+        tag = f" ({names[nxt.feed][0]})" if nxt and self.extra else ""
+        fields.append(field("volgende", f"{when(nxt, now, self.tz)} · {nxt.summary}{tag}" if nxt else "niets gepland"))
         fields.append(field("vandaag", n_today))
         fields.append(field("7 dagen", n_week))
         if warn:
-            fields.append(field("feed", f"oude kopie ({_age(at)}): {warn}", "warn"))
+            fields.append(field("feed", warn if self.extra else f"oude kopie ({_age(at)}): {warn}", "warn"))
         return fields
 
     async def detail(self) -> dict:
         now = datetime.now(timezone.utc)
         occ, at, warn, total = await self.upcoming(now)
         rows = []
+        names = self.names()
         for o in occ[:200]:
             lvl = "ok" if o.start <= now < o.end and not o.all_day else None
-            rows.append([cell(when(o, now, self.tz), lvl), cell(o.summary), cell(o.location or "—")])
-        info = [field("afspraken in de feed", total), field("komende", len(occ)),
+            row = [cell(when(o, now, self.tz), lvl), cell(o.summary), cell(o.location or "—")]
+            if self.extra:
+                name, color = names[o.feed]
+                row.append({**cell(name), "color": color})
+            rows.append(row)
+        columns = ["wanneer", "wat", "waar"] + (["agenda"] if self.extra else [])
+        info = [field("afspraken in de feed" if not self.extra else f"afspraken in {len(names)} feeds", total),
+                field("komende", len(occ)),
                 field("periode", f"{self.days} dagen"), field("opgehaald", _age(at), "warn" if warn else None)]
         if warn:
             info.append(field("fout bij ophalen", warn, "warn"))
         return {"sections": [
-            {"kind": "table", "title": "komende afspraken", "columns": ["wanneer", "wat", "waar"], "rows": rows},
+            {"kind": "table", "title": "komende afspraken", "columns": columns, "rows": rows},
             {"kind": "kv", "title": "feed", "items": info},
         ]}
+
+
+def extra_feeds(v: Any) -> list[tuple[str, str]]:
+    """De extra feeds uit de config: tekst met één per regel, of een lijst. "naam = url" of alleen een url."""
+    if isinstance(v, str):
+        items: list[Any] = v.splitlines()
+    elif isinstance(v, list):
+        items = v
+    else:
+        return []
+    out: list[tuple[str, str]] = []
+    for it in items:
+        if isinstance(it, dict):
+            name, url = str(it.get("name") or ""), str(it.get("url") or "")
+        else:
+            line = str(it).strip()
+            name, sep, url = line.partition("=") if re.match(r"^[^=:/]+=", line) else ("", "", line)
+            if not sep:
+                name, url = "", line
+        url = url.strip()
+        if url.lower().startswith("webcal://"):
+            url = "https://" + url[len("webcal://"):]
+        if not url.lower().startswith(("http://", "https://")):
+            continue
+        name = name.strip()[:40] or (urlsplit(url).hostname or "feed").split(".")[0]
+        out.append((name, url))
+        if len(out) >= MAX_FEEDS - 1:
+            break
+    return out
 
 
 def _num(v: Any, default: int, lo: int, hi: int) -> int:

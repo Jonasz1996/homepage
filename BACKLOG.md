@@ -43,7 +43,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 8. [x] (#162) **Docs: handleiding checks.** `docs/checks.md`: de soorten checks, wanneer down, meldingen, TLS en
    certificaten, push-checks, en Uptime Kuma vervangen.
 9. [x] (#163) **e2e: TLS in het checkformulier.** Een TCP-check met TLS en een naam op het certificaat opslaan en terugzien.
-10. [ ] **Agenda: meerdere feeds in één tegel.** Een ICS-tegel met meer dan één adres (bv. de eigen agenda en die van
+10. [x] (#164) **Agenda: meerdere feeds in één tegel.** Een ICS-tegel met meer dan één adres (bv. de eigen agenda en die van
     Sonarr), samen in één lijst met per feed een kleur, zoals de kalender-widget van homepage.dev.
 
 ## Ronde 7 (2026-11-30)
