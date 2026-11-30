@@ -3,6 +3,40 @@
 Eigen homelab-dashboard in de stijl van aiverslag: een vervanger voor homepage.dev
 waarin je alles vanuit de browser beheert.
 
+## Inhoud
+
+- [Functies](#functies)
+    - [Aanmelden en indeling](#aanmelden-en-indeling)
+    - [Monitoring](#monitoring)
+    - [Integraties](#integraties)
+    - [SSH-terminal](#ssh-terminal)
+    - [Logs](#logs)
+    - [Checks en meldingen](#checks-en-meldingen)
+    - [Beheer](#beheer)
+    - [Back-ups en capaciteit](#back-ups-en-capaciteit)
+    - [Tijdlijn, weekrapport en updates](#tijdlijn-weekrapport-en-updates)
+    - [Internet, Wake-on-LAN, stroom en de rest](#internet-wake-on-lan-stroom-en-de-rest)
+- [Uptime Kuma vervangen](#uptime-kuma-vervangen)
+- [Installeren in een Proxmox-container](#installeren-in-een-proxmox-container)
+  - [Noodplan instellen](#noodplan-instellen)
+- [Bijwerken](#bijwerken)
+- [Draaiboeken](#draaiboeken)
+- [Opbouw](#opbouw)
+- [Ontwikkelen](#ontwikkelen)
+
+## Handleidingen
+
+- [Authentik](docs/authentik.md): inloggen met Authentik (OIDC), forward-auth via NPM, groepen, en wat als je jezelf buitensluit
+- [Installeren in een Proxmox-container](#installeren-in-een-proxmox-container) en [bijwerken](#bijwerken) (op de ClusterForge-cluster: via ClusterForge, niet met bootstrap)
+- [Noodplan instellen](#noodplan-instellen) en [draaiboeken](#draaiboeken)
+- [Uptime Kuma vervangen](#uptime-kuma-vervangen): push-checks, badges en de openbare statuspagina
+- [BACKLOG.md](BACKLOG.md): wat er gepland is en wat al klaar is
+- In het dashboard: *Wat is er nieuw* (na elke update) en ! → *diagnose* bij een probleem
+
+## Functies
+
+### Aanmelden en indeling
+
 Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-4cef-9b02-6047fcc63504):
 
 - inloggen met wachtwoord en verplichte 2FA (TOTP), eerste account via een eenmalige setup-code. Bevestigen (een
@@ -73,7 +107,8 @@ venster staat in `frontend/src/lib/windows.js`, met de oude korte naam die je in
 - **Effecten** (Instellingen of Ctrl+K) zet alles uit wat beweegt: de achtergrond, de draaiende randen, de blur, de
   glans op de titel en de scanlijnen. Standaard uit op een touchscreen en bij "minder beweging" in je systeem
 
-Fase 3, monitoring:
+### Monitoring
+
 
 - checks per service: HTTP(S), ping, TCP-poort, DNS, push, Docker-container of de API van de tegel, met eigen
   interval (minstens 15 s); zie [Uptime Kuma vervangen](#uptime-kuma-vervangen)
@@ -86,7 +121,9 @@ Fase 3, monitoring:
   met TimescaleDB gecomprimeerd na 7 dagen. Zonder TimescaleDB blijft alles even lang bewaard en ruimt het dashboard
   zelf op, maar wordt niets gecomprimeerd
 
-Fase 4, integraties (type van de service kiezen onder **bewerken → Integratie en API**):
+### Integraties
+
+Type van de service kiezen onder **bewerken → Integratie en API**.
 
 | Type | Op de tegel | In het mini dashboard |
 | --- | --- | --- |
@@ -207,7 +244,9 @@ zegt het venster dat in plaats van "werkt". Dit stel je één keer in:
    je echte systemen, zet dan bovenaan in het venster **echt uitvoeren** aan; dat vraagt je 2FA-code, kan niet van
    buitenaf en staat in het auditlog. Uitzetten vraagt geen code (van buitenaf kan ook dat niet).
 
-Fase 5, SSH-terminal (knop `>_` in de titelbalk):
+### SSH-terminal
+
+Knop `>_` in de titelbalk.
 
 - hosts beheren (naam, IP, poort, gebruiker, sleutel of wachtwoord), tabbladen met meerdere sessies tegelijk
 - sleutels maken (ed25519) of een bestaande plakken; de private sleutel staat versleuteld in de database
@@ -228,7 +267,9 @@ Fase 5, SSH-terminal (knop `>_` in de titelbalk):
 - koppel een host aan een service, dan staat er een `>_`-knop in het mini dashboard van die service (en 📁 voor zijn
   bestanden)
 
-Fase 6, logs (knop `logs` in de titelbalk):
+### Logs
+
+Knop `logs` in de titelbalk.
 
 - eigen syslog-ontvanger op poort 514 (udp en tcp, service `homepage-syslog`), alleen van je eigen netwerken
 - alle regels in PostgreSQL; met TimescaleDB gecomprimeerd na 1 dag en 30 dagen bewaard. Zit de schijf van de
@@ -252,7 +293,8 @@ Fase 6, logs (knop `logs` in de titelbalk):
   oud, als de ontvanger herstartte of zijn wachtrij vol zat; wijkt de klok van een machine meer dan een uur af, dan
   krijgt de regel de ontvangsttijd). Machines die vóór deze versie ingesteld werden, rol je daarvoor opnieuw uit
 
-Extra's, deel 1 (checks en meldingen):
+### Checks en meldingen
+
 
 - **certificaten**: elke HTTPS-check leest de vervaldatum; op de tegel vanaf 21 dagen, melding 14 en 3 dagen vooraf
 - **onderhoud**: per service (mini dashboard) of per groep (⏸ in bewerkmodus) voor x minuten. Geen meldingen,
@@ -263,7 +305,8 @@ Extra's, deel 1 (checks en meldingen):
   gekozen server (bv. AdGuard) met verwacht IP
 - **nieuwe hosts in NPM**: elk half uur kijkt de worker of er proxy hosts bij zijn die nog geen tegel hebben
 
-Extra's, deel 2 (beheer):
+### Beheer
+
 
 - **beveiliging** (⚿ in de titelbalk): alle apparaten waar je ingelogd bent, met IP, land (van Cloudflare),
   browser en laatst actief; één of alle andere afmelden (vraagt 2FA). Plus de auditlog met filter, en
@@ -284,7 +327,8 @@ Extra's, deel 2 (beheer):
     homepage.href: http://192.168.0.80:8096
   ```
 
-Extra's, deel 3 (back-ups en capaciteit):
+### Back-ups en capaciteit
+
 
 - **back-ups (PBS)**: per VM/CT de laatste back-up en de verify-status. Oranje als de laatste back-up ouder is dan
   26 uur, rood bij een mislukte back-up of verify (of na 3 dagen niets). Elk half uur kijkt de worker en meldt nieuwe
@@ -301,7 +345,8 @@ Extra's, deel 3 (back-ups en capaciteit):
   `rtcwake` die de node 's avonds uitzet en de BIOS hem 's ochtends weer laat aanzetten. Alleen advies: het dashboard
   verhuist zelf niets
 
-Later, deel 1 (tijdlijn, weekrapport en updates):
+### Tijdlijn, weekrapport en updates
+
 
 - **tijdlijn** (knop `history` in de titelbalk): storingen met hun duur, herstarts van nodes en het starten of stoppen
   van VM's/CT's (uit de uptime in Proxmox), gemaakte back-ups, geïnstalleerde updates, acties en wijzigingen aan het
@@ -347,7 +392,8 @@ Later, deel 1 (tijdlijn, weekrapport en updates):
   meldingen in 🔔 tussendoor wist). *Nu testen* voert de
   actie één keer uit
 
-Later, deel 2 (internet, Wake-on-LAN en stroom):
+### Internet, Wake-on-LAN, stroom en de rest
+
 
 - **internet** (knop `net` in de titelbalk, met een groen, oranje of rood bolletje): het publieke IP met sinds wanneer
   en de vorige IP's (elke 5 minuten via Cloudflare, melding als het verandert; uitzetten met

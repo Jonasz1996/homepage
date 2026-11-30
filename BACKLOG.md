@@ -46,7 +46,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 8. [x] (#104) **ClusterForge-sync in Aandacht.** Lukt de sync van de ClusterForge-tegels een uur niet, dan staat dat in
    Aandacht met de laatste fout en wanneer het laatst lukte.
 9. [x] (#105) **Minder verkeer bij het pollen.** `/api/layout` met ETag: verandert er niets, dan 304 en geen JSON.
-10. [ ] **README: inhoud bovenaan en verwijzingen naar docs/.** De README is meer dan 1000 regels; een
+10. [x] (#106) **README: inhoud bovenaan en verwijzingen naar docs/.** De README is meer dan 1000 regels; een
     inhoudstafel en een korte lijst naar de handleidingen.
 
 ## Ronde 1 (2026-11-30)
