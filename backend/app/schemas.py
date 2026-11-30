@@ -42,6 +42,8 @@ class CheckIn(BaseModel):
     retry_interval: int | None = Field(default=None, ge=15, le=86400)
     # Zolang down: elke zoveel uur een herinnering. 0 of leeg = nooit.
     remind_hours: int | None = Field(default=None, ge=0, le=168)
+    # Gezond maar trager dan zoveel ms: het label "traag" op de tegel, niet down (ronde 9 nr. 4, zoals Gatus).
+    slow_ms: int | None = Field(default=None, ge=1, le=60000)
     # push = hier en op je gsm, centrum = alleen hier, uit = alleen op de tijdlijn.
     notify: Literal["push", "centrum", "uit"] | None = None
     cert_notify: bool | None = None
@@ -173,6 +175,8 @@ class CheckIn(BaseModel):
             raise ValueError("Met HEAD komt er geen inhoud: kies GET om op een woord of JSON-veld te controleren")
         if self.type == "push" and self.interval < 60:
             raise ValueError("Een push-check verwacht hoogstens elke 60 s een signaal")
+        if self.slow_ms and self.type not in ("http", "tcp", "ping", "dns"):
+            self.slow_ms = None
         if self.retry_interval and self.retry_interval > self.interval:
             self.retry_interval = None
         return self

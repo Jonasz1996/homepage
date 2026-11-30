@@ -642,11 +642,26 @@ class HttpClients:
 NOT_HERE = ("push", "container", "api")
 
 
+SLOW = "traag"
+
+
+def slow_note(check: dict, out: Outcome) -> Outcome:
+    """Ronde 9 nr. 4: gezond maar trager dan de drempel (slow_ms) = de kanttekening "traag: 812 ms", niet down."""
+    try:
+        limit = int(check.get("slow_ms") or 0)
+    except (TypeError, ValueError):
+        limit = 0
+    if limit and out.ok and out.latency_ms is not None and out.latency_ms > limit:
+        text = f"{SLOW}: {round(out.latency_ms)} ms"
+        out.note = f"{out.note}, {text}" if out.note else text
+    return out
+
+
 async def run_check(check: dict, url: str | None, clients: HttpClients | None = None, routes=None) -> Outcome:
     """routes: de tabel uit monitoring/routes.py; dan gaat een check op een naam achter NPM rechtstreeks."""
     try:
         async with asyncio.timeout(max(CHECK_TIMEOUT, _seconds(check.get("timeout"), 0) + 5)):
-            return await _run_check(check, url, clients, routes)
+            return slow_note(check, await _run_check(check, url, clients, routes))
     except TimeoutError:
         return Outcome(False, error="Time-out")
     except Exception as e:  # noqa: BLE001 - een fout in een check is een mislukte check, geen bevroren tegel

@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 141,
+    datum: '2026-11-30',
+    titel: 'Check: traag',
+    items: ['Bij een check (HTTP, TCP, ping of DNS) kan je nu een drempel in ms zetten. Is de check trager, dan krijgt de tegel het oranje label traag, zonder down te gaan en zonder melding.'],
+    instellen: ['Optioneel: ✎ bewerken → Monitoring → Traag boven (ms).'],
+  },
+  {
     nr: 140,
     datum: '2026-11-30',
     titel: 'DNS-check: CNAME, MX, TXT en NS',

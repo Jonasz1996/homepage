@@ -136,7 +136,7 @@
       {#if uptime != null && uptime < 99.9 && (health === 'up' || health === 'doubt')}<span class="ut" class:bad={uptime < 99}>{pct(uptime)}</span>{/if}
       {#if zbx}<span class="zb" class:bad={zbx.level === 'err'} title={zbxTitle}><i></i>zbx</span>{/if}
       {#if updates?.count}<span class="upd" class:sec={updates.security} title="{updates.count} updates open{updates.security ? `, ${updates.security} beveiliging` : ''}">↑{updates.count}</span>{/if}
-      {#if status?.note && health === 'up'}<span class="nt" title="Gezond, maar: {status.note}">{status.note === 'zelfondertekend certificaat' ? 'zelfondertekend' : status.note}</span>{/if}
+      {#if status?.note && health === 'up'}<span class="nt" class:slow={status.note.includes('traag:')} title="Gezond, maar: {status.note}">{status.note === 'zelfondertekend certificaat' ? 'zelfondertekend' : status.note}</span>{/if}
       {#if service.config?.cf_kwijt}<span class="kw" title="ClusterForge kent deze app niet meer (sinds {service.config.cf_kwijt}), maar het adres antwoordt nog">bron kwijt</span>{/if}
       {#if backup}<span class="bk lv-{backup.level}" title={backupTitle}>⛁ {backup.text}</span>{/if}
       {#if certDays !== null && certDays <= 21}<span class="cert" class:bad={certDays <= 3}>cert {certDays} d</span>{/if}
@@ -219,6 +219,7 @@
   .cause { color: var(--muted); margin-right: 4px }
   .cert { color: var(--mid); margin-right: 4px }
   .nt { color: var(--muted); margin-right: 4px; font-size: 11px }
+  .nt.slow { color: var(--mid) }
   .kw { color: var(--mid); margin-right: 4px; font-size: 11px }
   .cert.bad { color: var(--err) }
   .upd { color: var(--muted); margin-right: 4px }
