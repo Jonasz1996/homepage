@@ -36,7 +36,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 4. [x] (#168) **Check: traag.** Een drempel in ms: is een HTTP- of TCP-check trager, dan krijgt de tegel het label *traag*
    (oranje), zonder down te gaan, zoals `[RESPONSE_TIME] < 500` bij Gatus.
 5. [x] (#169) **Security: nu testen niet als poortscanner.** `/api/checks/proef` hoogstens 20 keer per minuut per gebruiker.
-6. [ ] **ClusterForge: een failover melden.** Gaat de VIP van een cluster naar een andere node, dan een melding en een
+6. [x] (#170) **ClusterForge: een failover melden.** Gaat de VIP van een cluster naar een andere node, dan een melding en een
    regel op de tijdlijn ("VIP van X: node A → node B").
 7. [ ] **UX: sneltoetsen met `?`.** Een venstertje met de sneltoetsen van het dashboard (Ctrl+K, /, Esc, ...).
 8. [ ] **Docs: overzicht van de integraties.** `docs/integraties.md`: per soort wat de tegel toont en welke
