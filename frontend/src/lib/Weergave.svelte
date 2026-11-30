@@ -33,6 +33,23 @@
     } catch (err) { kwError = err.message }
   }
 
+  // Een plaats op naam zoeken (ronde 5 nr. 4): pas bij "zoeken" gaat de naam naar Open-Meteo.
+  let zoek = $state('')
+  let gevonden = $state(null)
+  async function zoekPlaats() {
+    kwError = ''
+    gevonden = null
+    try { gevonden = await api(`/klokweer/zoek?q=${encodeURIComponent(zoek.trim())}`) } catch (err) { kwError = err.message }
+  }
+  function kies(p) {
+    kw.plaats = p.naam
+    kw.lat = p.lat
+    kw.lon = p.lon
+    gevonden = null
+    zoek = ''
+    saveKw()
+  }
+
   onMount(async () => {
     try { kw = await api('/klokweer') } catch { /* oudere backend */ }
     try { cfg = await api('/achtergrond') } catch (e) { error = e.message }
@@ -169,13 +186,29 @@
       <label class="chk"><input type="checkbox" bind:checked={kw.weer} /> het weer van nu (Open-Meteo, geen sleutel nodig)</label>
       {#if kw.weer}
         <div class="row">
+          <input aria-label="plaats zoeken" placeholder="plaats zoeken, bv. Gent" bind:value={zoek} maxlength="60"
+                 onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (zoek.trim().length >= 2) zoekPlaats() } }} />
+          <button type="button" class="mini" disabled={zoek.trim().length < 2} onclick={zoekPlaats}>zoeken</button>
+        </div>
+        {#if gevonden}
+          {#if gevonden.length}
+            <ul class="plaatsen">
+              {#each gevonden as p, i (i)}
+                <li><button type="button" class="mini" onclick={() => kies(p)}>{p.naam}</button>
+                  <small>{[p.streek, p.land].filter(Boolean).join(', ')} · {p.lat}, {p.lon}</small></li>
+              {/each}
+            </ul>
+          {:else}<p class="hint small">Niets gevonden voor die naam.</p>{/if}
+        {/if}
+        <div class="row">
           <input aria-label="plaats" placeholder="plaats (alleen om te tonen)" bind:value={kw.plaats} maxlength="60" />
           <input aria-label="breedtegraad" placeholder="breedte, bv. 51.05" bind:value={kw.lat} inputmode="decimal" />
           <input aria-label="lengtegraad" placeholder="lengte, bv. 3.72" bind:value={kw.lon} inputmode="decimal" />
           <button class="btn">Opslaan</button>
         </div>
         <p class="hint small">De container vraagt het weer hoogstens 4 keer per uur aan api.open-meteo.com, met alleen deze
-          coördinaten (afgerond op ~1 km). Zoek ze op een kaart (rechtsklik → coördinaten).</p>
+          coördinaten (afgerond op ~1 km). Zoek je een plaats op naam, dan gaat alleen die naam naar
+          geocoding-api.open-meteo.com, en pas als je op zoeken drukt. Of vul de coördinaten zelf in.</p>
       {/if}
     </form>
     {#if kwMsg}<p class="hint small">{kwMsg}</p>{/if}
@@ -233,6 +266,9 @@
 </Modal>
 
 <style>
+  .plaatsen { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px }
+  .plaatsen li { display: flex; gap: 8px; align-items: baseline; font-size: 13px }
+  .plaatsen small { color: var(--muted) }
   .h { margin: 0 0 4px; font-size: 14px; color: var(--text-h) }
   .pv { height: 150px; border-radius: 10px; border: 1px solid var(--line-2); background: center/cover no-repeat;
         display: flex; align-items: flex-end; margin-bottom: 6px; overflow: hidden }
