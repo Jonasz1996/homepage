@@ -4,6 +4,7 @@ import asyncio
 import ipaddress
 import json
 import re
+import ssl
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -69,7 +70,10 @@ def target_for(check: dict, url: str | None) -> str | None:
 def _cert_expiry(response: httpx.Response) -> datetime | None:
     """Vervaldatum van het TLS-certificaat van de server die geantwoord heeft."""
     stream = response.extensions.get("network_stream")
-    ssl_object = stream.get_extra_info("ssl_object") if stream else None
+    return _ssl_expiry(stream.get_extra_info("ssl_object") if stream else None)
+
+
+def _ssl_expiry(ssl_object) -> datetime | None:
     if ssl_object is None:
         return None
     try:
@@ -429,20 +433,52 @@ async def check_dns(target: str, check: dict) -> Outcome:
     return Outcome(True, ms)
 
 
-async def check_tcp(target: str, timeout: float = 5) -> Outcome:
+def tls_context(insecure: bool) -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    if insecure:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
+async def check_tcp(target: str, timeout: float = 5, check: dict | None = None) -> Outcome:
+    """Verbinden op host:poort. Met tls (ronde 7 nr. 6, zoals LDAPS, SMTPS, IMAPS): ook de TLS-handshake, het
+    certificaat (tenzij insecure) en hoe lang het nog geldt. tls_name: de naam op het certificaat als je op IP
+    checkt (SNI en controle)."""
+    check = check or {}
     host, _, port = target.rpartition(":")
     if not host or not port.isdigit():
         return Outcome(False, error="Doel moet host:poort zijn")
+    host = host.strip("[]")
+    tls = bool(check.get("tls"))
+    kwargs = {}
+    if tls:
+        kwargs = {"ssl": tls_context(bool(check.get("insecure"))),
+                  "server_hostname": (check.get("tls_name") or "").strip() or host}
     start = time.perf_counter()
     try:
-        _, writer = await asyncio.wait_for(asyncio.open_connection(host.strip("[]"), int(port)), timeout=timeout)
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port), **kwargs), timeout=timeout)
         ms = (time.perf_counter() - start) * 1000
+        expires = _ssl_expiry(writer.get_extra_info("ssl_object")) if tls else None
         writer.close()
-        return Outcome(True, round(ms, 1))
+        return Outcome(True, round(ms, 1), cert_expires=expires)
     except asyncio.TimeoutError:
         return Outcome(False, error="Time-out")
+    except ssl.SSLCertVerificationError as e:
+        hint = "" if check.get("tls_name") or not _is_ip(host) else ": vul de naam op het certificaat in, of kies insecure"
+        return Outcome(False, error=f"Certificaat niet vertrouwd ({e.verify_message}){hint}"[:300])
+    except ssl.SSLError as e:
+        return Outcome(False, error=f"TLS mislukt ({e.reason or e}): spreekt deze poort wel TLS?"[:300])
     except OSError as e:
         return Outcome(False, error=_short(e))
+
+
+def _is_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
 
 
 async def kill(proc: asyncio.subprocess.Process) -> None:
@@ -582,7 +618,7 @@ async def _run_check(check: dict, url: str | None, clients: HttpClients | None =
     if kind == "tcp":
         if plan is not None and plan.target:
             target = plan.target
-        return await check_tcp(target, _seconds(check.get("timeout"), 5))
+        return await check_tcp(target, _seconds(check.get("timeout"), 5), check)
     if kind == "ping":
         if plan is not None and plan.target:
             target = plan.target

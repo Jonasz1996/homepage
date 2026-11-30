@@ -3,6 +3,13 @@
 // "instellen": wat je zelf moet doen voor het werkt.
 export const CHANGELOG = [
   {
+    nr: 130,
+    datum: '2026-11-30',
+    titel: 'Check: TCP met TLS',
+    items: ['Een TCP-check kan nu ook TLS: voor LDAPS, SMTPS, IMAPS en dergelijke kijkt hij of de handshake lukt, of het certificaat klopt (of niet, als je certificaatfouten negeert) en hoe lang het nog geldt. Zoals bij HTTPS krijg je een melding als het bijna verloopt. Check op IP? Vul dan de naam op het certificaat in.'],
+    instellen: [],
+  },
+  {
     nr: 129,
     datum: '2026-11-30',
     titel: 'ClusterForge: clusters meteen via ntfy',
