@@ -1988,6 +1988,31 @@ test('nodes in Gezondheid, auditlog op datum, recente zoekopdrachten wissen', as
   await box.blur()
 })
 
+test('nodes: worker-kolom; auditlog: bewaartermijn', async () => {
+  // Ronde 32 nr. 1: de tabel nodes heeft een kolom worker.
+  await menu('Infrastructuur', 'Gezondheid')
+  const health = page.getByRole('dialog', { name: 'Gezondheid' })
+  await health.locator('.tabs button', { hasText: 'homepage zelf' }).click()
+  const nodes = health.getByLabel('nodes van het dashboard')
+  await expect(nodes.locator('th', { hasText: /^worker$/ })).toBeVisible()
+  // De eigen node kan je niet vergeten.
+  await expect(nodes.getByRole('button', { name: /vergeten$/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Gezondheid sluiten' }).click()
+  // Ronde 32 nr. 5: bewaartermijn van het auditlog, met 2FA.
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'auditlog' }).click()
+  const keep = sec.getByLabel('Auditlog bewaren, in dagen')
+  await expect(keep).toHaveValue('365')
+  await keep.fill('400')
+  await sec.getByRole('button', { name: 'opslaan' }).click()
+  await confirm2fa(sec.getByText('bewaard'))
+  await expect(sec.getByText('bewaard')).toBeVisible()
+  await expect(sec.getByText('bewaartermijn auditlog').first()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sec).toHaveCount(0)
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
