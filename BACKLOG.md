@@ -27,7 +27,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 ## Ronde 16 (2026-12-01)
 
-1. [ ] **Bugs: ruff LOG, PIE en RSE.** Vooral `log.exception` buiten een except (dan staat er een lege stacktrace in de
+1. [x] **Bugs: ruff LOG, PIE en RSE.** Vooral `log.exception` buiten een except (dan staat er een lege stacktrace in de
    log); de rest is opruimen.
 2. [ ] **SSO: accounts zonder tweede factor in Authentik.** Het mini dashboard toont welke actieve accounts geen
    authenticator (TOTP, WebAuthn, ...) hebben.
