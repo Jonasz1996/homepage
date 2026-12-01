@@ -658,15 +658,27 @@ async def revoke_others(request: Request, sess: Session = Depends(current_sessio
     return {"ok": True, "count": result.rowcount}
 
 
+async def _audit_query(db: AsyncSession, action: str | None, ip: str | None, wie: str | None):
+    """Ronde 30 nr. 1: filteren op soort (begin), IP (begin, bv. 192.168.0.) en gebruiker (naam). Een onbekende naam
+    geeft niets, niet alles."""
+    stmt = select(AuditLog).order_by(AuditLog.id.desc())
+    if action:
+        stmt = stmt.where(AuditLog.action.startswith(action[:64], autoescape=True))
+    if ip:
+        stmt = stmt.where(AuditLog.ip.startswith(ip.strip()[:64], autoescape=True))
+    if wie:
+        uid = (await db.execute(select(User.id).where(func.lower(User.username) == wie.strip().lower()[:64]))).scalar()
+        stmt = stmt.where(AuditLog.user_id == (uid if uid is not None else -1))
+    return stmt
+
+
 @router.get("/audit")
-async def audit_log(before_id: int | None = None, action: str | None = None, limit: int = 100,
-                    user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+async def audit_log(before_id: int | None = None, action: str | None = None, limit: int = 100, ip: str | None = None,
+                    wie: str | None = None, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     limit = max(1, min(limit, 500))
-    stmt = select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)
+    stmt = (await _audit_query(db, action, ip, wie)).limit(limit)
     if before_id is not None:
         stmt = stmt.where(AuditLog.id < before_id)
-    if action:
-        stmt = stmt.where(AuditLog.action.startswith(action[:64]))
     rows = (await db.execute(stmt)).scalars().all()
     names = {u.id: u.username for u in (await db.execute(select(User))).scalars()}
     return {"items": [{"id": a.id, "ts": a.ts, "action": a.action, "detail": a.detail, "ip": a.ip,
