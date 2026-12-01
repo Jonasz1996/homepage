@@ -8,7 +8,7 @@ config: {"rpc_path": "/transmission/rpc"} (alleen als je het in Transmission ver
 secrets: {"username": "...", "password": "..."} als rpc-authentication-required aan staat; anders leeg.
 """
 
-from typing import Any
+from typing import Any, ClassVar
 
 from .base import Integration, IntegrationError, cell, field
 
@@ -24,8 +24,8 @@ FIELDS = ["name", "status", "rateDownload", "rateUpload", "leftUntilDone", "perc
 class Transmission(Integration):
     name = "transmission"
     label = "Transmission"
-    config_help = {"url": "http://192.168.0.50:9091", "rpc_path": "/transmission/rpc (alleen als je het veranderde)"}
-    secret_help = {"username": "gebruiker (alleen met rpc-authentication-required)", "password": "wachtwoord"}
+    config_help: ClassVar[dict[str, str]] = {"url": "http://192.168.0.50:9091", "rpc_path": "/transmission/rpc (alleen als je het veranderde)"}
+    secret_help: ClassVar[dict[str, str]] = {"username": "gebruiker (alleen met rpc-authentication-required)", "password": "wachtwoord"}
 
     def _path(self) -> str:
         p = str(self.config.get("rpc_path") or "/transmission/rpc").strip()

@@ -7,6 +7,7 @@ tunnels met hun instellingen, de apps van Cloudflare Access en "Always Use HTTPS
 verandert het dashboard niets in Cloudflare.
 """
 
+from typing import ClassVar
 import asyncio
 import hashlib
 import json
@@ -118,12 +119,12 @@ def access_app(raw) -> dict | None:
 class CloudflareTunnel(Integration):
     name = "cloudflared"
     label = "Cloudflare Tunnel"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "account": "account-id (32 tekens, rechts op de overzichtspagina van je domein in Cloudflare)",
         "tunnel": "optioneel: naam van één tunnel, anders alle",
         "zones": "optioneel: alleen deze zones voor Netwerk › publiek (bv. jbogaert.be), anders alle",
     }
-    secret_help = {
+    secret_help: ClassVar[dict[str, str]] = {
         "token": "API-token met Account → Cloudflare Tunnel → Read; voor Netwerk › publiek ook Zone → Zone → Read, Zone → "
                  "DNS → Read en Account → Access: Apps and Policies → Read",
         "workers_token": "optioneel: API-token met Account → Workers Scripts → Edit, voor de check van buitenaf (Netwerk → "
@@ -403,9 +404,9 @@ class CloudflareDns(Integration):
 
     name = "cloudflare"
     label = "Cloudflare DNS"
-    config_help = {"zone": "je domein, bv. jbogaert.be",
+    config_help: ClassVar[dict[str, str]] = {"zone": "je domein, bv. jbogaert.be",
                    "account": "optioneel: account-id (32 tekens), alleen nodig als je namen via een Cloudflare Tunnel lopen"}
-    secret_help = {"token": "API-token: Zone → Zone → Read en Zone → DNS → Edit voor dit domein, "
+    secret_help: ClassVar[dict[str, str]] = {"token": "API-token: Zone → Zone → Read en Zone → DNS → Edit voor dit domein, "
                             "plus Account → Cloudflare Tunnel → Edit bij een tunnel (README)"}
 
     def __init__(self, url: str | None, config: dict, secrets: dict, client: httpx.AsyncClient):

@@ -9,7 +9,7 @@ gewone gebruiker enkel de eigen cijfers ("scope": "user").
 """
 
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
 
 import httpx
 
@@ -53,13 +53,13 @@ def npm_problems(stats: dict) -> list[str]:
 class VaultX(Integration):
     name = "vaultx"
     label = "VaultX"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "http://<IP van VaultX> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)",
         "link": "optioneel: adres waarmee je VaultX in de browser opent (bv. https://vaultx.jbogaert.be); "
                 "standaard het adres van de API",
         "insecure": "true bij https met het zelfondertekende certificaat van VaultX",
     }
-    secret_help = {"token": "API-sleutel vxk_… (VaultX: je account → API-sleutels voor je dashboard → Sleutel aanmaken)"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "API-sleutel vxk_… (VaultX: je account → API-sleutels voor je dashboard → Sleutel aanmaken)"}
     # Eigen calls uit API-beheer: alleen /api/v1/stats is toegelaten met deze sleutel.
     call_prefix = "/api/v1"
     # VaultX zegt bij een 401 waarom (verlopen, ingetrokken, account gedeactiveerd): dat tonen we.

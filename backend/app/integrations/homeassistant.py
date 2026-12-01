@@ -7,6 +7,7 @@ config: {"url": "http://192.168.0.30:8123", "price": 0.30,
 het verbruik zelf uit zijn metingen om de 10 minuten.
 """
 
+from typing import ClassVar
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -45,13 +46,13 @@ def _watts(value: float | None, unit: str | None) -> float | None:
 class HomeAssistant(Integration):
     name = "homeassistant"
     label = "Home Assistant (stroom)"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "http://192.168.0.30:8123",
         "nodes": '{"pve50": {"power": "sensor.pve50_power", "energy": "sensor.pve50_energy"}, ...}; energy is optioneel',
         "price": "prijs per kWh in euro, bv. 0.30",
         "insecure": "true bij een zelfondertekend certificaat",
     }
-    secret_help = {"token": "long-lived access token (profiel → Beveiliging, onderaan)"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "long-lived access token (profiel → Beveiliging, onderaan)"}
     call_prefix = "/api"
 
     async def call_auth(self) -> dict:

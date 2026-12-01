@@ -1,5 +1,6 @@
 """OPNsense: status van de gateways (WAN online, latency, verlies) en firmware-updates."""
 
+from typing import ClassVar
 import re
 
 import httpx
@@ -25,12 +26,12 @@ def gateway_level(status: str) -> str:
 class OPNsense(Integration):
     name = "opnsense"
     label = "OPNsense"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "https://192.168.0.1 (of https://opnsense.jbogaert.be)",
         "gateway": "optioneel: naam van de WAN-gateway voor op de tegel (anders de eerste)",
         "insecure": "true bij een zelfondertekend certificaat",
     }
-    secret_help = {
+    secret_help: ClassVar[dict[str, str]] = {
         "key": "API-key (System → Access → Users → API keys)",
         "secret": "API-secret",
     }

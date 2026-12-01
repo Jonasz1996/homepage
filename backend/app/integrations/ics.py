@@ -24,7 +24,7 @@ import re
 import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -408,7 +408,7 @@ def when(o: Occurrence, now: datetime, tz: ZoneInfo) -> str:
 class IcsAgenda(Integration):
     name = "ics"
     label = "Agenda (ICS)"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "https://agenda.jbogaert.be/ics (ook webcal:// of met ?token=... in de url)",
         "days": f"hoeveel dagen vooruit (standaard {DEFAULT_DAYS})",
         "refresh": f"om de hoeveel minuten de feed opnieuw ophalen (standaard {DEFAULT_REFRESH})",
@@ -418,7 +418,7 @@ class IcsAgenda(Integration):
         "feeds": "optioneel: extra feeds, één per regel of als lijst, elk als naam = url "
                  "(bv. Sonarr = https://sonarr.../Sonarr.ics?apikey=...)",
     }
-    secret_help = {"token": "optioneel: Bearer-token", "username": "optioneel: basic auth", "password": "optioneel: basic auth"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "optioneel: Bearer-token", "username": "optioneel: basic auth", "password": "optioneel: basic auth"}
 
     def __init__(self, url, config, secrets, client):
         config = dict(config or {})

@@ -5,7 +5,7 @@ Voor homepage.dev "customapi" werkt ook "mappings" met "field" in plaats van "pa
 """
 
 import json
-from typing import Any
+from typing import Any, ClassVar
 
 from .base import Integration, IntegrationError, field
 
@@ -41,12 +41,12 @@ def fmt(value: Any, kind: str | None, suffix: str) -> Any:
 class JsonApi(Integration):
     name = "json"
     label = "Eigen JSON-API"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "https://api.voorbeeld.be/status",
         "fields": '[{"label": "temp", "path": "sensors.0.value", "suffix": " °C"}] (format: number, percent, bytes)',
         "headers": '{"Accept": "application/json"} (niet geheim)',
     }
-    secret_help = {"token": "optioneel: Bearer-token", "username": "optioneel: basic auth", "password": "optioneel: basic auth"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "optioneel: Bearer-token", "username": "optioneel: basic auth", "password": "optioneel: basic auth"}
 
     async def call_auth(self) -> dict:
         headers = dict(self.config.get("headers") or {})

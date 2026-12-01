@@ -14,7 +14,7 @@ en view_application, of een beheerder).
 
 import asyncio
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import urlencode
 
 import httpx
@@ -142,14 +142,14 @@ def outpost_state(o: dict, health: list[dict], now: datetime) -> tuple[str, str 
 class Authentik(Integration):
     name = "authentik"
     label = "Authentik"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "https://auth.jbogaert.be (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)",
         "insecure": "true bij https met een zelfondertekend certificaat (bv. https://<IP>:9443)",
         "failed_err": "rood vanaf zoveel mislukte logins in 24 uur (standaard 25; een mogelijke aanval)",
         "token_identifier": "de Identifier van het API-token in Authentik (voor Tokenverval; leeg = het enige API-token "
                             "dat dit account ziet)",
     }
-    secret_help = {"token": "API-token (Authentik: Directory → Tokens and App passwords → Create, soort API Token)"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "API-token (Authentik: Directory → Tokens and App passwords → Create, soort API Token)"}
     call_prefix = API
     explain_401 = True
 

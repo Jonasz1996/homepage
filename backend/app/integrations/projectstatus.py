@@ -21,7 +21,7 @@ import hashlib
 import re
 import time
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -114,7 +114,7 @@ def _num(v: Any, default: int, lo: int, hi: int) -> int:
 class ProjectStatus(Integration):
     name = "projectstatus"
     label = "Projectstatus (GitHub)"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": f"{API} (of https://github.com/<eigenaar>; GitHub Enterprise: https://<server>/api/v3)",
         "repos": "repo's als eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, Jonasz1996/vaultx)",
         "owner": "optioneel, zonder repos: de laatst bijgewerkte repo's van deze gebruiker of organisatie (hoogstens 20)",
@@ -123,7 +123,7 @@ class ProjectStatus(Integration):
         "refresh": f"om de hoeveel minuten GitHub opnieuw vragen (standaard {DEFAULT_REFRESH})",
         "alert_failed": "true (standaard): de check wordt rood als de laatste uitrol mislukte",
     }
-    secret_help = {"token": "read-only token van GitHub (fine-grained github_pat_… met enkel leesrechten, of ghp_…)"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "read-only token van GitHub (fine-grained github_pat_… met enkel leesrechten, of ghp_…)"}
     # Eigen calls uit API-beheer: rechtstreeks op de API van GitHub (bv. /repos/<eigenaar>/<repo>/issues).
     call_prefix = ""
     explain_401 = True

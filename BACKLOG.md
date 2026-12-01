@@ -28,8 +28,8 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 ## Ronde 14 (2026-12-01)
 
 1. [x] (#216) **Bugs: ruff BLE.** Elke `except Exception` nakijken: waar een fout stil verdwijnt, loggen of nauwer vangen.
-2. [ ] **Bugs: ruff RUF012.** Lijsten en dicts als standaard op een klasse worden door alle objecten gedeeld: nakijken
-   of er een wordt aangepast, en ze als ClassVar of tuple vastleggen.
+2. [x] (#217) **Bugs: ruff RUF012.** Lijsten en dicts als standaard op een klasse worden door alle objecten gedeeld: nakijken
+   of er een wordt aangepast, en ze als ClassVar of tuple vastleggen. (Gevonden: nergens aangepast; nu ClassVar.)
 3. [ ] **Opruimen: ruff RUF100.** Ongebruikte `noqa` weghalen en de regel aanzetten, zodat er geen verouderde
    uitzonderingen blijven staan.
 4. [ ] **Ontbrekende feature: importeren uit Dashy.** De `conf.yml` van Dashy (sections met items) wordt pagina's,
