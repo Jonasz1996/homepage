@@ -1,0 +1,64 @@
+"""API-tokens beheren (⚿ → API-tokens, BACKLOG ronde 27 nr. 1 en 2). Zie app/apitokens.py."""
+
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .. import apitokens
+from ..db import get_db
+from ..deps import audit, current_user, notify, recent_auth
+from ..models import ApiToken, User
+from ..security import token_id
+
+router = APIRouter(prefix="/api/tokens", tags=["api-tokens"])
+
+
+class TokenIn(BaseModel):
+    name: str = Field(min_length=1, max_length=64, pattern=r"^[^\x00-\x1f\x7f]+$")
+    # Geldig voor zoveel dagen; leeg = tot je het intrekt.
+    dagen: int | None = Field(default=None, ge=1, le=3650)
+
+
+def _out(t: ApiToken) -> dict:
+    return {"id": t.id, "name": t.name, "prefix": t.prefix, "created_at": t.created_at, "expires_at": t.expires_at,
+            "last_used_at": t.last_used_at, "last_ip": t.last_ip}
+
+
+@router.get("")
+async def list_tokens(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    rows = (await db.execute(select(ApiToken).where(ApiToken.user_id == user.id).order_by(ApiToken.id))).scalars()
+    return [_out(t) for t in rows]
+
+
+@router.post("", status_code=201)
+async def create_token(data: TokenIn, request: Request, user: User = Depends(recent_auth),
+                       db: AsyncSession = Depends(get_db)):
+    n = (await db.execute(select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id))).scalar_one()
+    if n >= apitokens.MAX_PER_USER:
+        raise HTTPException(409, f"Hoogstens {apitokens.MAX_PER_USER} tokens; trek er eerst een in")
+    plain = apitokens.new_token()
+    now = datetime.now(timezone.utc)
+    t = ApiToken(user_id=user.id, name=data.name.strip(), token_hash=token_id(plain), prefix=plain[:10], created_at=now,
+                 expires_at=now + timedelta(days=data.dagen) if data.dagen else None)
+    db.add(t)
+    await db.flush()
+    await audit(db, request, user, "api_token_aangemaakt", naam=t.name, prefix=t.prefix)
+    notify(db, "API-token aangemaakt", f"{user.username} maakte het token {t.name} ({t.prefix}…), alleen lezen.",
+           level="info", source="auth")
+    await db.commit()
+    return {**_out(t), "token": plain}
+
+
+@router.delete("/{token_id_}")
+async def revoke_token(token_id_: int, request: Request, user: User = Depends(current_user),
+                       db: AsyncSession = Depends(get_db)):
+    t = await db.get(ApiToken, token_id_)
+    if t is None or t.user_id != user.id:
+        raise HTTPException(404, "Onbekend token")
+    await audit(db, request, user, "api_token_ingetrokken", naam=t.name, prefix=t.prefix)
+    await db.delete(t)
+    await db.commit()
+    return {"ok": True}

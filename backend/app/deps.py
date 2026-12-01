@@ -78,6 +78,14 @@ async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db))
 
     token = conn.cookies.get(COOKIE)
     if not token:
+        # Ronde 27 nr. 1: met een API-token (zonder cookie) alleen GET op wat een kijker mag, op elke route: ook routes
+        # die zelf alleen current_session vragen.
+        from . import apitokens
+
+        if conn.scope["type"] == "http" and apitokens.bearer(conn) is not None:
+            path = conn.scope["path"]
+            if conn.scope.get("method") != "GET" or not viewer.allowed("GET", path) or path.startswith("/api/auth/"):
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "Een API-token kan alleen lezen wat een kijker ziet")
         return
     method = conn.scope.get("method", "WS") if conn.scope["type"] == "http" else "WS"
     if viewer.guard_allows(method, conn.scope["path"]):
@@ -109,6 +117,12 @@ async def optional_session(request: Request, db: AsyncSession = Depends(get_db))
     from . import zonderlogin
 
     sess = await _cookie_session(request, db)
+    if sess is None:
+        # Ronde 27 nr. 1: een API-token (Authorization: Bearer hp_...), alleen lezen. Zie apitokens.py.
+        from . import apitokens
+
+        if (tok := await apitokens.session_for(request, db)) is not None:
+            return tok
     cfg = await zonderlogin.settings(db)
     if full_login(sess):
         if await zonderlogin.learn(request, db, cfg):
@@ -171,6 +185,8 @@ async def current_user(conn: HTTPConnection, sess: Session = Depends(current_ses
 
     if not full_login(sess):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "2FA vereist")
+    if getattr(sess, "api_token", False) and conn.scope.get("method") != "GET":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Een API-token kan alleen lezen")
     if viewer.is_viewer(sess.user):
         method = conn.scope.get("method", "WS") if conn.scope["type"] == "http" else "WS"
         if not viewer.allowed(method, conn.scope["path"]):

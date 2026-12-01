@@ -45,6 +45,23 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(16), default="admin", server_default="admin")
 
 
+class ApiToken(Base):
+    """Ronde 27 nr. 1: een token voor een extensie of script (SSO-principe: zonder Authentik en zonder browser). Alleen
+    lezen: het ziet wat een kijker ziet. Het token zelf staat nergens; alleen de sha256 en het begin om te herkennen."""
+
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(64))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prefix: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    expires_at: Mapped[datetime | None]
+    last_used_at: Mapped[datetime | None]
+    last_ip: Mapped[str | None] = mapped_column(String(64))
+
+
 class Session(Base):
     __tablename__ = "sessions"
 
