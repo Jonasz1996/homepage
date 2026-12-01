@@ -1,0 +1,73 @@
+<script>
+  import { api, withReauth } from './api.js'
+  import { ask } from './dialog.svelte.js'
+  import CopyCmd from './CopyCmd.svelte'
+
+  // ⚿ → API-tokens (ronde 27 nr. 2, backend/app/apitokens.py): voor een extensie of script, zonder Authentik en
+  // zonder browser. Alleen lezen: een token ziet wat een kijker ziet.
+  let tokens = $state([])
+  let name = $state('')
+  let dagen = $state('')
+  let fresh = $state(null)
+  let error = $state('')
+  const when = (t) => (t ? new Date(t).toLocaleString('nl-BE') : '—')
+
+  async function load() {
+    try { tokens = await api('/tokens'); error = '' } catch (e) { error = e.message }
+  }
+  load()
+
+  async function create(e) {
+    e.preventDefault()
+    error = ''
+    try {
+      fresh = await withReauth(() => api('/tokens', { method: 'POST', body: { name: name.trim(), ...(+dagen ? { dagen: +dagen } : {}) } }))
+      name = ''
+      dagen = ''
+      await load()
+    } catch (err) { error = err.message }
+  }
+
+  async function revoke(t) {
+    if (!(await ask(`Het token ${t.name} (${t.prefix}…) intrekken? Wat het gebruikt, werkt dan niet meer.`, { ok: 'Intrekken', danger: true }))) return
+    try { await api(`/tokens/${t.id}`, { method: 'DELETE' }); if (fresh?.id === t.id) fresh = null; await load() } catch (e) { error = e.message }
+  }
+</script>
+
+<p class="hint">Voor een browserextensie of een script dat de stand van je tegels leest: zonder Authentik en zonder
+  2FA-app. Een token kan alleen <b>lezen</b> wat een kijker ziet (de tegels en hun status), ook dat van een beheerder.
+  Stuur het mee als <code>Authorization: Bearer hp_…</code>.</p>
+{#if error}<p class="err">{error}</p>{/if}
+<!-- data-nodirty: een token maken is meteen bewaard; sluiten hoeft niets te vragen. -->
+<form class="row" data-nodirty onsubmit={create}>
+  <input aria-label="Naam van het token" placeholder="naam, bv. firefox-extensie" maxlength="64" bind:value={name} required />
+  <input class="days" type="number" min="1" max="3650" aria-label="Geldig voor zoveel dagen" placeholder="dagen (leeg = altijd)" bind:value={dagen} />
+  <button class="btn" disabled={!name.trim()}>Token maken</button>
+</form>
+{#if fresh}
+  <p class="ok">Het token {fresh.name}: je ziet het maar één keer.</p>
+  <CopyCmd cmd={fresh.token} />
+{/if}
+{#if tokens.length}
+  <table class="tbl">
+    <thead><tr><th>naam</th><th>begin</th><th>gemaakt</th><th>verloopt</th><th>laatst gebruikt</th><th></th></tr></thead>
+    <tbody>
+      {#each tokens as t (t.id)}
+        <tr>
+          <td>{t.name}</td><td><code>{t.prefix}…</code></td><td>{when(t.created_at)}</td><td>{t.expires_at ? when(t.expires_at) : 'nooit'}</td>
+          <td>{when(t.last_used_at)}{t.last_ip ? ` · ${t.last_ip}` : ''}</td>
+          <td><button class="mini x" onclick={() => revoke(t)}>intrekken</button></td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+{:else}
+  <p class="hint">Nog geen tokens.</p>
+{/if}
+
+<style>
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0 }
+  .row input { flex: 1 1 180px }
+  .row .days { flex: 0 1 170px }
+  table { width: 100%; margin-top: 8px }
+</style>
