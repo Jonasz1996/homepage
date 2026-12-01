@@ -125,6 +125,8 @@
   <span class="txt">
     <span class="name">{service.name}</span>
     <span class="desc">
+      <!-- Ronde 26 nr. 5: de stand ook als tekst, niet alleen als kleur (bereikbaar staat anders nergens). -->
+      {#if health === 'up' || health === 'unknown'}<span class="sr-only">{stateLabel[health]}, </span>{/if}
       {#if health === 'lost'}<span class="ps">status onbekend</span>
       {:else if maint}<span class="mt">{service.config?.cf_onderhoud ? 'onderhoud (ClusterForge)' : `onderhoud tot ${until(status.maintenance_until)}`}</span>
       {:else if health === 'down'}<span class="downtxt">down</span>{#if status?.cause}<span class="cause">via {status.cause}</span>{/if}
