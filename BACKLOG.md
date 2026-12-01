@@ -16,7 +16,7 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 5. [x] **Ontbrekende feature: MongoDB-check.** Zoals Kuma: een `hello` zonder login.
 6. [x] **Kuma-import: meldingen per monitor.** Een ntfy-melding in Kuma wordt *ook meteen via ntfy*, een webhook,
    Discord of Slack wordt de webhook van de check.
-7. [ ] **Tests: protocollen met TLS.** Redis, MQTT en wss:// tegen een lokale TLS-server (certificaat, insecure).
+7. [x] **Tests: protocollen met TLS.** Redis, MQTT en wss:// tegen een lokale TLS-server (certificaat, insecure).
 8. [ ] **Statuspagina: responstijd.** Naast de uptime de gemiddelde responstijd van 24 uur, als je dat aanzet.
 9. [ ] **Docs: Uptime Kuma vervangen.** De README en docs/checks.md met de nieuwe soorten, omgekeerd en meldingen per
    check.
