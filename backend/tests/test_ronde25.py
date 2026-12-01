@@ -105,3 +105,38 @@ async def test_authentik_tokens_zonder_vervaldatum():
     table = next(s for s in d["sections"] if s["title"] == "tokens die nooit verlopen")
     assert [[c["v"] for c in r] for r in table["rows"]] == [
         ["backup-script", "API", "jonas", "nachtelijke back-up"], ["imap", "app-wachtwoord", "—", "—"]]
+
+
+def test_clusterforge_state_tags():
+    from app.clusterforge_sync import state_tags
+    assert state_tags({"reboot_required": True, "updates_security": 3}) == ["herstart", "updates"]
+    assert state_tags({"reboot_required": False, "updates_security": 0}) == []
+    assert state_tags({"updates_security": "x"}) == []
+
+
+async def test_clusterforge_herstart_tag(authed, cfn):  # noqa: F811 (fixture)
+    from app import clusterforge_sync as cfs
+    from app.models import Service
+
+    from .test_clusterforge import _api, _tile
+    from .test_clusterforge_beheer import _state
+    from .test_integrations import _group
+    from .test_meldingen_onderhoud import _db
+
+    fake, http = cfn
+    fake.nodes[0]["reboot_required"] = True
+    fake.nodes[0]["updates_security"] = 2
+    src = await _tile(authed, await _group(authed), await _api(authed))
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).status_code == 200
+    _agen, db = await _db()
+    _, tiles = await _state(db)
+    db1 = next(t for t in tiles if t.name == "db1")
+    assert {"herstart", "updates"} <= set(db1.tags)
+    db1_id = db1.id
+    fake.nodes[0]["reboot_required"] = False
+    fake.nodes[0]["updates_security"] = 0
+    await cfs.sync(db, http)
+    await db.commit()
+    await db.refresh(await db.get(Service, db1_id))
+    assert not {"herstart", "updates"} & set((await db.get(Service, db1_id)).tags)
+    await db.close()

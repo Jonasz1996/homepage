@@ -58,6 +58,8 @@ CF_ONDERHOUD = "cf_onderhoud"
 # Ronde 21 nr. 4: de tags die de sync zet (in de config, om ze bij een volgende sync te kunnen vervangen).
 CF_TAG = "clusterforge"
 CF_TAGS = "cf_tags"
+TAG_HERSTART = "herstart"
+TAG_UPDATES = "updates"
 ONDERHOUD_VOOR = timedelta(hours=1)
 
 
@@ -93,6 +95,20 @@ def node_tags(n: dict) -> list[str]:
     """De tags van een node in ClusterForge (een lijst tekst); wat hier geen geldige tag is, valt weg."""
     raw = n.get("tags")
     return clean_tags([t for t in raw if isinstance(t, str)]) if isinstance(raw, list) else []
+
+
+def state_tags(n: dict) -> list[str]:
+    """Ronde 25 nr. 6: #herstart als de node een herstart nodig heeft, #updates als er security-updates wachten. Ze gaan
+    weg zodra ClusterForge dat niet meer meldt (zoals de andere tags van de sync)."""
+    out = []
+    if n.get("reboot_required"):
+        out.append(TAG_HERSTART)
+    try:
+        if int(n.get("updates_security") or 0) > 0:
+            out.append(TAG_UPDATES)
+    except (TypeError, ValueError):
+        pass
+    return out
 
 
 def merge_tags(s: Service, want: list[str]) -> None:
@@ -136,7 +152,8 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
                                     # Ronde 22 nr. 4: ook de tags die de node in ClusterForge heeft; ronde 24
                                     # nr. 6: en zijn rol (primary, replica, ...), die na een failover meeverhuist.
                                     "tags": clean_tags(cf_tags(slugs.get(cid), envs.get(cid))
-                                                       + [str(n.get("role") or "").strip()] + node_tags(n))}
+                                                       + [str(n.get("role") or "").strip()] + state_tags(n)
+                                                       + node_tags(n))}
     return groups, tiles
 
 
