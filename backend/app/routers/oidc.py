@@ -11,7 +11,7 @@ import secrets
 import time
 from datetime import datetime, timezone
 from html import escape
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 import httpx
 from cryptography.fernet import InvalidToken
@@ -251,9 +251,30 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     return await read_settings(request, user, db)
 
 
+REDIRECT_KEY = "oidc_redirect"
+
+
+async def _note_redirect(db: AsyncSession, uri: str) -> None:
+    """Ronde 31 nr. 5: begon een login of koppeling met een redirect-URI over http (niet localhost), dan staat dat in
+    Aandacht: de browser brengt de code dan onversleuteld terug, en Authentik met een https-URI weigert. Een login
+    over https wist het weer. Alleen schrijven als het verandert."""
+    host = (urlparse(uri).hostname or "").lower()
+    bad = uri.startswith("http://") and host not in ("localhost", "127.0.0.1", "::1")
+    st = await db.get(AppState, REDIRECT_KEY)
+    if bad and (st is None or st.value.get("uri") != uri):
+        value = {"uri": uri, "at": datetime.now(timezone.utc).replace(microsecond=0).isoformat()}
+        if st:
+            st.value = value
+        else:
+            db.add(AppState(key=REDIRECT_KEY, value=value))
+    elif not bad and st is not None:
+        await db.delete(st)
+
+
 async def _authorize(request: Request, db: AsyncSession, cfg: dict, **extra) -> tuple[str, str]:
     """Begin van een login of koppeling: (adres bij Authentik, inhoud van het state-cookie, met extra erin).
     Gooit OidcError als de provider niet bruikbaar is."""
+    await _note_redirect(db, _redirect_uri(request, cfg))
     # Geen transactie open laten terwijl de provider antwoordt.
     await db.commit()
     disc = await discovery(client(bool(cfg.get("insecure"))), cfg["issuer"])

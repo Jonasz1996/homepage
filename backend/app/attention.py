@@ -1112,10 +1112,22 @@ async def oidc_secret(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
                  {"window": "security", "tab": "sso"}, sig="fout", since=v.get("at"))]
 
 
+async def oidc_redirect_http(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 31 nr. 5: de laatste login via Authentik begon met een redirect-URI over http."""
+    v = await _state(db, "oidc_redirect")
+    if not v.get("uri"):
+        return []
+    return [item("oidc-redirect-http", "warn", "beveiliging", "De redirect-URI van Authentik is http, niet https",
+                 f"Een login via Authentik gebruikte {v['uri']}: de browser brengt de code dan onversleuteld terug, en "
+                 "met een https-adres in Authentik mislukt het. Kijk na of NPM X-Forwarded-Proto meestuurt, of vul in "
+                 "⚿ → authentik de basis-URL in (https://…).", {"window": "security", "tab": "sso"},
+                 sig=v["uri"], since=v.get("at"))]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http)
 
 
 log = logging.getLogger("homepage.aandacht")
