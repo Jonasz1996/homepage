@@ -37,7 +37,7 @@
   let dnsRecord = $state(c0.record || 'A')
   // Ronde 17: soorten die een protocol spreken (zoals Uptime Kuma), met hun standaardpoort.
   const PROTOCOLS = { redis: ['Redis', 6379], postgres: ['PostgreSQL', 5432], mysql: ['MySQL / MariaDB', 3306],
-    mqtt: ['MQTT', 1883], mongodb: ['MongoDB', 27017], rabbitmq: ['RabbitMQ', 5672], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
+    mqtt: ['MQTT', 1883], mongodb: ['MongoDB', 27017], rabbitmq: ['RabbitMQ', 5672], sqlserver: ['SQL Server', 1433], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
   const LOCAL = ['http', 'tcp', 'ping', 'dns', ...Object.keys(PROTOCOLS)]
   const targetHint = (t) => t === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.0.10:22'
     : t === 'ping' ? 'leeg = host uit de URL, of 192.168.0.10'
