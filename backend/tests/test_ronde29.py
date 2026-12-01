@@ -170,3 +170,12 @@ async def test_aandacht_token_ongebruikt(authed):
     await db.commit()
     await agen.aclose()
     assert idle(await authed.get("/api/attention")) == []
+
+
+# --- nr. 7: tokennaam uniek per account --------------------------------------------------------------------------------
+
+async def test_tokennaam_uniek(authed):
+    assert (await authed.post("/api/tokens", json={"name": "Firefox"})).status_code == 201
+    r = await authed.post("/api/tokens", json={"name": " firefox "})
+    assert r.status_code == 409 and "vernieuw" in r.json()["detail"]
+    assert (await authed.post("/api/tokens", json={"name": "firefox-2"})).status_code == 201
