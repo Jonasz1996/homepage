@@ -4,11 +4,12 @@ Zoals de Authentik-widget van homepage.dev: gebruikers, logins en mislukte login
 homepage.dev niet toont: de versie (en of er een nieuwere is), de workers en of elke outpost verbonden is. Een outpost
 zonder verbonden instantie betekent dat de apps erachter (forward-auth via NPM) niet meer binnenlaten.
 
-Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/, /outposts/instances/ en
-/crypto/certificatekeypairs/ (de vervaldatum van de certificaten; zonder dat recht valt dat gewoon weg).
+Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/ en /outposts/instances/,
+plus /crypto/certificatekeypairs/ (de vervaldatum van de certificaten) en /core/applications/ (de apps achter de
+login); zonder die rechten vallen die twee gewoon weg.
 Het token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een (service)account dat
-die dingen mag zien (bv. een eigen groep met de rechten view_user, view_event, view_outpost en view_certificatekeypair,
-of een beheerder).
+die dingen mag zien (bv. een eigen groep met de rechten view_user, view_event, view_outpost, view_certificatekeypair
+en view_application, of een beheerder).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -27,6 +28,7 @@ MAX_OUTPOSTS = 50
 # Zoveel mislukte logins toont het mini dashboard (ronde 12 nr. 1).
 FAILED_ROWS = 10
 MAX_CERTS = 100
+MAX_APPS = 200
 # Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
 CERT_WARN_DAYS = 30
 
@@ -77,6 +79,17 @@ def cert_field(certs: list[dict], now: datetime) -> dict | None:
         return field("certificaat", f"{first['name']} verlopen", "err")
     lvl = "warn" if days < CERT_WARN_DAYS else "ok"
     return field("certificaat", f"{first['name']}: nog {int(days)} dagen", lvl)
+
+
+def app_row(a: dict) -> list[dict]:
+    """Eén applicatie: naam (met de link om ze te openen), de soort provider en de naam ervan."""
+    prov = a.get("provider_obj") if isinstance(a.get("provider_obj"), dict) else {}
+    launch = str(a.get("launch_url") or a.get("meta_launch_url") or "")
+    href = launch if launch.lower().startswith(("http://", "https://")) else None
+    kind = str(prov.get("verbose_name") or prov.get("component") or "").removeprefix("ak-provider-").removesuffix("-form")
+    return [cell(str(a.get("name") or a.get("slug") or "?")[:100], None, href),
+            cell(kind or ("geen provider" if not prov else "—"), None if prov else "warn"),
+            cell(str(prov.get("name") or "—")[:100])]
 
 
 def version_field(v: dict) -> dict:
@@ -189,6 +202,16 @@ class Authentik(Integration):
         return [{"name": str(c.get("name") or "?")[:100], "expires": _when(c.get("cert_expiry"))}
                 for c in rows if isinstance(c, dict)]
 
+    async def applications(self) -> list[dict] | None:
+        """De applicaties in Authentik (ronde 12 nr. 4), of None als het token ze niet mag zien (recht
+        view_application)."""
+        try:
+            data = await self.get("/core/applications/", page_size=MAX_APPS, ordering="name")
+        except IntegrationError:
+            return None
+        rows = (data.get("results") or []) if isinstance(data, dict) else []
+        return [a for a in rows if isinstance(a, dict)]
+
     async def outposts(self) -> list[tuple[dict, list[dict]]]:
         data = await self.get("/outposts/instances/", page_size=MAX_OUTPOSTS)
         out = []
@@ -274,6 +297,11 @@ class Authentik(Integration):
                                                                "providers"],
              "empty": "Geen outposts (of het token mag ze niet zien).", "rows": rows},
         ]
+        apps = await self.applications()
+        if apps is not None:
+            sections.append({"kind": "table", "title": "applicaties", "filter": len(apps) > 10,
+                             "columns": ["naam", "provider", "naam provider"],
+                             "empty": "Geen applicaties.", "rows": [app_row(a) for a in apps]})
         failed = await self.failed_events()
         if failed is not None:
             sections.append({"kind": "table", "title": "laatste mislukte logins", "columns": ["wanneer", "naam", "IP"],

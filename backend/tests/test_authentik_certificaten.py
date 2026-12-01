@@ -55,3 +55,36 @@ def test_veld_het_eerst_verlopende():
     assert cert_field([{"name": "x", "expires": NOW - timedelta(days=1)}], NOW) == {
         "label": "certificaat", "value": "x verlopen", "level": "err"}
     assert cert_field([{"name": "y", "expires": None}], NOW) is None
+
+
+# Ronde 12 nr. 4: de applicaties in Authentik.
+
+def test_app_rij():
+    from app.integrations.authentik import app_row
+    r = app_row({"name": "Grafana", "launch_url": "https://grafana.example/",
+                 "provider_obj": {"name": "grafana-oidc", "verbose_name": "OAuth2/OpenID Provider"}})
+    assert [c["v"] for c in r] == ["Grafana", "OAuth2/OpenID Provider", "grafana-oidc"]
+    assert r[0]["href"] == "https://grafana.example/"
+    r = app_row({"slug": "zonder", "launch_url": "javascript:alert(1)", "provider_obj": None})
+    assert r[0]["v"] == "zonder" and "href" not in r[0]
+    assert (r[1]["v"], r[1]["level"]) == ("geen provider", "warn")
+
+
+async def test_apps_in_het_mini_dashboard():
+    from .test_authentik_tegel import api
+
+    handler, _ = api({"ldap": [{"last_seen": iso(NOW)}]})
+
+    def met_apps(req):
+        if req.url.path == "/api/v3/core/applications/":
+            return httpx.Response(200, json={"results": [{"name": "Plex", "provider_obj": {"name": "plex-proxy",
+                                                                                         "verbose_name": "Proxy Provider"}}]})
+        return handler(req)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(met_apps)) as c:
+        d = await Authentik("https://auth.example", {}, {"token": "tok"}, c).detail()
+    [t] = [s for s in d["sections"] if s["title"] == "applicaties"]
+    assert [[x["v"] for x in r] for r in t["rows"]] == [["Plex", "Proxy Provider", "plex-proxy"]]
+    # Zonder recht (de nagebootste API geeft 404): geen tabel.
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        d = await Authentik("https://auth.example", {}, {"token": "tok"}, c).detail()
+    assert "applicaties" not in [s["title"] for s in d["sections"]]

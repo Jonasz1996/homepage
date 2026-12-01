@@ -38,7 +38,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    online, status, rol, updates en herstart, met een link naar de node in ClusterForge.
    (Eerst gepland: een node die lang offline is in Aandacht. Dat bestond al: de nodetegel is dan down, en een tegel
    die down is staat in Aandacht met "al ...", behalve in onderhoud.)
-4. [ ] **SSO: de apps in Authentik.** In het mini dashboard een tabel met de applicaties in Authentik: naam, provider
+4. [x] (#199) **SSO: de apps in Authentik.** In het mini dashboard een tabel met de applicaties in Authentik: naam, provider
    (proxy, OIDC, SAML, LDAP) en de link. Zo zie je welke apps achter de login zitten.
    (Eerst gepland: een DNS-check met een verwacht antwoord. Dat bestond al via `expect`.)
 5. [ ] **UX: een voorvertoning bij de Kuma-import.** Voor het bewaren: welke tegels erbij komen, met welke check, en

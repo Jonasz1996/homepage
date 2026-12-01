@@ -169,6 +169,10 @@ Ook de certificaten in Authentik (van de outposts, SAML en OIDC) staan in Tokenv
 dan komt het in Aandacht. Het mini dashboard toont het certificaat dat het eerst verloopt. Daarvoor moet het token de
 certificaten mogen zien (recht `view_certificatekeypair`, een beheerder kan het altijd). Zonder dat recht valt het weg.
 
+Het mini dashboard toont ook de applicaties in Authentik: naam (met de link om ze te openen), de soort provider (proxy,
+OIDC, SAML, LDAP) en de naam ervan. Een applicatie zonder provider staat in het oranje: die laat niemand binnen. Daarvoor
+heeft het token het recht `view_application` nodig.
+
 ## Wat het dashboard controleert
 
 - OIDC: handtekening van het ID-token (JWKS), issuer, audience, nonce, PKCE en (standaard) `amr` met een tweede factor.
