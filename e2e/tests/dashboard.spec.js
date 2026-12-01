@@ -1487,9 +1487,8 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   const checks = Object.fromEntries(kuma.groups.flatMap((g) => g.services).map((s) => [s.name, s.check]))
   expect(checks['Kuma-web'].type).toBe('http')
   expect(checks['Kuma-ssh']).toMatchObject({ type: 'tcp', target: '192.168.0.20:22' })
-  // De tekst staat nog in het venster: sluiten vraagt of je die wil weggooien.
+  // De knop Sluiten onderaan sluit meteen (de import is gebeurd); ✕ of Escape zou eerst vragen.
   await win.getByRole('button', { name: 'Sluiten' }).last().click()
-  await page.getByRole('button', { name: 'Weggooien' }).click()
   await expect(win).toHaveCount(0)
   await page.getByRole('button', { name: '✓ klaar' }).click()
 })
