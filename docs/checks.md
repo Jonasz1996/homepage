@@ -121,6 +121,62 @@ als doel als je de server zelf wil. Meer in de README, [Checks rechtstreeks, zon
 
 ---
 
+## Geschiedenis als CSV
+
+In de details van een tegel staat bij de grafiek een link **CSV**: tijd, status, ms en fout van de gekozen periode,
+om in een rekenblad te openen. Een kijker ziet die link niet.
+
+---
+
+## Alle velden
+
+Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Leeg of weg = de standaard.
+
+| Veld | Bij | Betekenis |
+|---|---|---|
+| `type` | alle | `http`, `tcp`, `ping`, `dns`, `push`, `container` of `api` |
+| `target` | alle | het doel; leeg = uit de URL van de tegel |
+| `interval` | alle | seconden tussen twee checks (15 tot 86400, standaard 60) |
+| `down_after` | alle | down na zoveel mislukte checks op rij (1 tot 10) |
+| `retry_interval` | alle | bij twijfel sneller opnieuw, na zoveel seconden |
+| `remind_hours` | alle | zolang down: elke zoveel uur een herinnering (0 = nooit) |
+| `slow_ms` | http, tcp, ping, dns | het label *traag* boven zoveel ms |
+| `ping_count` | ping | pakketten per ping (1 tot 10, standaard 3) |
+| `loss_pct` | ping | het label *verlies* vanaf zoveel % (standaard 50) |
+| `notify` | alle | `push` (hier en gsm), `centrum` (alleen hier) of `uit` |
+| `cert_notify` | http, tcp met TLS | `false` = geen melding als het certificaat bijna verloopt |
+| `paused` | alle | `true` = gepauzeerd |
+| `direct` | http, tcp, ping | `false` = via de naam (DNS en NPM) checken, niet rechtstreeks |
+| `insecure` | http, tcp met TLS | certificaatfouten negeren |
+| `keyword` | http | een woord dat op de pagina moet staan |
+| `keyword_absent` | http | `true` = het woord mag er juist niet staan |
+| `json_path` | http, api | een JSON-veld, bv. `status.health` |
+| `json_value` | http, api | de waarde die dat veld moet hebben |
+| `accept` | http | goede statuscodes, bv. `200-299,401` |
+| `follow_redirects` | http | doorverwijzingen volgen |
+| `same_host` | http | oud, niet meer nodig: een doorverwijzing naar een andere host is altijd down |
+| `redirect_ok` | http | `true` = een doorverwijzing naar een andere host is gezond |
+| `timeout` | alle | seconden voor de check opgeeft (1 tot 60) |
+| `method` | http | `GET`, `HEAD` of `POST` |
+| `body` | http | wat er met POST meegaat |
+| `body_type` | http | `json`, `form` of `text` |
+| `headers` | http | extra headers, zonder wachtwoorden |
+| `header_name` | http | een header in het antwoord die er moet zijn |
+| `header_value` | http | wat die header moet bevatten |
+| `dns_server` | dns | het IP van de DNS-server (bv. AdGuard) |
+| `dns_port` | dns | de poort van die server (standaard 53) |
+| `record` | dns | `A`, `AAAA`, `CNAME`, `MX`, `TXT` of `NS` |
+| `expect` | dns | het verwachte antwoord, bv. een IP bij A |
+| `tls` | tcp | ook een TLS-handshake |
+| `tls_name` | tcp met TLS | de naam op het certificaat als het doel een IP is |
+| `starttls` | tcp met TLS | eerst STARTTLS: `smtp`, `imap` of `pop3` |
+| `portainer_id` | container | de Portainer-tegel |
+| `env` | container | de omgeving in Portainer |
+| `container` | container | de naam van de container |
+| `path` | api | het pad bij de API van de tegel |
+
+---
+
 ## Problemen
 
 - **Alle tegels down tegelijk**: de container bereikt zijn DNS of het netwerk niet. Eén melding in plaats van honderd,

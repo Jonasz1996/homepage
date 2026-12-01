@@ -49,8 +49,8 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
 7. [x] (#202) **Performance: de outposts van Authentik tegelijk.** De Authentik-tegel vraagt de gezondheid van elke outpost
    na elkaar op; tegelijk (met een grens) is sneller bij veel outposts.
    (Eerst gepland: gzip in nginx. Dat stond al aan.)
-8. [ ] **Docs: de nieuwe checks.** `docs/checks.md` bijwerken met pakketverlies, de header-check en de CSV van de
-   geschiedenis.
+8. [x] (#203) **Docs: de nieuwe checks.** `docs/checks.md` bijwerken met pakketverlies, de header-check en de CSV van de
+   geschiedenis. (Pakketverlies en de header-check stonden er al; erbij: de CSV en een tabel met alle velden.)
 9. [ ] **Test: elk veld van een check staat in de docs.** Een test die eist dat elk veld van CheckIn in
    `docs/checks.md` staat, zoals de test voor de integraties.
 10. [ ] **Test: e2e voor de Kuma-import.** Een Kuma-back-up importeren in de browser geeft de tegels met hun checks.
