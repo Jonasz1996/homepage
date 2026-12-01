@@ -89,3 +89,36 @@ def test_vip_houder_gemarkeerd():
     assert rows == {"node1": False, "node2": True}
     assert nodesleutel.vip_houders(None) == set()
     assert nodesleutel.vip_houders({"vip": "rommel"}) == set()
+
+
+async def _zet_skew(skew):
+    agen, db = await _db()
+    try:
+        st = await db.get(AppState, nodesleutel.KEY)
+        now = datetime.now(timezone.utc).isoformat()
+        value = {nodesleutel.node_name(): {"at": now, "skew": skew}}
+        if st:
+            st.value = value
+        else:
+            db.add(AppState(key=nodesleutel.KEY, value=value))
+        await db.commit()
+    finally:
+        await agen.aclose()
+
+
+async def test_login_totp_fout_met_klokhint(authed):
+    """Ronde 33 nr. 6: een foute 2FA-code bij een node met een verkeerde klok zegt dat erbij; anders niet."""
+    from .conftest import PASSWORD
+
+    await authed.post("/api/auth/logout")
+    body = {"username": "jonas", "password": PASSWORD, "code": "000000"}
+    await _zet_skew(2.0)
+    r = await authed.post("/api/auth/login", json=body)
+    assert r.status_code == 401 and r.json()["detail"] == "2FA-code klopt niet"
+    await _zet_skew(-95.0)
+    r = await authed.post("/api/auth/login", json=body)
+    assert r.status_code == 401
+    assert "loopt 95 s achter" in r.json()["detail"] and nodesleutel.node_name() in r.json()["detail"]
+    # Zonder juist wachtwoord nooit iets over de klok.
+    r = await authed.post("/api/auth/login", json={**body, "password": "fout-wachtwoord"})
+    assert "klok" not in r.text
