@@ -838,6 +838,25 @@ async def token_expiry(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
             for key, level, title, text in tok.attention_items(await _state(db, tok.STATE_KEY), now)]
 
 
+# Ronde 13 nr. 3: het beveiligingsniveau van ClusterForge (SOC) dat in Aandacht komt, met het niveau van het punt.
+CF_SOC = {"verhoogd": "warn", "kritiek": "err"}
+
+
+async def clusterforge_soc(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Het beveiligingsoverzicht van ClusterForge staat op verhoogd of kritiek (uit de laatste sync van het beheer)."""
+    from .clusterforge_sync import STATE_KEY
+
+    v = await _state(db, STATE_KEY)
+    soc = v.get("soc") or {}
+    level = CF_SOC.get(str(soc.get("level") or ""))
+    if not v.get("service_id") or (v.get("last") or {}).get("error") or not level:
+        return []
+    reason = soc.get("reason") or "geen reden opgegeven"
+    return [item("cf-soc", level, "beveiliging", f"Beveiliging in ClusterForge: {soc.get('label') or soc.get('level')}",
+                 f"{reason}. Kijk in ClusterForge bij het beveiligingsoverzicht (SOC): aanvallen, bans en onbeschermde "
+                 "nodes.", {"window": "detail", "service_id": v["service_id"]}, sig=f"{soc.get('level')}|{reason}")]
+
+
 CF_FLAP = 3
 CF_FLAP_WINDOW = timedelta(hours=24)
 
@@ -884,7 +903,7 @@ async def clusterforge_failovers(db: AsyncSession, now: datetime, ctx: dict) -> 
 
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
-           clusterforge_nodes, clusterforge_failovers)
+           clusterforge_nodes, clusterforge_failovers, clusterforge_soc)
 
 
 log = logging.getLogger("homepage.aandacht")

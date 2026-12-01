@@ -152,6 +152,14 @@ def node_attention(clusters: list[dict], nodes: list[dict]) -> list[dict]:
     return sorted(out.values(), key=lambda c: c["name"].lower())
 
 
+def soc_state(s: dict | None, integ: ClusterForge) -> dict | None:
+    """Wat Aandacht van het SOC-overzicht nodig heeft: niveau, label, reden en de link."""
+    if not isinstance(s, dict) or not s.get("level"):
+        return None
+    return {"level": str(s.get("level"))[:20], "label": str(s.get("level_label") or s.get("level"))[:40],
+            "reason": str(s.get("reason") or "")[:300], "url": integ.link(s.get("url"))}
+
+
 def failovers(prev: dict, clusters: list[dict]) -> tuple[dict, list[dict]]:
     """Ronde 9 nr. 6: welke VIP's naar een andere node gingen sinds de vorige ronde.
 
@@ -243,6 +251,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         nodes = await integ.nodes() if value.get("nodes", True) else []
     except IntegrationError as e:
         return done({"error": str(e)[:300]})
+    # Ronde 13 nr. 3: het beveiligingsoverzicht, voor Aandacht. Een token voor enkele clusters ziet het niet: dan weg.
+    value["soc"] = soc_state(await integ.soc_or_none(), integ)
 
     groups_want, tiles_want = _desired(integ, clusters, nodes)
     value["vip"], moved = failovers(value.get("vip") or {}, clusters)
