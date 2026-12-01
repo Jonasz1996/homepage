@@ -4,6 +4,48 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 192,
+    datum: '2026-12-01',
+    titel: 'Responstijd op de statuspagina',
+    items: ['Zet in de instellingen van de statuspagina \'responstijd tonen\' aan, en elke tegel krijgt de gemiddelde responstijd van de laatste 24 uur.'],
+    instellen: ['Statuspagina-instellingen: responstijd tonen (optioneel)'],
+  },
+  {
+    nr: 191,
+    datum: '2026-12-01',
+    titel: 'Duidelijke certificaatfouten',
+    items: ['Redis, MQTT en wss:// met TLS tonen bij een ongeldig of zelfondertekend certificaat een duidelijke fout in plaats van een technische melding.'],
+    instellen: [],
+  },
+  {
+    nr: 190,
+    datum: '2026-12-01',
+    titel: 'Kuma-import: meldingen per monitor',
+    items: ['Bij het importeren uit Uptime Kuma komen de meldingen per monitor mee: ntfy wordt melden via ntfy, een webhook wordt de webhook van de check.'],
+    instellen: [],
+  },
+  {
+    nr: 189,
+    datum: '2026-12-01',
+    titel: 'MongoDB-check',
+    items: ['Nieuw check-type mongodb: vraagt hello aan de server en toont bij een replica set de rol (primary of secondary). Een server die een login vraagt, telt als bereikbaar.'],
+    instellen: [],
+  },
+  {
+    nr: 188,
+    datum: '2026-12-01',
+    titel: 'Webhooks per check: veiliger en zichtbaar',
+    items: ['Lukt de webhook van een tegel niet, dan zie je de fout in de details van de tegel en na een uur in Aandacht. Een webhook naar link-local of het dashboard zelf wordt geweigerd, ook als de naam ernaar wijst. Een trage webhook houdt de andere tegels niet meer op.'],
+    instellen: [],
+  },
+  {
+    nr: 187,
+    datum: '2026-12-01',
+    titel: 'Omgekeerde check en instelfouten',
+    items: ['Een omgekeerde check (omhoog = down) maakt van een instelfout, zoals een ontbrekend doel of een verkeerde poort, geen groen meer: die blijft rood.'],
+    instellen: [],
+  },
+  {
     nr: 186,
     datum: '2026-12-01',
     titel: 'Iconen in de voorvertoning',
