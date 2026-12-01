@@ -154,7 +154,7 @@ def occurrences(spec: Spec, start: datetime, end: datetime, tz=timezone.utc, lim
     """Alle tijdstippen (UTC) tussen start en end, in de tijdzone van de machine uitgerekend."""
     out: list[datetime] = []
     local = start.astimezone(tz)
-    day = datetime(local.year, local.month, local.day)
+    day = datetime(local.year, local.month, local.day)  # noqa: DTZ001 - bewust naïef: rekenen in lokale wandkloktijd
     last = end.astimezone(tz).replace(tzinfo=None)
     hours, minutes = sorted(spec.hours), sorted(spec.minutes)
     while day <= last and len(out) < limit:

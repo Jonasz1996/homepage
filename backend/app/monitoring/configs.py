@@ -238,7 +238,7 @@ async def run_configs(db: AsyncSession, http: HttpClients) -> dict:
         lines = [f"{v.name}: +{v.added} −{v.removed}" for v in changed[:15]]
         notify(db, f"{len(changed)} configuratie{'s' if len(changed) != 1 else ''} gewijzigd", "\n".join(lines),
                level="info", source="config")
-    value = {"at": now.isoformat(), "date": datetime.now().date().isoformat(), "items": len(items),
+    value = {"at": now.isoformat(), "date": datetime.now().astimezone().date().isoformat(), "items": len(items),
              "changed": len(changed), "errors": errors}
     st = await db.get(AppState, LAST_KEY)
     if st:

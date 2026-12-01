@@ -151,12 +151,12 @@ def parse_dt(p: Prop, tz: ZoneInfo) -> tuple[datetime, bool]:
     """(tijdstip met tijdzone, hele dag?) uit DTSTART, DTEND, EXDATE of RECURRENCE-ID."""
     v = p.value.strip().split(",")[0]
     if p.params.get("VALUE", "").upper() == "DATE" or re.fullmatch(r"\d{8}", v):
-        d = datetime.strptime(v[:8], "%Y%m%d")
+        d = datetime.strptime(v[:8], "%Y%m%d")  # noqa: DTZ007 - tijdzone volgt hieronder
         return d.replace(tzinfo=tz), True
     m = re.fullmatch(r"(\d{8})T(\d{4})(\d{2})?(Z?)", v)
     if not m:
         raise ValueError(f"onbekende datum {v!r}")
-    d = datetime.strptime(m.group(1) + m.group(2) + (m.group(3) or "00"), "%Y%m%d%H%M%S")
+    d = datetime.strptime(m.group(1) + m.group(2) + (m.group(3) or "00"), "%Y%m%d%H%M%S")  # noqa: DTZ007 - tijdzone volgt hieronder
     if m.group(4):
         return d.replace(tzinfo=timezone.utc), False
     return d.replace(tzinfo=_zone(p.params.get("TZID"), tz)), False
