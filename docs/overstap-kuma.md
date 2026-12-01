@@ -23,7 +23,7 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 | Kuma | Homepage |
 |---|---|
 | HTTP(s) | HTTP-check, met *ignore TLS* (eigen certificaat), methode (ook PUT, PATCH, DELETE en OPTIONS), extra statuscodes, body, headers, time-out, *max redirects* 0 (niet volgen) en *cache buster* |
-| HTTP(s) - Keyword | HTTP-check met woord (ook *invert keyword*: het woord mag er niet staan) |
+| HTTP(s) - Keyword | HTTP-check met woord, hoofdlettergevoelig zoals in Kuma (ook *invert keyword*: het woord mag er niet staan) |
 | HTTP(s) - Json Query | HTTP-check met het JSON-pad (`$.status`) en bij *==* de verwachte waarde; een andere voorwaarde (`>`, *contains*) of een JSONata-functie niet |
 | HTTP(s) - Browser Engine | gewone HTTP-check op hetzelfde adres |
 | TCP Port | TCP-check `host:poort` |

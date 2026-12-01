@@ -372,6 +372,7 @@ def kuma_check(m: dict) -> dict | None:
             check["keyword"] = str(m["keyword"])[:200]
             if m.get("invertKeyword"):
                 check["keyword_absent"] = True
+            check["keyword_case"] = True  # in Kuma is het woord altijd hoofdlettergevoelig
         return check
     host = str(m.get("hostname") or "").strip()
     if kind == "port" and host and m.get("port"):

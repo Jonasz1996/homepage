@@ -26,6 +26,7 @@
   let checkInsecure = $state(!!c0.insecure)
   let keyword = $state(c0.keyword || '')
   let keywordAbsent = $state(!!c0.keyword_absent)
+  let keywordCase = $state(!!c0.keyword_case)
   let headerName = $state(c0.header_name || '')
   let headerValue = $state(c0.header_value || '')
   let jsonPath = $state(c0.json_path || '')
@@ -227,7 +228,7 @@
       const headers = headersObj()
       Object.assign(c, {
         ...(checkInsecure ? { insecure: true } : {}),
-        ...(keyword.trim() ? { keyword: keyword.trim(), keyword_absent: keywordAbsent } : {}),
+        ...(keyword.trim() ? { keyword: keyword.trim(), keyword_absent: keywordAbsent, ...(keywordCase ? { keyword_case: true } : {}) } : {}),
         ...(headerName.trim() ? { header_name: headerName.trim(), header_value: headerValue.trim() || null } : {}),
         ...(accept.trim() ? { accept: accept.replace(/\s/g, '') } : {}),
         ...(!followRedirects ? { follow_redirects: false } : {}),
@@ -481,6 +482,7 @@
             <label class="lbl" for="sf-kw">Woord op de pagina (optioneel)</label>
             <input id="sf-kw" bind:value={keyword} placeholder="bv. Jellyfin" />
             <label class="chk"><input type="checkbox" bind:checked={keywordAbsent} disabled={!keyword.trim()} /> mag er juist niet staan</label>
+            <label class="chk"><input type="checkbox" bind:checked={keywordCase} disabled={!keyword.trim()} /> hoofdletters tellen</label>
           </div>
           <div>
             <label class="lbl" for="sf-jp">JSON-veld (optioneel)</label>

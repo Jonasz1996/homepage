@@ -92,6 +92,8 @@ class CheckIn(BaseModel):
     insecure: bool | None = None
     keyword: str | None = Field(default=None, max_length=200)
     keyword_absent: bool | None = None
+    # Ronde 22 nr. 6: het woord met de juiste hoofdletters (zoals in Uptime Kuma); standaard maakt het niet uit.
+    keyword_case: bool | None = None
     json_path: str | None = Field(default=None, max_length=200)
     json_value: str | None = Field(default=None, max_length=200)
     accept: str | None = Field(default=None, max_length=200)
@@ -260,6 +262,8 @@ class CheckIn(BaseModel):
             self.community = self.oid = self.snmp_version = None
         if self.type != "http":
             self.cache_bust = None
+        if self.type != "http" or not self.keyword:
+            self.keyword_case = None
         if self.type != "http" or not self.header_name:
             self.header_name = self.header_value = None
         if self.retry_interval and self.retry_interval > self.interval:
