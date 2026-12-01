@@ -100,3 +100,11 @@ async def test_glance_import(authed):
     layout = (await authed.get("/api/layout")).json()
     page = next(p for p in layout["pages"] if p["name"] == "Home")
     assert [g["name"] for g in page["groups"]] == ["Werk", "Bladwijzers", "Diensten"]
+
+
+def test_clusterforge_omgeving_als_tag():
+    from app.clusterforge_sync import cf_tags
+
+    assert cf_tags("db", "prod") == ["clusterforge", "db", "prod"]
+    assert cf_tags("db", "") == ["clusterforge", "db"] and cf_tags(None) == ["clusterforge"]
+    assert cf_tags("db", "<x>") == ["clusterforge", "db"]
