@@ -575,6 +575,38 @@ test('tags: # toont ze, aanklikken in de details, en wat een versie veranderde',
   await page.reload()
 })
 
+test('onderhoud voor een tag, en wat terugzetten verandert', async () => {
+  // Ronde 23 nr. 1, 2 en 7.
+  const H = { 'X-Requested-With': 'homepage' }
+  const group = (await (await page.request.get('/api/layout', { headers: H })).json()).pages[0].groups[0].id
+  const a = await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name: 'E2E Emby', tags: ['E2E media server'] } })).json()
+  await page.reload()
+  const box = page.getByLabel('Zoeken')
+  await box.fill('#e2e_me')
+  await page.getByRole('group', { name: 'tags' }).getByRole('button', { name: /#E2E media server/ }).click()
+  await expect(box).toHaveValue('#e2e_media_server ')
+  const maint = page.getByRole('group', { name: /onderhoud voor #E2E media server/ })
+  await maint.getByRole('button', { name: '1 u' }).click()
+  await confirm2fa(maint.getByText('✓ 1 tegels in onderhoud'))
+  await expect(maint.getByText('✓ 1 tegels in onderhoud')).toBeVisible()
+  expect((await (await page.request.get(`/api/services/${a.id}`, { headers: H })).json()).maintenance_until).toBeTruthy()
+  await maint.getByRole('button', { name: 'stoppen' }).click()
+  await expect(maint.getByText('✓ onderhoud gestopt voor 1 tegels')).toBeVisible()
+  await box.fill('')
+  // Terugzetten naar de versie van voor de tegel: de vraag zegt dat hij verdwijnt.
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'versies' }).first().click()
+  const win = page.getByRole('dialog', { name: 'git log --layout' })
+  await win.getByRole('button', { name: 'Terugzetten' }).first().click()
+  const vraag = page.getByRole('dialog', { name: 'bevestigen' })
+  await expect(vraag.getByRole('list', { name: 'wat er verandert' })).toContainText('tegel E2E Emby weg uit')
+  await vraag.getByRole('button', { name: 'Annuleren' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+  await page.request.delete(`/api/services/${a.id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
