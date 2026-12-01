@@ -80,7 +80,7 @@ def resolver(state: dict) -> tuple[links.Resolver, dict[str, dict]]:
                 machines.setdefault(mid, {"id": mid, "label": n["name"], "kind": "machine", "node": None})
                 res.add(mid, n.get("name"))
             res.add(mid, n.get("ip"))
-    for _cid, c in (state.get("clusters") or {}).items():
+    for c in (state.get("clusters") or {}).values():
         if c["target"] not in machines:
             machines[c["target"]] = {"id": c["target"], "label": c["name"], "kind": "cluster"}
     return res, machines

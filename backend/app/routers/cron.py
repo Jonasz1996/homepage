@@ -67,9 +67,9 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
         if not j.system and j.last_status in ("fout", "gemist"):
             c[j.last_status] += 1
     targets = state.get("targets", [])
-    for _cid, c in (state.get("clusters") or {}).items():
-        if not any(t["key"] == c["target"] for t in targets):
-            targets = [{"key": c["target"], "name": c["name"], "cluster": True, "error": None}] + targets
+    for cl in (state.get("clusters") or {}).values():
+        if not any(t["key"] == cl["target"] for t in targets):
+            targets = [{"key": cl["target"], "name": cl["name"], "cluster": True, "error": None}, *targets]
     for t in targets:
         t["counts"] = counts.get(t["key"], {"jobs": 0, "system": 0, "fout": 0, "gemist": 0})
     upcoming = sorted((j for j in active if j.next_run_at and j.enabled), key=lambda j: views._aware(j.next_run_at))[:6]
