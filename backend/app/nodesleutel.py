@@ -125,3 +125,14 @@ def versie_problemen(nodes: dict, now: datetime) -> list[str]:
         out.append("Niet elke node draait dezelfde code (" + " / ".join(", ".join(g) for g in codes.values())
                    + "): bouw dezelfde versie op elke node (ClusterForge → Toepassen) en herstart de API daar.")
     return out
+
+
+def overzicht(nodes: dict, now: datetime, cfg: dict) -> dict:
+    """Ronde 31 nr. 2: de nodes voor Gezondheid → homepage zelf en de diagnose. Nooit de sleutel zelf, alleen de
+    vingerafdruk; het client secret alleen als leesbaar of niet."""
+    me = node_name()
+    rows = [{"name": h, "deze": h == me, "code": v.get("code"), "started": v.get("started"), "key": v.get("key"),
+             "oidc": v.get("oidc"), "at": v.get("at"), "stale": bool(v.get("stale")),
+             "levend": _recent(v.get("at"), now, LEVEND)}
+            for h, v in sorted(nodes.items()) if isinstance(v, dict) and _recent(v.get("at"), now)]
+    return {"nodes": rows, "problemen": problems(nodes, now, cfg) + versie_problemen(nodes, now)}
