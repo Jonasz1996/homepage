@@ -40,6 +40,9 @@ Zonder Telegram, mail of een dienst van buiten: het dashboard versleutelt zelf (
 2. **Instellingen → Meldingen op je gsm → Dit toestel meldingen laten krijgen**.
 3. Kies per toestel vanaf welk niveau: alleen storingen (*err*), ook waarschuwingen (*warn*), of alles (*info*).
 
+De **nachtrust** uit de ntfy-instellingen geldt ook hier: dan komt alleen rood (en het herstel ervan) en het
+weekrapport. De rest blijft in het meldingencentrum.
+
 Wat altijd komt, ongeacht het niveau:
 
 - **Aanmeldingen en beveiliging** (bv. een login vanaf een nieuw IP, iets dat meldingen stillegt), vanaf *warn*.
