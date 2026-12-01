@@ -68,8 +68,10 @@ async def test_tegel_en_mini_dashboard():
             ("authentik Embedded Outpost", "ok", 3), ("ldap", "ok", 1)]
         assert {i["label"]: i["value"] for i in d["sections"][0]["items"]}["workers"] == 1
         # Ronde 12 nr. 1: de laatste mislukte logins, met de getypte naam en het IP.
-        failed = d["sections"][2]
-        assert failed["title"] == "laatste mislukte logins"
+        by = {sec["title"]: sec for sec in d["sections"]}
+        failed = by["laatste mislukte logins"]
+        # Ronde 13 nr. 1: ook de laatste geslaagde logins.
+        assert len(by["laatste logins"]["rows"]) == 3 and by["laatste logins"]["columns"] == ["wanneer", "wie", "IP"]
         assert [(r[1]["v"], r[2]["v"]) for r in failed["rows"]] == [("jonas", "203.0.113.7"), ("?", "—")]
         assert await a.health() == {"version": "2025.10.1"}
     # Alleen lezen.

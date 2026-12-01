@@ -25,6 +25,30 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 13 (2026-12-01)
+
+Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er iets anders in de plaats.
+
+1. [x] (#206) **SSO: de laatste geslaagde logins in Authentik.** In het mini dashboard de laatste 10 logins: wie, wanneer en
+   van welk IP. Zo zie je een login op een vreemd uur of van een vreemd adres.
+2. [ ] **SSO: waar de mislukte logins vandaan komen.** Per IP het aantal mislukte logins van de laatste 24 uur (de 5
+   grootste), zodat je ziet of het één adres is dat blijft proberen.
+3. [ ] **ClusterForge: een verhoogd beveiligingsniveau in Aandacht.** Staat het beveiligingsoverzicht (SOC) van
+   ClusterForge op verhoogd of kritiek, dan een punt in Aandacht, met de reden.
+4. [ ] **Bugs: ruff DTZ.** Datums zonder tijdzone opsporen (now() zonder tz, strptime zonder %z) en rechtzetten waar
+   het een verkeerde tijd kan geven.
+5. [ ] **Bugs: ruff PLW.** Een variabele die zichzelf toekent, een lusvariabele die overschreven wordt: nakijken en
+   oplossen wat echt fout kan gaan.
+6. [ ] **UX: een bestand in het importvenster slepen.** Een bestand op het tekstvak laten vallen, in plaats van eerst
+   *bestand kiezen*.
+7. [ ] **Security: een grens op importeren.** Een import van tienduizenden tegels kan het dashboard traag maken: een
+   grens op het aantal tegels per import, met een duidelijke fout.
+8. [ ] **Docs: de rechten van het Authentik-token.** In `docs/authentik.md` een tabel: welk recht, en wat de tegel
+   ermee toont. Zonder een recht valt alleen dat deel weg.
+9. [ ] **Test: alle soorten monitors van Kuma.** Een test die elke soort van Uptime Kuma door de import haalt: welke een
+   check worden en welke wegvallen, zodat er niets onverwacht verdwijnt.
+10. [ ] **UX: in de voorvertoning kiezen wat je importeert.** Per tegel een vinkje: wat je uitvinkt, komt niet mee.
+
 ## Ronde 12 (2026-12-01)
 
 Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er iets anders in de plaats.
