@@ -42,6 +42,19 @@
   // Ronde 22 nr. 2: na # de tags om aan te vullen (alleen # = allemaal, met hun aantal).
   let tagHits = $derived(web ? [] : tagSuggestions(dash.services, query))
   let isHits = $derived(web ? [] : isSuggestions(query))
+  // Ronde 25 nr. 8: "help" toont wat de zoekbalk allemaal kan, met voorbeelden om aan te klikken.
+  const HELP = [
+    ['#media', 'tegels met die tag (meer tags: allemaal); alleen # toont alle tags'],
+    ['#media -#test', 'met -# sluit je een tag uit'],
+    ['is:down', 'op de stand: is:down, is:up, is:onderhoud, is:pauze, is:zondercheck'],
+    ['#media is:down', 'alles samen, ook met gewone tekst erbij'],
+    ['?proxmox backup', 'met ? vooraan zoekt Enter op het web'],
+  ]
+  let helpMode = $derived(!web && query.trim().toLowerCase() === 'help')
+  function tryExample(q) {
+    query = q.startsWith('?') ? q : `${q} `
+    queueMicrotask(() => document.querySelector('input.search')?.focus())
+  }
   function chooseIs(f) {
     const words = query.trim().split(/\s+/)
     words.pop()
@@ -241,6 +254,14 @@
 </Card>
 {:else}
 <Card title={`grep -i "${query.trim()}"`} class="results">
+  {#if helpMode}
+    <div class="pad help" role="group" aria-label="zoektips">
+      {#each HELP as [q, uitleg] (q)}
+        <p><button class="act" onclick={() => tryExample(q)}><code>{q}</code></button> <span class="hint">{uitleg}</span></p>
+      {/each}
+      <p class="hint">Gewone tekst zoekt in namen, adressen, notities, cronjobs, SSH-hosts, apparaten en logregels.</p>
+    </div>
+  {/if}
   {#if maintTag}
     <div class="acts" role="group" aria-label="onderhoud voor #{maintTag.tag}">
       <span class="src">onderhoud voor #{maintTag.tag} ({maintTag.n})</span>
@@ -288,11 +309,11 @@
                    zbx={dash.zbx[s.id]} editing={dash.editing} onedit={(svc) => dash.open('service', { service: svc })}
                    ondetail={(svc) => dash.open('detail', { service: svc })} />
     {:else}
-      {#if !actionResults.length && !foundGroups.length && !tagHits.length}
+      {#if !actionResults.length && !foundGroups.length && !tagHits.length && !isHits.length && !helpMode}
         <!-- Ronde 6 nr. 9: niets gevonden, dan de tip dat ?vraag op het web zoekt, met een knop die het meteen doet.
              De zoekterm gaat pas naar buiten na de klik. -->
         <div class="none">
-          <p class="hint">Niets gevonden. Tip: begin met <code>?</code> om op het web te zoeken.</p>
+          <p class="hint">Niets gevonden. Tip: begin met <code>?</code> om op het web te zoeken, of typ <code>help</code> voor alle zoektips.</p>
           <button class="act" onclick={() => openWeb(query.trim())}><span class="src">{engine.naam}</span>{query.trim()}</button>
         </div>
       {/if}
@@ -318,6 +339,7 @@
   .none { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start }
   .qmsg.bad { color: var(--err) }
   .tagmsg { margin: 4px 0 8px }
+  .help p { margin: 4px 0 }
   .fgrp { padding: 10px 12px 0; display: flex; flex-direction: column }
   .frow { all: unset; cursor: pointer; display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 8px;
           border-top: 1px solid var(--line); min-width: 0 }

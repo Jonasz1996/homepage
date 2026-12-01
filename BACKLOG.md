@@ -23,7 +23,7 @@ Zoeken op de stand van een tegel, homepage.dev-bladwijzers en Dashy als export, 
    `#herstart` of `#updates`, zodat je ze in één keer vindt (en in onderhoud zet).
 7. [ ] **Security: de Dashy-export en de bladwijzer-import.** Geen headers, webhooks, notities of SNMP-community in de export;
    alleen http(s)-links uit de bladwijzers (tests).
-8. [ ] **Hulp in Ctrl+K.** `help` (of `?` zonder meer) toont kort wat `#tag`, `-#tag`, `is:` en `?zoekterm` doen.
+8. [ ] **Hulp in Ctrl+K.** `help` toont kort (met voorbeelden om aan te klikken) wat `#tag`, `-#tag`, `is:` en `?zoekterm` doen.
 9. [ ] **Tests: e2e.** `is:down` en de hulp in Ctrl+K.
 10. [ ] **Docs, README en changelog.**
 
