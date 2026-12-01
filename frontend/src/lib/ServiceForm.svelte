@@ -44,6 +44,22 @@
     mqtt: ['MQTT', 1883], mongodb: ['MongoDB', 27017], rabbitmq: ['RabbitMQ', 5672], sqlserver: ['SQL Server', 1433], kafka: ['Kafka', 9092],
     steam: ['gameserver (Steam/Source)', 27015], snmp: ['SNMP', 161], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
   const LOCAL = ['http', 'tcp', 'ping', 'dns', ...Object.keys(PROTOCOLS)]
+  // Ronde 18 nr. 9: wat telt als bereikbaar, per protocol. Geen wachtwoorden: een login-vraag betekent dat het draait.
+  const LOGIN = ' Vraagt de server een login, dan draait hij wel en is de tegel gezond (met een kanttekening).'
+  const PROTOCOL_HELP = {
+    redis: 'Redis: stuurt PING en verwacht PONG.' + LOGIN,
+    postgres: 'PostgreSQL: vraagt of de server TLS spreekt; elk geldig antwoord (ja of nee) telt als bereikbaar.',
+    mysql: 'MySQL / MariaDB: de server stuurt zijn begroeting met de versie. Een host die niet mag aanmelden, draait wel.',
+    mqtt: 'MQTT: meldt zich aan zonder gebruiker en verwacht CONNACK.' + LOGIN,
+    mongodb: 'MongoDB: vraagt hello; bij een replicaset staat primary of secondary op de tegel.' + LOGIN,
+    rabbitmq: 'RabbitMQ: stuurt de AMQP-kop en verwacht Connection.Start; product en versie staan op de tegel.',
+    sqlserver: 'SQL Server: stuurt PRELOGIN en verwacht het antwoord met de versie (bv. SQL Server 2022).',
+    kafka: 'Kafka: vraagt de broker welke API-versies hij kent; elk antwoord telt als bereikbaar.',
+    minecraft: 'Minecraft (Java-editie): vraagt de status; het aantal spelers en de versie staan op de tegel.',
+    steam: 'Gameserver (Steam/Source, UDP): vraagt A2S_INFO; spelers en map staan op de tegel.',
+    snmp: 'SNMP v2c (UDP): vraagt sysUpTime of je eigen OID. Een verkeerde community krijgt geen antwoord: dan een time-out.',
+    websocket: 'Websocket: gezond als de server de verbinding omzet naar een websocket (101).',
+  }
   const targetHint = (t) => t === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.0.10:22'
     : t === 'ping' ? 'leeg = host uit de URL, of 192.168.0.10'
     : t === 'dns' ? 'leeg = naam uit de URL'
@@ -410,7 +426,7 @@
         <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (wss:// met een zelfondertekend certificaat)</label>
       {/if}
       {#if PROTOCOLS[checkType]}
-        <p class="help">{checkType === 'websocket' ? 'Gezond als de server de verbinding omzet naar een websocket (101).' : `Spreekt ${PROTOCOLS[checkType][0]} zonder wachtwoord: vraagt de server een login, dan draait hij wel en is de tegel gezond (met een kanttekening).`}{checkType === 'minecraft' ? ' Het aantal spelers en de versie staan op de tegel (Java-editie).' : ''}</p>
+        <p class="help">{PROTOCOL_HELP[checkType]}</p>
         <div class="grid">
           <div>
             <label class="lbl" for="sf-to3">Time-out (seconden)</label>
