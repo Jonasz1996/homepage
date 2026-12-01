@@ -227,6 +227,8 @@ RDAP_COM = {"objectClassName": "domain", "ldhName": "VOORBEELD.COM",
 
 async def test_domains_rdap_manual_date_and_alerts(authed):
     soon = (date.today() + timedelta(days=20)).isoformat()
+    # Ronde 34 nr. 2: ver weg maar relatief (een vaste datum, 2027-02-01, gaf na die dag een extra melding).
+    far = (date.today() + timedelta(days=400)).isoformat()
     ns = {"list": RDAP_COM["nameservers"]}
 
     def handler(req: httpx.Request) -> httpx.Response:
@@ -242,7 +244,7 @@ async def test_domains_rdap_manual_date_and_alerts(authed):
     assert dom.clean("https://JBOGAERT.be/x") == "jbogaert.be" and dom.clean("geen domein") is None
     r = await authed.put("/api/health/settings", json={"cpu_warn": 85, "disk_warn": 55, "snapshot_days": 14,
                                                        "domains": [{"name": "voorbeeld.com"},
-                                                                   {"name": "jbogaert.be", "expires": "2027-02-01"},
+                                                                   {"name": "jbogaert.be", "expires": far},
                                                                    {"name": "bestaat-niet.org"}]})
     assert r.status_code == 200, r.text
     cfg = r.json()
@@ -252,7 +254,7 @@ async def test_domains_rdap_manual_date_and_alerts(authed):
     com, be, gone = v["items"]
     assert (com["expires"], com["source"], com["registrar"], com["days_left"]) == (soon, "rdap", "Cloudflare, Inc.", 20)
     assert com["nameservers"] == ["ada.ns.cloudflare.com", "bob.ns.cloudflare.com"]
-    assert (be["expires"], be["source"]) == ("2027-02-01", "manueel")
+    assert (be["expires"], be["source"]) == (far, "manueel")
     assert "kent dit domein niet" in gone["error"]
     assert await _titles(db) == ["Domein voorbeeld.com verloopt over 20 dagen"]
     ns["list"] = [{"ldhName": "ns1.kaper.example"}]

@@ -5,7 +5,8 @@ import httpx
 
 from app.integrations.authentik import Authentik, idle_users
 
-NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
+# Ronde 34 nr. 2: relatief aan vandaag (de integratie rekent met de echte klok; een vaste datum liep af).
+NOW = datetime.now(timezone.utc)
 
 
 def _iso(days):
