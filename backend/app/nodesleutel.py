@@ -58,8 +58,12 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
     oidc = await db.get(AppState, "oidc")
     cfg = dict(oidc.value) if oidc else {}
     # blob: welk opgeslagen secret deze node naging. Na een nieuw secret telt een oude "fout" niet meer mee.
+    from . import codeversie as cv
+
     me = {"key": key_fingerprint(), "oidc": secret_status(cfg), "blob": _blob_id(cfg),
-          "at": now.replace(microsecond=0).isoformat()}
+          "at": now.replace(microsecond=0).isoformat(),
+          # Ronde 31 nr. 1: welke code draait de API hier, en staat er nieuwere op schijf (nog niet herstart)?
+          "code": cv.CONTENT, "started": cv.STARTED_AT, "stale": cv.api_stale()}
     st = await db.get(AppState, KEY)
     nodes = {h: v for h, v in (dict(st.value) if st else {}).items()
              if isinstance(v, dict) and _recent(v.get("at"), now)}
@@ -71,9 +75,9 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
     return nodes
 
 
-def _recent(at: str | None, now: datetime) -> bool:
+def _recent(at: str | None, now: datetime, within: timedelta = VERGETEN) -> bool:
     try:
-        return now - datetime.fromisoformat(at) < VERGETEN
+        return now - datetime.fromisoformat(at) < within
     except (TypeError, ValueError):
         return False
 
@@ -96,4 +100,28 @@ def problems(nodes: dict, now: datetime, cfg: dict) -> list[str]:
     if bad:
         out.append(f"Het client secret van Authentik is niet te ontsleutelen op {', '.join(bad)}: aanmelden via "
                    "Authentik mislukt daar.")
+    return out
+
+
+# Hoe recent een node zich gemeld moet hebben om mee te tellen voor de versie: de API meldt zich elk uur.
+LEVEND = timedelta(hours=2)
+
+
+def versie_problemen(nodes: dict, now: datetime) -> list[str]:
+    """Ronde 31 nr. 1: draaien alle nodes dezelfde code? Na een update via ClusterForge moet de API op elke node
+    herstart worden; een vergeten node draait nog de oude versie (en spreekt de nieuwe frontend dan verkeerd aan)."""
+    live = {h: v for h, v in nodes.items() if isinstance(v, dict) and v.get("code")
+            and _recent(v.get("at"), now, LEVEND)}
+    out = []
+    stale = sorted(h for h, v in live.items() if v.get("stale"))
+    if stale:
+        out.append(f"Op {', '.join(stale)} staat nieuwe code, maar de API draait nog de oude: "
+                   "systemctl restart cf-homepage-api cf-homepage-worker op die node.")
+    codes: dict[str, list[str]] = {}
+    for h, v in sorted(live.items()):
+        if v["code"] != "?":
+            codes.setdefault(v["code"], []).append(h)
+    if len(codes) > 1:
+        out.append("Niet elke node draait dezelfde code (" + " / ".join(", ".join(g) for g in codes.values())
+                   + "): bouw dezelfde versie op elke node (ClusterForge → Toepassen) en herstart de API daar.")
     return out

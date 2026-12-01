@@ -121,12 +121,33 @@ async def report_gap(db: AsyncSession, started: datetime) -> None:
 
 # --- vanuit de API ------------------------------------------------------------------------------------------------
 
+# Elk uur meldt de API van deze node zich opnieuw (nodesleutel.py): versie, secret.key, client secret.
+NODE_EVERY = 60
+
+
+async def _report_node(maker: async_sessionmaker) -> None:
+    from .. import nodesleutel
+
+    try:
+        async with maker() as db:
+            await nodesleutel.report(db)
+            await db.commit()
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        log.exception("node melden mislukt")
+
+
 async def api_loop(maker: async_sessionmaker) -> None:
     """Elke minuut: leeft de worker? Zo niet, dan meldt de API dat (één keer) en stuurt hij de meldingen naar de
     gsm, want dat doet normaal de worker."""
+    tick = 0
     async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
         while True:
             await asyncio.sleep(WATCH_EVERY)
+            tick += 1
+            if tick % NODE_EVERY == 0:
+                await _report_node(maker)
             try:
                 async with maker() as db:
                     status = await check_worker(db)

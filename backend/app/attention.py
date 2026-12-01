@@ -1090,10 +1090,21 @@ async def node_sleutels(db: AsyncSession, now: datetime, ctx: dict) -> list[dict
                  " ".join(probs), {"window": "security", "tab": "sso"}, sig="|".join(probs))]
 
 
+async def node_versies(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 31 nr. 1: een node die na een update niet herstart werd, of een andere versie draait."""
+    from . import nodesleutel
+
+    probs = nodesleutel.versie_problemen(await _state(db, nodesleutel.KEY), now)
+    if not probs:
+        return []
+    return [item("node-versies", "warn", "dashboard", "Niet elke node van het dashboard draait de nieuwe versie",
+                 " ".join(probs), {"window": "health", "tab": "homepage"}, sig="|".join(probs))]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies)
 
 
 log = logging.getLogger("homepage.aandacht")

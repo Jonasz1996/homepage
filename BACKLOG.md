@@ -5,6 +5,24 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 31 (2026-12-01)
+
+Na de SSO-punten: de nodes van het cluster in één oogopslag, en wat er nog schuurde.
+
+1. [ ] **Nodes: draait elke node dezelfde versie?** Elke API meldt elk uur de inhoud van zijn code; Aandacht als een
+   node na een update niet herstart werd of iets anders draait.
+2. [ ] **Gezondheid → homepage zelf: de nodes.** Per node versie, gestart, secret.key en client secret, laatst gemeld.
+3. [ ] **Diagnose: de nodes.** Het diagnosebestand bevat dezelfde tabel (zonder geheimen).
+4. [ ] **Elke dag het client secret nagaan.** De worker vraagt Authentik één keer per dag of het secret nog klopt
+   (zoals de testknop); Aandacht als Authentik het weigert, bv. na een nieuw secret in Authentik.
+5. [ ] **Aandacht: redirect-URI over http.** Een login via Authentik met een http-redirect-URI terwijl het dashboard
+   via https bereikt wordt.
+6. [ ] **Auditlog: van en tot.** Filter op datum, ook in de CSV.
+7. [ ] **Ctrl+K: recente zoekopdrachten wissen.** Een knopje *wis* in de rij.
+8. [ ] **Security: tests.** Nodes alleen voor een beheerder, nooit de sleutel zelf; datumfilter begrensd.
+9. [ ] **e2e.** Nodes in Gezondheid, auditlog op datum, recent wissen.
+10. [ ] **Docs, README en changelog.**
+
 ## SSO, van Jonas (2026-12-01)
 
 Uit de SSO-migratie. Niet zelf uitrollen: alles via ClusterForge.
