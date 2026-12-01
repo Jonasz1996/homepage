@@ -57,7 +57,7 @@ async def test_clusterforge_tegels_krijgen_tags(authed, cfn):  # noqa: F811 (fix
     _agen, db = await _db()
     _, tiles = await _state(db)
     tags = {t.name: t.tags for t in tiles}
-    assert tags["Databasecluster"] == ["clusterforge", "databasecluster"] and tags["hp1"] == ["clusterforge", "homepage"]
+    assert tags["Databasecluster"] == ["clusterforge", "databasecluster", "prod"] and tags["hp1"] == ["clusterforge", "homepage", "prod"]
     assert tags["losse-vm"] == ["clusterforge"]
     hp1 = next(t for t in tiles if t.name == "hp1")
     hp1.tags = [*hp1.tags, "kelder"]
@@ -67,13 +67,13 @@ async def test_clusterforge_tegels_krijgen_tags(authed, cfn):  # noqa: F811 (fix
     r = await cfs.sync(db, http)
     await db.commit()
     assert r["changed"] == 0
-    assert (await db.get(Service, hp1_id)).tags == ["clusterforge", "homepage", "kelder"]
+    assert (await db.get(Service, hp1_id)).tags == ["clusterforge", "homepage", "prod", "kelder"]
     # hp1 naar het databasecluster: de oude cluster-tag gaat weg, de eigen tag blijft.
     fake.nodes[2] = {**fake.nodes[2], "cluster_id": CL["databasecluster"]}
     await cfs.sync(db, http, force=True)
     await db.commit()
     await db.refresh(await db.get(Service, hp1_id))
-    assert (await db.get(Service, hp1_id)).tags == ["clusterforge", "databasecluster", "kelder"]
+    assert (await db.get(Service, hp1_id)).tags == ["clusterforge", "databasecluster", "prod", "kelder"]
     await db.close()
 
 

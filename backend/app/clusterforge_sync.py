@@ -83,9 +83,10 @@ def critical(s: Service, mark: str, want: str) -> None:
     s.config = cfg
 
 
-def cf_tags(slug: str | None) -> list[str]:
-    """Ronde 21 nr. 4: elke beheerde tegel heeft de tag clusterforge en die van zijn cluster (#clusterforge, #<slug>)."""
-    return clean_tags([CF_TAG, slug or ""])
+def cf_tags(slug: str | None, env: str | None = None) -> list[str]:
+    """Ronde 21 nr. 4: elke beheerde tegel heeft de tag clusterforge en die van zijn cluster (#clusterforge, #<slug>).
+    Ronde 23 nr. 5: en de omgeving van het cluster (prod, test, ...), als ClusterForge die kent."""
+    return clean_tags([CF_TAG, slug or "", str(env or "").strip()])
 
 
 def node_tags(n: dict) -> list[str]:
@@ -108,15 +109,17 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
     groups: dict[str, str] = {}
     tiles: dict[str, dict] = {}
     slugs: dict[str, str] = {}
+    envs: dict[str, str] = {}
     for c in clusters:
         cid = str(c.get("id") or c.get("slug"))
         groups[cid] = str(c.get("name") or c.get("slug"))[:80]
         slugs[cid] = str(c.get("slug") or cid)
+        envs[cid] = str(c.get("environment") or "")
         kind = " · ".join(x for x in (c.get("type"), c.get("environment")) if x)
         tiles[f"cluster:{cid}"] = {"group": cid, "name": str(c.get("name") or c.get("slug"))[:80],
                                    "url": integ.link(c.get("url")), "description": f"cluster{' · ' + kind if kind else ''}",
                                    "config": {"cluster": str(c.get("slug") or cid)}, "icon": "mdi-server-network",
-                                   "order": (0, ""), "tags": cf_tags(slugs[cid])}
+                                   "order": (0, ""), "tags": cf_tags(slugs[cid], envs[cid])}
     for n in nodes or []:
         cid = str(n.get("cluster_id") or "")
         if cid and cid not in groups:
@@ -131,7 +134,7 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
                                     "order": (1, str(n.get("hostname") or "").lower()),
                                     "onderhoud": bool(n.get("maintenance")),
                                     # Ronde 22 nr. 4: ook de tags die de node in ClusterForge heeft.
-                                    "tags": clean_tags(cf_tags(slugs.get(cid)) + node_tags(n))}
+                                    "tags": clean_tags(cf_tags(slugs.get(cid), envs.get(cid)) + node_tags(n))}
     return groups, tiles
 
 
