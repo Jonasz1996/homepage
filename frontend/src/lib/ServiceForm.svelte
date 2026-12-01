@@ -49,7 +49,7 @@
   const PROTOCOL_HELP = {
     redis: 'Redis: stuurt PING en verwacht PONG.' + LOGIN,
     postgres: 'PostgreSQL: vraagt of de server TLS spreekt; elk geldig antwoord (ja of nee) telt als bereikbaar.',
-    mysql: 'MySQL / MariaDB: de server stuurt zijn begroeting met de versie. Een host die niet mag aanmelden, draait wel.',
+    mysql: 'MySQL / MariaDB: de server stuurt zijn begroeting. Een host die niet mag aanmelden, draait wel.',
     mqtt: 'MQTT: meldt zich aan zonder gebruiker en verwacht CONNACK.' + LOGIN,
     mongodb: 'MongoDB: vraagt hello; bij een replicaset staat primary of secondary op de tegel.' + LOGIN,
     rabbitmq: 'RabbitMQ: stuurt de AMQP-kop en verwacht Connection.Start; product en versie staan op de tegel.',

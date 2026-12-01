@@ -33,3 +33,11 @@ def test_elke_soort_staat_in_de_type_regel():
     row = DOC.read_text(encoding="utf-8").split("| `type` |", 1)[1].split("\n", 1)[0]
     for kind in CHECK_TYPES:
         assert f"`{kind}`" in row, kind
+
+
+def test_elk_protocol_staat_in_per_protocol():
+    """Ronde 18 nr. 10: elk protocol heeft een rij in "Per protocol"."""
+    from app.schemas import PROTOCOL_TYPES
+    part = DOC.read_text(encoding="utf-8").split("### Per protocol", 1)[1].split("\n## ", 1)[0]
+    rows = set(re.findall(r"^\| `([a-z]+)` \|", part, flags=re.M))
+    assert rows == set(PROTOCOL_TYPES)

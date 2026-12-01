@@ -23,7 +23,7 @@ Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
    fout, nooit een crash of "Interne fout".
 9. [x] **UX: wat telt als bereikbaar.** Onder het type in het formulier één regel per protocol (bv. "MySQL: de server
    stuurt zijn handshake; een login-fout telt als draait").
-10. [ ] **Docs: per protocol.** Tabel in docs/checks.md met poort, wat er gevraagd wordt en wat bereikbaar betekent;
+10. [x] **Docs: per protocol.** Tabel in docs/checks.md met poort, wat er gevraagd wordt en wat bereikbaar betekent;
     README bijgewerkt.
 
 ## Ronde 17 (2026-12-01)

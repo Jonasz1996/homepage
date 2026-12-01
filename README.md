@@ -991,12 +991,13 @@ Optimalisaties:
 Het dashboard doet alles wat je in Uptime Kuma gebruikte, zodat Kuma weg kan. Stap voor stap: [docs/checks.md](docs/checks.md). Per tegel onder **✎ bewerken →
 Monitoring**:
 
-- **soorten checks**: HTTP(S), ping, TCP-poort (met *TLS* ook de handshake en de vervaldatum van het certificaat, voor LDAPS, SMTPS of IMAPS, en na STARTTLS voor SMTP, IMAP of POP3), DNS (A of AAAA, via een gekozen DNS-server zoals AdGuard, met een
-  verwacht IP), **push** (een script meldt zich, zie hieronder), **Docker-container** (draait hij en is hij niet
+- **soorten checks**: HTTP(S), ping, TCP-poort (met *TLS* ook de handshake en de vervaldatum van het certificaat, voor LDAPS, SMTPS of IMAPS, en na STARTTLS voor SMTP, IMAP of POP3), DNS (A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR of SOA, via een gekozen DNS-server zoals AdGuard, met een
+  verwacht antwoord), **push** (een script meldt zich, zie hieronder), **Docker-container** (draait hij en is hij niet
   unhealthy, via je Portainer-tegel) en **API van de tegel** (de API van de integratie met zijn eigen versleutelde
   sleutels, dus ook achter een login, met een pad en een JSON-veld naar keuze). Zoals Kuma ook **Redis, PostgreSQL,
-  MySQL/MariaDB, MongoDB, MQTT, websocket en een Minecraft-server** (zonder wachtwoord: een server die om een login
-  vraagt, draait wel), en elke check **omgekeerd** (gezond als hij niet lukt)
+  MySQL/MariaDB, MongoDB, RabbitMQ, SQL Server, Kafka, MQTT, websocket, een Minecraft-server, een Steam-gameserver en
+  SNMP** (zonder wachtwoord: een server die om een login vraagt, draait wel; per protocol in
+  [docs/checks.md](docs/checks.md#per-protocol)), en elke check **omgekeerd** (gezond als hij niet lukt)
 - **HTTP-opties**: goede statuscodes (`200-299,401`), woord op de pagina (of juist niet), JSON-veld met een
   verwachte waarde, time-out, methode GET/HEAD/POST met een body, eigen headers (geen wachtwoorden: daarvoor is de
   check "API van de tegel"), doorverwijzingen wel of niet volgen, certificaatfouten negeren. Verwijst een pagina
