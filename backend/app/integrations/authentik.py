@@ -56,7 +56,10 @@ MAX_DEVICES = 1000
 CERT_WARN_DAYS = 30
 # Ronde 20 nr. 6: events die op een aanval of een kapotte instelling wijzen, uit de laatste 24 uur.
 ALARMS = {"suspicious_request": "verdacht verzoek", "configuration_error": "configuratiefout",
-          "system_exception": "uitzondering"}
+          "system_exception": "uitzondering",
+          # Ronde 21 nr. 6: iemand logt in als een ander, en fouten in een policy of property mapping.
+          "impersonation_started": "inloggen als ander", "policy_exception": "fout in policy",
+          "property_mapping_exception": "fout in property mapping"}
 ALARM_ROWS = 15
 
 
@@ -103,7 +106,9 @@ def alarm_row(e: dict) -> list[dict]:
     ctx = e.get("context") if isinstance(e.get("context"), dict) else {}
     user = e.get("user") if isinstance(e.get("user"), dict) else {}
     when = _when(e.get("created"))
-    msg = ctx.get("message") or ctx.get("path") or ctx.get("exception") or "—"
+    other = ctx.get("user") if isinstance(ctx.get("user"), dict) else {}
+    msg = (ctx.get("message") or ctx.get("path") or ctx.get("exception") or ctx.get("reason")
+           or (f"als {other['username']}" if other.get("username") else "—"))
     return [cell({"age": ago(when.timestamp())} if when else "—"),
             cell(ALARMS.get(str(e.get("action")), str(e.get("action") or "?")), "warn"),
             cell(str(user.get("username") or "—")[:80]), cell(str(e.get("client_ip") or "—")[:64]),

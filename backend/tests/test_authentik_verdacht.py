@@ -62,3 +62,20 @@ async def test_niets_verdacht():
 async def test_geen_recht():
     info, sections = await _detail(None, 403)
     assert "verdacht 24u" not in info and "verdacht en fouten (24 uur)" not in sections
+
+
+async def test_inloggen_als_ander_en_policyfouten():
+    """Ronde 21 nr. 6."""
+    events = {"impersonation_started": [{"action": "impersonation_started", "created": _ts(3),
+                                         "user": {"username": "akadmin"},
+                                         "context": {"user": {"username": "jonas"}}}],
+              "policy_exception": [{"action": "policy_exception", "created": _ts(7),
+                                    "context": {"message": "NameError: x"}}],
+              "property_mapping_exception": [{"action": "property_mapping_exception", "created": _ts(9),
+                                              "context": {"message": "KeyError: 'groups'"}}]}
+    info, sections = await _detail(events)
+    assert info["verdacht 24u"]["value"] == 3
+    rows = sections["verdacht en fouten (24 uur)"]["rows"]
+    assert [r[1]["v"] for r in rows] == ["inloggen als ander", "fout in policy", "fout in property mapping"]
+    assert [r[4]["v"] for r in rows] == ["als jonas", "NameError: x", "KeyError: 'groups'"]
+    assert rows[0][2]["v"] == "akadmin"
