@@ -1,0 +1,56 @@
+# Importeren en exporteren
+
+Tegels in één keer binnenhalen uit een ander dashboard, of je eigen pagina's bewaren en verhuizen.
+
+## Waar
+
+**Beheer → Dashboard bewerken → import.** Plak de inhoud in het tekstvak, kies een bestand, of sleep het bestand op
+het tekstvak. Het formaat wordt vanzelf herkend.
+
+**Toevoegen aan**: een nieuwe pagina (met de naam die je invult) of een bestaande pagina. Een bestand dat zelf
+pagina's heeft (een eigen export, Uptime Kuma, Dashy) maakt altijd nieuwe pagina's met hun eigen naam.
+
+## Formaten
+
+| Formaat | Herkend aan | Wat het wordt |
+|---|---|---|
+| homepage.dev `services.yaml` | een lijst van groepen | groepen (subgroepen als *Groep / Sub*) en tegels; `siteMonitor` wordt een HTTP-check, `ping` een ping-check; een `widget` wordt een tegel van dat soort, met wachtwoorden en sleutels versleuteld |
+| eigen export | `pages:` | dezelfde pagina's, groepen en tegels terug (zonder geheimen) |
+| Uptime Kuma (back-up, JSON) | `monitorList` | een pagina *Uptime Kuma*, met checks; zie [Overstappen van Uptime Kuma](overstap-kuma.md) |
+| Dashy `conf.yml` | `sections:` | een pagina met de titel van Dashy, elke section een groep, elk item (en subItem) een tegel; `statusCheck` wordt een HTTP-check (met `statusCheckUrl`, `statusCheckAllowInsecure`, `statusCheckAcceptCodes`) |
+
+Iconen: `mdi-`, `si-`, `sh-`, namen uit dashboard-icons (`plex`, `plex.svg`) en adressen komen mee. Bij Dashy wordt
+`hl-plex` gewoon `plex`; `favicon`, Font Awesome en emoji niet.
+
+Extra pagina's van Dashy (`pages:` met een `path`) staan in andere bestanden: importeer die apart.
+
+## Eerst kijken
+
+**Voorvertoning** toont welke tegels er komen, met welke check, en welke zonder check meekomen en waarom (een soort uit
+Kuma die hier niet bestaat, een ongeldige check). Er wordt dan nog niets bewaard.
+
+Wat je in de voorvertoning **uitvinkt**, komt niet mee. Een groep die daardoor leeg wordt ook niet. Verander je de
+tekst, dan verdwijnen de voorvertoning en de vinkjes: klik dan opnieuw op Voorvertoning.
+
+## Grenzen
+
+Eén import mag hoogstens **2000 tegels, 300 groepen en 50 pagina's** hebben, en subgroepen hoogstens 10 niveaus diep.
+Is het bestand groter, dan zegt het venster dat meteen ("Te groot voor één import ... Splits het bestand.") en wordt er
+niets bewaard. Een YAML met aliassen die naar zichzelf of duizendvoudig verwijzen stopt ook meteen.
+
+Van buitenaf (zie [Authentik](authentik.md)) vraagt een import met tegels die zelf iets ophalen (een integratie) eerst
+een verse tweede factor.
+
+## Exporteren
+
+In de bewerkmodus:
+
+- **export**: alle pagina's als YAML (`homepage-export.yaml`).
+- **export pagina**: alleen de pagina die open staat (`homepage-<pagina>.yaml`). Handig om een pagina te delen of naar
+  een ander dashboard te verhuizen.
+
+Een export bevat geen geheimen (wachtwoorden, API-sleutels, tokens): die blijven versleuteld in de database. Importeer
+je een export op een ander dashboard, vul ze daar dan opnieuw in. Voor een volledige kopie, met geheimen, gebruik je
+een back-up ([Back-ups](backups.md)).
+
+Elke import komt in **versies**: daar zet je het dashboard terug naar hoe het ervoor was.
