@@ -5,6 +5,7 @@ ingelogd met wachtwoord en 2FA, met een verse bevestiging). Het dashboard herken
 vaste ID uit het ID-token (iss en sub), nooit aan de naam: die kan veranderen of bij iemand anders terechtkomen.
 """
 
+import asyncio
 import json
 import secrets
 import time
@@ -103,6 +104,29 @@ def _name(cfg: dict, claims: dict) -> str:
     return str(claims.get(cfg.get("username_claim") or "preferred_username") or "")[:64]
 
 
+# Ronde 28 nr. 1 (SSO-principe): ligt Authentik plat, dan stuurt het loginscherm je er niet heen maar toont het meteen
+# je eigen login. Hoogstens om de 30 s een poging per issuer, en kort (2 s): het loginscherm mag niet blijven hangen.
+PLAT_TTL = 30
+PLAT_TIMEOUT = 2.0
+_plat: dict[str, float] = {}
+
+
+async def bereikbaar(cfg: dict) -> bool:
+    """Antwoordt de discovery van Authentik? Een geslaagde discovery blijft in de cache van oidc.py (DISCOVERY_TTL),
+    een mislukte PLAT_TTL seconden hier: zo doet een loginscherm hoogstens één verzoek per 30 s naar buiten."""
+    issuer = str(cfg.get("issuer") or "")
+    now = time.monotonic()
+    if _plat.get(issuer, 0.0) > now:
+        return False
+    try:
+        await asyncio.wait_for(discovery(client(bool(cfg.get("insecure"))), issuer), PLAT_TIMEOUT)
+    except (OidcError, TimeoutError, httpx.HTTPError):
+        _plat[issuer] = now + PLAT_TTL
+        return False
+    _plat.pop(issuer, None)
+    return True
+
+
 @router.get("")
 async def public_config(request: Request, db: AsyncSession = Depends(get_db)):
     """Voor het loginscherm: staat de knop aan, met welk opschrift, en komt dit bezoek van buitenaf. Van buitenaf is
@@ -114,8 +138,11 @@ async def public_config(request: Request, db: AsyncSession = Depends(get_db)):
     buiten = bool((await outside.where(request, db))["outside"])
     # Thuis ook aanmelden (⚿ → aanmelden "altijd"): dan is Authentik ook thuis de gewone weg.
     altijd = (await zonderlogin.settings(db))["mode"] == "uit"
+    voorkeur = on and (buiten or altijd)
+    # Authentik plat: niet doorsturen (je kwam anders op een foutpagina), wel zeggen waarom.
+    plat = voorkeur and not await bereikbaar(cfg)
     return {"enabled": on, "label": cfg.get("label") or "Authentik", "buiten": buiten,
-            "voorkeur": on and (buiten or altijd),
+            "voorkeur": voorkeur and not plat, "plat": plat,
             # Forward-auth via NPM: het loginscherm probeert eerst dat (routers/forwardauth.py).
             "forward": forwardauth.enabled(await forwardauth._settings(db))}
 

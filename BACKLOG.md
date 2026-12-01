@@ -5,6 +5,25 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 28 (2026-12-01)
+
+Je eigen login blijft het vangnet (SSO-principe), en API-tokens beter in beeld: wanneer ze vervallen, van waar ze komen
+en wie ze heeft.
+
+1. [ ] **Authentik plat: niet doorsturen.** Antwoordt Authentik niet, dan stuurt het loginscherm van buitenaf je er niet
+   heen maar zegt het dat en toont het meteen je eigen login (hoogstens één poging per 30 s).
+2. [ ] **Aandacht: niemand kan nog lokaal als beheerder aanmelden.** Met Authentik aan, maar geen beheerder met
+   wachtwoord en 2FA: valt Authentik weg, dan kan niemand nog iets beheren.
+3. [ ] **Aandacht: API-token vervalt binnenkort.** Een week vooraf, zodat een extensie niet ongemerkt stopt.
+4. [ ] **Melding: token vanaf een nieuw IP.** Zoals bij een login vanaf een nieuw IP.
+5. [ ] **Beheerder ziet alle tokens.** In ⚿ → API-tokens ook die van andere accounts, en kan ze intrekken.
+6. [ ] **Curl-voorbeeld bij een nieuw token.** Meteen te kopiëren, met het adres van dit dashboard.
+7. [ ] **Wat een token mag lezen, op één plek.** In docs/api.md, met een test die elk adres met een token probeert.
+8. [ ] **Security: tests.** Token van een verwijderd account, intrekken door een beheerder in de audit, de
+   Authentik-check volgt geen omleiding.
+9. [ ] **e2e.** Authentik plat op het loginscherm; curl-voorbeeld en tokens van iedereen.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 27 (2026-12-01)
 
 Aanmelden zonder Authentik ook voor scripts (SSO-principe), groepen die te veel rechten geven, en de certificaatdrempel
