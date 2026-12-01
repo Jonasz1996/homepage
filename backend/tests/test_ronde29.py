@@ -45,3 +45,44 @@ async def test_ontkoppelen_meldt_authentik_sessies_af(authed, provider):  # noqa
     assert voor - na == {"via-authentik-gsm"}
     assert {"via-groep", "met-wachtwoord"} <= na
     assert (await authed.get("/api/auth/state")).json()["user"]  # je eigen sessie blijft
+
+
+# --- nr. 2: een token beperkt tot pagina's -----------------------------------------------------------------------------
+
+async def _twee_paginas(authed) -> tuple[int, int, int, int]:
+    """Twee pagina's met elk een tegel: (pagina A, tegel A, pagina B, tegel B)."""
+    out = []
+    for name in ("A", "B"):
+        page = (await authed.post("/api/pages", json={"name": name})).json()["id"]
+        g = (await authed.post("/api/groups", json={"page_id": page, "name": "G"})).json()["id"]
+        r = await authed.post("/api/services", json={"group_id": g, "name": f"t{name}", "url": f"https://{name}.lan",
+                                                     "type": "link"})
+        assert r.status_code == 201, r.text
+        out += [page, r.json()["id"]]
+    return tuple(out)
+
+
+async def test_token_alleen_eigen_paginas(authed):
+    from .test_ronde27 import _bare
+    pa, sa, pb, sb = await _twee_paginas(authed)
+    r = await authed.post("/api/tokens", json={"name": "gsm", "paginas": [pa]})
+    assert r.status_code == 201, r.text
+    assert r.json()["paginas"] == [pa]
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    async with _bare() as c:
+        pages = (await c.get("/api/layout", headers=h)).json()["pages"]
+        assert [p["id"] for p in pages] == [pa]
+        st = (await c.get("/api/overzicht?delen=status", headers=h)).json()["delen"]["status"]
+        assert str(sb) not in st
+        assert (await c.get(f"/api/services/{sa}/history", headers=h)).status_code == 200
+        assert (await c.get(f"/api/services/{sb}/history", headers=h)).status_code in (403, 404)
+    # Zonder beperking: alles.
+    tok = (await authed.post("/api/tokens", json={"name": "alles"})).json()["token"]
+    async with _bare() as c:
+        pages = (await c.get("/api/layout", headers={"Authorization": f"Bearer {tok}"})).json()["pages"]
+        assert {pa, pb} <= {p["id"] for p in pages}
+
+
+async def test_token_onbekende_pagina(authed):
+    r = await authed.post("/api/tokens", json={"name": "x", "paginas": [999999]})
+    assert r.status_code == 422 and "999999" in r.json()["detail"]

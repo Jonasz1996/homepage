@@ -60,6 +60,8 @@ class ApiToken(Base):
     expires_at: Mapped[datetime | None]
     last_used_at: Mapped[datetime | None]
     last_ip: Mapped[str | None] = mapped_column(String(64))
+    # Ronde 29 nr. 2: alleen deze pagina's (lijst van id's); None = alles wat het account ziet.
+    paginas: Mapped[list | None] = mapped_column(Json)
 
 
 class Session(Base):

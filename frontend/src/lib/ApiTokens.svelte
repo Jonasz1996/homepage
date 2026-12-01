@@ -12,6 +12,11 @@
   let error = $state('')
   // Ronde 28 nr. 5: een beheerder ziet ook de tokens van andere accounts (bv. een kijker voor een extensie).
   let alle = $state(false)
+  // Ronde 29 nr. 2: een token beperken tot pagina's (leeg = alles wat het account ziet).
+  let pages = $state([])
+  let kies = $state([])
+  api('/layout').then((r) => (pages = r.pages || [])).catch(() => {})
+  const pageName = (id) => pages.find((p) => p.id === id)?.name ?? `#${id}`
   const curl = (tok) => `curl -s -H "Authorization: Bearer ${tok}" ${location.origin}/api/overzicht?delen=status`
   const when = (t) => (t ? new Date(t).toLocaleString('nl-BE') : '—')
 
@@ -24,9 +29,10 @@
     e.preventDefault()
     error = ''
     try {
-      fresh = await withReauth(() => api('/tokens', { method: 'POST', body: { name: name.trim(), ...(+dagen ? { dagen: +dagen } : {}) } }))
+      fresh = await withReauth(() => api('/tokens', { method: 'POST', body: { name: name.trim(), ...(+dagen ? { dagen: +dagen } : {}), ...(kies.length ? { paginas: kies } : {}) } }))
       name = ''
       dagen = ''
+      kies = []
       await load()
     } catch (err) { error = err.message }
   }
@@ -47,6 +53,14 @@
   <input aria-label="Naam van het token" placeholder="naam, bv. firefox-extensie" maxlength="64" bind:value={name} required />
   <input class="days" type="number" min="1" max="3650" aria-label="Geldig voor zoveel dagen" placeholder="dagen (leeg = altijd)" bind:value={dagen} />
   <button class="btn" disabled={!name.trim()}>Token maken</button>
+  {#if pages.length > 1}
+    <fieldset class="pag">
+      <legend>Alleen deze pagina's (niets aangevinkt = alles)</legend>
+      {#each pages as p (p.id)}
+        <label><input type="checkbox" value={p.id} bind:group={kies} /> {p.name}</label>
+      {/each}
+    </fieldset>
+  {/if}
 </form>
 {#if fresh}
   <p class="ok">Het token {fresh.name}: je ziet het maar één keer.</p>
@@ -59,11 +73,12 @@
 <label class="alle" data-nodirty><input type="checkbox" bind:checked={alle} onchange={load} /> ook de tokens van andere accounts</label>
 {#if tokens.length}
   <table class="tbl">
-    <thead><tr>{#if alle}<th>van</th>{/if}<th>naam</th><th>begin</th><th>gemaakt</th><th>verloopt</th><th>laatst gebruikt</th><th></th></tr></thead>
+    <thead><tr>{#if alle}<th>van</th>{/if}<th>naam</th><th>begin</th><th>gemaakt</th><th>verloopt</th><th>pagina's</th><th>laatst gebruikt</th><th></th></tr></thead>
     <tbody>
       {#each tokens as t (t.id)}
         <tr>
           {#if alle}<td>{t.owner}</td>{/if}<td>{t.name}</td><td><code>{t.prefix}…</code></td><td>{when(t.created_at)}</td><td>{t.expires_at ? when(t.expires_at) : 'nooit'}</td>
+          <td>{t.paginas ? t.paginas.map(pageName).join(', ') : 'alle'}</td>
           <td>{when(t.last_used_at)}{t.last_ip ? ` · ${t.last_ip}` : ''}</td>
           <td><button class="mini x" onclick={() => revoke(t)}>intrekken</button></td>
         </tr>
@@ -78,6 +93,9 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0 }
   .row input { flex: 1 1 180px }
   .row .days { flex: 0 1 170px }
+  .pag { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; border: 1px solid var(--line); border-radius: 8px;
+         padding: 6px 10px; font-size: 12.5px; color: var(--muted) }
+  .pag label { display: flex; gap: 5px; align-items: center }
   table { width: 100%; margin-top: 8px }
   .alle { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 4px 0 }
 </style>

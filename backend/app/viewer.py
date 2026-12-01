@@ -105,6 +105,11 @@ async def page_ids(db: AsyncSession, user) -> set[int] | None:
     if not is_viewer(user):
         return None
     ids = (await chosen_pages(db)).get(str(user.id))
+    # Ronde 29 nr. 2: een API-token beperkt tot pagina's ziet alleen die, en nooit meer dan het account zelf.
+    tok = getattr(user, "token_paginas", None)
+    if tok is not None:
+        ids = [i for i in tok if not ids or i in ids]
+        return set((await db.execute(select(Page.id).where(Page.id.in_(ids)))).scalars()) if ids else set()
     if not ids:
         return None
     return set((await db.execute(select(Page.id).where(Page.id.in_(ids)))).scalars())

@@ -106,7 +106,10 @@ async def session_for(request: Request, db: AsyncSession) -> Session | None:
     s = Session(id=f"token:{row.id}", user_id=user.id, mfa_ok=True, created_at=now, auth_at=now - timedelta(days=1),
                 expires_at=now + timedelta(minutes=1), ip=client_ip(request), user_agent=None, country=None,
                 last_seen_at=now, method=METHOD)
-    set_committed_value(s, "user", _reader(user))
+    reader = _reader(user)
+    if row.paginas is not None:
+        reader.token_paginas = [int(i) for i in row.paginas if isinstance(i, int)]
+    set_committed_value(s, "user", reader)
     s.api_token = True
     s.vluchtig = True
     return s
