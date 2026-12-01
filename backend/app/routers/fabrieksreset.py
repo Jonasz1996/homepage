@@ -161,20 +161,20 @@ async def backup(request: Request, user: User = Depends(current_user), db: Async
             proc = await asyncio.create_subprocess_exec(*args, env=env, stdout=asyncio.subprocess.DEVNULL,
                                                         stderr=asyncio.subprocess.PIPE)
         except FileNotFoundError:
-            Path(out).unlink(missing_ok=True)
+            await asyncio.to_thread(Path(out).unlink, missing_ok=True)
             raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "pg_dump staat niet op deze container") from None
         try:
             _, raw = await asyncio.wait_for(proc.communicate(), DUMP_TIMEOUT)
         except asyncio.TimeoutError:
             with contextlib.suppress(ProcessLookupError):
                 proc.kill()
-            Path(out).unlink(missing_ok=True)
+            await asyncio.to_thread(Path(out).unlink, missing_ok=True)
             raise HTTPException(status.HTTP_504_GATEWAY_TIMEOUT, "De back-up duurde te lang") from None
         if proc.returncode == 0:
             break
         err = raw.decode(errors="replace").strip()
         if attempt == 2 or not any(r in err for r in RETRY):
-            Path(out).unlink(missing_ok=True)
+            await asyncio.to_thread(Path(out).unlink, missing_ok=True)
             raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"pg_dump mislukte: {err[-300:]}")
         await asyncio.sleep(2)
     name = f"homepage-voor-reset-{datetime.now(timezone.utc):%Y-%m-%d-%H%M}.dump"
