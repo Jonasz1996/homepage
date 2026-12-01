@@ -165,3 +165,18 @@ async def test_authentik_blueprints():
     info = {f["label"]: f for f in d["sections"][0]["items"]}
     assert info["blueprints met fout"]["level"] == "ok"
     assert not any(s["title"] == "blueprints met een fout" for s in d["sections"])
+
+
+async def test_import_zonder_clusterforge_merken(authed):
+    from app.routers.importexport import import_config
+
+    assert import_config({"cf_beheer": "node:1", "cf_tags": ["x"], "cf_key": "a", "cf_api": 3, "managed_by": "cf",
+                          "zabbix": {"host": "db1"}, "cluster": "db"}) == {"zabbix": {"host": "db1"}, "cluster": "db"}
+    assert import_config(["x"]) == {} and import_config(None) == {}
+    yml = ("version: 1\npages:\n- name: T\n  groups:\n  - name: G\n    services:\n    - name: db1\n"
+           "      type: clusterforge\n      config: {cf_beheer: 'node:1', node: n1, zabbix: z}\n"
+           "    - name: Raar\n      config: [1, 2]\n")
+    assert (await authed.post("/api/import", json={"yaml": yml})).status_code == 200
+    layout = (await authed.get("/api/layout")).json()
+    by = {s["name"]: s for p in layout["pages"] for g in p["groups"] for s in g["services"]}
+    assert by["db1"]["config"] == {"node": "n1", "zabbix": "z"} and by["Raar"]["config"] == {}
