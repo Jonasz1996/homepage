@@ -212,7 +212,7 @@
     e.preventDefault()
     ssoMsg = ''
     const body = { ...sso, client_secret: ssoSecret ? ssoSecret : null, groups: groupsMap(ssoGroups) }
-    for (const k of ['has_secret', 'redirect_uri', 'linked', 'link_stale', 'linked_name', 'linked_issuer']) delete body[k]
+    for (const k of ['has_secret', 'redirect_uri', 'linked', 'link_stale', 'linked_name', 'linked_issuer', 'secret_check']) delete body[k]
     try {
       sso = await withReauth(() => api('/auth/oidc/settings', { method: 'PUT', body }))
       ssoOn = sso.enabled
@@ -462,6 +462,7 @@
           Het dashboard herkent je Authentik-account aan zijn vaste ID (sub), niet aan de naam: koppel het één keer
           hierboven, daarna mag je naam bij Authentik veranderen. Zet in Authentik bij de provider 'Subject mode' op
           'Based on the User's hashed ID'. Je eigen wachtwoord en 2FA blijven ook gewoon werken.</p>
+        {#if sso.secret_check}<p class="hint" class:err={sso.secret_check.secret === 'fout'}>Dagelijkse controle van het client secret, {when(sso.secret_check.at)}: {sso.secret_check.error ? `Authentik niet bereikt (${sso.secret_check.error})` : SECRET_TXT[sso.secret_check.secret] || sso.secret_check.secret}</p>{/if}
         {#if sso.last}<p class="hint">Laatst aangemeld via Authentik: {sso.last.name || '?'} als {sso.last.user}{sso.last.group ? ` (groep ${sso.last.group})` : ''}, {when(sso.last.at)}</p>{/if}
         {#if ssoTest}
           {#if ssoTest.ok}<p class="ok">Authentik antwoordt: {ssoTest.keys} sleutel{ssoTest.keys === 1 ? '' : 's'}{ssoTest.end_session ? ', met afmeldadres' : ', zonder afmeldadres (afmelden gebeurt dan alleen hier)'}{ssoTest.same_issuer === false ? `. Let op: de issuer is nu ${ssoTest.issuer}; koppel je account opnieuw.` : '.'}</p>
