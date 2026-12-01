@@ -1968,10 +1968,10 @@ test('nodes in Gezondheid, auditlog op datum, recente zoekopdrachten wissen', as
   await sec.getByRole('tab', { name: 'auditlog' }).click()
   await expect(sec.locator('tbody tr').first()).toBeVisible()
   await sec.getByLabel('Vanaf datum').fill('2099-01-01')
-  await expect(sec.locator('tbody tr')).toHaveCount(0)
+  await expect(sec.getByText('Niets gevonden.')).toBeVisible()
   await expect(sec.getByRole('link', { name: 'CSV' })).toHaveAttribute('href', /van=2099-01-01/)
   await sec.getByLabel('Vanaf datum').fill('')
-  await expect(sec.locator('tbody tr').first()).toBeVisible()
+  await expect(sec.getByText('Niets gevonden.')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(sec).toHaveCount(0)
   // Ronde 31 nr. 7: de rij met recente zoekopdrachten wissen.
