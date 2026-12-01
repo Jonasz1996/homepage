@@ -15,6 +15,8 @@
   let url = $state(s.url || '')
   let icon = $state(s.icon || '')
   let description = $state(s.description || '')
+  // Ronde 21 nr. 1: labels, met komma's gescheiden in het formulier.
+  let tagsText = $state((s.tags || []).join(', '))
   let group_id = $state(s.group_id || untrack(() => groupId))
   let type = $state(s.type || 'link')
   const c0 = s.check || {}
@@ -296,6 +298,7 @@
       type: apiId ? (apiSel?.kind || type) : type === 'rest' || !type ? 'link' : type, api_id: apiId,
       check, config, parent_id: parentId || null,
       secrets: Object.keys(secrets).length ? secrets : null,
+      tags: tagsText.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
     }
   }
 
@@ -355,6 +358,11 @@
       <div class="full">
         <label class="lbl" for="sf-desc">Omschrijving</label>
         <input id="sf-desc" bind:value={description} maxlength="255" />
+      </div>
+      <div class="full">
+        <label class="lbl" for="sf-tags">Tags</label>
+        <input id="sf-tags" bind:value={tagsText} placeholder="media, kritiek, kelder" />
+        <p class="hint">Met komma's. Zoek erop met <code>#media</code> in het zoekveld of met Ctrl+K.</p>
       </div>
       <div class="full">
         <label class="lbl" for="sf-icon">Icoon</label>

@@ -198,7 +198,7 @@ async def create_service(data: ServiceIn, request: Request, sess: Session = Depe
     await _api_type(db, data)
     if _fetches(data):
         await outside.require(request, db, "acties", sess, user)
-    service = Service(**data.model_dump(exclude={"secrets"}),
+    service = Service(**data.model_dump(exclude={"secrets", "tags"}), tags=data.tags or [],
                       position=await _next_position(db, Service.position, Service.group_id, data.group_id))
     _apply_secrets(service, data.secrets)
     db.add(service)
@@ -233,7 +233,7 @@ async def duplicate_service(service_id: int, request: Request, sess: Session = D
     copy = Service(group_id=src.group_id, name=name, description=src.description, url=src.url, icon=src.icon,
                    type=src.type, check=dict(src.check or {}),
                    config=_copy_config(src),
-                   secrets=src.secrets, parent_id=src.parent_id, api_id=src.api_id,
+                   secrets=src.secrets, parent_id=src.parent_id, api_id=src.api_id, tags=list(src.tags or []),
                    position=await _next_position(db, Service.position, Service.group_id, src.group_id))
     db.add(copy)
     await record_revision(db, user, f"Service '{src.name}' gedupliceerd")
@@ -291,6 +291,8 @@ async def update_service(service_id: int, data: ServiceIn, request: Request, ses
         service.position = await _next_position(db, Service.position, Service.group_id, data.group_id)
     # Notities worden meestal apart bewaard (zie hieronder); zonder veld blijven ze staan.
     skip = {"secrets"} if "notes" in data.model_fields_set else {"secrets", "notes"}
+    if data.tags is None:  # ronde 21: zonder tags blijven ze staan
+        skip.add("tags")
     for k, v in data.model_dump(exclude=skip).items():
         setattr(service, k, v)
     if restarted:
