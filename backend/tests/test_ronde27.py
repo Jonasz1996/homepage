@@ -114,3 +114,15 @@ async def test_certificaatbadge_volgt_drempel(authed):
         r = await anon.get(f"/api/openbaar/badge/{plex}/certificaat.svg")
         assert "#d29922" in r.text
     await agen.aclose()
+
+
+async def test_meldingencentrum_toont_nachtrust(authed):
+    """Ronde 27 nr. 7: het meldingencentrum zegt of de nachtrust nu geldt."""
+    from app.monitoring.push import TZ
+    assert (await authed.get("/api/notifications?group=1")).json()["nachtrust"] is None
+    h = datetime.now(TZ).hour
+    r = await authed.put("/api/ntfy", json={"aan": False, "url": "https://ntfy.example", "topic": "t",
+                                            "nacht_van": h, "nacht_tot": (h + 1) % 24})
+    assert r.status_code == 200, r.text
+    out = (await authed.get("/api/notifications?group=1")).json()["nachtrust"]
+    assert out == {"van": h, "tot": (h + 1) % 24, "nu": True}
