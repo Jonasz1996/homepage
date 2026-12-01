@@ -201,6 +201,11 @@ gezin), vaak is het vergeten. Ze staan als *open voor iedereen* in het oranje, m
 Beperk ze in Authentik bij Applications → je app → *Policy / Group / User Bindings*. Daarvoor is ook het recht
 `view_policybinding` nodig.
 
+**Tokens zonder vervaldatum**: API-tokens en app-wachtwoorden met *Expiring* uit blijven altijd geldig, ook als het
+script of de app waarvoor ze dienden al lang weg is. Ze staan als *tokens zonder vervaldatum* in het oranje, met een
+tabel: token, soort, van wie en de beschrijving. Tokens die Authentik zelf beheert (outposts) tellen niet. Geef ze een
+vervaldatum of verwijder ze in Authentik (Directory → Tokens and App passwords). Daarvoor volstaat `view_token`.
+
 Het mini dashboard toont ook wie **beheerder** (superuser) is, met de laatste login, en welke actieve accounts al
 **90 dagen niet inlogden** (of nooit). Een vergeten account met een wachtwoord is een risico: zet het uit in Authentik
 (Directory → Users → Deactivate). Serviceaccounts tellen niet mee.
@@ -229,7 +234,7 @@ weg; de rest van de tegel blijft werken.
 | `authentik_crypto.view_certificatekeypair` | certificaten in het mini dashboard en in Tokenverval |
 | `authentik_core.view_application` | de tabel met applicaties |
 | `authentik_policies.view_policybinding` (met `view_application`) | welke apps voor elke gebruiker open staan |
-| `authentik_core.view_token` | het verval van het eigen API-token in Tokenverval |
+| `authentik_core.view_token` | het verval van het eigen API-token in Tokenverval, en de tokens die nooit verlopen |
 | `authentik_tasks.view_task` (of oudere versies: `authentik_events.view_systemtask`) | mislukte systeemtaken |
 | superuser (systeeminfo) | het aantal workers |
 
