@@ -40,7 +40,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 7. [ ] **Tests: iconen.** Unit tests voor `icons.js`: mdi-, si-, sh-, dashboard-icons en adressen.
 8. [ ] **UX: het icoon in de voorvertoning.** Elke tegel in de voorvertoning toont zijn icoon, zodat je ziet of het
    klopt.
-9. [ ] **Performance: de check van de Authentik-tegel tegelijk.** De check (elke minuut) doet vier vragen na elkaar;
+9. [x] **Performance: de check van de Authentik-tegel tegelijk.** De check (elke minuut) doet vier vragen na elkaar;
    nu tegelijk.
 10. [ ] **Docs: importeren en exporteren bijwerken.** Export naar homepage.dev, zoeken en iconen in de voorvertoning.
 

@@ -362,15 +362,16 @@ class Authentik(Integration):
 
     async def health(self) -> dict:
         """Rood als het token niet werkt, er geen worker loopt, een outpost niet verbonden is of er (ronde 11 nr. 6)
-        failed_err of meer mislukte logins waren in 24 uur."""
-        v = await self.version()
-        if await self.workers() == 0:
+        failed_err of meer mislukte logins waren in 24 uur. De vier vragen gaan tegelijk (ronde 16 nr. 9); de fouten
+        komen in dezelfde volgorde als toen ze na elkaar liepen (eerst de versie: token of adres fout)."""
+        v, workers, outposts, failed = await self._all(self.version(), self.workers(), self.outposts(),
+                                                       self.logins("login_failed"))
+        if workers == 0:
             raise IntegrationError("Geen worker van Authentik actief (e-mails, outposts en taken blijven liggen)")
         now = datetime.now(timezone.utc)
-        bad = [str(o.get("name") or "?") for o, h in await self.outposts() if outpost_state(o, h, now)[1] == "err"]
+        bad = [str(o.get("name") or "?") for o, h in outposts if outpost_state(o, h, now)[1] == "err"]
         if bad:
             raise IntegrationError(f"Outpost niet verbonden: {', '.join(bad)}"[:200])
-        failed = await self.logins("login_failed")
         if failed is not None and failed >= self.failed_limit():
             raise IntegrationError(f"{failed} mislukte logins in 24 uur (rood vanaf {self.failed_limit()}): "
                                    "kijk in Authentik bij Events van wie en van waar")
