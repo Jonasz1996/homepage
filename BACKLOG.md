@@ -9,18 +9,18 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 Het auditlog beter doorzoekbaar en meeneembaar, Ctrl+K dat onthoudt, en een ClusterForge-sync die stilvalt.
 
-1. [ ] **Auditlog: filteren op IP en gebruiker.** Wat deed dat ene IP, en wat deed die kijker? Met een kolom *wie*.
-2. [ ] **Auditlog als CSV.** Om te bewaren of in een rekenblad te bekijken, met dezelfde filters.
-3. [ ] **Auditlog sneller.** Een index op de soort (migratie 0037): filteren blijft snel met een groot log.
-4. [ ] **Ctrl+K onthoudt je laatste zoekopdrachten.** Leeg zoekveld: de laatste vijf, om aan te klikken.
-5. [ ] **Tegeldetails: adres kopiëren.** Eén knop naast het adres.
-6. [ ] **Aandacht: de ClusterForge-sync loopt niet meer.** Als de laatste poging al twee uur oud is (worker stil),
+1. [x] **Auditlog: filteren op IP en gebruiker.** (#372) Wat deed dat ene IP, en wat deed die kijker? Met een kolom *wie*.
+2. [x] **Auditlog als CSV.** (#373) Om te bewaren of in een rekenblad te bekijken, met dezelfde filters.
+3. [x] **Auditlog sneller.** (#374) Een index op de soort (migratie 0037): filteren blijft snel met een groot log.
+4. [x] **Ctrl+K onthoudt je laatste zoekopdrachten.** (#375) Leeg zoekveld: de laatste vijf, om aan te klikken.
+5. [x] **Tegeldetails: adres kopiëren.** (#376) Eén knop naast het adres.
+6. [x] **Aandacht: de ClusterForge-sync loopt niet meer.** (#377) Als de laatste poging al twee uur oud is (worker stil),
    niet alleen als ze mislukt.
-7. [ ] **Auditlog: klik op een IP of naam filtert daarop.** Zonder het over te typen. (`/api/healthz` blijft bewust
+7. [x] **Auditlog: klik op een IP of naam filtert daarop.** (#378) Zonder het over te typen. (`/api/healthz` blijft bewust
    alleen ja of nee zeggen, zonder versie.)
-8. [ ] **Security: tests.** CSV zonder formules (geen `=`-injectie), alleen voor een beheerder; filters begrensd.
-9. [ ] **e2e.** Auditlog filteren en CSV; recente zoekopdrachten in Ctrl+K.
-10. [ ] **Docs, README en changelog.**
+8. [x] **Security: tests.** (#379) CSV zonder formules (geen `=`-injectie), alleen voor een beheerder; filters begrensd.
+9. [x] **e2e.** (#380) Auditlog filteren en CSV; recente zoekopdrachten in Ctrl+K.
+10. [x] **Docs, README en changelog.** (#381)
 
 ## Ronde 29 (2026-12-01)
 

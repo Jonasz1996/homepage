@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 248,
+    datum: '2026-12-01',
+    titel: 'Aandacht: ClusterForge-sync stil',
+    items: ['Als de ClusterForge-sync al twee uur niets meer probeerde (worker stil), staat dat bij ! Aandacht, met een knop naar de gezondheid.'],
+    instellen: [],
+  },
+  {
+    nr: 247,
+    datum: '2026-12-01',
+    titel: 'Adres kopiëren in de tegeldetails',
+    items: ['Naast het adres van een tegel staat nu een knop kopieer.'],
+    instellen: [],
+  },
+  {
+    nr: 246,
+    datum: '2026-12-01',
+    titel: 'Recente zoekopdrachten',
+    items: ['Met een leeg zoekveld zie je je laatste vijf zoekopdrachten (die je met Enter bevestigde), om aan te klikken.'],
+    instellen: [],
+  },
+  {
+    nr: 245,
+    datum: '2026-12-01',
+    titel: 'Auditlog doorzoeken en downloaden',
+    items: ['Beveiliging → auditlog: filter op IP en gebruiker, een kolom wie, klik op een IP of naam om erop te filteren, en een CSV-download met dezelfde filters.'],
+    instellen: [],
+  },
+  {
     nr: 244,
     datum: '2026-12-01',
     titel: 'Voorbeelden voor scripts en extensies',
