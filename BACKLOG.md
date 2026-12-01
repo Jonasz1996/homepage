@@ -9,21 +9,21 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 Ontkoppelen dat echt ontkoppelt, en API-tokens die je kunt beperken, vernieuwen en afremmen.
 
-1. [ ] **Authentik ontkoppelen meldt die sessies af.** Wie ontkoppelt, verwacht dat een login via dat Authentik-account
+1. [x] **Authentik ontkoppelen meldt die sessies af.** (#361) Wie ontkoppelt, verwacht dat een login via dat Authentik-account
    meteen ophoudt; je eigen sessie (wachtwoord en 2FA) blijft.
-2. [ ] **Token beperken tot pagina's.** Een token voor een extensie op je gsm hoeft niet alles te zien: kies pagina's,
+2. [x] **Token beperken tot pagina's.** (#362) Een token voor een extensie op je gsm hoeft niet alles te zien: kies pagina's,
    zoals bij een kijker.
-3. [ ] **Token vernieuwen.** Een nieuw geheim met dezelfde naam en looptijd; het oude werkt meteen niet meer.
-4. [ ] **Token afremmen.** Een script in een lus: hoogstens 120 verzoeken per minuut per token, daarna 429.
-5. [ ] **Minder verkeer voor scripts.** `ETag` op de stand van de tegels: wie elke minuut vraagt en niets veranderde,
+3. [x] **Token vernieuwen.** (#363) Een nieuw geheim met dezelfde naam en looptijd; het oude werkt meteen niet meer.
+4. [x] **Token afremmen.** (#364) Een script in een lus: hoogstens 120 verzoeken per minuut per token, daarna 429.
+5. [x] **Minder verkeer voor scripts.** (#365) `ETag` op de stand van de tegels: wie elke minuut vraagt en niets veranderde,
    krijgt 304.
-6. [ ] **Aandacht: token al 90 dagen niet gebruikt.** Wat niemand gebruikt, trek je beter in.
-7. [ ] **Tokennaam uniek per account.** Twee tokens *firefox* zijn niet uit elkaar te houden.
-8. [ ] **Voorbeelden in docs/api.md.** Een shellscript en een stukje JavaScript voor een extensie.
-9. [ ] **Security: tests.** Pagina-beperking ook op history en favorieten; vernieuwen vraagt een verse 2FA; afremmen per
+6. [x] **Aandacht: token al 90 dagen niet gebruikt.** (#366) Wat niemand gebruikt, trek je beter in.
+7. [x] **Tokennaam uniek per account.** (#367) Twee tokens *firefox* zijn niet uit elkaar te houden.
+8. [x] **Voorbeelden in docs/api.md.** (#368) Een shellscript en een stukje JavaScript voor een extensie.
+9. [x] **Security: tests.** (#369) Pagina-beperking ook op history en favorieten; vernieuwen vraagt een verse 2FA; afremmen per
    token, niet per IP.
-10. [ ] **e2e.** Token vernieuwen en beperken in ⚿.
-11. [ ] **Docs, README en changelog.**
+10. [x] **e2e.** (#370) Token vernieuwen en beperken in ⚿.
+11. [x] **Docs, README en changelog.** (#371)
 
 ## Ronde 28 (2026-12-01)
 

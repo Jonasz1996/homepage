@@ -159,6 +159,11 @@ Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA
 - Een beheerder ziet met *ook de tokens van andere accounts* die van iedereen (bv. een kijker voor een extensie) en
   kan ze intrekken; de eigenaar krijgt een melding.
 - Bij een nieuw token staat meteen een `curl`-voorbeeld. Welke adressen een token mag lezen: [api.md](api.md).
+- Beperk een token tot enkele pagina's (aanvinken bij het maken): het ziet dan alleen die tegels, en nooit meer dan het
+  account zelf. *Vernieuwen* geeft een nieuw geheim met dezelfde naam, pagina's en looptijd; het oude werkt meteen niet
+  meer. Een naam kan maar één keer per account.
+- Hoogstens 120 verzoeken per minuut per token (daarna 429). Aandacht meldt ook een token dat al 90 dagen niet gebruikt
+  werd. Voorbeelden voor een script en een browserextensie staan in [api.md](api.md).
 - Aandacht waarschuwt ook als een groep bij Authentik naar een beheerder wijst: iedereen in die groep komt dan binnen
   als die beheerder. Een alleen-lezen account is daar de veilige keuze.
 
@@ -166,6 +171,8 @@ Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA
 
 - **Authentik antwoordt niet**: het loginscherm stuurt je van buitenaf dan niet door, maar zegt *Authentik reageert
   niet* en toont meteen je eigen login. Het vraagt dat hoogstens om de 30 seconden na (2 seconden wachten).
+- **Ontkoppelen** (⚿ → authentik) meldt ook de sessies af die via dat Authentik-account binnenkwamen; je eigen sessie
+  met wachtwoord en 2FA blijft.
 - **Niemand kan nog zonder Authentik beheren**: staat OIDC of forward-auth aan en heeft geen enkele beheerder een eigen
   wachtwoord met 2FA, dan is dat rood in Aandacht. Een kijker telt niet mee.
 

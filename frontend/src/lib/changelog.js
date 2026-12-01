@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 244,
+    datum: '2026-12-01',
+    titel: 'Voorbeelden voor scripts en extensies',
+    items: ['docs/api.md heeft een shellscript en een stukje JavaScript voor een browserextensie die de stand van je tegels leest.'],
+    instellen: [],
+  },
+  {
+    nr: 243,
+    datum: '2026-12-01',
+    titel: 'API-tokens: afremmen en ETag',
+    items: ['Hoogstens 120 verzoeken per minuut per token. Een script dat de stand vraagt en niets veranderde, krijgt 304 (ETag). Aandacht meldt een token dat al 90 dagen niet gebruikt werd.'],
+    instellen: [],
+  },
+  {
+    nr: 242,
+    datum: '2026-12-01',
+    titel: 'API-tokens beperken en vernieuwen',
+    items: ['Een API-token kan beperkt zijn tot enkele pagina\'s, en nooit meer zien dan het account zelf. Vernieuwen geeft een nieuw geheim met dezelfde naam en looptijd; het oude werkt meteen niet meer. Een naam kan maar één keer per account.'],
+    instellen: [],
+  },
+  {
+    nr: 241,
+    datum: '2026-12-01',
+    titel: 'Authentik ontkoppelen is echt ontkoppelen',
+    items: ['Wie zijn Authentik-account ontkoppelt in ⚿ → authentik, meldt ook de sessies af die via dat account binnenkwamen. Je eigen sessie met wachtwoord en 2FA blijft.'],
+    instellen: [],
+  },
+  {
     nr: 240,
     datum: '2026-12-01',
     titel: 'Wat een token mag lezen',

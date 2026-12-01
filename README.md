@@ -150,7 +150,7 @@ venster staat in `frontend/src/lib/windows.js`, met de oude korte naam die je in
 - meldingen in het meldingencentrum, met web push op je gsm en een dagelijkse samenvatting via ntfy, en nachtrust
   (dan alleen rood meteen). Zie [docs/meldingen.md](docs/meldingen.md)
 - API-tokens (alleen lezen) voor een browserextensie of script, zonder Authentik: zie
-  [docs/authentik.md](docs/authentik.md); wat een token mag lezen staat in [docs/api.md](docs/api.md)
+  [docs/authentik.md](docs/authentik.md); wat een token mag lezen, met voorbeelden voor een script en een extensie, staat in [docs/api.md](docs/api.md)
 - toegankelijk met toetsenbord en schermlezer: pijltjes in Ctrl+K, *naar de inhoud* bij de eerste Tab, de stand van
   een tegel ook als tekst, en storingen worden voorgelezen
 
