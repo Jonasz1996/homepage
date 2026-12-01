@@ -1,6 +1,7 @@
 """Ronde 21: tags bij een import (Kuma, Dashy), ping-pakketgrootte, extra Authentik-alarmen."""
 import json
 
+import pytest
 import yaml
 
 from app.routers.importexport import kuma_tags, parse_dashy, parse_kuma
@@ -74,3 +75,27 @@ async def test_clusterforge_tegels_krijgen_tags(authed, cfn):  # noqa: F811 (fix
     await db.refresh(await db.get(Service, hp1_id))
     assert (await db.get(Service, hp1_id)).tags == ["clusterforge", "databasecluster", "kelder"]
     await db.close()
+
+
+def test_ping_size():
+    from app.monitoring.checks import ping_args
+    from app.routers.importexport import kuma_check
+    from app.schemas import CheckIn
+
+    assert ping_args("10.0.0.1", {}) == ["ping", "-c", "3", "-i", "0.2", "-W", "2", "-n", "10.0.0.1"]
+    assert ping_args("10.0.0.1", {"ping_size": 1472})[-3:] == ["-s", "1472", "10.0.0.1"]
+    assert "-s" not in ping_args("h", {"ping_size": 56}) and "-s" not in ping_args("h", {"ping_size": "x"})
+    assert CheckIn(type="ping", target="h", ping_size=1472).ping_size == 1472
+    assert CheckIn(type="tcp", target="h:1", ping_size=1472).ping_size is None
+    with pytest.raises(ValueError, match="65500"):
+        CheckIn(type="ping", target="h", ping_size=70000)
+    # Kuma: packetSize, ping_count (2.0) en de poort van een DNS-monitor.
+    c = kuma_check({"type": "ping", "hostname": "h", "packetSize": 1472, "ping_count": 5})
+    assert c["ping_size"] == 1472 and c["ping_count"] == 5
+    c = kuma_check({"type": "ping", "hostname": "h", "packetSize": 56, "ping_count": 3})
+    assert "ping_size" not in c and "ping_count" not in c
+    c = kuma_check({"type": "dns", "hostname": "x.be", "port": 5353, "dns_resolve_server": "1.1.1.1"})
+    assert c["dns_port"] == 5353
+    assert "dns_port" not in kuma_check({"type": "dns", "hostname": "x.be", "port": 53})
+    assert CheckIn.model_validate({**kuma_check({"type": "ping", "hostname": "h", "packetSize": 9000}),
+                                   "target": "h"}).ping_size == 9000

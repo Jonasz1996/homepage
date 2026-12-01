@@ -27,8 +27,8 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 | HTTP(s) - Json Query | HTTP-check met het JSON-pad (`$.status`) en bij *==* de verwachte waarde; een andere voorwaarde (`>`, *contains*) of een JSONata-functie niet |
 | HTTP(s) - Browser Engine | gewone HTTP-check op hetzelfde adres |
 | TCP Port | TCP-check `host:poort` |
-| Ping | ping-check (3 pakketten, met pakketverlies) |
-| DNS | DNS-check met het soort record (A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR, SOA) en de eerste DNS-server |
+| Ping | ping-check (3 pakketten, met pakketverlies), met de *packet size* en (Kuma 2.0) het aantal pakketten |
+| DNS | DNS-check met het soort record (A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR, SOA), de eerste DNS-server en de poort |
 | Push | push-check, met een **nieuw** adres (zie hieronder) |
 | Redis, PostgreSQL, MySQL/MariaDB, MongoDB | dezelfde soort check op host:poort uit de verbindingsstring (zonder wachtwoord) |
 | SQL Server | SQL Server-check op host:poort uit de verbindingsstring (zonder wachtwoord) |
@@ -44,7 +44,8 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 
 Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 mislukte checks), *heartbeat retry
 interval* (sneller opnieuw bij twijfel), *resend notification every X heartbeats* (een herinnering zolang het down is,
-omgerekend naar uren), *upside down* (wordt *omgekeerd*) en of de monitor actief was (anders een gepauzeerde check).
+omgerekend naar uren), *upside down* (wordt *omgekeerd*), of de monitor actief was (anders een gepauzeerde check) en
+de **tags** (`naam` of `naam:waarde`, zoek ze met `#naam` in de zoekbalk).
 
 **Wat niet meekomt, staat in de voorvertoning** bij de tegel, in het oranje: aanmelding (basic auth, NTLM, OAuth2,
 een clientcertificaat), headers met een geheim (Authorization, een token, een cookie) en een JSON-voorwaarde die hier

@@ -51,6 +51,7 @@ def blocked_webhook_host(host: str | None) -> bool:
     return host == "localhost" or host.endswith(".localhost") or blocked_webhook_ip(host)
 
 
+PING_SIZE_MAX = 65500
 HTTP_METHODS = ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
 BODY_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
@@ -75,6 +76,8 @@ class CheckIn(BaseModel):
     # ping: zoveel pakketten (standaard 3) en vanaf zoveel % verlies het label "verlies" (ronde 10 nr. 1).
     ping_count: int | None = Field(default=None, ge=1, le=10)
     loss_pct: int | None = Field(default=None, ge=1, le=100)
+    # ping: grootte van de data per pakket in bytes, zoals ping -s (standaard 56; ronde 21 nr. 5, Kuma packetSize).
+    ping_size: int | None = Field(default=None, ge=1, le=PING_SIZE_MAX)
     # push = hier en op je gsm, centrum = alleen hier, uit = alleen op de tijdlijn. ntfy = zoals push, en meteen via
     # ntfy (zoals een kritieke dienst) in plaats van pas in de dagelijkse samenvatting (ronde 17).
     notify: Literal["push", "ntfy", "centrum", "uit"] | None = None
@@ -252,7 +255,7 @@ class CheckIn(BaseModel):
         if self.type not in LOCAL_TYPES:
             self.invert = None
         if self.type != "ping":
-            self.ping_count = self.loss_pct = None
+            self.ping_count = self.loss_pct = self.ping_size = None
         if self.type != "snmp":
             self.community = self.oid = self.snmp_version = None
         if self.type != "http":

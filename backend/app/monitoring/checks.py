@@ -635,6 +635,7 @@ async def kill(proc: asyncio.subprocess.Process) -> None:
 
 
 PING_COUNT = 3
+PING_SIZE = 56
 LOSS = "verlies"
 _PING_SENT = re.compile(r"(\d+) packets transmitted, (\d+) (?:packets )?received")
 _PING_AVG = re.compile(r"= [\d.]+/([\d.]+)/")
@@ -672,13 +673,28 @@ def ping_result(text: str, returncode: int, check: dict | None = None) -> Outcom
     return out
 
 
+def ping_size(check: dict | None) -> int | None:
+    """Ronde 21 nr. 5: -s voor ping, alleen als het niet de standaard (56 bytes) is."""
+    try:
+        n = int((check or {}).get("ping_size") or 0)
+    except (TypeError, ValueError):
+        return None
+    return min(n, 65500) if n > 0 and n != PING_SIZE else None
+
+
+def ping_args(target: str, check: dict | None) -> list[str]:
+    size = ping_size(check)
+    return ["ping", "-c", str(ping_count(check)), "-i", "0.2", "-W", "2", "-n",
+            *(["-s", str(size)] if size else []), target]
+
+
 async def check_ping(target: str, check: dict | None = None) -> Outcome:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:_-]*", target):
         return Outcome(False, error="Ongeldig doel")
     count = ping_count(check)
     try:
         proc = await asyncio.create_subprocess_exec(
-            "ping", "-c", str(count), "-i", "0.2", "-W", "2", "-n", target,
+            *ping_args(target, check),
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
     except FileNotFoundError:

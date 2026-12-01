@@ -18,8 +18,8 @@ from ..deps import audit, current_session, current_user
 from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
 from ..models import Group, Page, Service, Session, User
-from ..monitoring.checks import endpoint_of
-from ..schemas import BODY_METHODS, HTTP_METHODS, CheckIn, ImportIn, clean_check, clean_tags
+from ..monitoring.checks import PING_COUNT, PING_SIZE, endpoint_of
+from ..schemas import BODY_METHODS, HTTP_METHODS, PING_SIZE_MAX, CheckIn, ImportIn, clean_check, clean_tags
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
@@ -377,7 +377,11 @@ def kuma_check(m: dict) -> dict | None:
     if kind == "port" and host and m.get("port"):
         return {**check, "type": "tcp", "target": f"{host}:{m['port']}"}
     if kind == "ping" and host:
-        return {**check, "type": "ping", "target": host}
+        # Ronde 21 nr. 5: pakketgrootte en (Kuma 2.0) het aantal pakketten; de standaard laat het veld weg.
+        size = _kuma_int(m.get("packetSize"), PING_SIZE, 1, PING_SIZE_MAX)
+        count = _kuma_int(m.get("ping_count"), PING_COUNT, 1, 10)
+        return {**check, "type": "ping", "target": host, **({"ping_size": size} if size != PING_SIZE else {}),
+                **({"ping_count": count} if count != PING_COUNT else {})}
     if kind == "dns" and host:
         check.update(type="dns", target=host)
         if str(m.get("dns_resolve_type") or "A").upper() in KUMA_DNS[1:]:
@@ -385,6 +389,9 @@ def kuma_check(m: dict) -> dict | None:
         server = str(m.get("dns_resolve_server") or "").split(",")[0].strip()
         if server:
             check["dns_server"] = server
+        port = _kuma_int(m.get("port"), 53, 1, 65535)
+        if port != 53:
+            check["dns_port"] = port
         return check
     proto = _kuma_protocol(kind, m, host)
     if proto:

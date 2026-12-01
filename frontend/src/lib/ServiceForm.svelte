@@ -105,6 +105,7 @@
   let slowMs = $state(c0.slow_ms || '')
   let pingCount = $state(c0.ping_count || 3)
   let lossPct = $state(c0.loss_pct || '')
+  let pingSize = $state(c0.ping_size || '')
   // Ronde 20 nr. 2: alle methodes zoals Uptime Kuma; een body bij POST, PUT, PATCH en DELETE.
   const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
   const BODY_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE']
@@ -220,6 +221,7 @@
       ...(LOCAL.includes(t) && Number(slowMs) > 0 ? { slow_ms: Math.round(Number(slowMs)) } : {}),
       ...(t === 'ping' && Number(pingCount) !== 3 ? { ping_count: Math.min(10, Math.max(1, Math.round(Number(pingCount)) || 3)) } : {}),
       ...(t === 'ping' && Number(lossPct) > 0 ? { loss_pct: Math.min(100, Math.round(Number(lossPct))) } : {}),
+      ...(t === 'ping' && Number(pingSize) > 0 && Math.round(Number(pingSize)) !== 56 ? { ping_size: Math.min(65500, Math.round(Number(pingSize))) } : {}),
     }
     if (t === 'http') {
       const headers = headersObj()
@@ -634,6 +636,11 @@
             <div>
               <label class="lbl" for="sf-loss">Verlies vanaf (%)</label>
               <input id="sf-loss" type="text" inputmode="numeric" bind:value={lossPct} placeholder="leeg = 50" />
+            </div>
+            <div>
+              <label class="lbl" for="sf-psize">Pakketgrootte (bytes)</label>
+              <input id="sf-psize" type="text" inputmode="numeric" bind:value={pingSize} placeholder="leeg = 56"
+                     title="Zoals ping -s: groter om een MTU-probleem (VPN, tunnel) te zien" />
             </div>
           {/if}
         </div>
