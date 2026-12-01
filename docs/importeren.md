@@ -78,12 +78,16 @@ In de bewerkmodus:
 - **export homepage.dev**: alle pagina's als `services.yaml` van [homepage.dev](https://gethomepage.dev), om tegels te
   delen met wie dat gebruikt. Met meer dan één pagina heet elke groep *Pagina / Groep*. Een HTTP-check wordt
   `siteMonitor`, een ping-check `ping`; integraties en geheimen gaan niet mee. Hier terug importeren kan ook.
+- **export Dashy**: alle pagina's als `conf.yml` van [Dashy](https://dashy.to): elke groep een section (*Pagina / Groep*
+  bij meer pagina's). Een HTTP-check wordt `statusCheck` (met `statusCheckUrl` als hij een ander adres controleert),
+  een icoon uit dashboard-icons `hl-<naam>`, tags gaan mee; headers, notities, webhooks en geheimen niet. Hier terug
+  importeren kan ook.
 
 Een export bevat geen geheimen (wachtwoorden, API-sleutels, tokens): die blijven versleuteld in de database. Importeer
 je een export op een ander dashboard, vul ze daar dan opnieuw in. Voor een volledige kopie, met geheimen, gebruik je
 een back-up ([Back-ups](backups.md)).
 
-Elke export (alles, één pagina of homepage.dev) staat in de **auditlog** (⚿ → auditlog, filter *exports*): wie, wanneer
+Elke export (alles, één pagina, homepage.dev of Dashy) staat in de **auditlog** (⚿ → auditlog, filter *exports*): wie, wanneer
 en van welk IP. Zo zie je of iemand je hele indeling ophaalde.
 
 Na een import staat het dashboard op de pagina waar de tegels kwamen.
