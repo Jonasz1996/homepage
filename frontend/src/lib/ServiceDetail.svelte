@@ -1,4 +1,5 @@
 <script>
+  import { copyText } from './copy.js'
   import { storm } from './fx.js'
   import { untrack } from 'svelte'
   import { api, poll, withReauth } from './api.js'
@@ -19,6 +20,11 @@
 
   // Mini dashboard van één service: gegevens van de integratie en de monitoring-historiek.
   let { service, groups = [], onclose, onedit, onchanged, onterminal, onfiles = null, oncleanup = null } = $props()
+  let copied = $state(false)
+  async function copyUrl() {
+    copied = await copyText(service.url)
+    if (copied) setTimeout(() => (copied = false), 1500)
+  }
 
   // "opruimen…" alleen voor een tegel op <naam>.<domein> (het domein van een nieuwe service, zonder call naar buiten).
   let domain = $state(null)
@@ -158,7 +164,9 @@
   <div class="top">
     <div>
       <h3>{service.name}</h3>
-      {#if service.url}<a class="url" href={service.url} target="_blank" rel="noopener noreferrer">{service.url}</a>{/if}
+      {#if service.url}<a class="url" href={service.url} target="_blank" rel="noopener noreferrer">{service.url}</a>
+        <!-- Ronde 30 nr. 5: het adres kopiëren, zonder het eerst te selecteren. -->
+        <button class="mini" aria-label="Adres kopiëren" onclick={copyUrl}>{copied ? '✓' : 'kopieer'}</button>{/if}
       {#if service.tags?.length}
         <div class="tags" title="Zoek met #tag in de zoekbalk (Ctrl+K)">
           {#each service.tags as t (t)}
