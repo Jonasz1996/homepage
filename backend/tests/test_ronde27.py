@@ -72,3 +72,17 @@ async def test_fout_token_wordt_afgeremd(authed):
         codes = [(await c.get("/api/layout", headers={"Authorization": f"Bearer hp_fout{i}"})).status_code
                  for i in range(40)]
     assert 401 in codes and codes[-1] == 429  # conftest wist de teller na elke test
+
+
+async def test_aandacht_groep_naar_beheerder(authed):
+    """Ronde 27 nr. 3: een Authentik-groep die naar een beheerder wijst, staat in Aandacht; naar een kijker niet."""
+    assert (await authed.post("/api/users", json={"username": "kijkers"})).status_code == 201
+    r = await authed.put("/api/auth/forward/settings", json={"enabled": True, "groups": {"homepage-admins": "jonas",
+                                                                                         "homepage-kijkers": "kijkers"}})
+    assert r.status_code == 200
+    items = (await authed.get("/api/attention")).json()["items"]
+    titles = [i["title"] for i in items if i["key"].startswith("ssogroep:")]
+    assert titles == ["Authentik-groep homepage-admins meldt aan als beheerder jonas"]
+    await authed.put("/api/auth/forward/settings", json={"enabled": False, "groups": {"homepage-admins": "jonas"}})
+    items = (await authed.get("/api/attention")).json()["items"]
+    assert not [i for i in items if i["key"].startswith("ssogroep:")]

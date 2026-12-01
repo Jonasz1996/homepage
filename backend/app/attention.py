@@ -16,7 +16,7 @@ from . import nieuweservice as ns
 from .health import domains as dom, scan as hw, security, selfcheck as sc, snapshots as snap
 from .integrations import REGISTRY
 from .integrations.zabbix import RED_FROM
-from .models import AppState, CronJob, Device, MaintenanceWindow, Service, ServiceState, UpdateRun
+from .models import AppState, CronJob, Device, MaintenanceWindow, Service, ServiceState, UpdateRun, User
 from .monitoring import (cluster, coverage, devices, exposure as expo, noodplan, planned, restoretest, rollup,
                          tokens as tok, updates as upd, zabbix as zbx)
 from .monitoring import buitencheck as bc
@@ -968,10 +968,31 @@ async def clusterforge_failovers(db: AsyncSession, now: datetime, ctx: dict) -> 
     return out
 
 
+
+async def sso_groups(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 27 nr. 3 (SSO-principe): een groep bij Authentik die naar een beheerder wijst, laat iedereen in die groep
+    binnen als die beheerder, zonder eigen account en zonder dat iemand zijn naam ooit koppelde. Kan bewust zijn, maar
+    hoort zichtbaar te zijn; een kijker (alleen lezen) is de veilige keuze."""
+    admins = {u.lower() for u in (await db.execute(select(User.username).where(User.role != "kijker"))).scalars()}
+    out = []
+    for key, via in (("oidc", "OIDC"), ("forward_auth", "forward-auth")):
+        cfg = await _state(db, key)
+        if not cfg.get("enabled"):
+            continue
+        for group, account in sorted((cfg.get("groups") or {}).items()):
+            if str(account).lower() in admins:
+                out.append(item(f"ssogroep:{key}:{group.lower()}", "warn", "beveiliging",
+                                f"Authentik-groep {group} meldt aan als beheerder {account}",
+                                f"Iedereen in {group} komt via {via} binnen als {account}, met alle rechten van een "
+                                "beheerder. Koppel liever ieders eigen naam, of laat de groep naar een alleen-lezen "
+                                "account wijzen.", {"window": "security", "tab": "sso"}, sig=f"{group}={account}"))
+    return out
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks)
+           clusterforge_incidents, check_webhooks, sso_groups)
 
 
 log = logging.getLogger("homepage.aandacht")
