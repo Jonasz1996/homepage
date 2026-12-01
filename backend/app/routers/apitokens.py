@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import apitokens
+from .. import apitokens, viewer
 from ..db import get_db
 from ..deps import audit, current_user, notify, recent_auth
 from ..models import ApiToken, User
@@ -22,13 +22,19 @@ class TokenIn(BaseModel):
     dagen: int | None = Field(default=None, ge=1, le=3650)
 
 
-def _out(t: ApiToken) -> dict:
-    return {"id": t.id, "name": t.name, "prefix": t.prefix, "created_at": t.created_at, "expires_at": t.expires_at,
-            "last_used_at": t.last_used_at, "last_ip": t.last_ip}
+def _out(t: ApiToken, owner: str | None = None) -> dict:
+    out = {"id": t.id, "name": t.name, "prefix": t.prefix, "created_at": t.created_at, "expires_at": t.expires_at,
+           "last_used_at": t.last_used_at, "last_ip": t.last_ip}
+    return {**out, "owner": owner} if owner is not None else out
 
 
 @router.get("")
-async def list_tokens(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+async def list_tokens(alle: bool = False, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Je eigen tokens; ?alle=1 voor een beheerder: die van iedereen, met de eigenaar (ronde 28 nr. 5)."""
+    if alle and not viewer.is_viewer(user):
+        rows = (await db.execute(select(ApiToken, User.username).join(User, User.id == ApiToken.user_id)
+                                 .order_by(User.username, ApiToken.id))).all()
+        return [_out(t, owner) for t, owner in rows]
     rows = (await db.execute(select(ApiToken).where(ApiToken.user_id == user.id).order_by(ApiToken.id))).scalars()
     return [_out(t) for t in rows]
 
@@ -56,9 +62,16 @@ async def create_token(data: TokenIn, request: Request, user: User = Depends(rec
 async def revoke_token(token_id_: int, request: Request, user: User = Depends(current_user),
                        db: AsyncSession = Depends(get_db)):
     t = await db.get(ApiToken, token_id_)
-    if t is None or t.user_id != user.id:
+    # Je eigen token, of als beheerder dat van iemand anders (ronde 28 nr. 5): de eigenaar krijgt dan een melding.
+    if t is None or (t.user_id != user.id and viewer.is_viewer(user)):
         raise HTTPException(404, "Onbekend token")
-    await audit(db, request, user, "api_token_ingetrokken", naam=t.name, prefix=t.prefix)
+    extra = {}
+    if t.user_id != user.id:
+        owner = await db.get(User, t.user_id)
+        extra = {"eigenaar": owner.username if owner else t.user_id}
+        notify(db, "API-token ingetrokken", f"{user.username} trok het token {t.name} ({t.prefix}…) van "
+               f"{extra['eigenaar']} in.", level="info", source="auth")
+    await audit(db, request, user, "api_token_ingetrokken", naam=t.name, prefix=t.prefix, **extra)
     await db.delete(t)
     await db.commit()
     return {"ok": True}
