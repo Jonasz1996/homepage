@@ -5,6 +5,18 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## SSO-principe (Jonas, 2026-12-01)
+
+Authentik is een toevoeging, geen vervanging: lokale login (wachtwoord + 2FA) blijft altijd werken, en SSO maakt of
+koppelt nooit vanzelf een account.
+
+- [ ] **Forward-auth koppelt niet meer vanzelf op dezelfde naam.** Alleen de lijst naam=account of een groep; een
+  geweigerde naam koppel je in ⚿ → forward-auth met één knop. Wie al op dezelfde naam binnenkwam, wordt bij de update een
+  expliciete koppeling (migratie 0034), zodat niemand buitenvalt.
+- [ ] **Eigen login is een gewone keuze.** Het loginscherm noemt het niet meer "noodweg"; een test bewaakt dat
+  wachtwoord + 2FA werkt met OIDC en forward-auth aan, thuis en van buitenaf, in elke stand van aanmelden.
+- [ ] **Docs:** het principe in docs/authentik.md.
+
 ## Ronde 26 (2026-12-01)
 
 Rust 's nachts, een eigen certificaatdrempel, en het dashboard bruikbaar met een schermlezer en het toetsenbord.

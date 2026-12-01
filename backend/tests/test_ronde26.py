@@ -115,3 +115,89 @@ async def test_certificaatdrempel_per_check(authed):
     items = items.get("items", items) if isinstance(items, dict) else items
     names = " ".join(i.get("title", "") for i in items)
     assert "Certificaat van Dertig" in names and "Certificaat van Standaard" not in names
+
+
+# --- SSO-principe (Jonas, 2026-12-01): SSO is een toevoeging; lokale login blijft; nooit vanzelf koppelen --------------
+
+FWD_USER = "X-authentik-username"
+
+
+async def test_forward_auth_koppelt_nooit_vanzelf_op_naam(authed):
+    from sqlalchemy import func, select
+
+    from app.models import User
+
+    from .test_ntfy import _db
+    r = await authed.put("/api/auth/forward/settings", json={"enabled": True})
+    secret = r.json()["secret"]
+    agen, db = await _db()
+    before = (await db.execute(select(func.count()).select_from(User))).scalar_one()
+    await agen.aclose()
+    authed.cookies.clear()
+    h = {"X-Homepage-Forward-Secret": secret}
+    # Zelfde naam als het lokale account, maar niet gekoppeld: geen toegang, en ook geen nieuw account.
+    r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "jonas"})
+    assert r.status_code == 403 and "gekoppeld" in r.json()["detail"]
+    r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "nieuweling"})
+    assert r.status_code == 403
+    agen, db = await _db()
+    assert (await db.execute(select(func.count()).select_from(User))).scalar_one() == before
+    await agen.aclose()
+    # Lokaal inloggen werkt gewoon; de geweigerde naam staat in de instellingen, om expliciet te koppelen.
+    from .test_authentik_buiten import _login
+    await _login(authed)
+    cfg = (await authed.get("/api/auth/forward/settings")).json()
+    assert cfg["geweigerd"]["name"] == "nieuweling" and cfg["me"] == "jonas"
+    assert (await authed.put("/api/auth/forward/settings", json={"enabled": True, "users": {"jonas": "jonas"}})
+            ).status_code == 200
+    authed.cookies.clear()
+    r = await authed.post("/api/auth/forward", headers={**h, FWD_USER: "jonas"})
+    assert r.status_code == 200 and r.json()["username"] == "jonas"
+
+
+async def test_lokale_login_blijft_werken_met_sso_aan(authed, monkeypatch):
+    """Met OIDC en forward-auth aan, thuis en van buitenaf, in elke stand van aanmelden: wachtwoord + 2FA werkt."""
+    from app import zonderlogin
+
+    from .test_authentik_buiten import CF, _login, _oidc
+    await _oidc()
+    assert (await authed.put("/api/auth/forward/settings", json={"enabled": True})).status_code == 200
+    for mode in ("uit", "thuis", "overal"):
+        monkeypatch.setattr(zonderlogin, "DEFAULT", mode)
+        for headers in (None, CF):
+            authed.cookies.clear()
+            await _login(authed, headers)
+            assert (await authed.get("/api/auth/state", headers=headers or {})).json()["mfa_ok"] is True
+
+
+def test_migratie_maakt_bestaande_naamkoppeling_expliciet():
+    import importlib.util
+    import json
+    from pathlib import Path
+
+    import sqlalchemy as sa
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    path = Path(__file__).parents[1] / "alembic" / "versions" / "0034_forward_auth_koppeling.py"
+    spec = importlib.util.spec_from_file_location("m0034", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    def run(value):
+        eng = sa.create_engine("sqlite://")
+        with eng.begin() as conn:
+            conn.execute(sa.text("CREATE TABLE app_state (key VARCHAR(100) PRIMARY KEY, value JSON)"))
+            if value is not None:
+                conn.execute(sa.text("INSERT INTO app_state VALUES ('forward_auth', :v)"), {"v": json.dumps(value)})
+            with Operations.context(MigrationContext.configure(conn)):
+                mod.upgrade()
+            row = conn.execute(sa.text("SELECT value FROM app_state")).first()
+        return json.loads(row[0]) if row and isinstance(row[0], str) else (row[0] if row else None)
+
+    assert run(None) is None
+    last = {"at": "2026-11-30T10:00:00+00:00", "name": "Jonas", "user": "jonas", "group": None}
+    assert run({"enabled": True, "last": last})["users"] == {"jonas": "jonas"}
+    # Via een groep of een andere naam: niets vanzelf.
+    assert "users" not in run({"enabled": True, "last": {**last, "group": "admins"}})
+    assert run({"users": {"ak": "jonas"}, "last": {**last, "name": "iemand"}})["users"] == {"ak": "jonas"}
