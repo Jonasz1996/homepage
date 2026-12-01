@@ -1097,7 +1097,7 @@ async def node_versies(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
     probs = nodesleutel.versie_problemen(await _state(db, nodesleutel.KEY), now)
     if not probs:
         return []
-    return [item("node-versies", "warn", "dashboard", "Niet elke node van het dashboard draait de nieuwe versie",
+    return [item("node-versies", "warn", "homepage", "Niet elke node van het dashboard draait de nieuwe versie",
                  " ".join(probs), {"window": "health", "tab": "homepage"}, sig="|".join(probs))]
 
 
@@ -1131,7 +1131,7 @@ async def node_klok(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     probs = nodesleutel.klok_problemen(await _state(db, nodesleutel.KEY), now)
     if not probs:
         return []
-    return [item("node-klok", "warn", "dashboard", "De klok van een node van het dashboard loopt verkeerd",
+    return [item("node-klok", "warn", "homepage", "De klok van een node van het dashboard loopt verkeerd",
                  " ".join(probs), {"window": "health", "tab": "homepage"}, sig="klok")]
 
 
@@ -1142,7 +1142,7 @@ async def node_schijf(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     probs = nodesleutel.schijf_problemen(await _state(db, nodesleutel.RES_KEY), now)
     if not probs:
         return []
-    return [item("node-schijf", "err", "dashboard", "De schijf van een node van het dashboard is bijna vol",
+    return [item("node-schijf", "err", "homepage", "De schijf van een node van het dashboard is bijna vol",
                  " ".join(probs), {"window": "health", "tab": "homepage"}, sig="schijf")]
 
 
@@ -1172,6 +1172,11 @@ async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dic
         if ms > SLOW_MS:
             log.warning("Aandacht: bron %s duurde %.0f ms", fn.__name__, ms)
     items += integrations(errors or {}, ctx)
+    # Ronde 34 nr. 1: een bron met een onbekend gebied mag Aandacht (en de diagnose) nooit laten crashen.
+    for i in items:
+        if i.get("area") not in AREAS:
+            log.warning("Aandacht: onbekend gebied %r bij %s", i.get("area"), i.get("key"))
+            i["area"] = "homepage"
     items.sort(key=lambda i: (RANK[i["level"]], AREAS.index(i["area"]), i["title"].lower()))
     acks = (await _state(db, ACK_KEY)).get("items") or {}
     shown, hidden = [], []
