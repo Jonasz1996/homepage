@@ -722,6 +722,52 @@ def parse_glance(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     return pages
 
 
+# --- Homer (ronde 24 nr. 3) ---------------------------------------------------------------------------------------
+# config.yml van Homer: {"title", "services": [{"name", "icon", "items": [{"name", "url", "logo", "icon", "subtitle",
+# "tag", "type", "endpoint"}]}]}. Elke groep onder services wordt een groep. type Ping (een "smart card" die het adres
+# pingt) wordt een HTTP-check; een logo dat een adres is blijft, een pad in Homer (assets/...) en Font Awesome niet.
+HOMER = "Homer"
+
+
+def is_homer(data) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("services"), list) and any(
+        isinstance(g, dict) and isinstance(g.get("items"), list) for g in data["services"])
+
+
+def _homer_service(item: dict) -> dict | None:
+    name = str(item.get("name") or "").strip()
+    if not name:
+        return None
+    url = _clean_url(item.get("url"))
+    logo = str(item.get("logo") or "").strip()
+    svc = {"name": name[:80], "url": url, "icon": logo[:500] if logo.lower().startswith(("http://", "https://")) else None,
+           "description": str(item.get("subtitle") or "").strip()[:255] or None, "type": "link", "check": {},
+           "config": {}, "secrets": {}, "tags": clean_tags([item["tag"]] if isinstance(item.get("tag"), str) else [])}
+    target = _clean_url(item.get("endpoint")) or url
+    if str(item.get("type") or "").lower() == "ping" and target:
+        svc["check"] = {"type": "http", "target": target, "interval": 60}
+    return svc
+
+
+def parse_homer(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
+    raw = data["services"]
+    if len(raw) > IMPORT_MAX_GROUPS:
+        raise _too_big(len(raw), IMPORT_MAX_GROUPS, "groepen")
+    groups, n = [], 0
+    for g in raw:
+        if not isinstance(g, dict):
+            continue
+        svcs = [x for x in (_homer_service(i) for i in g.get("items") or [] if isinstance(i, dict)) if x]
+        n += len(svcs)
+        if n > IMPORT_MAX_SERVICES:
+            raise _too_big(n, IMPORT_MAX_SERVICES, "tegels")
+        if svcs:
+            groups.append((str(g.get("name") or HOMER)[:80], svcs))
+    if not groups:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Geen items onder services in deze config.yml van Homer")
+    return [(str(data.get("title") or HOMER)[:80], groups)]
+
+
 # --- Bladwijzers (ronde 15 nr. 1) ---------------------------------------------------------------------------------
 # Het HTML-bestand dat Firefox, Chrome en Edge exporteren (Netscape-formaat): <DT><H3>map</H3><DL> ... <DT><A HREF>.
 # Elke map (met zijn pad) wordt een groep; bladwijzers buiten een map komen in "Bladwijzers". Alleen http(s).
@@ -812,6 +858,8 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         return parse_homarr(data)
     if is_glance(data):
         return parse_glance(data)
+    if is_homer(data):
+        return parse_homer(data)
     if isinstance(data, dict) and "pages" in data:
         pages = []
         raw = data.get("pages") or []
@@ -844,7 +892,7 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         groups: list = []
         _walk_homepage(data, "", groups)
         return [("", groups)]
-    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma, Dashy, Homarr, Glance of bladwijzers (HTML)")
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma, Dashy, Homarr, Glance, Homer of bladwijzers (HTML)")
 
 
 PREVIEW_MAX = 500
