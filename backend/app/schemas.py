@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 CHECK_TYPES = ("http", "tcp", "ping", "dns", "push", "container", "api",
                # Ronde 17 (zoals Uptime Kuma): een protocol spreken, zie monitoring/protocols.py.
                "redis", "postgres", "mysql", "mqtt", "minecraft", "websocket", "mongodb",
-               "rabbitmq", "sqlserver")
+               "rabbitmq", "sqlserver", "kafka")
 PROTOCOL_TYPES = CHECK_TYPES[7:]
 # Soorten die hier draaien (niet in de worker met de database): die kunnen ook "traag" en omgekeerd.
 LOCAL_TYPES = ("http", "tcp", "ping", "dns", *PROTOCOL_TYPES)
