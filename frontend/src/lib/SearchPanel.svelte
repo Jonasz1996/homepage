@@ -172,6 +172,7 @@
     { label: 'netwerkkaart: wat valt er mee uit', run: () => dash.open('network', { tab: 'kaart' }) },
     { label: 'cluster: quorum, versies, qdevice, ha, replicatie', run: () => dash.open('health', { tab: 'cluster' }) },
     { label: "back-updekking: welke vm/ct op hoeveel pbs'en, pbs-sync", run: () => dash.open('health', { tab: 'backups' }) },
+    { label: 'nodes van het dashboard: versie, klok, schijf, vip, secret.key', run: () => dash.open('health', { tab: 'homepage' }) },
     { label: 'bewerken aan/uit', run: () => (dash.editing = !dash.editing) },
     { label: 'alleen problemen: tegels die down zijn of twijfelen', run: () => (dash.problemsOnly = !dash.problemsOnly) },
     { label: 'effecten aan/uit (achtergrond, gloed, vuur, bliksem, ...)', run: () => { dash.setFx(!dash.fx); if (dash.fx) storm() } },
