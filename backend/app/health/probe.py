@@ -167,7 +167,7 @@ def zfs(zlist: list[str], zstatus: list[str]) -> list[dict]:
             if m and m.group(2):
                 current["scrub_errors"] = int(m.group(2))
                 try:
-                    current["scrub_at"] = datetime.strptime(m.group(3).strip(), "%a %b %d %H:%M:%S %Y").isoformat()
+                    current["scrub_at"] = datetime.strptime(m.group(3).strip(), "%a %b %d %H:%M:%S %Y").isoformat()  # noqa: DTZ007 - lokale tijd van de host, wordt naïef vergeleken
                 except ValueError:
                     pass
             elif m and "in progress" in s:

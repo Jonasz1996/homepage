@@ -202,7 +202,7 @@ async def put_settings(body: SettingsIn, request: Request, user: User = Depends(
             raise HTTPException(422, f"Geen geldig domein: {d.name}")
         if d.expires:
             try:
-                datetime.strptime(d.expires, "%Y-%m-%d")
+                datetime.strptime(d.expires, "%Y-%m-%d")  # noqa: DTZ007 - enkel nakijken of het een datum is
             except ValueError as e:
                 raise HTTPException(422, f"Datum als JJJJ-MM-DD: {d.expires}") from e
         if name not in seen:

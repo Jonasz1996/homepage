@@ -35,8 +35,9 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    grootste), zodat je ziet of het één adres is dat blijft proberen.
 3. [x] (#208) **ClusterForge: een verhoogd beveiligingsniveau in Aandacht.** Staat het beveiligingsoverzicht (SOC) van
    ClusterForge op verhoogd of kritiek, dan een punt in Aandacht, met de reden.
-4. [ ] **Bugs: ruff DTZ.** Datums zonder tijdzone opsporen (now() zonder tz, strptime zonder %z) en rechtzetten waar
-   het een verkeerde tijd kan geven.
+4. [x] (#209) **Bugs: ruff DTZ.** Datums zonder tijdzone opsporen (now() zonder tz, strptime zonder %z) en rechtzetten waar
+   het een verkeerde tijd kan geven. (Gevonden: geen echte fout. Lokale tijd bewust in cron, ZFS-scrub, ics; nu expliciet
+   met astimezone() of een noqa met reden. DTZ staat aan in CI.)
 5. [ ] **Bugs: ruff PLW.** Een variabele die zichzelf toekent, een lusvariabele die overschreven wordt: nakijken en
    oplossen wat echt fout kan gaan.
 6. [ ] **UX: een bestand in het importvenster slepen.** Een bestand op het tekstvak laten vallen, in plaats van eerst

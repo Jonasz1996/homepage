@@ -372,11 +372,11 @@ def needs_snapshot(snap: dict | None) -> bool:
 # --- bouwstenen: dezelfde commando's en calls voor het echte werk en voor de proef ----------------
 
 def snap_name(now: datetime | None = None) -> str:
-    return f"{SNAP_PREFIX}{(now or datetime.now()).strftime('%Y%m%d-%H%M%S')}"
+    return f"{SNAP_PREFIX}{(now or datetime.now().astimezone()).strftime('%Y%m%d-%H%M%S')}"
 
 
 def snap_desc(now: datetime | None = None) -> str:
-    return f"voor updates via homepage, {(now or datetime.now()).strftime('%d/%m/%Y %H:%M')}"
+    return f"voor updates via homepage, {(now or datetime.now().astimezone()).strftime('%d/%m/%Y %H:%M')}"
 
 
 def _px_path(snap: dict, tail: str = "") -> str:
