@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 255,
+    datum: '2026-12-01',
+    titel: 'Recente zoekopdrachten wissen',
+    items: ['In de rij met recente zoekopdrachten staat een knopje wis.'],
+    instellen: [],
+  },
+  {
+    nr: 254,
+    datum: '2026-12-01',
+    titel: 'Auditlog op datum',
+    items: ['Beveiliging → auditlog: filter van en tot (allebei inbegrepen), ook in de CSV.'],
+    instellen: [],
+  },
+  {
+    nr: 253,
+    datum: '2026-12-01',
+    titel: 'Client secret elke dag nagaan',
+    items: ['De worker vraagt Authentik elke dag of het client secret nog klopt; zo niet, dan staat het rood in ! Aandacht. Een login met een redirect-URI over http staat oranje in Aandacht.'],
+    instellen: [],
+  },
+  {
+    nr: 252,
+    datum: '2026-12-01',
+    titel: 'Nodes: dezelfde versie en sleutel',
+    items: ['Gezondheid → homepage zelf toont de nodes van het dashboard: code, gestart, secret.key, client secret. Een node die na een update niet herstart werd, staat in ! Aandacht. Ook in het diagnosebestand.'],
+    instellen: [],
+  },
+  {
     nr: 251,
     datum: '2026-12-01',
     titel: 'Client secret op elke node',

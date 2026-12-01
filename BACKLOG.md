@@ -9,19 +9,19 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 Na de SSO-punten: de nodes van het cluster in één oogopslag, en wat er nog schuurde.
 
-1. [ ] **Nodes: draait elke node dezelfde versie?** Elke API meldt elk uur de inhoud van zijn code; Aandacht als een
+1. [x] **Nodes: draait elke node dezelfde versie?** (#385) Elke API meldt elk uur de inhoud van zijn code; Aandacht als een
    node na een update niet herstart werd of iets anders draait.
-2. [ ] **Gezondheid → homepage zelf: de nodes.** Per node versie, gestart, secret.key en client secret, laatst gemeld.
-3. [ ] **Diagnose: de nodes.** Het diagnosebestand bevat dezelfde tabel (zonder geheimen).
-4. [ ] **Elke dag het client secret nagaan.** De worker vraagt Authentik één keer per dag of het secret nog klopt
+2. [x] **Gezondheid → homepage zelf: de nodes.** (#386) Per node versie, gestart, secret.key en client secret, laatst gemeld.
+3. [x] **Diagnose: de nodes.** (#387) Het diagnosebestand bevat dezelfde tabel (zonder geheimen).
+4. [x] **Elke dag het client secret nagaan.** (#388) De worker vraagt Authentik één keer per dag of het secret nog klopt
    (zoals de testknop); Aandacht als Authentik het weigert, bv. na een nieuw secret in Authentik.
-5. [ ] **Aandacht: redirect-URI over http.** Een login via Authentik met een http-redirect-URI terwijl het dashboard
+5. [x] **Aandacht: redirect-URI over http.** (#389) Een login via Authentik met een http-redirect-URI terwijl het dashboard
    via https bereikt wordt.
-6. [ ] **Auditlog: van en tot.** Filter op datum, ook in de CSV.
-7. [ ] **Ctrl+K: recente zoekopdrachten wissen.** Een knopje *wis* in de rij.
-8. [ ] **Security: tests.** Nodes alleen voor een beheerder, nooit de sleutel zelf; datumfilter begrensd.
-9. [ ] **e2e.** Nodes in Gezondheid, auditlog op datum, recent wissen.
-10. [ ] **Docs, README en changelog.**
+6. [x] **Auditlog: van en tot.** (#390) Filter op datum, ook in de CSV.
+7. [x] **Ctrl+K: recente zoekopdrachten wissen.** (#391) Een knopje *wis* in de rij.
+8. [x] **Security: tests.** (#392) Nodes alleen voor een beheerder, nooit de sleutel zelf; datumfilter begrensd.
+9. [x] **e2e.** (#393) Nodes in Gezondheid, auditlog op datum, recent wissen.
+10. [x] **Docs, README en changelog.** (#394)
 
 ## SSO, van Jonas (2026-12-01)
 
