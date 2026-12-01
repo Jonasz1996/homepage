@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import nieuweservice as ns
@@ -1166,7 +1167,16 @@ async def collect(db: AsyncSession, errors: dict[int, str] | None = None) -> dic
     items: list[dict] = []
     for fn in SOURCES:
         start = time.perf_counter()
-        items += await fn(db, now, ctx)
+        try:
+            items += await fn(db, now, ctx)
+        except SQLAlchemyError:
+            raise  # de transactie is dan stuk: niet verder op dezelfde sessie
+        except Exception as e:  # ronde 34 nr. 6: één kapotte bron mag Aandacht niet leegmaken
+            log.exception("Aandacht: bron %s faalde", fn.__name__)
+            items.append(item(f"bron-fout:{fn.__name__}", "warn", "homepage",
+                              "Een controle van Aandacht faalde",
+                              f"{fn.__name__}: {type(e).__name__}. De rest van Aandacht werkt; het diagnosebestand "
+                              "(knop onder !) helpt om het te herstellen.", sig=f"{fn.__name__}|{type(e).__name__}"))
         ms = round((time.perf_counter() - start) * 1000, 1)
         TIMINGS[fn.__name__] = ms
         if ms > SLOW_MS:
