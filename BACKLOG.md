@@ -14,8 +14,8 @@ De rest van een HTTP-monitor van Uptime Kuma, en nog wat SSO, ClusterForge en op
 2. [ ] **HTTP: PUT, PATCH, DELETE en OPTIONS.** Kuma kent elke methode; hier alleen GET, HEAD en POST. Een body mag
    ook bij PUT, PATCH en DELETE.
 3. [ ] **Kuma-import: de rest van een HTTP-monitor.** Body (JSON, form of tekst), headers, time-out, geen
-   doorverwijzingen volgen (maxredirects 0), sneller opnieuw bij twijfel (retryInterval), herinneringen
-   (resendInterval) en de melding bij een certificaat dat verloopt.
+   doorverwijzingen volgen (maxredirects 0), sneller opnieuw bij twijfel (retryInterval) en herinneringen
+   (resendInterval). De melding bij een verlopend certificaat staat hier al standaard aan (in Kuma standaard uit).
 4. [ ] **Security: wat niet meekomt uit Kuma, zegt de voorvertoning.** Aanmelding (basic auth, NTLM, OAuth, mTLS) en
    headers met een geheim komen niet mee: dat staat bij de tegel in de voorvertoning, in plaats van stil weg te vallen.
 5. [ ] **Check: cache-buster.** Zoals Kuma 2.0: een willekeurige parameter achter het adres, zodat een cache (Cloudflare,

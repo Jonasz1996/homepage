@@ -72,3 +72,49 @@ def test_kuma_methodes():
         assert kuma_check({"type": "http", "url": "https://a.example", "method": m})["method"] == m.upper()
     assert kuma_check({"type": "http", "url": "https://a.example", "method": "GET"})["method"] == "GET"
     assert "method" not in kuma_check({"type": "http", "url": "https://a.example", "method": "TRACE"})
+
+
+def test_kuma_http_rest():
+    """Nr. 3: body, headers, time-out, doorverwijzingen, retryInterval en resendInterval."""
+    m = {"type": "http", "url": "https://app.example/api", "method": "POST", "interval": 60,
+         "body": '{"ping": 1}', "httpBodyEncoding": "json",
+         "headers": '{"Accept": "application/json", "Authorization": "Bearer x", "X-Api-Key": "y", "X-Tenant": "thuis"}',
+         "timeout": 12.5, "maxredirects": 0, "retryInterval": 20, "resendInterval": 90}
+    c = clean_check(kuma_check(m))
+    assert (c["body"], c["body_type"]) == ('{"ping": 1}', "json")
+    assert c["headers"] == {"Accept": "application/json", "X-Tenant": "thuis"}
+    assert (c["timeout"], c["follow_redirects"], c["retry_interval"], c["remind_hours"]) == (12, False, 20, 2)
+
+
+def test_kuma_http_standaard():
+    """Wat Kuma standaard heeft, verandert hier niets."""
+    m = {"type": "http", "url": "https://app.example", "interval": 60, "body": "", "headers": "",
+         "timeout": 48, "maxredirects": 10, "retryInterval": 60, "resendInterval": 0, "httpBodyEncoding": "json"}
+    c = clean_check(kuma_check(m))
+    for k in ("body", "headers", "follow_redirects", "retry_interval", "remind_hours"):
+        assert k not in c, k
+    assert c["timeout"] == 48
+
+
+@pytest.mark.parametrize(("velden", "weg"), [
+    ({"method": "GET", "body": "x"}, "body"),  # een body bij GET stuurt het dashboard niet
+    ({"headers": "{kapot"}, "headers"),
+    ({"headers": "[1, 2]"}, "headers"),
+    ({"timeout": 0}, "timeout"),
+    ({"timeout": "veel"}, "timeout"),
+    ({"timeout": 120}, "timeout"),
+    ({"retryInterval": 5}, "retry_interval"),
+])
+def test_kuma_http_rommel(velden, weg):
+    c = clean_check(kuma_check({"type": "http", "url": "https://app.example", "interval": 60, **velden}))
+    assert weg not in c
+
+
+def test_kuma_xml_en_lange_resend():
+    c = clean_check(kuma_check({"type": "keyword", "url": "https://a.example", "keyword": "ok", "method": "PUT",
+                                "body": "<a/>", "httpBodyEncoding": "xml", "interval": 300, "resendInterval": 10**5}))
+    assert (c["body_type"], c["remind_hours"], c["keyword"]) == ("text", 168, "ok")
+    # Ook bij andere soorten: retryInterval en resendInterval.
+    c = clean_check(kuma_check({"type": "ping", "hostname": "10.0.0.1", "interval": 120, "retryInterval": 30,
+                                "resendInterval": 1}))
+    assert (c["retry_interval"], c["remind_hours"]) == (30, 1)
