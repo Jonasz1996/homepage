@@ -29,6 +29,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import or_, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import SQLAlchemyError
 
 from . import attention, logring, nieuweservice as ns, nodesleutel, proef
 from .config import get_settings
@@ -591,14 +592,32 @@ async def build(db: AsyncSession, user: User, frontend_nr: int | None = None, ri
     return out
 
 
+async def _veilig(naam: str, make) -> dict | list:
+    """Ronde 34 nr. 7: één deel van de diagnose dat faalt (rare gegevens, een bug), wordt {"fout": soort}; de rest
+    van het bestand komt er wel. Juist dan is de diagnose nodig. Een databasefout niet: de sessie is dan stuk."""
+    try:
+        return await make()
+    except SQLAlchemyError:
+        raise
+    except Exception as e:  # ook een bug: de diagnose moet er dan juist komen
+        log.exception("Diagnose: deel %s faalde", naam)
+        return {"fout": type(e).__name__}
+
+
+async def _nodes(db: AsyncSession, now: datetime) -> dict:
+    return nodesleutel.overzicht(await _value(db, nodesleutel.KEY), now, await _value(db, "oidc"),
+                                 await _value(db, nodesleutel.WORKER_KEY), await _value(db, nodesleutel.RES_KEY),
+                                 nodesleutel.vip_houders(await _value(db, "clusterforge_beheer")))
+
+
 async def _export(db: AsyncSession, user: User, frontend_nr: int | None, ring: list | None = None) -> dict:
     now = datetime.now(timezone.utc)
     # Eerst de checklist: die vraagt de API's van de tegels (en vult zo ook de fouten per tegel aan). De sessie van
     # het verzoek houdt intussen geen transactie open.
     await db.close()
-    setup = await _instellingen(db, user)
+    setup = await _veilig("instellingen", lambda: _instellingen(db, user))
     rules = list((await db.execute(select(HealRule).order_by(HealRule.id))).scalars())
-    aandacht = await attention.collect(db, integ.last_errors())
+    aandacht = await _veilig("aandacht", lambda: attention.collect(db, integ.last_errors()))
     aandacht.pop("stale", None)
     # Per bron hoe lang ze duurde (ms), traagste eerst: zo zie je wat Aandacht traag maakt.
     aandacht["duur_ms"] = dict(sorted(attention.TIMINGS.items(), key=lambda kv: -kv[1]))
@@ -606,19 +625,16 @@ async def _export(db: AsyncSession, user: User, frontend_nr: int | None, ring: l
         "formaat": FORMAAT,
         "gemaakt": now.isoformat(),
         "bestand": filename(now),
-        "versie": await _versie(db, user, frontend_nr),
-        "processen": await _processen(db, now),
+        "versie": await _veilig("versie", lambda: _versie(db, user, frontend_nr)),
+        "processen": await _veilig("processen", lambda: _processen(db, now)),
         "aandacht": aandacht,
         # Per deel van het hoofdscherm (/api/overzicht) hoe lang het duurde (ms), het traagste eerst (ronde 4 nr. 9).
         "overzicht_ms": overzicht_router.tijden(),
         "instellingen": setup,
-        "integraties": await _integraties(db),
-        "achtergrond": await _achtergrond(db),
+        "integraties": await _veilig("integraties", lambda: _integraties(db)),
+        "achtergrond": await _veilig("achtergrond", lambda: _achtergrond(db)),
         # Ronde 31 nr. 3: de nodes van het dashboard (versie, vingerafdruk van secret.key, client secret leesbaar).
-        "nodes": nodesleutel.overzicht(await _value(db, nodesleutel.KEY), now, await _value(db, "oidc"),
-                                       await _value(db, nodesleutel.WORKER_KEY),
-                                       await _value(db, nodesleutel.RES_KEY),
-                                       nodesleutel.vip_houders(await _value(db, "clusterforge_beheer"))),
+        "nodes": await _veilig("nodes", lambda: _nodes(db, now)),
         "webhooks": await _rows(db, select(
             WebhookSource.id, WebhookSource.name, WebhookSource.kind, WebhookSource.enabled, WebhookSource.service_id,
             WebhookSource.created_at, WebhookSource.last_at, WebhookSource.count, WebhookSource.last_error)
@@ -628,7 +644,7 @@ async def _export(db: AsyncSession, user: User, frontend_nr: int | None, ring: l
             PushSubscription.last_ok_at, PushSubscription.fail_count, PushSubscription.last_error,
             PushSubscription.warned, PushSubscription.gone_at).order_by(PushSubscription.id)),
         "zelfherstel": _heal(rules),
-        "updates": await _updates(db, now),
+        "updates": await _veilig("updates", lambda: _updates(db, now)),
         # Zonder het commando zelf: daar staat soms een wachtwoord in.
         "cron": await _rows(db, select(
             CronJob.id, CronJob.target_name, CronJob.name, CronJob.alias, CronJob.kind, CronJob.schedule,
@@ -643,10 +659,10 @@ async def _export(db: AsyncSession, user: User, frontend_nr: int | None, ring: l
                                            Event.service_id).order_by(Event.ts.desc(), Event.id.desc()).limit(LAST)),
         "audit": await _rows(db, select(AuditLog.id, AuditLog.ts, AuditLog.user_id, AuditLog.action, AuditLog.detail,
                                         AuditLog.ip).order_by(AuditLog.ts.desc(), AuditLog.id.desc()).limit(LAST)),
-        "proef": await _proef(db, rules),
-        "nieuwe_service": await _nieuwe_service(db),
-        "noodplan": await _noodplan(db, now),
-        "logs": await _logs(db),
+        "proef": await _veilig("proef", lambda: _proef(db, rules)),
+        "nieuwe_service": await _veilig("nieuwe_service", lambda: _nieuwe_service(db)),
+        "noodplan": await _veilig("noodplan", lambda: _noodplan(db, now)),
+        "logs": await _veilig("logs", lambda: _logs(db)),
         "browser": browser(ring),
     }
     # Een cronregel kan een wachtwoord bevatten (mysqldump -p..., curl -u ...): de tijdlijn zet het commando van een

@@ -113,3 +113,18 @@ async def test_kapotte_bron_maakt_aandacht_niet_leeg(client, monkeypatch, caplog
     by = {i["key"]: i for i in data["items"]}
     assert "goed" in by and by["bron-fout:kapot"]["area"] == "homepage"
     assert "KeyError" in by["bron-fout:kapot"]["text"] and "geheim-token-123" not in str(data)
+
+
+async def test_diagnose_met_een_kapot_deel(authed, monkeypatch):
+    """Ronde 34 nr. 7: faalt één deel van de diagnose, dan staat daar {"fout": soort} en komt de rest er wel."""
+    from app import diagnose
+
+    async def kapot(*a):
+        raise ValueError("geheim-in-de-fout")
+    monkeypatch.setattr(diagnose, "_noodplan", kapot)
+    monkeypatch.setattr(diagnose, "_nodes", kapot)
+    r = await authed.get("/api/diagnose")
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["noodplan"] == {"fout": "ValueError"} and data["nodes"] == {"fout": "ValueError"}
+    assert "aandacht" in data and "audit" in data and "geheim-in-de-fout" not in r.text
