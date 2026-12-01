@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 174,
+    datum: '2026-12-01',
+    titel: 'Bladwijzers importeren',
+    items: ['Het importvenster leest ook het HTML-bestand met bladwijzers dat Firefox, Chrome en Edge exporteren: elke map wordt een groep (met zijn pad, bv. Bladwijzerbalk / Homelab), elke bladwijzer een tegel. Alleen http- en https-adressen.'],
+    instellen: [],
+  },
+  {
     nr: 173,
     datum: '2026-12-01',
     titel: 'Importeren: een hele groep uitvinken',
