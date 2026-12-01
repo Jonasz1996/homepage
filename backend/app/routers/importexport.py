@@ -19,7 +19,7 @@ from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
 from ..models import Group, Page, Service, Session, User
 from ..monitoring.checks import endpoint_of
-from ..schemas import HTTP_METHODS, CheckIn, ImportIn, clean_check
+from ..schemas import BODY_METHODS, HTTP_METHODS, CheckIn, ImportIn, clean_check
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
@@ -254,6 +254,65 @@ def _kuma_json(m: dict) -> dict:
     return out
 
 
+# Ronde 20 nr. 3: de rest van een HTTP-monitor. Kuma's httpBodyEncoding: json, form of xml (hier: tekst).
+KUMA_BODY = {"json": "json", "form": "form", "xml": "text"}
+
+
+def kuma_headers(raw) -> tuple[dict[str, str], list[str]]:
+    """(headers die meekomen, namen die wegvallen). Kuma bewaart ze als JSON-tekst. Een header met een geheim (Authorization,
+    een token, een cookie) of een die de check niet aanvaardt, valt weg."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw) if raw.strip() else {}
+        except ValueError:
+            return {}, ["headers (geen geldige JSON)"]
+    if not isinstance(raw, dict):
+        return {}, []
+    keep: dict[str, str] = {}
+    lost: list[str] = []
+    for k, v in raw.items():
+        try:
+            CheckIn.model_validate({"type": "http", "headers": {str(k): str(v)}})
+        except ValueError:
+            lost.append(str(k)[:64])
+            continue
+        if len(keep) < 10:
+            keep[str(k)] = str(v)
+    return keep, lost
+
+
+def _kuma_request(m: dict) -> dict:
+    out: dict = {}
+    body = m.get("body")
+    if isinstance(body, str) and body.strip() and str(m.get("method") or "GET").upper() in BODY_METHODS:
+        out["body"] = body[:4000]
+        out["body_type"] = KUMA_BODY.get(str(m.get("httpBodyEncoding") or "json").lower(), "json")
+    headers, _ = kuma_headers(m.get("headers"))
+    if headers:
+        out["headers"] = headers
+    try:
+        timeout = round(float(m["timeout"]))
+        if 1 <= timeout <= 60:
+            out["timeout"] = timeout
+    except (KeyError, TypeError, ValueError):
+        pass
+    if str(m.get("maxredirects")) == "0":
+        out["follow_redirects"] = False
+    return out
+
+
+def _kuma_timing(m: dict, interval: int) -> dict:
+    """Sneller opnieuw bij twijfel (retryInterval, in seconden) en herinneringen (resendInterval: elke zoveel checks)."""
+    out: dict = {}
+    retry = _kuma_int(m.get("retryInterval"), 0, 0, 86400)
+    if 15 <= retry < interval:
+        out["retry_interval"] = retry
+    resend = _kuma_int(m.get("resendInterval"), 0, 0, 10**6)
+    if resend:
+        out["remind_hours"] = min(max(-(-resend * interval // 3600), 1), 168)
+    return out
+
+
 def kuma_check(m: dict) -> dict | None:
     """De check voor één Kuma-monitor, of None als dat soort hier niet bestaat (dan wordt het een gewone link)."""
     kind = str(m.get("type") or "")
@@ -261,6 +320,7 @@ def kuma_check(m: dict) -> dict | None:
                    "down_after": _kuma_int(m.get("maxretries"), 0, 0, 9) + 1}
     if m.get("active") is False or m.get("active") == 0:
         check["paused"] = True
+    check.update(_kuma_timing(m, check["interval"]))
     if m.get("upsideDown") and kind != "push":
         check["invert"] = True
     if kind in KUMA_HTTP:
@@ -272,6 +332,7 @@ def kuma_check(m: dict) -> dict | None:
         codes = [str(c) for c in (m.get("accepted_statuscodes") or []) if str(c) != "200-299"]
         if codes:
             check["accept"] = ",".join(codes)
+        check.update(_kuma_request(m))
         if kind == "json-query":
             check.update(_kuma_json(m))
         if kind == "keyword" and m.get("keyword"):
