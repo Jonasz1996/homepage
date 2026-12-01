@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 157,
+    datum: '2026-12-01',
+    titel: 'Authentik: certificaten die verlopen',
+    items: ['De certificaten in Authentik (outposts, SAML, OIDC) staan nu ook in Tokenverval: verloopt er een binnen 30 dagen, dan komt het in Aandacht. Het mini dashboard van de Authentik-tegel toont het certificaat dat het eerst verloopt.'],
+    instellen: ['Het API-token moet de certificaten mogen zien (recht view_certificatekeypair). Een beheerder mag het al.'],
+  },
+  {
     nr: 156,
     datum: '2026-12-01',
     titel: 'Authentik: de laatste mislukte logins',

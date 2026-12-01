@@ -193,8 +193,19 @@ async def _authentik(integ) -> list[dict]:
     return [entry(label, expires=exp, never=exp is None)]
 
 
+async def _authentik_all(integ) -> list[dict]:
+    """Het API-token en (ronde 12 nr. 2) de certificaten in Authentik: die van de outposts, SAML en OIDC verlopen ook.
+    Mag het token de certificaten niet zien, dan vallen ze gewoon weg."""
+    out = await _authentik(integ)
+    if not integ.secrets.get("token"):
+        return out
+    for c in await integ.certificates() or []:
+        out.append(entry(f"certificaat {c['name']}", expires=c["expires"], never=c["expires"] is None))
+    return out
+
+
 CHECKS = {"proxmox": _proxmox, "proxmoxbackupserver": _pbs, "cloudflare": _cloudflare, "cloudflared": _cloudflare,
-          "homeassistant": _homeassistant, "projectstatus": _github, "authentik": _authentik}
+          "homeassistant": _homeassistant, "projectstatus": _github, "authentik": _authentik_all}
 
 
 async def check_api(integ, kind: str) -> list[dict]:
