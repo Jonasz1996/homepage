@@ -46,3 +46,31 @@ async def test_homepage_bookmarks_import(authed):
     lay = (await authed.get("/api/layout")).json()
     names = {s["name"]: s for p in lay["pages"] for g in p["groups"] for s in g["services"]}
     assert names["Github"]["url"] == "https://github.com/" and names["Kwaad"]["url"] is None
+
+
+async def test_export_dashy(authed):
+    import yaml
+    pid = (await authed.post("/api/pages", json={"name": "Thuis"})).json()["id"]
+    gid = (await authed.post("/api/groups", json={"page_id": pid, "name": "Media"})).json()["id"]
+    r = await authed.post("/api/services", json={
+        "group_id": gid, "name": "Plex", "url": "https://plex.example", "icon": "plex.svg", "description": "films",
+        "notes": "geheime notitie", "tags": ["media"],
+        "check": {"type": "http", "target": "http://10.0.0.5:32400/web", "insecure": True,
+                  "headers": {"X-Plex-Client": "geheimclient"}}})
+    assert r.status_code == 201, r.text
+    await authed.post("/api/services", json={"group_id": gid, "name": "Wiki", "url": "https://wiki", "icon": "mdi-book"})
+    r = await authed.get("/api/export?format=dashy")
+    assert r.status_code == 200 and 'filename="conf.yml"' in r.headers["content-disposition"]
+    assert "geheim" not in r.text and "X-Plex" not in r.text
+    doc = yaml.safe_load(r.text)
+    sec = next(s for s in doc["sections"] if s["name"].endswith("Media"))
+    plex, wiki = sec["items"]
+    assert plex == {"title": "Plex", "description": "films", "icon": "hl-plex", "url": "https://plex.example",
+                    "statusCheck": True, "statusCheckUrl": "http://10.0.0.5:32400/web",
+                    "statusCheckAllowInsecure": True, "tags": ["media"]}
+    assert wiki == {"title": "Wiki", "icon": "mdi-book", "url": "https://wiki"}
+    # En terug: de import van Dashy leest het weer.
+    from app.routers.importexport import _parse_import
+    back = {g: svcs for _, gs in _parse_import(r.text) for g, svcs in gs}
+    got = next(v for k, v in back.items() if k.endswith("Media"))
+    assert got[0]["icon"] == "plex" and got[0]["check"]["target"] == "http://10.0.0.5:32400/web"

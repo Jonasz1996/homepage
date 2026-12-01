@@ -1120,8 +1120,42 @@ def only_tag(pages, tag: str) -> list:
     return out
 
 
+def _dashy_item(s) -> dict:
+    """Ronde 25 nr. 3: één tegel als item van Dashy. Een HTTP-check wordt statusCheck (met statusCheckUrl als hij een
+    ander adres controleert); geen headers, webhooks, notities of geheimen."""
+    out: dict = {"title": s.name}
+    if s.description:
+        out["description"] = s.description
+    if s.icon:
+        icon = str(s.icon)
+        # Een naam uit dashboard-icons (plex, plex.svg) heet in Dashy hl-plex; mdi-, si-, sh- en adressen blijven.
+        out["icon"] = icon if icon.startswith(("mdi-", "si-", "sh-", "http://", "https://", "/")) else (
+            "hl-" + re.sub(r"\.(png|svg|webp)$", "", icon))
+    if s.url:
+        out["url"] = s.url
+    check = s.check or {}
+    if check.get("type") == "http" and not check.get("paused"):
+        out["statusCheck"] = True
+        if check.get("target") and check["target"] != s.url:
+            out["statusCheckUrl"] = check["target"]
+        if check.get("insecure"):
+            out["statusCheckAllowInsecure"] = True
+    if s.tags:
+        out["tags"] = list(s.tags)
+    return out
+
+
+def dashy(pages) -> dict:
+    """De pagina's als conf.yml van Dashy: elke groep een section (met meer pagina's: "Pagina / Groep")."""
+    many = len(pages) > 1
+    return {"pageInfo": {"title": pages[0].name if len(pages) == 1 else "Homepage"},
+            "sections": [{"name": f"{p.name} / {g.name}" if many else g.name, "items": [_dashy_item(s) for s in g.services]}
+                         for p in pages for g in p.groups]}
+
+
 @router.get("/export", response_class=PlainTextResponse)
-async def export_yaml(request: Request, page_id: int | None = None, format: Literal["eigen", "homepage"] = "eigen",
+async def export_yaml(request: Request, page_id: int | None = None,
+                      format: Literal["eigen", "homepage", "dashy"] = "eigen",
                       tag: str | None = Query(default=None, max_length=40),
                       user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Export zonder secrets: die blijven versleuteld in de database. Met page_id (ronde 14 nr. 5) alleen die pagina,
@@ -1147,6 +1181,11 @@ async def export_yaml(request: Request, page_id: int | None = None, format: Lite
                 services=sum(len(g.services) for p in pages for g in p.groups),
                 **({"page": pages[0].name[:80]} if page_id is not None else {}), **({"tag": tag[:40]} if tag else {}))
     await db.commit()
+    if format == "dashy":
+        fname = "conf" if name == "homepage-export" else name.replace("homepage-", "conf-", 1)
+        return PlainTextResponse(
+            yaml.safe_dump(dashy(pages), sort_keys=False, allow_unicode=True),
+            headers={"Content-Disposition": f'attachment; filename="{fname}.yml"'})
     if format == "homepage":
         fname = "services" if name == "homepage-export" else name.replace("homepage-", "services-", 1)
         return PlainTextResponse(

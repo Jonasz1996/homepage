@@ -11,14 +11,15 @@
   // Via api() (met de header van de frontend): een gewone downloadlink werkt zonder login niet op http://IP.
   // Met een pagina (ronde 14 nr. 5) alleen die pagina; importeren zet ze als nieuwe pagina terug.
   // Ronde 16 nr. 4: homepageDev = als services.yaml van homepage.dev (zonder integraties of geheimen).
-  async function exportYaml(page = null, homepageDev = false) {
+  // Ronde 25 nr. 3: fmt 'dashy' = als conf.yml van Dashy.
+  async function exportYaml(page = null, homepageDev = false, fmt = null) {
     try {
-      const q = [page ? `page_id=${page.id}` : '', homepageDev ? 'format=homepage' : ''].filter(Boolean).join('&')
+      const q = [page ? `page_id=${page.id}` : '', homepageDev ? 'format=homepage' : fmt ? `format=${fmt}` : ''].filter(Boolean).join('&')
       const text = await api(q ? `/export?${q}` : '/export')
       const slug = page ? page.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) : ''
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
-      a.download = homepageDev ? 'services.yaml' : page ? `homepage-${slug || 'pagina'}.yaml` : 'homepage-export.yaml'
+      a.download = homepageDev ? 'services.yaml' : fmt === 'dashy' ? 'conf.yml' : page ? `homepage-${slug || 'pagina'}.yaml` : 'homepage-export.yaml'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     } catch (e) { v.error = e.message }
@@ -283,6 +284,7 @@
     <button class="mini" onclick={() => exportYaml()} title="Alle pagina's als YAML">export</button>
     {#if page}<button class="mini" onclick={() => exportYaml(page)} title="Alleen deze pagina als YAML">export pagina</button>{/if}
     <button class="mini" onclick={() => exportYaml(null, true)} title="Alle pagina's als services.yaml van homepage.dev (zonder integraties)">export homepage.dev</button>
+    <button class="mini" onclick={() => exportYaml(null, false, 'dashy')} title="Alle pagina's als conf.yml van Dashy (zonder geheimen)">export Dashy</button>
     <button class="mini" onclick={() => dash.open('revisions')}>versies</button>
     <span class="tip">Sleep tegels, groepen (aan ⠿) en tabbladen om ze te verplaatsen.</span>
   </div>
