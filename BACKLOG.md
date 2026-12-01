@@ -46,7 +46,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
 6. [x] (#201) **Security: ruff S (bandit).** De security-regels van ruff aanzetten en nakijken: subprocess, tempfiles, hashes,
    XML, ... Echte problemen oplossen, de rest met uitleg uitzetten.
    (Eerst gepland: inlogpogingen per IP beperken. Dat bestond al.)
-7. [ ] **Performance: de outposts van Authentik tegelijk.** De Authentik-tegel vraagt de gezondheid van elke outpost
+7. [x] (#202) **Performance: de outposts van Authentik tegelijk.** De Authentik-tegel vraagt de gezondheid van elke outpost
    na elkaar op; tegelijk (met een grens) is sneller bij veel outposts.
    (Eerst gepland: gzip in nginx. Dat stond al aan.)
 8. [ ] **Docs: de nieuwe checks.** `docs/checks.md` bijwerken met pakketverlies, de header-check en de CSV van de
