@@ -63,6 +63,8 @@ ALARMS = {"suspicious_request": "verdacht verzoek", "configuration_error": "conf
 ALARM_ROWS = 15
 MAX_BLUEPRINTS = 200
 MAX_BINDINGS = 1000
+MAX_TOKENS = 500
+TOKEN_INTENTS = {"api", "app_password"}
 
 
 def _n(v: Any) -> int:
@@ -396,6 +398,17 @@ class Authentik(Integration):
         return {str(b.get("target")) for b in (rows or []) if isinstance(b, dict) and b.get("enabled", True)
                 and b.get("target")}
 
+    async def forever_tokens(self) -> list[dict] | None:
+        """Ronde 25 nr. 4: API-tokens en app-wachtwoorden die nooit verlopen (expiring=false), zonder de tokens die
+        Authentik zelf beheert (outposts: managed), of None als het token ze niet mag zien (recht view_token)."""
+        try:
+            data = await self.get("/core/tokens/", page_size=MAX_TOKENS, ordering="identifier")
+        except IntegrationError:
+            return None
+        rows = data.get("results") if isinstance(data, dict) else data
+        return [t for t in (rows or []) if isinstance(t, dict) and t.get("expiring") is False and not t.get("managed")
+                and str(t.get("intent") or "") in TOKEN_INTENTS]
+
     async def users(self) -> list[dict] | None:
         """De actieve accounts (ronde 15 nr. 4), of None als het token ze niet mag zien (recht view_user)."""
         try:
@@ -533,10 +546,10 @@ class Authentik(Integration):
         # Eerst de velden (die vullen ook de cache van de logins van 24 uur), dan de rest tegelijk.
         v, fields = await self._fields()
         (workers, outposts, certs, tasks, users, apps, logins, failed,
-         day_failed, owners, blueprints, orphans, bound, *alarm_lists) = await self._all(
+         day_failed, owners, blueprints, orphans, bound, forever, *alarm_lists) = await self._all(
             self.workers(), self.outposts(), self.certificates(), self.failed_tasks(), self.users(),
             self.applications(), self.recent_events("login"), self.failed_events(), self.day_events("login_failed"),
-            self.mfa_owners(), self.broken_blueprints(), self.orphan_providers(), self.bound_targets(),
+            self.mfa_owners(), self.broken_blueprints(), self.orphan_providers(), self.bound_targets(), self.forever_tokens(),
             *(self.day_events(a) for a in ALARMS))
         alarm = alarms(alarm_lists)
         now = datetime.now(timezone.utc)
@@ -563,6 +576,8 @@ class Authentik(Integration):
         unbound = open_apps(apps, bound) if apps is not None and bound is not None else None
         if unbound is not None:
             extra.append(field("open voor iedereen", len(unbound), "warn" if unbound else "ok"))
+        if forever is not None:
+            extra.append(field("tokens zonder vervaldatum", len(forever), "warn" if forever else "ok"))
         info = fields + extra + [
             field("workers", workers if workers is not None else "—",
                   "err" if workers == 0 else "ok" if workers else None),
@@ -612,6 +627,13 @@ class Authentik(Integration):
             sections.append({"kind": "table", "title": "apps zonder beleid (open voor elke gebruiker)",
                              "columns": ["naam", "provider", "naam provider"], "filter": len(unbound) > 10,
                              "rows": [app_row(a) for a in unbound]})
+        if forever:
+            sections.append({"kind": "table", "title": "tokens die nooit verlopen",
+                             "columns": ["token", "soort", "van", "beschrijving"], "filter": len(forever) > 10,
+                             "rows": [[cell(str(t.get("identifier") or "?")[:80], "warn"),
+                                       cell("app-wachtwoord" if t.get("intent") == "app_password" else "API"),
+                                       cell(str((t.get("user_obj") or {}).get("username") or "—")[:80]),
+                                       cell(str(t.get("description") or "—")[:120])] for t in forever]})
         if tasks:
             sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
                              "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})

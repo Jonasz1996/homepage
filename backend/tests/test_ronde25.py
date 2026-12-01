@@ -74,3 +74,34 @@ async def test_export_dashy(authed):
     back = {g: svcs for _, gs in _parse_import(r.text) for g, svcs in gs}
     got = next(v for k, v in back.items() if k.endswith("Media"))
     assert got[0]["icon"] == "plex" and got[0]["check"]["target"] == "http://10.0.0.5:32400/web"
+
+
+async def test_authentik_tokens_zonder_vervaldatum():
+    import httpx
+
+    from app.integrations.authentik import Authentik
+
+    tokens = [{"identifier": "homepage", "intent": "api", "expiring": True, "expires": "2027-01-01T00:00:00Z"},
+              {"identifier": "backup-script", "intent": "api", "expiring": False, "user_obj": {"username": "jonas"},
+               "description": "nachtelijke back-up"},
+              {"identifier": "ak-outpost-1-api", "intent": "api", "expiring": False, "managed": "goauthentik.io/outpost/1"},
+              {"identifier": "imap", "intent": "app_password", "expiring": False},
+              {"identifier": "herstel", "intent": "recovery", "expiring": False}]
+
+    def handler(req: httpx.Request):
+        p = req.url.path
+        if p == "/api/v3/admin/version/":
+            return httpx.Response(200, json={"version_current": "2025.10.1"})
+        if p == "/api/v3/core/tokens/":
+            return httpx.Response(200, json={"results": tokens})
+        if p == "/api/v3/outposts/instances/":
+            return httpx.Response(200, json={"results": []})
+        return httpx.Response(404, json={"detail": "Not found."})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        d = await Authentik("https://auth.example", {}, {"token": "t"}, c).detail()
+    info = {f["label"]: f for f in d["sections"][0]["items"]}
+    assert (info["tokens zonder vervaldatum"]["value"], info["tokens zonder vervaldatum"]["level"]) == (2, "warn")
+    table = next(s for s in d["sections"] if s["title"] == "tokens die nooit verlopen")
+    assert [[c["v"] for c in r] for r in table["rows"]] == [
+        ["backup-script", "API", "jonas", "nachtelijke back-up"], ["imap", "app-wachtwoord", "—", "—"]]
