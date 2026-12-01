@@ -501,6 +501,42 @@ test('een tegel dupliceren', async () => {
   await page.reload()
 })
 
+test('tags: in het formulier zetten en met #tag vinden', async () => {
+  // Ronde 21 nr. 9: tags bewaren, terugzien in de details, en #tag in de zoekbalk zonder de zoek-API.
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
+  await page.fill('#sf-name', 'Getagd')
+  await page.fill('#sf-url', 'http://192.0.2.90/')
+  await page.fill('#sf-tags', 'e2emedia, #kelder')
+  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(page.locator('#sf-name')).toHaveCount(0)
+  const H = { 'X-Requested-With': 'homepage' }
+  const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
+    .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Getagd')
+  expect(svc.tags).toEqual(['e2emedia', 'kelder'])
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+  const calls = []
+  const seen = (req) => { if (req.url().includes('/api/search')) calls.push(req.url()) }
+  page.on('request', seen)
+  const box = page.getByLabel('Zoeken')
+  await box.fill('#e2emed')
+  const card = page.locator('.results')
+  await expect(card.getByText('Getagd')).toBeVisible()
+  await expect(card.getByText('Router')).toHaveCount(0)
+  await page.waitForTimeout(400)
+  expect(calls).toEqual([])
+  page.off('request', seen)
+  await box.fill('#e2emedia #nietbestaand')
+  await expect(card.getByText('Getagd')).toHaveCount(0)
+  await box.fill('')
+  await page.locator('.tile', { hasText: 'Getagd' }).hover()
+  await page.getByRole('button', { name: 'Details van Getagd' }).click()
+  await expect(page.getByRole('dialog').getByText('#e2emedia')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('#kelder')).toBeVisible()
+  await page.request.delete(`/api/services/${svc.id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
