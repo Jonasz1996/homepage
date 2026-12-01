@@ -32,7 +32,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    of er een wordt aangepast, en ze als ClassVar of tuple vastleggen. (Gevonden: nergens aangepast; nu ClassVar.)
 3. [x] (#218) **Opruimen: ruff RUF100.** Ongebruikte `noqa` weghalen en de regel aanzetten, zodat er geen verouderde
    uitzonderingen blijven staan.
-4. [ ] **Ontbrekende feature: importeren uit Dashy.** De `conf.yml` van Dashy (sections met items) wordt pagina's,
+4. [x] (#219) **Ontbrekende feature: importeren uit Dashy.** De `conf.yml` van Dashy (sections met items) wordt pagina's,
    groepen en tegels, met de statuscheck van Dashy als HTTP-check.
 5. [ ] **UX: één pagina exporteren.** Naast de hele export ook één pagina, om ze te delen of te verhuizen.
 6. [ ] **SSO: mislukte taken in Authentik.** Systeemtaken van Authentik die mislukken (bv. een LDAP-sync of het

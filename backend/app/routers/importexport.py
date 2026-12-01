@@ -205,6 +205,74 @@ def parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     return pages
 
 
+# --- Dashy (ronde 14 nr. 4) -----------------------------------------------------------------------------------------
+# conf.yml van Dashy: {"pageInfo": ..., "appConfig": {...}, "sections": [{"name", "items": [{"title", "url", ...}]}]}.
+# Elke section wordt een groep. statusCheck (per tegel, of voor alles in appConfig) wordt een HTTP-check. Extra pagina's
+# van Dashy (pages: [{name, path}]) staan in andere bestanden: die importeer je apart.
+
+
+def _dashy_icon(v) -> str | None:
+    """hl-, si-, mdi- en sh- zoals hier (hl- = dashboard-icons); een adres blijft; favicon, Font Awesome en emoji niet."""
+    v = str(v or "").strip()
+    if v.startswith("hl-"):
+        return v[3:] or None
+    if v.startswith(("si-", "mdi-", "sh-", "http://", "https://")):
+        return v
+    return None
+
+
+def _dashy_service(item: dict, status_all: bool) -> dict | None:
+    name = str(item.get("title") or item.get("name") or "").strip()
+    if not name:
+        return None
+    url = item.get("url")
+    svc = {"name": name[:80], "url": url, "icon": _dashy_icon(item.get("icon")),
+           "description": (str(item.get("description") or "")[:255] or None), "type": "link", "check": {},
+           "config": {}, "secrets": {}}
+    on = item.get("statusCheck")
+    target = item.get("statusCheckUrl") or url
+    if (on if on is not None else status_all) and target:
+        check = {"type": "http", "target": target, "interval": 60}
+        if item.get("statusCheckAllowInsecure"):
+            check["insecure"] = True
+        codes = str(item.get("statusCheckAcceptCodes") or "").strip()
+        if codes:
+            check["accept"] = codes
+        svc["check"] = check
+    return svc
+
+
+def parse_dashy(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
+    app = data.get("appConfig") if isinstance(data.get("appConfig"), dict) else {}
+    status_all = bool(app.get("statusCheck"))
+    raw = data.get("sections") or []
+    if not isinstance(raw, list):
+        raw = []
+    if len(raw) > IMPORT_MAX_GROUPS:
+        raise _too_big(len(raw), IMPORT_MAX_GROUPS, "groepen")
+    groups, n = [], 0
+    for sec in raw:
+        if not isinstance(sec, dict):
+            continue
+        services = []
+        for it in sec.get("items") or []:
+            if not isinstance(it, dict):
+                continue
+            # subItems (Dashy 2): elk een eigen tegel in dezelfde groep.
+            for x in [it, *(s for s in (it.get("subItems") or []) if isinstance(s, dict))]:
+                svc = _dashy_service(x, status_all)
+                if svc:
+                    services.append(svc)
+                    n += 1
+                    if n > IMPORT_MAX_SERVICES:
+                        raise _too_big(n, IMPORT_MAX_SERVICES, "tegels")
+        groups.append((str(sec.get("name") or "Dashy")[:80], services))
+    if not groups:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Geen sections in deze conf.yml van Dashy")
+    title = (data.get("pageInfo") or {}).get("title") if isinstance(data.get("pageInfo"), dict) else None
+    return [(str(title or "Dashy")[:80], groups)]
+
+
 def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     try:
         data = yaml.safe_load(text)
@@ -212,6 +280,8 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Ongeldige YAML: {e}") from e
     if isinstance(data, dict) and "monitorList" in data:
         return parse_kuma(data)
+    if isinstance(data, dict) and "sections" in data:
+        return parse_dashy(data)
     if isinstance(data, dict) and "pages" in data:
         pages = []
         raw = data.get("pages") or []
@@ -244,7 +314,7 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         groups: list = []
         _walk_homepage(data, "", groups)
         return [("", groups)]
-    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml of een eigen export")
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma of Dashy")
 
 
 PREVIEW_MAX = 500

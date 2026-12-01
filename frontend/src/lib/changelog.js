@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 169,
+    datum: '2026-12-01',
+    titel: 'Importeren uit Dashy',
+    items: ['Het importvenster leest ook de conf.yml van Dashy: elke section wordt een groep, elk item een tegel (ook subItems). Staat statusCheck aan, dan krijgt de tegel een HTTP-check (met statusCheckUrl, eigen certificaat en extra statuscodes). Iconen hl-, si-, mdi- en sh- komen mee.'],
+    instellen: [],
+  },
+  {
     nr: 168,
     datum: '2026-12-01',
     titel: 'Importeren: kies wat er meekomt',
