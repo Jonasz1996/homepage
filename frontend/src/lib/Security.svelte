@@ -379,9 +379,10 @@
         {#each audit as a (a.id)}
           <tr>
             <td class="nw">{when(a.ts)}</td>
-            <td class="nw m">{a.user || ''}</td>
+            <!-- Ronde 30 nr. 7: klik om op die naam of dat IP te filteren. -->
+            <td class="nw m">{#if a.user}<button class="linkish" title="Alleen {a.user}" onclick={() => (wieFilter = a.user)}>{a.user}</button>{/if}</td>
             <td class:bad={BAD.test(a.action)}>{LABELS[a.action] || a.action}</td>
-            <td class="nw m">{a.ip || ''}</td>
+            <td class="nw m">{#if a.ip}<button class="linkish" title="Alleen {a.ip}" onclick={() => (ipFilter = a.ip)}>{a.ip}</button>{/if}</td>
             <td class="m">{detail(a.detail)}</td>
           </tr>
         {:else}
@@ -572,6 +573,7 @@
 
 <style>
   .flt { flex: 1 1 140px; max-width: 220px }
+  .linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted }
   .pagesel { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px 12px; font-size: 12.5px }
   .pagesel label { display: flex; gap: 6px; align-items: center }
   .pagesel small { flex-basis: 100%; color: var(--muted); font-size: 11.5px }

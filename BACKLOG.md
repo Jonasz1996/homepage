@@ -16,7 +16,8 @@ Het auditlog beter doorzoekbaar en meeneembaar, Ctrl+K dat onthoudt, en een Clus
 5. [ ] **Tegeldetails: adres kopiëren.** Eén knop naast het adres.
 6. [ ] **Aandacht: de ClusterForge-sync loopt niet meer.** Als de laatste poging al twee uur oud is (worker stil),
    niet alleen als ze mislukt.
-7. [ ] **`/api/healthz` met de versie.** Zabbix ziet zo ook welke versie draait.
+7. [ ] **Auditlog: klik op een IP of naam filtert daarop.** Zonder het over te typen. (`/api/healthz` blijft bewust
+   alleen ja of nee zeggen, zonder versie.)
 8. [ ] **Security: tests.** CSV zonder formules (geen `=`-injectie), alleen voor een beheerder; filters begrensd.
 9. [ ] **e2e.** Auditlog filteren en CSV; recente zoekopdrachten in Ctrl+K.
 10. [ ] **Docs, README en changelog.**
