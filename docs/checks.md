@@ -222,7 +222,7 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `webhook` | alle | een adres dat elke melding als JSON krijgt (niet in een export) |
 | `invert` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket, mongodb, rabbitmq, sqlserver, kafka, steam, snmp | `true` = gezond als de check niet lukt |
 | `cert_notify` | http, tcp met TLS, redis, mqtt, websocket | `false` = geen melding als het certificaat bijna verloopt |
-| `cert_days` | idem | vanaf zoveel dagen voor het verloopt een melding en *Aandacht* (4–90, standaard 14) |
+| `cert_days` | http, tcp met TLS, redis, mqtt, websocket | vanaf zoveel dagen voor het verloopt een melding en *Aandacht* (4–90, standaard 14) |
 | `paused` | alle | `true` = gepauzeerd |
 | `direct` | http, tcp, ping | `false` = via de naam (DNS en NPM) checken, niet rechtstreeks |
 | `insecure` | http, tcp met TLS, redis, mqtt, websocket | certificaatfouten negeren |
