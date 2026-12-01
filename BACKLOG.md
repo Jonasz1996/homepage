@@ -41,7 +41,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
 4. [x] (#199) **SSO: de apps in Authentik.** In het mini dashboard een tabel met de applicaties in Authentik: naam, provider
    (proxy, OIDC, SAML, LDAP) en de link. Zo zie je welke apps achter de login zitten.
    (Eerst gepland: een DNS-check met een verwacht antwoord. Dat bestond al via `expect`.)
-5. [ ] **UX: een voorvertoning bij de Kuma-import.** Voor het bewaren: welke tegels erbij komen, met welke check, en
+5. [x] (#200) **UX: een voorvertoning bij de Kuma-import.** Voor het bewaren: welke tegels erbij komen, met welke check, en
    welke monitors overgeslagen worden en waarom.
 6. [ ] **Security: ruff S (bandit).** De security-regels van ruff aanzetten en nakijken: subprocess, tempfiles, hashes,
    XML, ... Echte problemen oplossen, de rest met uitleg uitzetten.

@@ -189,6 +189,46 @@ def parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml of een eigen export")
 
 
+PREVIEW_MAX = 500
+
+
+def preview_service(s: dict) -> dict:
+    """Wat er van één service zou komen (ronde 12 nr. 5): de naam, de check (soort en doel) of waarom die wegvalt."""
+    out: dict = {"name": str(s.get("name") or "?")[:80], "check": None, "skip": None}
+    if s.get("kuma_type"):
+        out["skip"] = f"Kuma-soort {s['kuma_type']} kent het dashboard niet: alleen een tegel, zonder check"
+        return out
+    raw = s.get("check") if isinstance(s.get("check"), dict) else None
+    try:
+        check = clean_check(raw)
+    except ValueError as e:
+        out["skip"] = f"ongeldige check ({str(e)[:120]}): alleen een tegel"
+        return out
+    if check:
+        out["check"] = f"{check['type']} {check.get('target') or ''}".strip()[:200]
+    elif raw:
+        out["skip"] = "ongeldige check: alleen een tegel"
+    return out
+
+
+@router.post("/import/preview")
+async def import_preview(data: ImportIn, user: User = Depends(current_user)):
+    """Toont wat een import zou maken, zonder iets te bewaren: pagina's, groepen en per service de check of waarom
+    die wegvalt. Zo zie je bij een back-up van Uptime Kuma vooraf welke monitors niet meekomen."""
+    parsed = parse_import(data.yaml)
+    pages, n = [], 0
+    for page_name, groups in parsed:
+        gs = []
+        for group_name, services in groups:
+            rows = [preview_service(s) for s in services[:max(0, PREVIEW_MAX - n)]]
+            n += len(services)
+            gs.append({"name": group_name, "services": rows})
+        pages.append({"name": page_name or None, "groups": gs})
+    flat = [x for p in pages for g in p["groups"] for x in g["services"]]
+    return {"pages": pages, "services": n, "checks": sum(1 for x in flat if x["check"]),
+            "skipped": sum(1 for x in flat if x["skip"]), "truncated": n > PREVIEW_MAX}
+
+
 @router.post("/import")
 async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(current_session),
                       user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
