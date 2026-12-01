@@ -1,3 +1,4 @@
+import socket
 from datetime import datetime, timezone
 
 from sqlalchemy import (JSON, BigInteger, Boolean, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, SmallInteger,
@@ -12,6 +13,11 @@ Json = JSON().with_variant(JSONB(), "postgresql")
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def this_node() -> str:
+    """De naam van deze node (hostname zonder domein), zoals nodesleutel.py hem meldt."""
+    return (socket.gethostname().split(".")[0].lower() or "node")[:64]
 
 
 class Base(DeclarativeBase):
@@ -196,6 +202,8 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(64), index=True)
     detail: Mapped[dict] = mapped_column(Json, default=dict)
     ip: Mapped[str | None] = mapped_column(String(64))
+    # Ronde 32 nr. 2: welke node het verzoek afhandelde (migratie 0038); oude regels None.
+    node: Mapped[str | None] = mapped_column(String(64), default=this_node)
 
 
 class Notification(Base):

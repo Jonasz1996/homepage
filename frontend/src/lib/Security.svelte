@@ -31,6 +31,8 @@
   let ipFilter = $state('')
   let wieFilter = $state('')
   // Ronde 31 nr. 6: van en tot (dagen, allebei inbegrepen).
+  // Ronde 32 nr. 2: de kolom node alleen als er meer dan één node in het log staat (een cluster).
+  const auditNodes = $derived(new Set(audit.map((a) => a.node).filter(Boolean)).size > 1)
   let vanFilter = $state('')
   let totFilter = $state('')
   const auditCsv = $derived('/api/auth/audit.csv?' + new URLSearchParams(Object.entries({ action: filter, ip: ipFilter.trim(), wie: wieFilter.trim(), van: vanFilter, tot: totFilter }).filter(([, v]) => v)))
@@ -384,7 +386,7 @@
       <a class="mini" href={auditCsv} download>CSV</a>
     </div>
     <table class="tbl">
-      <thead><tr><th>tijd</th><th>wie</th><th>wat</th><th>ip</th><th>details</th></tr></thead>
+      <thead><tr><th>tijd</th><th>wie</th><th>wat</th><th>ip</th><th>details</th>{#if auditNodes}<th>node</th>{/if}</tr></thead>
       <tbody>
         {#each audit as a (a.id)}
           <tr>
@@ -394,9 +396,10 @@
             <td class:bad={BAD.test(a.action)}>{LABELS[a.action] || a.action}</td>
             <td class="nw m">{#if a.ip}<button class="linkish" title="Alleen {a.ip}" onclick={() => (ipFilter = a.ip)}>{a.ip}</button>{/if}</td>
             <td class="m">{detail(a.detail)}</td>
+            {#if auditNodes}<td class="nw m">{a.node || ''}</td>{/if}
           </tr>
         {:else}
-          <tr><td colspan="5" class="m">Niets gevonden.</td></tr>
+          <tr><td colspan={auditNodes ? 6 : 5} class="m">Niets gevonden.</td></tr>
         {/each}
       </tbody>
     </table>

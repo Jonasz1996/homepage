@@ -1935,7 +1935,7 @@ test('auditlog: filteren op IP en als CSV downloaden; recente zoekopdrachten', a
   await expect(csv).toHaveAttribute('href', /ip=127\./)
   const r = await page.request.get(await csv.getAttribute('href'))
   expect(r.status()).toBe(200)
-  expect((await r.text()).split('\n')[0].trim()).toBe('tijd,wie,wat,ip,details')
+  expect((await r.text()).split('\n')[0].trim()).toBe('tijd,wie,wat,ip,details,node')
   await page.keyboard.press('Escape')
   await expect(sec).toHaveCount(0)
   // Een zoekopdracht met Enter onthoudt hij; met een leeg veld staat ze in de rij "recent".

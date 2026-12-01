@@ -692,7 +692,7 @@ async def audit_log(before_id: int | None = None, action: str | None = None, lim
     rows = (await db.execute(stmt)).scalars().all()
     names = {u.id: u.username for u in (await db.execute(select(User))).scalars()}
     return {"items": [{"id": a.id, "ts": a.ts, "action": a.action, "detail": a.detail, "ip": a.ip,
-                       "user": names.get(a.user_id)} for a in rows],
+                       "user": names.get(a.user_id), "node": a.node} for a in rows],
             "more": len(rows) == limit}
 
 
@@ -721,12 +721,12 @@ async def audit_csv(request: Request, action: str | None = None, ip: str | None 
     tz = tzinfo()
 
     def lines():
-        yield "tijd,wie,wat,ip,details\r\n"
+        yield "tijd,wie,wat,ip,details,node\r\n"
         for a in rows:
             ts = a.ts if a.ts.tzinfo else a.ts.replace(tzinfo=timezone.utc)
             yield ",".join(csv_cell(v) for v in (
                 ts.astimezone(tz).isoformat(timespec="seconds"), names.get(a.user_id, ""), a.action, a.ip or "",
-                _json.dumps(a.detail or {}, ensure_ascii=False, separators=(",", ":"), default=str))) + "\r\n"
+                _json.dumps(a.detail or {}, ensure_ascii=False, separators=(",", ":"), default=str), a.node or "")) + "\r\n"
 
     stamp = datetime.now(tz).strftime("%Y%m%d-%H%M")
     return StreamingResponse(lines(), media_type="text/csv; charset=utf-8",
