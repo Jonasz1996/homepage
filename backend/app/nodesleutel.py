@@ -8,6 +8,8 @@ vingerafdruk, nooit de sleutel zelf) en of hij het client secret kan ontsleutele
 dat over de nodes heen."""
 
 import hashlib
+import os
+import shutil
 from datetime import datetime, timedelta, timezone
 
 from cryptography.fernet import InvalidToken
@@ -160,7 +162,7 @@ def versie_problemen(nodes: dict, now: datetime) -> list[str]:
     return out
 
 
-def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None) -> dict:
+def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None, res: dict | None = None) -> dict:
     """Ronde 31 nr. 2: de nodes voor Gezondheid → homepage zelf en de diagnose. Nooit de sleutel zelf, alleen de
     vingerafdruk; het client secret alleen als leesbaar of niet."""
     me = node_name()
@@ -168,7 +170,8 @@ def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None
              "oidc": v.get("oidc"), "at": v.get("at"), "stale": bool(v.get("stale")),
              "levend": _recent(v.get("at"), now, LEVEND), "skew": v.get("skew"),
              # Ronde 32 nr. 1: wanneer de worker van deze node zich laatst meldde (None: nog nooit of geen worker).
-             "worker": (workers or {}).get(h)}
+             "worker": (workers or {}).get(h),
+             **_res((res or {}).get(h))}
             for h, v in sorted(nodes.items()) if isinstance(v, dict) and _recent(v.get("at"), now)]
     return {"nodes": rows, "problemen": problems(nodes, now, cfg) + versie_problemen(nodes, now)
             + klok_problemen(nodes, now)}
@@ -188,3 +191,38 @@ async def worker_beat(db: AsyncSession, now: datetime | None = None) -> None:
         st.value = beats
     else:
         db.add(AppState(key=WORKER_KEY, value=beats))
+    # Ronde 33 nr. 2: vrije schijf en load van deze node, naast de heartbeat (eigen sleutel, zelfde reden).
+    rs = await db.get(AppState, RES_KEY)
+    res = {h: v for h, v in (dict(rs.value) if rs else {}).items() if isinstance(v, dict) and _recent(v.get("at"), now)}
+    res[node_name()] = {**resources(), "at": now.replace(microsecond=0).isoformat()}
+    if rs:
+        rs.value = res
+    else:
+        db.add(AppState(key=RES_KEY, value=res))
+
+
+RES_KEY = "node_bronnen"
+
+
+def resources(path: str = "/") -> dict:
+    """Vrije schijf (de root van de node of container) en load over 1 minuut, per CPU."""
+    out: dict = {}
+    try:
+        du = shutil.disk_usage(path)
+        out["disk_free_gb"] = round(du.free / 1e9, 1)
+        out["disk_free_pct"] = round(100 * du.free / du.total, 1) if du.total else None
+    except OSError:
+        pass
+    try:
+        out["load"] = round(os.getloadavg()[0] / (os.cpu_count() or 1), 2)
+    except (OSError, AttributeError):
+        pass
+    return out
+
+
+def _res(v) -> dict:
+    """Alleen getallen door (ronde 33 nr. 2), de rest wordt None."""
+    v = v if isinstance(v, dict) else {}
+    num = lambda x: x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+    return {"disk_free_gb": num(v.get("disk_free_gb")), "disk_free_pct": num(v.get("disk_free_pct")),
+            "load": num(v.get("load"))}
