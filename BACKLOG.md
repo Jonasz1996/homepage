@@ -21,7 +21,7 @@ Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
    een check van het juiste type, in plaats van een tcp-check of niets.
 8. [x] **Tests: rommel als antwoord.** Elk protocol krijgt een afgebroken of onzinnig antwoord: altijd een duidelijke
    fout, nooit een crash of "Interne fout".
-9. [ ] **UX: wat telt als bereikbaar.** Onder het type in het formulier één regel per protocol (bv. "MySQL: de server
+9. [x] **UX: wat telt als bereikbaar.** Onder het type in het formulier één regel per protocol (bv. "MySQL: de server
    stuurt zijn handshake; een login-fout telt als draait").
 10. [ ] **Docs: per protocol.** Tabel in docs/checks.md met poort, wat er gevraagd wordt en wat bereikbaar betekent;
     README bijgewerkt.
