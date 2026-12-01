@@ -1478,6 +1478,7 @@ opvallen (een vaste certificaatdatum van 1 december 2026 liet zo zes tests falen
 
 ```bash
 cd backend && TIJDREIS_DAGEN=400 ../.venv/bin/pytest      # Python-tijd 400 dagen later (time-machine, dev-extra)
+cd frontend && npm run test:tijdreis                     # Date.now() en new Date() 400 dagen later
 ```
 
 Tests die de tijd van Python vergelijken met die van de database of de schijf dragen `@pytest.mark.echte_klok` en
