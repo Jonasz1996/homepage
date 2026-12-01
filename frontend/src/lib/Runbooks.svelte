@@ -76,12 +76,15 @@
   async function save() {
     const body = { name: form.name.trim(), description: form.description.trim() || null,
                    steps: form.steps.map((s) => ({ host_id: s.host_id, command: s.command, timeout: Number(s.timeout) || 120, on_error: s.on_error })) }
+    // Ging je intussen terug naar de lijst (of naar een ander runbook), dan blijf je daar: het bewaren mag je niet
+    // terugtrekken naar dit runbook.
+    const was = sel
     try {
-      const r = sel === 'nieuw'
+      const r = was === 'nieuw'
         ? await withReauth(() => api('/runbooks', { method: 'POST', body }))
-        : await withReauth(() => api(`/runbooks/${sel}`, { method: 'PUT', body }))
+        : await withReauth(() => api(`/runbooks/${was}`, { method: 'PUT', body }))
       await load()
-      open(books.find((b) => b.id === r.id) || r)
+      if (sel === was) open(books.find((b) => b.id === r.id) || r)
     } catch (e) { error = e.message }
   }
   async function remove() {
