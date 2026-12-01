@@ -141,7 +141,7 @@
       {#if status?.note && health === 'up'}<span class="nt" class:slow={status.note.includes('traag:') || status.note.includes('verlies:')} title="Gezond, maar: {status.note}">{status.note === 'zelfondertekend certificaat' ? 'zelfondertekend' : status.note}</span>{/if}
       {#if service.config?.cf_kwijt}<span class="kw" title="ClusterForge kent deze app niet meer (sinds {service.config.cf_kwijt}), maar het adres antwoordt nog">bron kwijt</span>{/if}
       {#if backup}<span class="bk lv-{backup.level}" title={backupTitle}>⛁ {backup.text}</span>{/if}
-      {#if certDays !== null && certDays <= 21}<span class="cert" class:bad={certDays <= 3}>cert {certDays} d</span>{/if}
+      {#if certDays !== null && certDays <= Math.max(21, service.check?.cert_days || 0)}<span class="cert" class:bad={certDays <= 3} class:warn={certDays <= (service.check?.cert_days || 14)}>cert {certDays} d</span>{/if}
       {#if vb}<span class="vb {vb.status}" role="img" title={vbTitle} aria-label={vbTitle}><i></i></span>{/if}
       {service.description || host}
     </span>
@@ -219,7 +219,8 @@
   .ut.bad { color: var(--err) }
   .mt { color: var(--mid); margin-right: 4px }
   .cause { color: var(--muted); margin-right: 4px }
-  .cert { color: var(--mid); margin-right: 4px }
+  .cert { color: var(--muted); margin-right: 4px }
+  .cert.warn { color: var(--mid) }
   .nt { color: var(--muted); margin-right: 4px; font-size: 11px }
   .nt.slow { color: var(--mid) }
   .kw { color: var(--mid); margin-right: 4px; font-size: 11px }
