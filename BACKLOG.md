@@ -5,6 +5,25 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 22 (2026-12-01)
+
+Verder met tags, versies die tonen wat er veranderde, en Homarr als bron om over te stappen.
+
+1. [ ] **Versies: wat veranderde.** Bij elke versie een samenvatting t.o.v. de vorige: tegels erbij, weg, hernoemd,
+   verplaatst, andere URL, check of tags (zoals de geschiedenis van Homarr en Dashy's config-diff).
+2. [ ] **Zoeken: alle tags.** Alleen `#` in het zoekveld toont alle tags met hun aantal; klikken zoekt erop.
+3. [ ] **Details: tag aanklikken.** Een tag in de details zoekt meteen op `#tag`.
+4. [ ] **ClusterForge: tags van een node.** De tags die een node in ClusterForge heeft, komen ook op zijn tegel.
+5. [ ] **Import uit Homarr.** De config (JSON) van Homarr: apps met naam, URL, icoon en statuscheck, in hun
+   categorieën.
+6. [ ] **HTTP: woord hoofdlettergevoelig.** Een optie zoals Kuma (daar is het woord altijd hoofdlettergevoelig); de
+   Kuma-import zet ze aan.
+7. [ ] **SSO: blueprints in Authentik.** Blueprints met een fout (status error) in het mini dashboard, in het oranje.
+8. [ ] **Bug/security: een import neemt geen ClusterForge-merken over.** `cf_beheer`, `cf_tags` en de andere
+   `cf_`-sleutels uit een oude export maken een tegel niet stil "beheerd" (dubbels of weggehaald bij de sync).
+9. [ ] **Tests: e2e.** `#` toont de tags, een tag in de details aanklikken zoekt erop, en de samenvatting in Versies.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 21 (2026-12-01)
 
 Tags op tegels (Uptime Kuma, Dashy en Homarr kennen ze; hier nog niet), en de laatste velden van Kuma.
