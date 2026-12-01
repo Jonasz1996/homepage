@@ -58,6 +58,22 @@
   async function loadSessions() {
     try { sessions = await api('/auth/sessions'); error = '' } catch (e) { error = e.message }
   }
+  let keep = $state(null)
+  let keepDays = $state(365)
+  let keepMsg = $state('')
+  async function loadKeep() {
+    try { keep = await api('/auth/audit/bewaren'); keepDays = keep.dagen } catch { keep = null }
+  }
+  async function saveKeep(e) {
+    e.preventDefault()
+    keepMsg = ''
+    try {
+      keep = await withReauth(() => api('/auth/audit/bewaren', { method: 'PUT', body: { dagen: Number(keepDays) } }))
+      keepDays = keep.dagen
+      keepMsg = 'bewaard'
+    } catch (err) { keepMsg = err.message }
+  }
+
   async function loadAudit(append = false) {
     const p = new URLSearchParams({ limit: 100 })
     if (filter) p.set('action', filter)
@@ -78,7 +94,7 @@
 
   $effect(() => {
     if (tab === 'sessions') loadSessions()
-    else if (tab === 'audit') { filter; ipFilter; wieFilter; vanFilter; totFilter; loadAudit() }
+    else if (tab === 'audit') { filter; ipFilter; wieFilter; vanFilter; totFilter; loadAudit(); untrack(loadKeep) }
     else if (tab === 'sso') loadSso()
     else if (tab === 'outside') loadOutside()
     else if (tab === 'users') loadUsers()
@@ -292,7 +308,7 @@
 
   const LABELS = {
     api_token_aangemaakt: 'API-token gemaakt', api_token_ingetrokken: 'API-token ingetrokken',
-    api_token_nieuw_ip: 'API-token vanaf nieuw IP', api_token_vernieuwd: 'API-token vernieuwd', export_auditlog: 'auditlog gedownload', node_vergeten: 'node vergeten',
+    api_token_nieuw_ip: 'API-token vanaf nieuw IP', api_token_vernieuwd: 'API-token vernieuwd', export_auditlog: 'auditlog gedownload', node_vergeten: 'node vergeten', audit_bewaren: 'bewaartermijn auditlog',
     login: 'ingelogd', login_failed: 'login mislukt', login_failed_totp: 'login mislukt (2FA)', logout: 'uitgelogd',
     setup: 'account aangemaakt', totp_enabled: '2FA ingeschakeld', reauth_failed: 'bevestiging mislukt',
     password_changed: 'wachtwoord gewijzigd', session_revoked: 'sessie afgemeld', sessions_revoked: 'andere sessies afgemeld',
@@ -404,6 +420,16 @@
       </tbody>
     </table>
     {#if more}<button class="mini more" onclick={() => loadAudit(true)}>meer laden</button>{/if}
+    {#if keep}
+      <!-- Ronde 32 nr. 5: hoe lang het auditlog bewaard blijft. -->
+      <form class="keep" onsubmit={saveKeep} data-nodirty>
+        <label for="au-keep" class="hint">Bewaren:</label>
+        <input id="au-keep" type="number" min={keep.min} max={keep.max} bind:value={keepDays} aria-label="Auditlog bewaren, in dagen" />
+        <span class="hint">dagen (oudere regels wist de worker)</span>
+        <button class="mini" disabled={keepDays === keep.dagen}>opslaan</button>
+        {#if keepMsg}<span class="hint">{keepMsg}</span>{/if}
+      </form>
+    {/if}
   {:else if tab === 'sso'}
     {#if sso}
       {#if ssoOn || sso.linked || sso.link_stale}
@@ -594,6 +620,8 @@
 <style>
   .flt { flex: 1 1 140px; max-width: 220px }
   .flt.dt { flex: 0 1 150px; color-scheme: dark }
+  .keep { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px }
+  .keep input { width: 90px }
   .linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted }
   .pagesel { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px 12px; font-size: 12.5px }
   .pagesel label { display: flex; gap: 6px; align-items: center }

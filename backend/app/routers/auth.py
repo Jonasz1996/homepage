@@ -696,6 +696,44 @@ async def audit_log(before_id: int | None = None, action: str | None = None, lim
             "more": len(rows) == limit}
 
 
+# Ronde 32 nr. 5: hoe lang het auditlog bewaard blijft (housekeeping in de worker), instelbaar.
+AUDIT_KEEP_KEY = "audit_bewaren"
+AUDIT_KEEP_DEFAULT, AUDIT_KEEP_MIN, AUDIT_KEEP_MAX = 365, 30, 3650
+
+
+async def audit_keep_days(db: AsyncSession) -> int:
+    st = await db.get(AppState, AUDIT_KEEP_KEY)
+    try:
+        days = int((st.value or {}).get("dagen", AUDIT_KEEP_DEFAULT)) if st else AUDIT_KEEP_DEFAULT
+    except (TypeError, ValueError):
+        days = AUDIT_KEEP_DEFAULT
+    return max(AUDIT_KEEP_MIN, min(days, AUDIT_KEEP_MAX))
+
+
+class KeepIn(BaseModel):
+    dagen: int = Field(ge=AUDIT_KEEP_MIN, le=AUDIT_KEEP_MAX)
+
+
+@router.get("/audit/bewaren")
+async def get_audit_keep(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    return {"dagen": await audit_keep_days(db), "min": AUDIT_KEEP_MIN, "max": AUDIT_KEEP_MAX}
+
+
+@router.put("/audit/bewaren")
+async def put_audit_keep(body: KeepIn, request: Request, user: User = Depends(recent_auth),
+                         db: AsyncSession = Depends(get_db)):
+    """Korter bewaren wist bij de volgende opruimbeurt (de worker) de oudere regels: daarom 2FA en in het log."""
+    old = await audit_keep_days(db)
+    st = await db.get(AppState, AUDIT_KEEP_KEY)
+    if st:
+        st.value = {"dagen": body.dagen}
+    else:
+        db.add(AppState(key=AUDIT_KEEP_KEY, value={"dagen": body.dagen}))
+    await audit(db, request, user, "audit_bewaren", van=old, naar=body.dagen)
+    await db.commit()
+    return {"dagen": body.dagen, "min": AUDIT_KEEP_MIN, "max": AUDIT_KEEP_MAX}
+
+
 AUDIT_CSV_MAX = 10_000
 
 

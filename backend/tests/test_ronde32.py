@@ -71,3 +71,28 @@ async def test_authentik_toont_de_laatste_controle(authed, provider):  # noqa: F
         await agen.aclose()
     got = (await authed.get("/api/auth/oidc/settings")).json()["secret_check"]
     assert got["secret"] == "ok" and got["at"] and got["error"] is None
+
+
+async def test_auditlog_bewaartermijn(authed):
+    """Nr. 5: instelbaar tussen 30 dagen en 10 jaar; de opruimbeurt van de worker volgt het."""
+    from app.models import AuditLog
+    from app.monitoring import engine
+
+    assert (await authed.get("/api/auth/audit/bewaren")).json() == {"dagen": 365, "min": 30, "max": 3650}
+    for bad in (29, 3651, "veel"):
+        assert (await authed.put("/api/auth/audit/bewaren", json={"dagen": bad})).status_code == 422
+    assert (await authed.put("/api/auth/audit/bewaren", json={"dagen": 60})).json()["dagen"] == 60
+    agen, db = await _db()
+    try:
+        now = datetime.now(timezone.utc)
+        db.add(AuditLog(action="r32_oud", ts=now - timedelta(days=61), detail={}))
+        db.add(AuditLog(action="r32_jong", ts=now - timedelta(days=59), detail={}))
+        await db.commit()
+        await engine.housekeeping(db)
+        await db.commit()
+    finally:
+        await agen.aclose()
+    left = [i["action"] for i in (await authed.get("/api/auth/audit", params={"action": "r32_"})).json()["items"]]
+    assert left == ["r32_jong"]
+    r = (await authed.get("/api/auth/audit", params={"action": "audit_bewaren"})).json()["items"]
+    assert r[0]["detail"] == {"van": 365, "naar": 60}
