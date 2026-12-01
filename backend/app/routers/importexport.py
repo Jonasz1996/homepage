@@ -173,6 +173,16 @@ def _kuma_sqlserver(conn: str) -> str | None:
     return None
 
 
+# GameDig-namen van spellen die de Source-query (A2S) spreken.
+GAMEDIG_SOURCE = frozenset({
+    "csgo", "counterstrike2", "cs2", "css", "cs16", "counterstrike16", "tf2", "teamfortress2", "garrysmod", "gmod",
+    "rust", "arkse", "ark", "dayz", "left4dead", "left4dead2", "l4d", "l4d2", "hl2dm", "dod", "dods", "insurgency",
+    "insurgencysandstorm", "squad", "valheim", "7d2d", "sevendaystodie", "conanexiles", "unturned", "projectzomboid",
+    "spaceengineers", "theforest", "sonsoftheforest", "vrising", "palworld", "enshrouded", "satisfactory", "pixark",
+    "killingfloor2", "mordhau", "postscriptum", "hell let loose", "hll", "nmrih", "pvkii", "synergy", "zps",
+})
+
+
 def _kuma_protocol(kind: str, m: dict, host: str) -> dict | None:
     if kind in KUMA_DB:
         try:
@@ -185,6 +195,9 @@ def _kuma_protocol(kind: str, m: dict, host: str) -> dict | None:
         return {"type": "mqtt", "target": _kuma_where(host, m.get("port"))}
     if kind == "gamedig" and host and str(m.get("game") or "").lower() == "minecraft":
         return {"type": "minecraft", "target": _kuma_where(host, m.get("port"))}
+    if kind == "gamedig" and host and str(m.get("game") or "").lower() in GAMEDIG_SOURCE:
+        # Ronde 19 nr. 5: een spel dat A2S spreekt, wordt een gameserver-check (de poort van Kuma is de querypoort).
+        return {"type": "steam", "target": _kuma_where(host, m.get("port"))}
     # Ronde 18 nr. 7: de soorten die er in ronde 18 bij kwamen.
     if kind == "sqlserver" and (where := _kuma_sqlserver(str(m.get("databaseConnectionString") or ""))):
         return {"type": "sqlserver", "target": where}

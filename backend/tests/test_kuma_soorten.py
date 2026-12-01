@@ -92,3 +92,14 @@ def test_ronde18_details():
     smtp = clean_check(kuma_check({"type": "smtp", "hostname": "mail.lan", "port": 587, "smtpSecurity": "starttls"}))
     assert (smtp["target"], smtp["tls"], smtp["starttls"]) == ("mail.lan:587", True, "smtp")
     assert "tls" not in clean_check(kuma_check({"type": "smtp", "hostname": "mail.lan", "smtpSecurity": "nostarttls"}))
+
+
+@pytest.mark.parametrize(("game", "want"), [("csgo", "steam"), ("Valheim", "steam"), ("rust", "steam"),
+                                            ("minecraft", "minecraft"), ("fivem", None)])
+def test_gamedig_spellen(game, want):
+    """Ronde 19 nr. 5: GameDig met een Source-spel wordt een gameserver-check."""
+    from app.routers.importexport import kuma_check
+    out = kuma_check({"type": "gamedig", "hostname": "game.lan", "port": 27016, "game": game})
+    assert (out or {}).get("type") == want
+    if want == "steam":
+        assert clean_check(out)["target"] == "game.lan:27016"

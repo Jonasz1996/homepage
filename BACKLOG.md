@@ -14,7 +14,7 @@ Badges en de laatste stukjes van Uptime Kuma.
 2. [x] **Badge: periode.** Uptime over `?dagen=1`, `7` of `30` en responstijd over `?uur=1` of `24` (Kuma: duration).
 3. [x] **Badge: eigen label.** `?label=` vervangt de naam van de tegel op de badge (Kuma: label).
 4. [x] **SNMP v1.** Naast v2c: oude printers en UPS'en spreken alleen v1.
-5. [ ] **Kuma-import: GameDig-servers.** Een GameDig-monitor voor een Source-spel (Counter-Strike, TF2, Garry's Mod,
+5. [x] **Kuma-import: GameDig-servers.** Een GameDig-monitor voor een Source-spel (Counter-Strike, TF2, Garry's Mod,
    Rust, ARK, ...) wordt een gameserver-check, niet langer een link zonder check.
 6. [ ] **Formulier: soorten in groepen.** De lijst is lang geworden: web, netwerk, databases, berichten, spellen en
    toestellen, overig.

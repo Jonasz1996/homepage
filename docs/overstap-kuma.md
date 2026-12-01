@@ -36,7 +36,7 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 | MQTT | MQTT-check |
 | SNMP | SNMP-check met de community, de OID en de verwachte waarde |
 | SMTP | TCP-check, met TLS of STARTTLS zoals in Kuma |
-| Steam Game Server | gameserver-check |
+| Steam Game Server, GameDig met een Source-spel (Counter-Strike, TF2, Rust, Valheim, ...) | gameserver-check |
 | Game server (GameDig) met *minecraft* | Minecraft-check |
 | WebSocket Upgrade | websocket-check (met *ignore TLS*) |
 | Group | een groep |
@@ -48,7 +48,7 @@ Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 misluk
 Mattermost, Rocket.Chat, Teams of Google Chat wordt de **webhook** van de check (de eerste per monitor). Telegram, mail
 en de rest niet: die gaan hier via het meldingencentrum, web push en ntfy.
 
-Niet mee: andere soorten (Docker container, andere game servers via GameDig, gRPC, RADIUS, Tailscale Ping, ...): die worden gewone links en staan na het
+Niet mee: andere soorten (Docker container, GameDig-spellen zonder Source-query, gRPC, RADIUS, Tailscale Ping, ...): die worden gewone links en staan na het
 importeren in de lijst *zonder check*. Een Docker-container check je hier via je Portainer-tegel (soort *container*).
 De statuspagina van Kuma komt niet mee: stel ze opnieuw in ([Statuspagina](statuspagina.md)).
 
