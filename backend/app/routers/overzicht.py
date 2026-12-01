@@ -210,7 +210,7 @@ async def _wacht_op_tegels(taak: asyncio.Task, tot: float, uit: dict, fouten: di
         if not taak.cancelled() or asyncio.current_task().cancelling():
             raise  # dit verzoek zelf wordt afgebroken
         fouten["widgets"] = "afgebroken"
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - staat al in de log (_tegels_klaar)
         if not isinstance(e, TimeoutError) or taak.done():
             fouten["widgets"] = _reden(e)  # de fout zelf staat al in de log (_tegels_klaar)
             return

@@ -958,7 +958,7 @@ def _service_label(s: Service) -> str:
 async def _login(db: AsyncSession, h: SshHost, d: dict) -> tuple[Login | None, str | None]:
     try:
         return await login_for(db, h, d), None
-    except Exception as e:  # sleutel of wachtwoord niet te ontsleutelen: de echte run loopt hier ook vast
+    except Exception as e:  # noqa: BLE001 - sleutel of wachtwoord niet te ontsleutelen: de echte run loopt hier ook vast
         return None, f"de SSH-login is niet te lezen ({type(e).__name__})"
 
 

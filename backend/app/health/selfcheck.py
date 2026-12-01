@@ -20,6 +20,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
@@ -261,7 +262,7 @@ async def db_size(db: AsyncSession) -> dict:
                     "SELECT hypertable_name, hypertable_size(format('%I.%I', hypertable_schema, hypertable_name)::regclass) "
                     "FROM timescaledb_information.hypertables"))).all():
                 tables[name] = size
-    except Exception:
+    except SQLAlchemyError:  # geen TimescaleDB: dan alleen de gewone tabellen
         pass
     top = sorted(({"name": k, "size": v} for k, v in tables.items() if v), key=lambda t: -t["size"])[:10]
     return {"total": total, "tables": top}
@@ -546,7 +547,7 @@ def _main(argv: list[str]) -> int:
     blob = json.loads(Path(argv[1]).read_text())
     try:
         sys.stdout.write(decrypt_key(blob, getpass.getpass("wachtzin: ")).decode())
-    except Exception:
+    except Exception:  # noqa: BLE001 - commando voor de beheerder: elke fout is "lukt niet"
         print("Verkeerde wachtzin of beschadigd bestand.", file=sys.stderr)
         return 1
     return 0

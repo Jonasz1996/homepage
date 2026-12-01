@@ -25,6 +25,25 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 14 (2026-12-01)
+
+1. [x] (#216) **Bugs: ruff BLE.** Elke `except Exception` nakijken: waar een fout stil verdwijnt, loggen of nauwer vangen.
+2. [ ] **Bugs: ruff RUF012.** Lijsten en dicts als standaard op een klasse worden door alle objecten gedeeld: nakijken
+   of er een wordt aangepast, en ze als ClassVar of tuple vastleggen.
+3. [ ] **Opruimen: ruff RUF100.** Ongebruikte `noqa` weghalen en de regel aanzetten, zodat er geen verouderde
+   uitzonderingen blijven staan.
+4. [ ] **Ontbrekende feature: importeren uit Dashy.** De `conf.yml` van Dashy (sections met items) wordt pagina's,
+   groepen en tegels, met de statuscheck van Dashy als HTTP-check.
+5. [ ] **UX: één pagina exporteren.** Naast de hele export ook één pagina, om ze te delen of te verhuizen.
+6. [ ] **SSO: mislukte taken in Authentik.** Systeemtaken van Authentik die mislukken (bv. een LDAP-sync of het
+   opruimen) in het mini dashboard en in het oranje; oude en nieuwe versies van Authentik.
+7. [ ] **ClusterForge: een melding als het beveiligingsniveau verandert.** Naast Aandacht: een melding (en push bij
+   kritiek) als het SOC-niveau stijgt of weer daalt.
+8. [ ] **Tests: e2e voor de importgrens.** Een te groot bestand geeft de fout in het importvenster, en er komt niets.
+9. [ ] **Docs: importeren.** `docs/importeren.md`: alle formaten (homepage.dev, eigen export, Kuma, Dashy), de grenzen
+   en het uitvinken in de voorvertoning.
+10. [ ] **UX: een hele groep uitvinken in de voorvertoning.** Een vinkje bij de groep zet al zijn tegels aan of uit.
+
 ## Ronde 13 (2026-12-01)
 
 Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er iets anders in de plaats.

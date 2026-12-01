@@ -344,7 +344,7 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     await db.commit()
     try:
         saved = json.loads(decrypt(request.cookies.get(STATE_COOKIE) or ""))
-    except Exception:
+    except Exception:  # noqa: BLE001 - een kapot, oud of vervalst cookie: dan geen state
         saved = None
     if not isinstance(saved, dict):
         saved = None
