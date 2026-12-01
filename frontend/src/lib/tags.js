@@ -1,6 +1,14 @@
 // Zoeken op tag (BACKLOG ronde 21 nr. 2): `#media` in de zoekbalk (Ctrl+K) toont de tegels met die tag. Alles in de
 // browser, op wat /api/layout al meegeeft: geen extra vraag naar de server.
 
+/**
+ * Een tag zoals je hem typt (ronde 23 nr. 7): kleine letters, en een spatie wordt _ (`#media_server` voor de tag
+ * "media server"), want de zoekterm splitst op spaties.
+ */
+export function tagKey(tag) {
+  return String(tag ?? '').toLowerCase().replace(/\s+/g, '_')
+}
+
 /** Splitst de zoekterm in tags (woorden met # ervoor, zonder #) en gewone tekst. */
 export function parseQuery(query) {
   const tags = []
@@ -19,7 +27,7 @@ export function onlyTags(query) {
 
 /** Heeft de tegel een tag die zo heet, of zo begint (tijdens het typen: #med vindt media)? */
 export function hasTag(service, tag) {
-  return (service?.tags || []).some((t) => String(t).toLowerCase().startsWith(tag))
+  return (service?.tags || []).some((t) => tagKey(t).startsWith(tag))
 }
 
 /**
@@ -33,7 +41,8 @@ export function serviceMatches(service, query, extra = []) {
   if (!text) return true
   if (extra.includes(service.id)) return true
   return [service.name, service.description, service.url, service.notes, ...(service.tags || [])]
-    .some((v) => v && String(v).toLowerCase().includes(text))
+    .some((v) => v && String(v).toLowerCase().includes(text)) ||
+    (service.tags || []).some((t) => tagKey(t).includes(text))
 }
 
 /** Alle tags met hun aantal tegels, meest gebruikt eerst (ronde 22 nr. 2). Hoofdletters tellen niet. */
@@ -41,7 +50,7 @@ export function allTags(services) {
   const count = new Map()
   for (const s of services || []) {
     for (const t of s?.tags || []) {
-      const k = String(t).toLowerCase()
+      const k = tagKey(t)
       const cur = count.get(k)
       count.set(k, { tag: cur?.tag || String(t), n: (cur?.n || 0) + 1 })
     }
@@ -61,7 +70,7 @@ export function tagSuggestions(services, query, max = 40) {
   if (!last.startsWith('#')) return []
   const prefix = last.slice(1)
   const chosen = new Set(words.filter((w) => w.startsWith('#')).map((w) => w.slice(1)))
-  return allTags(services).filter((t) => t.tag.toLowerCase().startsWith(prefix) && !chosen.has(t.tag.toLowerCase()))
+  return allTags(services).filter((t) => tagKey(t.tag).startsWith(prefix) && !chosen.has(tagKey(t.tag)))
     .slice(0, max)
 }
 
@@ -69,5 +78,5 @@ export function tagSuggestions(services, query, max = 40) {
 export function pickTag(query, tag) {
   const words = String(query || '').trim().split(/\s+/).filter(Boolean)
   words.pop()
-  return [...words, `#${tag}`].join(' ') + ' '
+  return [...words, `#${tagKey(tag)}`].join(' ') + ' '
 }

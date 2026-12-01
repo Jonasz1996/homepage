@@ -6,7 +6,7 @@
   import { WINDOWS } from './windows.js'
   import Card from './Card.svelte'
   import ServiceTile from './ServiceTile.svelte'
-  import { allTags, onlyTags, parseQuery, pickTag, serviceMatches, tagSuggestions } from './tags.js'
+  import { allTags, onlyTags, parseQuery, pickTag, serviceMatches, tagKey, tagSuggestions } from './tags.js'
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
@@ -51,7 +51,7 @@
     if (web || !onlyTags(query)) return null
     const { tags } = parseQuery(query)
     if (tags.length !== 1) return null
-    return allTags(dash.services).find((t) => t.tag.toLowerCase() === tags[0]) || null
+    return allTags(dash.services).find((t) => tagKey(t.tag) === tags[0]) || null
   })
   let maintMsg = $state('')
   async function tagMaintenance(minutes) {

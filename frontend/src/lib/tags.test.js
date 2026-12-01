@@ -53,5 +53,16 @@ test('alle tags met hun aantal, en aanvullen na #', async () => {
   assert.deepEqual(tagSuggestions(svcs, 'plex'), [])
   assert.deepEqual(tagSuggestions(svcs, ''), [])
   assert.equal(pickTag('#', 'media'), '#media ')
-  assert.equal(pickTag('plex #fi', 'Film'), 'plex #Film ')
+  assert.equal(pickTag('plex #fi', 'Film'), 'plex #film ')
+})
+
+test('een tag met een spatie: #media_server', async () => {
+  const { pickTag, tagKey, tagSuggestions } = await import('./tags.js')
+  const svc = { id: 9, name: 'Emby', tags: ['Media server', 'kelder'] }
+  assert.equal(tagKey('Media  server'), 'media_server')
+  assert.equal(serviceMatches(svc, '#media_server'), true)
+  assert.equal(serviceMatches(svc, '#media_s'), true)
+  assert.equal(serviceMatches(svc, 'media_server'), true)
+  assert.deepEqual(tagSuggestions([svc], '#me').map((t) => t.tag), ['Media server'])
+  assert.equal(pickTag('#me', 'Media server'), '#media_server ')
 })

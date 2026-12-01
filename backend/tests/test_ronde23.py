@@ -136,3 +136,9 @@ async def test_authentik_providers_zonder_app():
     assert (info["providers zonder app"]["value"], info["providers zonder app"]["level"]) == (1, "warn")
     table = next(s for s in d["sections"] if s["title"] == "providers zonder applicatie")
     assert [[c["v"] for c in r] for r in table["rows"]] == [["oud-proxy", "Proxy Provider"]]
+
+
+async def test_onderhoud_tag_met_spatie(authed):
+    (a,) = await _tiles(authed, ("Emby", ["Media server"]))
+    assert (await authed.post("/api/tags/media_server/maintenance", json={"minutes": 30})).json()["services"] == 1
+    assert (await authed.post("/api/tags/Media%20server/maintenance", json={"minutes": 0})).json()["services"] == 1

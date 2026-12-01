@@ -407,9 +407,10 @@ async def tag_maintenance(tag: str, data: MaintenanceIn, request: Request,
                           sess: Session = Depends(current_session), user: User = Depends(current_user),
                           db: AsyncSession = Depends(get_db)):
     """Ronde 23 nr. 1: alle tegels met deze tag (hoofdletters tellen niet) in onderhoud, zoals per groep."""
-    want = tag.strip().lstrip("#").lower()
-    rows = [s for s in (await db.execute(select(Service))).scalars()
-            if any(str(t).lower() == want for t in (s.tags or []))]
+    def key(t) -> str:  # zoals in het zoekveld: kleine letters, een spatie wordt _ (ronde 23 nr. 7)
+        return "_".join(str(t).lower().split())
+    want = key(tag.strip().lstrip("#"))
+    rows = [s for s in (await db.execute(select(Service))).scalars() if any(key(t) == want for t in (s.tags or []))]
     if not want or not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen tegels met die tag")
     until = _until(data.minutes)
