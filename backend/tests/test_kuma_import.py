@@ -68,7 +68,11 @@ async def test_voorvertoning_zonder_db():
     from app.routers.importexport import import_preview
     from app.schemas import ImportIn
 
-    out = await import_preview(ImportIn(yaml=json.dumps(BACKUP)), user=None)
+    class NoTiles:  # een leeg dashboard (ronde 15 nr. 2 vraagt de adressen die er al staan)
+        async def execute(self, _q):
+            return type("R", (), {"all": lambda self: []})()
+
+    out = await import_preview(ImportIn(yaml=json.dumps(BACKUP)), user=None, db=NoTiles())
     assert (out["services"], out["checks"], out["skipped"], out["truncated"]) == (7, 6, 1, False)
     [page] = out["pages"]
     assert page["name"] == "Uptime Kuma"

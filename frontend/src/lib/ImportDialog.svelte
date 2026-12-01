@@ -28,7 +28,11 @@
     error = ''
     try {
       preview = await api('/import/preview', { method: 'POST', body: { yaml: text } })
+      // Ronde 15 nr. 2: wat al op het dashboard staat (zelfde adres of checkdoel) staat standaard uit.
       off = {}
+      preview.pages.forEach((p, pi) => p.groups.forEach((g, gi) => g.services.forEach((s, si) => {
+        if (s.exists) off[`${pi}.${gi}.${si}`] = true
+      })))
     } catch (err) {
       error = err.message
       preview = null
@@ -116,7 +120,7 @@
     <p class="err">{error}</p>
     {#if preview}
       <div class="preview" aria-label="voorvertoning">
-        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}.{#if preview.truncated} De lijst is ingekort.{/if}
+        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}{#if preview.existing}, {preview.existing} staan er al (uitgevinkt){/if}.{#if preview.truncated} De lijst is ingekort.{/if}
           Vink uit wat je niet wilt{#if nOff}: <b>{nOff} komen niet mee</b>{/if}.</p>
         {#each preview.pages as p, pi (pi)}
           {#if p.name}<div class="pg">{p.name}</div>{/if}
@@ -131,6 +135,7 @@
                 {@const k = `${pi}.${gi}.${si}`}
                 <li class:skip={s.skip} class:off={off[k]}><label class="nm"><input type="checkbox" checked={!off[k]}
                   onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} /> {s.name}</label>
+                  {#if s.exists}<span class="tag">bestaat al</span>{/if}
                   {#if s.check}<code>{s.check}</code>{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
               {/each}
             </ul>
@@ -162,6 +167,7 @@
   .preview .grp { opacity: .8; margin-top: 4px }
   .preview .nm { min-width: 10em }
   .preview .why { opacity: .7 }
+  .preview .tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; opacity: .8 }
   .preview li.off { opacity: .45; text-decoration: line-through }
   .preview .grp label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
   .preview label.nm { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }

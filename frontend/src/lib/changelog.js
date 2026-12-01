@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 175,
+    datum: '2026-12-01',
+    titel: 'Importeren zonder dubbels',
+    items: ['De voorvertoning van het importvenster markeert tegels die al op het dashboard staan (zelfde adres of checkdoel) met "bestaat al" en vinkt ze uit. Zo maakt een tweede import geen dubbels.'],
+    instellen: [],
+  },
+  {
     nr: 174,
     datum: '2026-12-01',
     titel: 'Bladwijzers importeren',
