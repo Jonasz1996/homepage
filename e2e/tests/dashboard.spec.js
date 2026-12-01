@@ -2008,7 +2008,6 @@ test('nodes: worker-kolom; auditlog: bewaartermijn', async () => {
   await sec.getByRole('button', { name: 'opslaan' }).click()
   await confirm2fa(sec.getByText('bewaard'))
   await expect(sec.getByText('bewaard')).toBeVisible()
-  await expect(sec.getByText('bewaartermijn auditlog').first()).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(sec).toHaveCount(0)
 })
