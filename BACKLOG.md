@@ -19,7 +19,7 @@ Verder met het cluster van drie nodes: wie draait waar, wat gebeurde waar, en wa
 7. [x] **Security: tests.** (#401) Vergeten en bewaren alleen voor een beheerder met 2FA; geen sleutel in de nodes.
 8. [x] **e2e.** (#402) Worker-kolom, node in het auditlog, bewaartermijn.
 9. [x] **Draaiboek: een node toevoegen of vervangen.** (#403) Dezelfde secret.key, herstarten, nakijken in Gezondheid.
-10. [x] **Docs, README en changelog.** (#404)
+10. [x] **Docs, README en changelog.** (#403)
 
 ## Ronde 31 (2026-12-01)
 
