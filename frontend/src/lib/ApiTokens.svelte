@@ -12,6 +12,7 @@
   let error = $state('')
   // Ronde 28 nr. 5: een beheerder ziet ook de tokens van andere accounts (bv. een kijker voor een extensie).
   let alle = $state(false)
+  const curl = (tok) => `curl -s -H "Authorization: Bearer ${tok}" ${location.origin}/api/overzicht?delen=status`
   const when = (t) => (t ? new Date(t).toLocaleString('nl-BE') : '—')
 
   async function load() {
@@ -50,6 +51,9 @@
 {#if fresh}
   <p class="ok">Het token {fresh.name}: je ziet het maar één keer.</p>
   <CopyCmd cmd={fresh.token} />
+  <!-- Ronde 28 nr. 6: meteen proberen, met het adres waarop je nu zit. -->
+  <p class="hint">Proberen: de stand van je tegels als JSON.</p>
+  <CopyCmd cmd={curl(fresh.token)} />
 {/if}
 <!-- data-nodirty: alleen een filter, niets om te bewaren. -->
 <label class="alle" data-nodirty><input type="checkbox" bind:checked={alle} onchange={load} /> ook de tokens van andere accounts</label>
