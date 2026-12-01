@@ -60,3 +60,34 @@ async def test_importeren(authed):
 async def test_lege_backup(authed):
     r = await authed.post("/api/import", json={"yaml": json.dumps({"monitorList": []})})
     assert r.status_code == 400
+
+
+# Ronde 12 nr. 5: voorvertoning, zonder iets te bewaren.
+
+async def test_voorvertoning_zonder_db():
+    from app.routers.importexport import import_preview
+    from app.schemas import ImportIn
+
+    out = await import_preview(ImportIn(yaml=json.dumps(BACKUP)), user=None)
+    assert (out["services"], out["checks"], out["skipped"], out["truncated"]) == (7, 6, 1, False)
+    [page] = out["pages"]
+    assert page["name"] == "Uptime Kuma"
+    rows = {s["name"]: s for g in page["groups"] for s in g["services"]}
+    assert rows["SSH NAS"]["check"] == "tcp 192.168.0.20:22" and rows["SSH NAS"]["skip"] is None
+    assert rows["Minecraft"]["check"] is None and "gamedig" in rows["Minecraft"]["skip"]
+
+
+def test_voorvertoning_ongeldige_check():
+    from app.routers.importexport import preview_service
+
+    assert preview_service({"name": "x", "check": {"type": "http", "interval": 1}})["skip"].startswith("ongeldige check")
+    assert preview_service({"name": "y", "check": {"target": "z"}})["skip"] == "ongeldige check: alleen een tegel"
+    assert preview_service({"name": "z"}) == {"name": "z", "check": None, "skip": None}
+
+
+async def test_voorvertoning_bewaart_niets(authed):
+    before = (await authed.get("/api/layout")).json()
+    r = await authed.post("/api/import/preview", json={"yaml": json.dumps(BACKUP)})
+    assert r.status_code == 200, r.text
+    assert r.json()["skipped"] == 1
+    assert (await authed.get("/api/layout")).json() == before

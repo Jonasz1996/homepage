@@ -10,10 +10,26 @@
   let error = $state('')
   let result = $state(null)
   let busy = $state(false)
+  // Voorvertoning (ronde 12 nr. 5): wat er zou komen, zonder iets te bewaren.
+  let preview = $state(null)
+
+  async function look() {
+    busy = true
+    error = ''
+    try {
+      preview = await api('/import/preview', { method: 'POST', body: { yaml: text } })
+    } catch (err) {
+      error = err.message
+      preview = null
+    } finally {
+      busy = false
+    }
+  }
 
   async function pick(e) {
     const f = e.currentTarget.files?.[0]
     if (f) text = await f.text()
+    preview = null
   }
 
   async function go(e) {
@@ -44,7 +60,7 @@
   <form onsubmit={go}>
     <input type="file" accept=".yaml,.yml,.json,text/yaml,application/json" onchange={pick} />
     <label class="lbl" for="imp-text">YAML of JSON</label>
-    <textarea id="imp-text" bind:value={text} rows="14" required></textarea>
+    <textarea id="imp-text" bind:value={text} rows="14" required oninput={() => (preview = null)}></textarea>
     <div class="row two">
       <div>
         <label class="lbl" for="imp-target">Toevoegen aan</label>
@@ -61,10 +77,28 @@
       {/if}
     </div>
     <p class="err">{error}</p>
+    {#if preview}
+      <div class="preview" aria-label="voorvertoning">
+        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}.{#if preview.truncated} De lijst is ingekort.{/if}</p>
+        {#each preview.pages as p, pi (pi)}
+          {#if p.name}<div class="pg">{p.name}</div>{/if}
+          {#each p.groups as g, gi (gi)}
+            <div class="grp">{g.name}</div>
+            <ul>
+              {#each g.services as s, si (si)}
+                <li class:skip={s.skip}><span class="nm">{s.name}</span>
+                  {#if s.check}<code>{s.check}</code>{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
+              {/each}
+            </ul>
+          {/each}
+        {/each}
+      </div>
+    {/if}
     {#if result}<p class="ok">Geïmporteerd: {result.groups} groepen, {result.services} services.</p>
       {#if result.checks_skipped?.length}<p class="hint">{result.checks_skipped.length} checks overgeslagen (ongeldig): {result.checks_skipped.slice(0, 8).join(', ')}{result.checks_skipped.length > 8 ? ' …' : ''}. Zet ze opnieuw via bewerken.</p>{/if}
     {/if}
     <div class="row">
+      <button type="button" class="btn alt" disabled={busy || !text.trim()} onclick={look}>Voorvertoning</button>
       <button class="btn" disabled={busy || !text.trim()}>Importeren</button>
       <button type="button" class="btn alt" onclick={onclose}>Sluiten</button>
     </div>
@@ -73,4 +107,12 @@
 
 <style>
   .two > div { flex: 1; min-width: 200px }
+  .preview { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 6px 0 }
+  .preview ul { list-style: none; margin: 0 0 6px; padding: 0 }
+  .preview li { display: flex; gap: 8px; flex-wrap: wrap; padding: 1px 0 }
+  .preview .pg { font-weight: 600; margin-top: 4px }
+  .preview .grp { opacity: .8; margin-top: 4px }
+  .preview .nm { min-width: 10em }
+  .preview .why { opacity: .7 }
+  .preview li.skip .nm { color: var(--mid) }
 </style>

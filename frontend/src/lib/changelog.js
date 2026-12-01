@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 160,
+    datum: '2026-12-01',
+    titel: 'Importeren: eerst een voorvertoning',
+    items: ['Bij importeren (Beheer → Dashboard bewerken → import) toont Voorvertoning eerst welke tegels er komen, met welke check, en welke monitors zonder check meekomen en waarom. Er wordt dan nog niets bewaard. Handig bij een back-up van Uptime Kuma.'],
+    instellen: [],
+  },
+  {
     nr: 159,
     datum: '2026-12-01',
     titel: 'Authentik: de apps achter de login',

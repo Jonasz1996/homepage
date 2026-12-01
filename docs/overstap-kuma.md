@@ -15,6 +15,9 @@ In de homepage: **Beheer → Dashboard bewerken → import**, kies het JSON-best
 op een nieuwe pagina *Uptime Kuma*; groepen uit Kuma worden groepen. Daarna kun je tegels verslepen naar hun
 gewone pagina en de lege pagina weghalen.
 
+Eerst kijken kan: **Voorvertoning** toont welke tegels er komen, met welke check, en welke monitors zonder check
+meekomen en waarom. Er wordt dan nog niets bewaard.
+
 ## Wat er meekomt
 
 | Kuma | Homepage |
