@@ -95,3 +95,12 @@ async def test_voorvertoning_bewaart_niets(authed):
     assert r.status_code == 200, r.text
     assert r.json()["skipped"] == 1
     assert (await authed.get("/api/layout")).json() == before
+
+
+def test_voorvertoning_icoon():
+    """Ronde 16 nr. 8: het icoon zoals het bewaard zou worden; een ander schema dan http(s) niet."""
+    from app.routers.importexport import preview_service
+
+    assert preview_service({"name": "a", "icon": " mdi-nas "})["icon"] == "mdi-nas"
+    assert "icon" not in preview_service({"name": "b", "icon": "javascript:alert(1)"})
+    assert preview_service({"name": "c", "icon": "plex.svg", "kuma_type": "x"})["icon"] == "plex.svg"

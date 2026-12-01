@@ -436,6 +436,9 @@ PREVIEW_MAX = 500
 def preview_service(s: dict) -> dict:
     """Wat er van één service zou komen (ronde 12 nr. 5): de naam, de check (soort en doel) of waarom die wegvalt."""
     out: dict = {"name": str(s.get("name") or "?")[:80], "check": None, "skip": None}
+    # Ronde 16 nr. 8: het icoon zoals het bewaard zou worden, om te zien of het klopt.
+    if icon := _clean_icon(s.get("icon")):
+        out["icon"] = icon
     if s.get("kuma_type"):
         out["skip"] = f"Kuma-soort {s['kuma_type']} kent het dashboard niet: alleen een tegel, zonder check"
         return out
