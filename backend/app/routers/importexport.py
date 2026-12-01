@@ -1,6 +1,8 @@
 """Import van homepage.dev services.yaml en import/export in ons eigen YAML-formaat."""
 
 import re
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
 
 import yaml
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -273,7 +275,84 @@ def parse_dashy(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     return [(str(title or "Dashy")[:80], groups)]
 
 
+# --- Bladwijzers (ronde 15 nr. 1) ---------------------------------------------------------------------------------
+# Het HTML-bestand dat Firefox, Chrome en Edge exporteren (Netscape-formaat): <DT><H3>map</H3><DL> ... <DT><A HREF>.
+# Elke map (met zijn pad) wordt een groep; bladwijzers buiten een map komen in "Bladwijzers". Alleen http(s).
+
+
+def is_bookmarks(text: str) -> bool:
+    head = text.lstrip()[:400].lower()
+    return head.startswith("<!doctype netscape-bookmark-file") or (head.startswith("<") and "<dl" in text[:4000].lower())
+
+
+class _Bookmarks(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.path: list[str] = []
+        self.pending: str | None = None  # de naam van een map, tot zijn <DL> opent
+        self.groups: dict[str, list[dict]] = {}
+        self.n = 0
+        self._text: list[str] | None = None
+        self._kind = ""
+        self._attrs: dict = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "dl":
+            if self.pending is not None:
+                self.path.append(self.pending)
+                self.pending = None
+            elif self.path or self.n or self.groups:
+                self.path.append("")  # een lijst zonder map: hoort bij de map erboven
+            if len(self.path) > WALK_DEPTH:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Mappen dieper dan {WALK_DEPTH} niveaus")
+        elif tag in ("h3", "a"):
+            self._kind, self._attrs, self._text = tag, dict(attrs), []
+
+    def handle_data(self, data):
+        if self._text is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "dl":
+            if self.path:
+                self.path.pop()
+        elif tag == self._kind and self._text is not None:
+            text = " ".join("".join(self._text).split())
+            if tag == "h3":
+                self.pending = text or "Map"
+            else:
+                self._bookmark(text)
+            self._text, self._kind = None, ""
+
+    def _bookmark(self, title: str):
+        href = str(self._attrs.get("href") or "").strip()
+        if not href.lower().startswith(("http://", "https://")):
+            return
+        group = " / ".join(p for p in self.path if p) or "Bladwijzers"
+        icon = str(self._attrs.get("icon_uri") or "")
+        self.groups.setdefault(group[:80], []).append({
+            "name": (title or urlsplit(href).hostname or href)[:80], "url": href,
+            "icon": icon if icon.lower().startswith("https://") else None, "type": "link", "check": {},
+            "config": {}, "secrets": {}})
+        self.n += 1
+        if self.n > IMPORT_MAX_SERVICES:
+            raise _too_big(self.n, IMPORT_MAX_SERVICES, "tegels")
+        if len(self.groups) > IMPORT_MAX_GROUPS:
+            raise _too_big(len(self.groups), IMPORT_MAX_GROUPS, "groepen")
+
+
+def parse_bookmarks(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
+    p = _Bookmarks()
+    p.feed(text)
+    p.close()
+    if not p.groups:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Geen bladwijzers (http of https) in dit bestand")
+    return [("", list(p.groups.items()))]
+
+
 def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
+    if is_bookmarks(text):
+        return parse_bookmarks(text)
     try:
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
@@ -314,7 +393,7 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         groups: list = []
         _walk_homepage(data, "", groups)
         return [("", groups)]
-    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma of Dashy")
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma, Dashy of bladwijzers (HTML)")
 
 
 PREVIEW_MAX = 500

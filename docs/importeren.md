@@ -17,10 +17,15 @@ pagina's heeft (een eigen export, Uptime Kuma, Dashy) maakt altijd nieuwe pagina
 | homepage.dev `services.yaml` | een lijst van groepen | groepen (subgroepen als *Groep / Sub*) en tegels; `siteMonitor` wordt een HTTP-check, `ping` een ping-check; een `widget` wordt een tegel van dat soort, met wachtwoorden en sleutels versleuteld |
 | eigen export | `pages:` | dezelfde pagina's, groepen en tegels terug (zonder geheimen) |
 | Uptime Kuma (back-up, JSON) | `monitorList` | een pagina *Uptime Kuma*, met checks; zie [Overstappen van Uptime Kuma](overstap-kuma.md) |
+| bladwijzers (HTML) | `<!DOCTYPE NETSCAPE-Bookmark-file-1>` | elke map (met zijn pad, bv. *Bladwijzerbalk / Homelab*) een groep, elke bladwijzer een tegel; alleen http(s), zonder check |
 | Dashy `conf.yml` | `sections:` | een pagina met de titel van Dashy, elke section een groep, elk item (en subItem) een tegel; `statusCheck` wordt een HTTP-check (met `statusCheckUrl`, `statusCheckAllowInsecure`, `statusCheckAcceptCodes`) |
 
 Iconen: `mdi-`, `si-`, `sh-`, namen uit dashboard-icons (`plex`, `plex.svg`) en adressen komen mee. Bij Dashy wordt
 `hl-plex` gewoon `plex`; `favicon`, Font Awesome en emoji niet.
+
+Bladwijzers exporteer je in Firefox via *Bladwijzers beheren → Importeren en reservekopie → Bladwijzers naar HTML
+exporteren*, in Chrome en Edge via *Bladwijzerbeheer → ⋮ → Bladwijzers exporteren*. Het icoon komt mee als de
+browser er een https-adres voor bewaart (Firefox); ingebakken iconen niet.
 
 Extra pagina's van Dashy (`pages:` met een `path`) staan in andere bestanden: importeer die apart.
 

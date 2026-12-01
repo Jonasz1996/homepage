@@ -25,6 +25,26 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 15 (2026-12-01)
+
+1. [x] (#226) **Ontbrekende feature: bladwijzers importeren.** Het HTML-bestand dat Firefox, Chrome en Edge exporteren: mappen
+   worden groepen, bladwijzers tegels.
+2. [ ] **Importeren: tegels die al bestaan.** De voorvertoning markeert tegels waarvan het adres al op het dashboard
+   staat en vinkt ze standaard uit, zodat een tweede import geen dubbels maakt.
+3. [ ] **UX: na het importeren naar de nieuwe pagina.** Na een import opent de pagina waar de tegels kwamen.
+4. [ ] **SSO: beheerders in Authentik.** Het mini dashboard toont wie beheerder (superuser) is en welke actieve
+   accounts al 90 dagen niet inlogden.
+5. [ ] **Performance: het mini dashboard van Authentik tegelijk ophalen.** Een tiental vragen na elkaar wordt
+   tegelijk (met een grens), zodat het venster sneller opent.
+6. [ ] **ClusterForge: onbeschermde nodes in Aandacht.** Meldt het SOC nodes zonder bescherming (CrowdSec of
+   firewall), dan een punt in Aandacht.
+7. [ ] **Bugs: ruff PERF en TRY400.** Kleine prestatiefouten en `log.error` in een except die de stacktrace verliest.
+8. [ ] **Tests: e2e voor Dashy en export pagina.** Een conf.yml van Dashy importeren, en een pagina exporteren en weer
+   importeren.
+9. [ ] **Docs: elke instelling van een integratie gedocumenteerd.** Een test dat elke `config_help`-sleutel in
+   `docs/integraties.md` staat, en de ontbrekende aanvullen.
+10. [ ] **Docs: Authentik-rechten bijwerken.** De rechtentabel en de tegelsectie in `docs/authentik.md` volgen nr. 4 en 5.
+
 ## Ronde 14 (2026-12-01)
 
 1. [x] (#216) **Bugs: ruff BLE.** Elke `except Exception` nakijken: waar een fout stil verdwijnt, loggen of nauwer vangen.

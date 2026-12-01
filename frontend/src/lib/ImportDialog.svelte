@@ -89,12 +89,13 @@
   <p class="hint">
     Plak je <code>services.yaml</code> van homepage.dev, een export van dit dashboard, of de back-up van Uptime Kuma
     (Settings → Backup → Export, JSON): die monitors worden tegels met checks op een pagina "Uptime Kuma". Ook de
-    <code>conf.yml</code> van Dashy: elke section wordt een groep.
+    <code>conf.yml</code> van Dashy (elke section wordt een groep) en de bladwijzers die je browser exporteert (HTML: elke
+    map wordt een groep).
     Widget-wachtwoorden en API-sleutels worden versleuteld bewaard.
   </p>
   <form onsubmit={go}>
-    <input type="file" accept=".yaml,.yml,.json,.conf,text/yaml,application/json" onchange={pick} />
-    <label class="lbl" for="imp-text">YAML of JSON (of sleep het bestand hierin)</label>
+    <input type="file" accept=".yaml,.yml,.json,.conf,.html,.htm,text/yaml,application/json,text/html" onchange={pick} />
+    <label class="lbl" for="imp-text">YAML, JSON of HTML (of sleep het bestand hierin)</label>
     <textarea id="imp-text" class:dragging bind:value={text} rows="14" required oninput={() => (preview = null)}
       ondragover={over} ondragleave={() => (dragging = false)} ondrop={drop}></textarea>
     <div class="row two">
