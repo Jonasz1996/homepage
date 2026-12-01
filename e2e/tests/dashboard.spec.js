@@ -266,6 +266,11 @@ test('diagnose: één bestand onder !, zonder wachtwoord', async () => {
   const d = JSON.parse(text)
   expect(d.formaat).toBe(1)
   expect(d.versie).toBeTruthy()
+  // Ronde 34 nr. 7: geen enkel deel faalde, en de nodes (met deze node) en Aandacht staan erin.
+  expect(Object.entries(d).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).join() === 'fout')).toEqual([])
+  expect(d.nodes.nodes.some((n) => n.deze)).toBe(true)
+  expect(Array.isArray(d.aandacht.items)).toBe(true)
+  expect(d.aandacht.items.filter((i) => i.key.startsWith('bron-fout:'))).toEqual([])
   expect(text).not.toContain(PASS)
   expect(text).not.toContain(secret)
   // Ook wat de browser zelf bijhield: het verkeerde wachtwoord van daarnet was een mislukt verzoek.
