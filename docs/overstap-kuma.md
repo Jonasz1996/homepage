@@ -29,15 +29,22 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 | Ping | ping-check (3 pakketten, met pakketverlies) |
 | DNS | DNS-check met het soort record (A, AAAA, CNAME, MX, TXT, NS) en de eerste DNS-server |
 | Push | push-check, met een **nieuw** adres (zie hieronder) |
+| Redis, PostgreSQL, MySQL/MariaDB, MongoDB | dezelfde soort check op host:poort uit de verbindingsstring (zonder wachtwoord) |
+| MQTT | MQTT-check |
+| Game server (GameDig) met *minecraft* | Minecraft-check |
+| WebSocket Upgrade | websocket-check (met *ignore TLS*) |
 | Group | een groep |
 
-Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 mislukte checks) en of de monitor actief
-was (anders een gepauzeerde check).
+Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 mislukte checks), *upside down* (wordt
+*omgekeerd*) en of de monitor actief was (anders een gepauzeerde check).
 
-Niet mee: andere soorten (Docker container, game server, MQTT, gRPC, databases, Redis, RADIUS, SNMP, ...): die worden gewone links en staan na het
+**Meldingen per monitor**: een ntfy-melding in Kuma wordt *Melden: ook meteen via ntfy*; een webhook, Discord, Slack,
+Mattermost, Rocket.Chat, Teams of Google Chat wordt de **webhook** van de check (de eerste per monitor). Telegram, mail
+en de rest niet: die gaan hier via het meldingencentrum, web push en ntfy.
+
+Niet mee: andere soorten (Docker container, andere game servers, gRPC, SQL Server, RADIUS, SNMP, ...): die worden gewone links en staan na het
 importeren in de lijst *zonder check*. Een Docker-container check je hier via je Portainer-tegel (soort *container*).
-Meldingskanalen en de statuspagina van Kuma komen ook niet mee: meldingen gaan hier via het meldingencentrum, web
-push en ntfy ([Meldingen](meldingen.md)), de statuspagina stel je opnieuw in ([Statuspagina](statuspagina.md)).
+De statuspagina van Kuma komt niet mee: stel ze opnieuw in ([Statuspagina](statuspagina.md)).
 
 ## 3. Push-adressen vervangen
 
