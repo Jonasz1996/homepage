@@ -128,3 +128,17 @@ async def test_diagnose_met_een_kapot_deel(authed, monkeypatch):
     data = r.json()
     assert data["noodplan"] == {"fout": "ValueError"} and data["nodes"] == {"fout": "ValueError"}
     assert "aandacht" in data and "audit" in data and "geheim-in-de-fout" not in r.text
+
+
+async def test_bronfout_lekt_niets_via_de_api(authed, monkeypatch):
+    """Ronde 34 nr. 8: de tekst van een fout (daar kan een token of wachtwoord in staan) komt nooit in /api/attention
+    of de diagnose; alleen de soort. Zonder login geen Aandacht."""
+    async def kapot(db, now, ctx):
+        raise RuntimeError("Bearer sk-geheim-999 voor https://root:pw@host")
+    monkeypatch.setattr(attention, "SOURCES", [*attention.SOURCES, kapot])
+    for url in ("/api/attention", "/api/diagnose"):
+        r = await authed.get(url)
+        assert r.status_code == 200, url
+        assert "RuntimeError" in r.text and "sk-geheim-999" not in r.text and "root:pw" not in r.text, url
+    await authed.post("/api/auth/logout")
+    assert (await authed.get("/api/attention")).status_code == 401
