@@ -32,6 +32,25 @@
     preview = null
   }
 
+  // Ronde 13 nr. 6: een bestand op het tekstvak laten vallen. Gesleepte tekst (geen bestand) laat de browser zelf doen.
+  let dragging = $state(false)
+  const hasFile = (e) => [...(e.dataTransfer?.types || [])].includes('Files')
+  function over(e) {
+    if (!hasFile(e)) return
+    e.preventDefault()
+    dragging = true
+  }
+  async function drop(e) {
+    if (!hasFile(e)) return
+    e.preventDefault()
+    dragging = false
+    const f = e.dataTransfer.files?.[0]
+    if (!f) return
+    text = await f.text()
+    preview = null
+    error = ''
+  }
+
   async function go(e) {
     e.preventDefault()
     busy = true
@@ -59,8 +78,9 @@
   </p>
   <form onsubmit={go}>
     <input type="file" accept=".yaml,.yml,.json,text/yaml,application/json" onchange={pick} />
-    <label class="lbl" for="imp-text">YAML of JSON</label>
-    <textarea id="imp-text" bind:value={text} rows="14" required oninput={() => (preview = null)}></textarea>
+    <label class="lbl" for="imp-text">YAML of JSON (of sleep het bestand hierin)</label>
+    <textarea id="imp-text" class:dragging bind:value={text} rows="14" required oninput={() => (preview = null)}
+      ondragover={over} ondragleave={() => (dragging = false)} ondrop={drop}></textarea>
     <div class="row two">
       <div>
         <label class="lbl" for="imp-target">Toevoegen aan</label>
@@ -106,6 +126,10 @@
 </Modal>
 
 <style>
+  textarea.dragging {
+    outline: 2px dashed rgb(var(--accent));
+    outline-offset: -4px;
+  }
   .two > div { flex: 1; min-width: 200px }
   .preview { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 6px 0 }
   .preview ul { list-style: none; margin: 0 0 6px; padding: 0 }

@@ -11,7 +11,7 @@ bevat je monitors en meldingskanalen, met tokens: bewaar het niet op een gedeeld
 
 ## 2. Importeren
 
-In de homepage: **Beheer → Dashboard bewerken → import**, kies het JSON-bestand (of plak de inhoud) en klik op importeren. Alles komt
+In de homepage: **Beheer → Dashboard bewerken → import**, kies het JSON-bestand, sleep het op het tekstvak of plak de inhoud en klik op importeren. Alles komt
 op een nieuwe pagina *Uptime Kuma*; groepen uit Kuma worden groepen. Daarna kun je tegels verslepen naar hun
 gewone pagina en de lege pagina weghalen.
 

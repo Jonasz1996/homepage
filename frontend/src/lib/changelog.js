@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 164,
+    datum: '2026-12-01',
+    titel: 'Importeren: sleep het bestand erin',
+    items: ['In het importvenster kun je een bestand (services.yaml, een export of de back-up van Uptime Kuma) op het tekstvak laten vallen, in plaats van eerst een bestand te kiezen.'],
+    instellen: [],
+  },
+  {
     nr: 163,
     datum: '2026-12-01',
     titel: 'ClusterForge: beveiliging in Aandacht',
