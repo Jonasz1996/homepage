@@ -15,6 +15,7 @@ pagina's heeft (een eigen export, Uptime Kuma, Dashy) maakt altijd nieuwe pagina
 | Formaat | Herkend aan | Wat het wordt |
 |---|---|---|
 | homepage.dev `services.yaml` | een lijst van groepen | groepen (subgroepen als *Groep / Sub*) en tegels; `siteMonitor` wordt een HTTP-check, `ping` een ping-check; een `widget` wordt een tegel van dat soort, met wachtwoorden en sleutels versleuteld |
+| homepage.dev `bookmarks.yaml` | een lijst van groepen met bladwijzers (`href`, `abbr`, `icon`) | elke groep een groep, elke bladwijzer een tegel zonder check (alleen http(s)-adressen); `services.yaml` en `bookmarks.yaml` importeer je na elkaar |
 | eigen export | `pages:` | dezelfde pagina's, groepen en tegels terug (zonder geheimen) |
 | Uptime Kuma (back-up, JSON) | `monitorList` | een pagina *Uptime Kuma*, met checks; zie [Overstappen van Uptime Kuma](overstap-kuma.md) |
 | bladwijzers (HTML) | `<!DOCTYPE NETSCAPE-Bookmark-file-1>` | elke map (met zijn pad, bv. *Bladwijzerbalk / Homelab*) een groep, elke bladwijzer een tegel; alleen http(s), zonder check |
