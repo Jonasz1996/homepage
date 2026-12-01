@@ -3,11 +3,12 @@
 import json
 import re
 from html.parser import HTMLParser
+from types import SimpleNamespace
 from typing import Literal
 from urllib.parse import urlsplit
 
 import yaml
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -1035,8 +1036,26 @@ def homepage_dev(pages) -> list:
             for p in pages for g in p.groups]
 
 
+def only_tag(pages, tag: str) -> list:
+    """Ronde 24 nr. 2: alleen de tegels met deze tag (zoals in het zoekveld), in hun pagina's en groepen; lege groepen
+    en pagina's vallen weg. Kopieën: de pagina's uit de database blijven ongemoeid."""
+    def key(t) -> str:
+        return "_".join(str(t).lower().split())
+    want = key(tag.strip().lstrip("#"))
+    out = []
+    for p in pages:
+        groups = [SimpleNamespace(name=g.name, services=[s for s in g.services
+                                                         if any(key(t) == want for t in (s.tags or []))])
+                  for g in p.groups]
+        groups = [g for g in groups if g.services]
+        if groups:
+            out.append(SimpleNamespace(id=p.id, name=p.name, groups=groups))
+    return out
+
+
 @router.get("/export", response_class=PlainTextResponse)
 async def export_yaml(request: Request, page_id: int | None = None, format: Literal["eigen", "homepage"] = "eigen",
+                      tag: str | None = Query(default=None, max_length=40),
                       user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Export zonder secrets: die blijven versleuteld in de database. Met page_id (ronde 14 nr. 5) alleen die pagina,
     in hetzelfde formaat: importeren zet ze als nieuwe pagina terug. format=homepage: services.yaml van homepage.dev
@@ -1049,12 +1068,18 @@ async def export_yaml(request: Request, page_id: int | None = None, format: Lite
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Pagina niet gevonden")
         slug = re.sub(r"[^a-z0-9]+", "-", pages[0].name.lower()).strip("-")[:40]
         name = f"homepage-{slug or 'pagina'}"
+    if tag:
+        pages = only_tag(pages, tag)
+        if not pages:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen tegels met die tag")
+        slug = re.sub(r"[^a-z0-9]+", "-", tag.lower()).strip("-")[:40]
+        name = f"{name}-{slug or 'tag'}"
     await audit(db, request, user, "export", format=format, pages=len(pages),
                 services=sum(len(g.services) for p in pages for g in p.groups),
-                **({"page": pages[0].name[:80]} if page_id is not None else {}))
+                **({"page": pages[0].name[:80]} if page_id is not None else {}), **({"tag": tag[:40]} if tag else {}))
     await db.commit()
     if format == "homepage":
-        fname = "services" if page_id is None else name.replace("homepage-", "services-", 1)
+        fname = "services" if name == "homepage-export" else name.replace("homepage-", "services-", 1)
         return PlainTextResponse(
             yaml.safe_dump(homepage_dev(pages), sort_keys=False, allow_unicode=True),
             headers={"Content-Disposition": f'attachment; filename="{fname}.yaml"'})

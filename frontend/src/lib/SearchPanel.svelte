@@ -84,6 +84,19 @@
       tagMsg = { q: query.trim(), text: r.naar ? `✓ #${t.tag} heet nu #${r.naar} bij ${r.services} tegels${skip}` : `✓ #${t.tag} weg bij ${r.services} tegels${skip}` }
     } catch (e) { tagMsg = { q: query.trim(), text: `✕ ${e.message}` } }
   }
+  // Ronde 24 nr. 2: alleen de tegels met die tag als YAML (importeren zet ze als nieuwe pagina's terug).
+  async function tagExport() {
+    const t = maintTag
+    if (!t) return
+    try {
+      const text = await api(`/export?tag=${encodeURIComponent(tagKey(t.tag))}`)
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
+      a.download = `homepage-export-${tagKey(t.tag).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tag'}.yaml`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    } catch (e) { tagMsg = { q: query.trim(), text: `✕ ${e.message}` } }
+  }
   // Blijft staan zolang de zoekterm dezelfde is, ook als de tag weg is (dan is er geen rij voor onderhoud meer).
   let tagMsg = $state(null)
 
@@ -228,6 +241,7 @@
         <button class="act" onclick={() => tagMaintenance(m)}>{l}</button>
       {/each}
       {#if !dash.viewer}
+        <button class="act" onclick={tagExport} title="Alleen de tegels met deze tag als YAML">export</button>
         <button class="act" onclick={() => tagRename(false)}>hernoemen…</button>
         <button class="act danger" onclick={() => tagRename(true)}>tag weghalen</button>
       {/if}
