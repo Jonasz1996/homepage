@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 203,
+    datum: '2026-12-01',
+    titel: 'Soorten check in groepen',
+    items: ['De lijst met soorten check in het formulier staat nu in groepen: web, netwerk, databases, berichten, spellen en toestellen, overig.'],
+    instellen: [],
+  },
+  {
+    nr: 202,
+    datum: '2026-12-01',
+    titel: 'Kuma-import: gameservers',
+    items: ['Een GameDig-monitor uit Kuma voor een Source-spel (Counter-Strike, TF2, Rust, Valheim, ...) wordt een gameserver-check.'],
+    instellen: [],
+  },
+  {
+    nr: 201,
+    datum: '2026-12-01',
+    titel: 'SNMP v1',
+    items: ['De SNMP-check kan ook v1 spreken, voor oude printers en UPS\'en.'],
+    instellen: [],
+  },
+  {
+    nr: 200,
+    datum: '2026-12-01',
+    titel: 'Badges zoals Uptime Kuma',
+    items: ['Een nieuwe badge met het aantal dagen dat het certificaat van een tegel nog geldt. Uptime-badges ook over 7 of 30 dagen (?dagen=), de ping-badge over 24 uur (?uur=24), en op elke badge een eigen tekst (?label=).'],
+    instellen: [],
+  },
+  {
     nr: 199,
     datum: '2026-12-01',
     titel: 'Per protocol uitgelegd',

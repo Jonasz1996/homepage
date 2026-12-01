@@ -23,7 +23,7 @@ Badges en de laatste stukjes van Uptime Kuma.
 8. [x] **Docs: badges.** docs/statuspagina.md en docs/api.md met de nieuwe badge en de parameters.
 9. [x] **Statuspagina-instellingen: alle badges.** De lijst met badge-adressen om te kopiëren toont ook de
    certificaatbadge.
-10. [ ] **README en changelog.**
+10. [x] **README en changelog.**
 
 ## Ronde 18 (2026-12-01)
 

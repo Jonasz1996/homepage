@@ -133,7 +133,8 @@ venster staat in `frontend/src/lib/windows.js`, met de oude korte naam die je in
   met TimescaleDB gecomprimeerd na 7 dagen. Zonder TimescaleDB blijft alles even lang bewaard en ruimt het dashboard
   zelf op, maar wordt niets gecomprimeerd
 - openbare statuspagina op `/status` (standaard uit): de tegels die je kiest, onder een eigen naam en in secties, met
-  uptime, de storingen van de week met een korte uitleg, badges en een Atom-feed; nooit adressen of foutmeldingen,
+  uptime, de storingen van de week met een korte uitleg, badges (status, uptime, ping en certificaat, met een eigen
+  label en periode, zoals Uptime Kuma) en een Atom-feed; nooit adressen of foutmeldingen,
   en standaard niet in zoekmachines. Zie [docs/statuspagina.md](docs/statuspagina.md)
 - meldingen in het meldingencentrum, met web push op je gsm en een dagelijkse samenvatting via ntfy. Zie
   [docs/meldingen.md](docs/meldingen.md)
