@@ -356,7 +356,7 @@
             <tbody>
               {#each data.nodes.nodes as n (n.name)}
                 <tr class:dim={!n.levend}>
-                  <td>{n.name}{n.deze ? ' (deze)' : ''}</td>
+                  <td>{n.name}{n.deze ? ' (deze)' : ''}{#if n.vip} <span class="vip" title="Heeft nu het virtuele IP van het cluster (volgens ClusterForge)">VIP</span>{/if}</td>
                   <td><code>{n.code || '?'}</code>{n.stale ? ' · herstart nodig' : ''}</td>
                   <td>{n.started ? ago(n.started) : '?'}</td>
                   <td class:w={Math.abs(n.skew ?? 0) > 30}>{n.skew == null ? '?' : `${n.skew > 0 ? '+' : ''}${n.skew} s`}</td>
@@ -481,6 +481,7 @@
   .dv { display: flex; gap: 10px; font-size: 12px; color: var(--muted); white-space: nowrap }
   .why { grid-column: 2 / -1; font-size: 11.5px }
   .why.lv-warn, .w { color: var(--mid) }
+  .vip { font-size: .75em; padding: 0 .35em; border: 1px solid var(--accent, currentColor); border-radius: 4px; opacity: .85 }
   .why.lv-err, .e { color: var(--err) }
   .why.lv-unknown, .dim { color: var(--dim) }
   .small { font-size: 12px; margin: 3px 0 }
