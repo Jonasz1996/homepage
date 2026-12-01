@@ -518,3 +518,38 @@ async def test_vip_blijft_wisselen_in_aandacht(authed, cfn):
     tile = (await db.execute(select(Service).where(Service.name == fake.clusters[0]["name"]))).scalar_one()
     assert it["fix"]["service_id"] == tile.id
     await agen.aclose()
+
+
+async def test_soc_verhoogd_in_aandacht(authed, cfn):
+    """Ronde 13 nr. 3: een verhoogd of kritiek beveiligingsniveau in ClusterForge staat in Aandacht; waakzaam niet."""
+    from datetime import datetime, timezone
+
+    from app import attention
+    from app.models import AppState
+
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    await authed.put("/api/clusterforge/beheer", json={"service_id": src})
+    agen, db = await _db()
+    now = datetime.now(timezone.utc)
+    assert (await cfs.sync(db, http))["error"] is None
+    await db.commit()
+    soc = (await db.get(AppState, cfs.STATE_KEY)).value["soc"]
+    assert soc["level"] == "waakzaam" and soc["label"] == "Waakzaam" and soc["url"].endswith("/soc")
+    assert await attention.clusterforge_soc(db, now, {}) == []
+
+    fake.soc.update(ok=False, level="verhoogd", level_label="Verhoogd", reason="brute force op db1")
+    assert (await cfs.sync(db, http))["error"] is None
+    await db.commit()
+    [it] = await attention.clusterforge_soc(db, now, {})
+    assert it["level"] == "warn" and it["area"] == "beveiliging"
+    assert it["title"] == "Beveiliging in ClusterForge: Verhoogd" and "brute force op db1" in it["text"]
+    assert it["fix"] == {"window": "detail", "service_id": src}
+
+    fake.soc.update(level="kritiek", level_label="Kritiek")
+    await cfs.sync(db, http)
+    await db.commit()
+    [it] = await attention.clusterforge_soc(db, now, {})
+    assert it["level"] == "err"
+    await agen.aclose()

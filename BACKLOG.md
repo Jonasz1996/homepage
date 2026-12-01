@@ -33,7 +33,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    van welk IP. Zo zie je een login op een vreemd uur of van een vreemd adres.
 2. [x] (#207) **SSO: waar de mislukte logins vandaan komen.** Per IP het aantal mislukte logins van de laatste 24 uur (de 5
    grootste), zodat je ziet of het één adres is dat blijft proberen.
-3. [ ] **ClusterForge: een verhoogd beveiligingsniveau in Aandacht.** Staat het beveiligingsoverzicht (SOC) van
+3. [x] (#208) **ClusterForge: een verhoogd beveiligingsniveau in Aandacht.** Staat het beveiligingsoverzicht (SOC) van
    ClusterForge op verhoogd of kritiek, dan een punt in Aandacht, met de reden.
 4. [ ] **Bugs: ruff DTZ.** Datums zonder tijdzone opsporen (now() zonder tz, strptime zonder %z) en rechtzetten waar
    het een verkeerde tijd kan geven.
