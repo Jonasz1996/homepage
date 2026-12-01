@@ -12,6 +12,7 @@
   import ReauthDialog from './ReauthDialog.svelte'
   import KlokWeer from './KlokWeer.svelte'
   import SearchPanel from './SearchPanel.svelte'
+  import { addRecent, loadRecent, saveRecent } from './recent.js'
   import Sneltoetsen from './Sneltoetsen.svelte'
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
@@ -42,6 +43,13 @@
   }
 
   let query = $state('')
+  // Ronde 30 nr. 4: de laatste vijf zoekopdrachten (deze browser), bij een leeg zoekveld met focus.
+  let recent = $state(loadRecent())
+  let zoekFocus = $state(false)
+  function remember() {
+    recent = addRecent(recent, query)
+    saveRecent(recent)
+  }
   let now = $state(new Date())
   let searchEl = $state()
   let search = $state()
@@ -132,6 +140,7 @@
     if (e.key !== 'Enter') return
     // Zonder preventDefault drukt dezelfde Enter ook op de knop van een vraag die first() opent (een snelle actie).
     e.preventDefault()
+    remember()
     search?.first()
   }
 
@@ -253,6 +262,8 @@
         bind:value={query}
         bind:this={searchEl}
         onkeydown={searchKey}
+        onfocus={() => (zoekFocus = true)}
+        onblur={() => (zoekFocus = false)}
         autocomplete="off"
       />{/if}
     </div>
@@ -272,13 +283,20 @@
       </div>
     {/if}
     <KlokWeer />
+    {#if zoekFocus && !query.trim() && recent.length}
+      <!-- mousedown: anders verliest het zoekveld de focus en verdwijnt de rij vóór de klik. -->
+      <div class="recent" role="group" aria-label="recente zoekopdrachten">
+        <span class="lbl">recent</span>
+        {#each recent as r (r)}<button class="mini" onmousedown={(e) => e.preventDefault()} onclick={() => (query = r)}>{r}</button>{/each}
+      </div>
+    {/if}
     {#if !dash.viewer}<AttentionStrip />{/if}
     {#if !query.trim()}<PageView part="tabs" />{/if}
   </Card>
 
   <div id="inhoud" tabindex="-1" class="sr-only">Inhoud</div>
   {#if query.trim()}
-    <SearchPanel bind:this={search} bind:query onlogs={openLogs} />
+    <SearchPanel bind:this={search} bind:query onlogs={openLogs} onpick={remember} />
   {:else if dash.loaded && dash.pages.length === 0 && !dash.layoutError && !dash.viewer}
     <Card title="welkom" class="empty">
       <div class="body">
@@ -343,6 +361,8 @@
   .head { display: flex; gap: 18px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding-bottom: 12px }
   .hello .hint { margin: 6px 0 0 }
   .search { max-width: 340px }
+  .recent { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 2px }
+  .recent .lbl { font-size: 11.5px; color: var(--dim) }
   :global(.empty) { margin-top: 18px }
   .steps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 14px; font-size: 13.5px; line-height: 1.6 }
   .steps .row { margin-top: 6px }
