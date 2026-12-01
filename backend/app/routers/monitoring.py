@@ -402,6 +402,31 @@ async def group_maintenance(group_id: int, data: MaintenanceIn, request: Request
     return {"maintenance_until": until}
 
 
+@router.post("/tags/{tag}/maintenance")
+async def tag_maintenance(tag: str, data: MaintenanceIn, request: Request,
+                          sess: Session = Depends(current_session), user: User = Depends(current_user),
+                          db: AsyncSession = Depends(get_db)):
+    """Ronde 23 nr. 1: alle tegels met deze tag (hoofdletters tellen niet) in onderhoud, zoals per groep."""
+    want = tag.strip().lstrip("#").lower()
+    rows = [s for s in (await db.execute(select(Service))).scalars()
+            if any(str(t).lower() == want for t in (s.tags or []))]
+    if not want or not rows:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen tegels met die tag")
+    until = _until(data.minutes)
+    longer = sum(1 for s in rows if _later(until, s.maintenance_until))
+    if longer:
+        await confirm_silence(db, request, sess, user,
+                              f"Onderhoud voor #{want}: {longer} service{'s' if longer != 1 else ''} "
+                              f"tot {_when(until)}", "maintenance", tag=want, minutes=data.minutes)
+    else:
+        await audit(db, request, user, "maintenance", tag=want, minutes=data.minutes)
+        event(db, "wijziging", _shorter(f"#{want}", data.minutes))
+    for s in rows:
+        s.maintenance_until = until
+    await db.commit()
+    return {"maintenance_until": until, "services": len(rows)}
+
+
 # --- Pauzeren ---------------------------------------------------------------------------------------------------
 
 class PauseIn(BaseModel):
