@@ -9,23 +9,23 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 Zoeken op de stand van een tegel, homepage.dev-bladwijzers en Dashy als export, en tokens die nooit verlopen.
 
-1. [ ] **Zoeken: `is:down` en co.** In Ctrl+K `is:down`, `is:up`, `is:onderhoud`, `is:pauze` en `is:zondercheck`, ook samen met
+1. [x] (#320) **Zoeken: `is:down` en co.** In Ctrl+K `is:down`, `is:up`, `is:onderhoud`, `is:pauze` en `is:zondercheck`, ook samen met
    `#tag` (zoals de filters van GitHub); na `is:` staan ze om aan te klikken.
-2. [ ] **Import: `bookmarks.yaml` van homepage.dev.** Naast `services.yaml` ook de bladwijzers (groepen met links, `abbr`, `href`,
+2. [x] (#321) **Import: `bookmarks.yaml` van homepage.dev.** Naast `services.yaml` ook de bladwijzers (groepen met links, `abbr`, `href`,
    `icon`).
-3. [ ] **Export als `conf.yml` van Dashy.** Zoals de export voor homepage.dev: sections met items en `statusCheck`, zonder
+3. [x] (#322) **Export als `conf.yml` van Dashy.** Zoals de export voor homepage.dev: sections met items en `statusCheck`, zonder
    geheimen.
-4. [ ] **SSO: API-tokens zonder vervaldatum in Authentik.** Tokens (API en app-wachtwoorden) die nooit verlopen, in het mini
+4. [x] (#323) **SSO: API-tokens zonder vervaldatum in Authentik.** Tokens (API en app-wachtwoorden) die nooit verlopen, in het mini
    dashboard, in het oranje.
-5. [ ] **Statuspagina: storing in de titel.** Bij een storing heet het tabblad *(1 storing) Thuis*, bij onderhoud
+5. [x] (#324) **Statuspagina: storing in de titel.** Bij een storing heet het tabblad *(1 storing) Thuis*, bij onderhoud
    *(onderhoud) Thuis*: zichtbaar in een vastgezet tabblad zonder te kijken.
-6. [ ] **ClusterForge: herstart en updates als tag.** Een node die een herstart nodig heeft of security-updates wacht, krijgt
+6. [x] (#325) **ClusterForge: herstart en updates als tag.** Een node die een herstart nodig heeft of security-updates wacht, krijgt
    `#herstart` of `#updates`, zodat je ze in één keer vindt (en in onderhoud zet).
-7. [ ] **Security: de Dashy-export en de bladwijzer-import.** Geen headers, webhooks, notities of SNMP-community in de export;
+7. [x] (#326) **Security: de Dashy-export en de bladwijzer-import.** Geen headers, webhooks, notities of SNMP-community in de export;
    alleen http(s)-links uit de bladwijzers (tests).
-8. [ ] **Hulp in Ctrl+K.** `help` toont kort (met voorbeelden om aan te klikken) wat `#tag`, `-#tag`, `is:` en `?zoekterm` doen.
-9. [ ] **Tests: e2e.** `is:down` en de hulp in Ctrl+K.
-10. [ ] **Docs, README en changelog.**
+8. [x] (#327) **Hulp in Ctrl+K.** `help` toont kort (met voorbeelden om aan te klikken) wat `#tag`, `-#tag`, `is:` en `?zoekterm` doen.
+9. [x] (#328) **Tests: e2e.** `is:down` en de hulp in Ctrl+K.
+10. [x] (#329) **Docs, README en changelog.**
 
 ## Ronde 24 (2026-12-01)
 
