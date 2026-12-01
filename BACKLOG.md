@@ -19,7 +19,7 @@ Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
    export en is niet zichtbaar voor kijkers.
 7. [x] **Kuma-import: de nieuwe soorten.** sqlserver, rabbitmq, kafka-producer, snmp, steam en de DNS-records worden
    een check van het juiste type, in plaats van een tcp-check of niets.
-8. [ ] **Tests: rommel als antwoord.** Elk protocol krijgt een afgebroken of onzinnig antwoord: altijd een duidelijke
+8. [x] **Tests: rommel als antwoord.** Elk protocol krijgt een afgebroken of onzinnig antwoord: altijd een duidelijke
    fout, nooit een crash of "Interne fout".
 9. [ ] **UX: wat telt als bereikbaar.** Onder het type in het formulier één regel per protocol (bv. "MySQL: de server
    stuurt zijn handshake; een login-fout telt als draait").
