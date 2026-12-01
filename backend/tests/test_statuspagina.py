@@ -340,3 +340,39 @@ async def test_responstijd(authed):
     statuspagina._cache.clear()
     assert (await anon.get("/api/openbaar/status")).json()["services"][0]["ms_24h"] == 5
     await anon.aclose()
+
+
+async def test_badges_ronde19(authed):
+    """Ronde 19 nr. 1-3 (zoals Kuma): certificaatbadge, periode en een eigen label."""
+    statuspagina._cache.clear()
+    statuspagina._badge_cache.clear()
+    agen, db = await _db()
+    plex, _nas = await _fill(db)
+    st = (await db.execute(select(ServiceState).where(ServiceState.service_id == plex))).scalar_one()
+    st.cert_expires_at = datetime.now(timezone.utc) + timedelta(days=10, hours=1)
+    await db.commit()
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "name": "Films"}]})
+    r = await anon.get(f"/api/openbaar/badge/{plex}/certificaat.svg")
+    assert r.status_code == 200 and ">10 dagen<" in r.text and "#d29922" in r.text and "Films certificaat" in r.text
+    r = await anon.get(f"/api/openbaar/badge/{plex}/uptime.svg?dagen=30")
+    assert r.status_code == 200 and "Films 30 d" in r.text and "50%" in r.text
+    assert (await anon.get(f"/api/openbaar/badge/{plex}/uptime.svg?dagen=5")).status_code == 422
+    r = await anon.get(f"/api/openbaar/badge/{plex}/ping.svg?uur=24")
+    assert r.status_code == 200 and "Films ping 24 u" in r.text and ">5 ms<" in r.text
+    assert (await anon.get(f"/api/openbaar/badge/{plex}/ping.svg?uur=2")).status_code == 422
+    r = await anon.get(f"/api/openbaar/badge/{plex}.svg", params={"label": "  <i>Mijn   films</i> "})
+    assert "&lt;i&gt;Mijn films&lt;/i&gt;" in r.text and "<i>" not in r.text
+    r = await anon.get(f"/api/openbaar/badge/{plex}.svg", params={"label": "x" * 100})
+    assert "x" * 40 in r.text and "x" * 41 not in r.text
+    st.cert_expires_at = datetime.now(timezone.utc) - timedelta(days=2)
+    await db.commit()
+    statuspagina._badge_cache.clear()
+    r = await anon.get(f"/api/openbaar/badge/{plex}/certificaat.svg", params={"label": "TLS"})
+    assert ">verlopen<" in r.text and "#e5534b" in r.text and ">TLS<" in r.text
+    st.cert_expires_at = None
+    await db.commit()
+    statuspagina._badge_cache.clear()
+    assert ">—<" in (await anon.get(f"/api/openbaar/badge/{plex}/certificaat.svg")).text
+    await anon.aclose()
+    await agen.aclose()
