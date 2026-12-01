@@ -45,6 +45,17 @@
     mqtt: ['MQTT', 1883], mongodb: ['MongoDB', 27017], rabbitmq: ['RabbitMQ', 5672], sqlserver: ['SQL Server', 1433], kafka: ['Kafka', 9092],
     steam: ['gameserver (Steam/Source)', 27015], snmp: ['SNMP', 161], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
   const LOCAL = ['http', 'tcp', 'ping', 'dns', ...Object.keys(PROTOCOLS)]
+  // Ronde 19 nr. 6: de soorten in groepen, de lijst is lang geworden.
+  const CHECK_LABELS = { http: 'HTTP(S)', ping: 'ping', tcp: 'TCP-poort', dns: 'DNS', push: 'push (een script meldt zich)',
+    container: 'Docker-container (via Portainer)', api: 'API van de tegel' }
+  const CHECK_GROUPS = [
+    ['web', ['http', 'websocket', 'api']],
+    ['netwerk', ['ping', 'tcp', 'dns']],
+    ['databases', ['postgres', 'mysql', 'mongodb', 'sqlserver', 'redis']],
+    ['berichten', ['mqtt', 'rabbitmq', 'kafka']],
+    ['spellen en toestellen', ['minecraft', 'steam', 'snmp']],
+    ['overig', ['push', 'container']],
+  ]
   // Ronde 18 nr. 9: wat telt als bereikbaar, per protocol. Geen wachtwoorden: een login-vraag betekent dat het draait.
   const LOGIN = ' Vraagt de server een login, dan draait hij wel en is de tegel gezond (met een kanttekening).'
   const PROTOCOL_HELP = {
@@ -364,16 +375,11 @@
           <label class="lbl" for="sf-ct">Check</label>
           <select id="sf-ct" bind:value={checkType} onchange={() => { if (!c0.down_after) downAfter = baseDown(checkType) }}>
             <option value="">geen</option>
-            <option value="http">HTTP(S)</option>
-            <option value="ping">ping</option>
-            <option value="tcp">TCP-poort</option>
-            <option value="dns">DNS</option>
-            <option value="push">push (een script meldt zich)</option>
-            <option value="container">Docker-container (via Portainer)</option>
-            <option value="api">API van de tegel</option>
-            <optgroup label="protocol (zoals Uptime Kuma)">
-              {#each Object.entries(PROTOCOLS) as [k, [l]]}<option value={k}>{l}</option>{/each}
-            </optgroup>
+            {#each CHECK_GROUPS as [label, kinds]}
+              <optgroup {label}>
+                {#each kinds as k}<option value={k}>{CHECK_LABELS[k] || PROTOCOLS[k][0]}</option>{/each}
+              </optgroup>
+            {/each}
           </select>
         </div>
         <div>

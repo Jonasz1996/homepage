@@ -16,7 +16,7 @@ Badges en de laatste stukjes van Uptime Kuma.
 4. [x] **SNMP v1.** Naast v2c: oude printers en UPS'en spreken alleen v1.
 5. [x] **Kuma-import: GameDig-servers.** Een GameDig-monitor voor een Source-spel (Counter-Strike, TF2, Garry's Mod,
    Rust, ARK, ...) wordt een gameserver-check, niet langer een link zonder check.
-6. [ ] **Formulier: soorten in groepen.** De lijst is lang geworden: web, netwerk, databases, berichten, spellen en
+6. [x] **Formulier: soorten in groepen.** De lijst is lang geworden: web, netwerk, databases, berichten, spellen en
    toestellen, overig.
 7. [ ] **Tests: nu testen voor elk soort.** De knop *nu testen* geeft voor elk soort check een nette fout tegen een
    dichte poort, nooit een 500.
