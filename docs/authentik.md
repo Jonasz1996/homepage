@@ -165,6 +165,10 @@ Verloopt het API-token, dan staat het 30 dagen vooraf in Aandacht (Tokenverval).
 `token_identifier` in: de *Identifier* van het token in Directory → Tokens and App passwords. Leeg werkt ook, zolang het
 account maar één API-token ziet (een admin ziet ze allemaal, dan wordt er niet geraden).
 
+Ook de certificaten in Authentik (van de outposts, SAML en OIDC) staan in Tokenverval: verloopt er een binnen 30 dagen,
+dan komt het in Aandacht. Het mini dashboard toont het certificaat dat het eerst verloopt. Daarvoor moet het token de
+certificaten mogen zien (recht `view_certificatekeypair`, een beheerder kan het altijd). Zonder dat recht valt het weg.
+
 ## Wat het dashboard controleert
 
 - OIDC: handtekening van het ID-token (JWKS), issuer, audience, nonce, PKCE en (standaard) `amr` met een tweede factor.

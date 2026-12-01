@@ -32,7 +32,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
 1. [x] (#196) **SSO: de laatste mislukte logins in Authentik.** In het mini dashboard van de Authentik-tegel een tabel met de
    laatste 10 mislukte logins: wanneer, welke gebruikersnaam en van welk IP. Zo zie je meteen of de drempel van
    ronde 11 een aanval is of iemand die zijn wachtwoord vergat.
-2. [ ] **SSO: certificaten in Authentik die verlopen.** Authentik bewaart certificaten (voor de outposts, SAML, OIDC).
+2. [x] (#197) **SSO: certificaten in Authentik die verlopen.** Authentik bewaart certificaten (voor de outposts, SAML, OIDC).
    Verloopt er een binnen 30 dagen, dan een veld op de tegel en een punt in Aandacht, zoals Tokenverval.
 3. [ ] **ClusterForge: een node die lang offline is.** Een node die al meer dan een dag offline is (en niet in
    onderhoud), staat in Aandacht, met hoelang al. Een kort wegvallen blijft een melding, geen Aandacht.

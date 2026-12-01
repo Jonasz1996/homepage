@@ -4,9 +4,11 @@ Zoals de Authentik-widget van homepage.dev: gebruikers, logins en mislukte login
 homepage.dev niet toont: de versie (en of er een nieuwere is), de workers en of elke outpost verbonden is. Een outpost
 zonder verbonden instantie betekent dat de apps erachter (forward-auth via NPM) niet meer binnenlaten.
 
-Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/ en /outposts/instances/.
+Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/, /outposts/instances/ en
+/crypto/certificatekeypairs/ (de vervaldatum van de certificaten; zonder dat recht valt dat gewoon weg).
 Het token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een (service)account dat
-die dingen mag zien (bv. een eigen groep met de rechten view_user, view_event en view_outpost, of een beheerder).
+die dingen mag zien (bv. een eigen groep met de rechten view_user, view_event, view_outpost en view_certificatekeypair,
+of een beheerder).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -24,6 +26,9 @@ OUTPOST_STALE = 5 * 60
 MAX_OUTPOSTS = 50
 # Zoveel mislukte logins toont het mini dashboard (ronde 12 nr. 1).
 FAILED_ROWS = 10
+MAX_CERTS = 100
+# Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
+CERT_WARN_DAYS = 30
 
 
 def _n(v: Any) -> int:
@@ -59,6 +64,19 @@ def failed_row(e: dict) -> list[dict]:
     when = _when(e.get("created"))
     return [cell({"age": ago(when.timestamp())} if when else "—"), cell(str(name)[:80]),
             cell(str(e.get("client_ip") or "—")[:64])]
+
+
+def cert_field(certs: list[dict], now: datetime) -> dict | None:
+    """Het certificaat dat het eerst verloopt: rood als het al verlopen is, oranje binnen CERT_WARN_DAYS."""
+    dated = sorted((c for c in certs if c.get("expires")), key=lambda c: c["expires"])
+    if not dated:
+        return None
+    first = dated[0]
+    days = (first["expires"] - now).total_seconds() / 86400
+    if days < 0:
+        return field("certificaat", f"{first['name']} verlopen", "err")
+    lvl = "warn" if days < CERT_WARN_DAYS else "ok"
+    return field("certificaat", f"{first['name']}: nog {int(days)} dagen", lvl)
 
 
 def version_field(v: dict) -> dict:
@@ -160,6 +178,17 @@ class Authentik(Integration):
         rows = (data.get("results") or []) if isinstance(data, dict) else []
         return [e for e in rows if isinstance(e, dict)][:FAILED_ROWS]
 
+    async def certificates(self) -> list[dict] | None:
+        """De certificaten in Authentik (ronde 12 nr. 2): [{name, expires}] met expires een datetime of None, of None
+        als het token ze niet mag zien (recht view_certificatekeypair)."""
+        try:
+            data = await self.get("/crypto/certificatekeypairs/", page_size=MAX_CERTS)
+        except IntegrationError:
+            return None
+        rows = (data.get("results") or []) if isinstance(data, dict) else []
+        return [{"name": str(c.get("name") or "?")[:100], "expires": _when(c.get("cert_expiry"))}
+                for c in rows if isinstance(c, dict)]
+
     async def outposts(self) -> list[tuple[dict, list[dict]]]:
         data = await self.get("/outposts/instances/", page_size=MAX_OUTPOSTS)
         out = []
@@ -231,7 +260,9 @@ class Authentik(Integration):
                          cell(", ".join(versions) or "—"),
                          cell({"age": ago(last.timestamp())} if last else "—"),
                          cell(len(o.get("providers") or []))])
-        info = fields + [
+        certs = await self.certificates()
+        cert = cert_field(certs, now) if certs else None
+        info = fields + ([cert] if cert else []) + [
             field("workers", workers if workers is not None else "—",
                   "err" if workers == 0 else "ok" if workers else None),
             field("nieuwste versie", v.get("version_latest") or "—"),
