@@ -292,7 +292,7 @@
 
   const LABELS = {
     api_token_aangemaakt: 'API-token gemaakt', api_token_ingetrokken: 'API-token ingetrokken',
-    api_token_nieuw_ip: 'API-token vanaf nieuw IP', api_token_vernieuwd: 'API-token vernieuwd', export_auditlog: 'auditlog gedownload',
+    api_token_nieuw_ip: 'API-token vanaf nieuw IP', api_token_vernieuwd: 'API-token vernieuwd', export_auditlog: 'auditlog gedownload', node_vergeten: 'node vergeten',
     login: 'ingelogd', login_failed: 'login mislukt', login_failed_totp: 'login mislukt (2FA)', logout: 'uitgelogd',
     setup: 'account aangemaakt', totp_enabled: '2FA ingeschakeld', reauth_failed: 'bevestiging mislukt',
     password_changed: 'wachtwoord gewijzigd', session_revoked: 'sessie afgemeld', sessions_revoked: 'andere sessies afgemeld',
