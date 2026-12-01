@@ -299,7 +299,7 @@ async def test_level_filter_and_payload(authed):
                    "recovers": "err"},
                   {"title": "Hersteltest geslaagd", "level": "ok", "source": "backup"})
     await _run(svc)
-    titles = lambda p: [m["title"] for m in svc.to(p)]  # noqa: E731
+    titles = lambda p: [m["title"] for m in svc.to(p)]
     assert titles(a) == ["NAS down", "Login vanaf nieuw IP", "Weekrapport", "NAS weer up"]
     assert titles(b) == ["NAS down", "Schijf 85% vol", "Login vanaf nieuw IP", "Weekrapport", "NAS weer up"]
     assert titles(c) == ["NAS down", "Schijf 85% vol", "Back-up gelukt", "Login vanaf nieuw IP", "2FA ingeschakeld",

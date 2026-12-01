@@ -105,7 +105,7 @@ class Worker:
             async with self.sem:
                 try:
                     outcome = await check_service(self.maker, sid, check, url, self.http)
-                except Exception as e:  # noqa: BLE001 - telt als mislukte check, anders bevriest de tegel
+                except Exception as e:  # telt als mislukte check, anders bevriest de tegel
                     log.exception("check voor service %s mislukt", sid)
                     outcome = Outcome(False, error=f"Interne fout in de check: {type(e).__name__}")
             async with self.maker() as db:
@@ -297,7 +297,7 @@ class Worker:
             async with self.maker() as db:
                 if await logring.flush(db, "worker"):
                     await db.commit()
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("eigen logregels bewaren mislukt")
 
     async def tidy(self) -> None:

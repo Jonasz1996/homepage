@@ -46,7 +46,7 @@ def jwt(claims: dict, key=None, alg="RS256", kid="k1", secret=None) -> str:
 
 def rsa_jwk(key, kid="k1") -> dict:
     n = key.public_key().public_numbers()
-    to = lambda i: b64(i.to_bytes((i.bit_length() + 7) // 8, "big"))  # noqa: E731
+    to = lambda i: b64(i.to_bytes((i.bit_length() + 7) // 8, "big"))
     return {"kty": "RSA", "kid": kid, "use": "sig", "alg": "RS256", "n": to(n.n), "e": to(n.e)}
 
 

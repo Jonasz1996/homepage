@@ -69,7 +69,7 @@ async def diff(vid: int, request: Request, against: int | None = None, sess: Ses
     else:
         old = (await db.execute(select(ConfigVersion).where(ConfigVersion.item == v.item, ConfigVersion.ts < v.ts)
                                 .order_by(ConfigVersion.ts.desc()).limit(1))).scalar_one_or_none()
-    when = lambda x: x.ts.strftime("%Y-%m-%d %H:%M")  # noqa: E731
+    when = lambda x: x.ts.strftime("%Y-%m-%d %H:%M")
     text = configs.diff(decrypt(old.content) if old else None, decrypt(v.content),
                         when(old) if old else "(niets)", when(v))
     return {"version": _v(v), "against": _v(old) if old else None, "diff": text}

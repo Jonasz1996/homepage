@@ -161,7 +161,7 @@ class Proxmox(Integration):
         guests = [r for r in res if r.get("type") in ("qemu", "lxc") and not r.get("template")]
         vms = [g for g in guests if g["type"] == "qemu"]
         cts = [g for g in guests if g["type"] == "lxc"]
-        run = lambda xs: sum(1 for x in xs if x.get("status") == "running")  # noqa: E731
+        run = lambda xs: sum(1 for x in xs if x.get("status") == "running")
         online = [n for n in nodes if n.get("status") == "online"]
         cpu = pct(sum(n.get("cpu", 0) * n.get("maxcpu", 0) for n in online), sum(n.get("maxcpu", 0) for n in online))
         if cpu is None and any(n.get("cpu") is not None for n in online):  # geen maxcpu: gewoon het gemiddelde

@@ -106,7 +106,7 @@ class Lab:
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         host, p = req.url.host, req.url.path.removeprefix("/api2/json")
-        ok = lambda d: httpx.Response(200, json={"data": d})  # noqa: E731
+        ok = lambda d: httpx.Response(200, json={"data": d})
         if req.url.port == 8006:
             if p == "/cluster/resources":
                 return ok([{"type": "node", "node": n} for n in ("pve50", "pve51")]

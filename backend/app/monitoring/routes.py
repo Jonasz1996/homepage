@@ -405,7 +405,7 @@ async def table(maker) -> Table:
     try:
         async with maker() as db:
             return remember(await load(db))
-    except Exception:  # noqa: BLE001 - liever via de naam checken dan helemaal niet
+    except Exception:  # liever via de naam checken dan helemaal niet
         log.exception("routes niet te lezen")
         return remember(Table(None))
 

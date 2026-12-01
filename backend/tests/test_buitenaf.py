@@ -218,7 +218,7 @@ async def test_waar_komt_een_bezoek_vandaan(authed):
     agen, db = await _db()
     db.add(AppState(key="public_ip", value={"ip": "94.224.1.7"}))
     await db.commit()
-    w = lambda ip, h=None: outside.where(_Conn(ip, h), db)  # noqa: E731
+    w = lambda ip, h=None: outside.where(_Conn(ip, h), db)
     assert (await w("192.168.0.20"))["outside"] is False
     assert (await w("100.101.1.2"))["outside"] is False  # Tailscale
     assert (await w("81.82.83.84"))["outside"] is True
@@ -248,7 +248,7 @@ async def test_vervalste_cloudflare_header(authed, monkeypatch):
     db.add(AppState(key="public_ip", value={"ip": "94.224.1.7"}))
     db.add(AppState(key=outside.STATE_KEY, value={"home_ip": True, "networks": ["10.8.0.0/24"]}))
     await db.commit()
-    w = lambda ip, h=None: outside.where(_Conn(ip, h), db)  # noqa: E731
+    w = lambda ip, h=None: outside.where(_Conn(ip, h), db)
     assert (await w("94.224.1.7"))["outside"] is False
     r = await w("94.224.1.7", FORGED)
     assert r == {"outside": True, "via_cf": False, "ip": "94.224.1.7", "why": outside.FORGED_WHY}
@@ -312,7 +312,7 @@ async def test_ipv4_in_ipv6_vorm(authed):
     db.add(AppState(key="public_ip", value={"ip": "94.224.1.7"}))
     db.add(AppState(key=outside.STATE_KEY, value={"home_ip": True, "networks": ["10.8.0.0/24"]}))
     await db.commit()
-    w = lambda ip, h=None: outside.where(_Conn(ip, h), db)  # noqa: E731
+    w = lambda ip, h=None: outside.where(_Conn(ip, h), db)
     assert await w("::ffff:94.224.1.7", {"x-homepage-via-cf": "1"}) == {
         "outside": False, "via_cf": True, "ip": "94.224.1.7", "why": "je eigen publieke IP"}
     assert (await w("::ffff:10.8.0.5"))["why"] == "thuisnetwerk 10.8.0.0/24"

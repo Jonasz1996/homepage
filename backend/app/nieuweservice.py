@@ -565,7 +565,7 @@ def op_tile_add(sysm: Systems, tile: dict, group_label: str, who: str) -> Op:
             try:
                 await asyncio.wait_for(routes.refresh(db, ctx["clients"]), REFRESH_TIMEOUT)
                 await db.commit()
-            except Exception:  # noqa: BLE001 - de tegel bestaat; de worker vernieuwt de routes zelf binnen 5 minuten
+            except Exception:  # de tegel bestaat; de worker vernieuwt de routes zelf binnen 5 minuten
                 log.warning("routes vernieuwen na een nieuwe tegel mislukt", exc_info=True)
             routes.forget()
         return {"detail": f"tegel #{sid}", "created": {**spec, "id": sid, "label": f"tegel {tile['name']}"}}
@@ -1971,7 +1971,7 @@ async def execute(maker, run_id: str, ops: list[Op], clients, user_id: int | Non
                 err = f"geen antwoord binnen {op.timeout} s"
             except IntegrationError as e:
                 err = mask(str(e))[:300]
-            except Exception as e:  # noqa: BLE001 - een vreemd antwoord mag de run niet laten hangen
+            except Exception as e:  # een vreemd antwoord mag de run niet laten hangen
                 log.warning("nieuwe service: stap %s mislukt", op.key, exc_info=True)
                 err = f"onverwacht antwoord ({type(e).__name__})"
             if err is None:
@@ -2029,7 +2029,7 @@ async def execute(maker, run_id: str, ops: list[Op], clients, user_id: int | Non
                 r["created"], r["removed"] = list(ctx["created"]), list(ctx["removed"])
             try:
                 await _save(maker, run_id, broken)
-            except Exception:  # noqa: BLE001 - effective() toont hem dan toch als onderbroken
+            except Exception:  # effective() toont hem dan toch als onderbroken
                 log.warning("nieuwe service: run %s niet als onderbroken bewaard", run_id, exc_info=True)
         _running.discard(run_id)
 

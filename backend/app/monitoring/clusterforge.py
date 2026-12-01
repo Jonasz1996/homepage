@@ -740,7 +740,7 @@ async def _probe_all(services: list[Service], probe: Probe | None) -> dict[int, 
         async with sem:
             try:
                 return svc.id, bool(await probe(svc.url))
-            except Exception:  # noqa: BLE001 - een test die misloopt: liever archiveren dan de sync stoppen
+            except Exception:  # een test die misloopt: liever archiveren dan de sync stoppen
                 log.exception("adres van %s testen", svc.name)
                 return svc.id, False
 

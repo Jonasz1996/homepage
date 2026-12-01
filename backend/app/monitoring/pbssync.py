@@ -320,7 +320,7 @@ async def ssh_host(db: AsyncSession, p: dict) -> SshHost | None:
     if p.get("host"):
         conds.append(SshHost.host == p["host"])
     hosts = list((await db.execute(select(SshHost).where(or_(*conds)).order_by(SshHost.id))).scalars())
-    rank = lambda h: (h.service_id != p["service_id"], h.name.lower() != p["name"].lower(), h.host != p.get("host"))  # noqa: E731
+    rank = lambda h: (h.service_id != p["service_id"], h.name.lower() != p["name"].lower(), h.host != p.get("host"))
     return min(hosts, key=rank) if hosts else None
 
 

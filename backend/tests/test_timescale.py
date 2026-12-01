@@ -125,7 +125,7 @@ async def test_gecomprimeerde_metingen(authed):
     # Een service verwijderen haalt ook zijn metingen uit de gecomprimeerde chunks (ON DELETE CASCADE).
     r = await authed.delete(f"/api/services/{sid}")
     assert r.status_code in (200, 204), r.text
-    left = lambda tbl, s: db.execute(text(f"SELECT count(*) FROM {tbl} WHERE service_id = :s"), {"s": s})  # noqa: E731
+    left = lambda tbl, s: db.execute(text(f"SELECT count(*) FROM {tbl} WHERE service_id = :s"), {"s": s})
     assert (await left("check_results", sid)).scalar() == 0
     assert (await left("check_hourly", sid)).scalar() == 0
     assert (await left("metrics", sid)).scalar() == 0

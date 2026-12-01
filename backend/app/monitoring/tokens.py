@@ -121,7 +121,7 @@ async def _cf_verify(client, token: str, account: str | None) -> tuple[datetime 
     for p in paths:
         try:
             r = await client.get(CF_API + p, headers={"Authorization": f"Bearer {token}"}, timeout=TIMEOUT)
-        except Exception as e:  # noqa: BLE001 - netwerkfouten als tekst
+        except Exception as e:  # netwerkfouten als tekst
             raise IntegrationError(f"Cloudflare niet bereikbaar: {type(e).__name__}") from e
         try:
             data = r.json()

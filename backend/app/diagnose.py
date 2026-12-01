@@ -281,7 +281,7 @@ async def _instellingen(db: AsyncSession, user: User) -> dict:
         return await asyncio.wait_for(attention_router.setup(user=user, db=s), SETUP_TIMEOUT)
     except asyncio.TimeoutError:
         return {"fout": "time-out"}
-    except Exception as e:  # noqa: BLE001 - de rest van de export moet er toch komen
+    except Exception as e:  # de rest van de export moet er toch komen
         log.exception("instellingen-checklist voor de diagnose mislukt")
         return {"fout": type(e).__name__}
     finally:

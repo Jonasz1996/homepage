@@ -366,7 +366,7 @@ async def _ws_user(ws: WebSocket, db: AsyncSession, reauth: bool = True) -> tupl
     token = ws.cookies.get(COOKIE)
     sess = await db.get(Session, token_id(token)) if token else None
     now = datetime.now(timezone.utc)
-    aware = lambda dt: dt.replace(tzinfo=dt.tzinfo or timezone.utc)  # noqa: E731
+    aware = lambda dt: dt.replace(tzinfo=dt.tzinfo or timezone.utc)
     free, _, out = await zonderlogin.check_full(ws, db)
     if sess is None or aware(sess.expires_at) < now or not (sess.mfa_ok and sess.user.totp_enabled):
         # Zonder login: de eerste gebruiker, zonder cookie. watch_session kijkt dan of dat zo blijft.

@@ -96,7 +96,7 @@ async def test_zabbix_per_tile(authed, zab):
     s = (await authed.get("/api/zabbix")).json()
     assert s["configured"] and s["error"] is None
     sv = s["services"]
-    hosts = lambda sid: {(h["name"], h["role"]) for h in sv[str(sid)]["hosts"]}  # noqa: E731
+    hosts = lambda sid: {(h["name"], h["role"]) for h in sv[str(sid)]["hosts"]}
     assert hosts(pve) == {("pve50", "eigen")} and sv[str(pve)]["level"] == "err"  # probleem "hoog"
     assert hosts(plex) == {("Plex", "eigen")} and sv[str(plex)]["level"] == "ok"  # alleen een waarschuwing
     assert hosts(over) == {("Plex", "node")}

@@ -264,7 +264,7 @@ class Receiver:
         for data, ip, at, held in items:
             try:
                 p = parse(data, ip, datetime.fromtimestamp(at, timezone.utc), held)
-            except Exception:  # noqa: BLE001 - één vreemde regel mag de rest niet tegenhouden
+            except Exception:  # één vreemde regel mag de rest niet tegenhouden
                 log.exception("Logregel van %s niet te ontleden", ip)
                 self.lose(1, REJECTED)
                 continue
@@ -413,7 +413,7 @@ class Receiver:
                 st = await ensure_state(db, STATE_KEY)
                 st.value, n = self.status(dict(st.value or {}))
                 await db.commit()
-        except Exception:  # noqa: BLE001 - de ontvanger moet blijven draaien
+        except Exception:  # de ontvanger moet blijven draaien
             # Een storing meldt de schrijver al; iets anders één keer, met traceback.
             if self.down_since is None and not self._status_failed:
                 log.exception("Toestand van de syslog-ontvanger bewaren mislukt")

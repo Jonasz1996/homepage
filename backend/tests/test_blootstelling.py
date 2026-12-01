@@ -524,7 +524,7 @@ def test_wan_doorverwijzingen():
     cf_only = ("<filter><rule><type>pass</type><interface>wan</interface><protocol>tcp</protocol>"
                "<source><address>cf_ips</address></source>"
                "<destination><address>192.168.0.245</address><port>443</port></destination></rule>{more}</filter>")
-    with_filter = lambda more="", nat="": OPN_CF.format(src="any").replace(  # noqa: E731
+    with_filter = lambda more="", nat="": OPN_CF.format(src="any").replace(
         "</nat>", "</nat>" + cf_only.format(more=more)).replace("<descr>NPM</descr>", "<descr>NPM</descr>" + nat)
     fw = ex.wan_forwards(with_filter(), 1000)
     assert [(r["from"], r["from_cf"]) for r in fw["rules"]] == [("cf_ips (filterregel)", True), ("any", False)]

@@ -71,7 +71,7 @@ def test_wrap_round_trip_and_refusals():
 # --- Een gesimuleerde Proxmox-node en PBS -------------------------------------------------------
 
 def node_output(now: int, cronlog: bool = True, wrapped_rc: int = 1, sync_time: str = "0 4 * * *") -> str:
-    ago = lambda s: now - s  # noqa: E731
+    ago = lambda s: now - s
     pve = {
         "backup": [{"id": "backup-nacht", "schedule": "01:00", "storage": "pbs-pi", "all": 1, "mode": "snapshot",
                     "enabled": 1}],
@@ -91,7 +91,7 @@ def node_output(now: int, cronlog: bool = True, wrapped_rc: int = 1, sync_time: 
         log_lines = f"{ago(4000)}.0 pve50 CRON[123]: (root) CMD (/root/sync.sh)\n"
     run = {"id": "1a2b3c4d5e", "start": ago(120), "end": ago(100), "rc": wrapped_rc,
            "out": base64.b64encode(b"verbinding met nas mislukt\n").decode()}
-    j = lambda o: json.dumps(o)  # noqa: E731
+    j = lambda o: json.dumps(o)
     return f"""@@HOST
 @@META pve50 Europe/Brussels {now}
 @@FILE /etc/crontab
