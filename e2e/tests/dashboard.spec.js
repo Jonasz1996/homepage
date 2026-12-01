@@ -697,6 +697,7 @@ test('toegankelijkheid: pijltjes in Ctrl+K en naar de inhoud', async () => {
   // Naar de inhoud: de eerste Tab op de pagina.
   await page.reload()
   const skip = page.getByRole('link', { name: 'Naar de inhoud' })
+  await expect(skip).toHaveCount(1)
   // Het eerste focusbare element van de pagina, en pas zichtbaar met focus.
   const firstFocusable = await page.evaluate(() => document.querySelector('a[href], button, input, select, textarea')?.textContent)
   expect(firstFocusable).toBe('Naar de inhoud')
