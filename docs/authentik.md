@@ -182,7 +182,8 @@ nieuwe (2025.8+) en oudere versies van Authentik. Mag het token de taken niet zi
 
 **Verdacht en fouten (24 uur)**: verzoeken die Authentik verdacht vindt (`suspicious_request`, bv. een ongeldig of
 vervalst token), configuratiefouten (`configuration_error`, bv. een app zonder flow) en uitzonderingen
-(`system_exception`). Het veld *verdacht 24u* is oranje zodra er één is, met een tabel: wanneer, welke soort, wie, van
+(`system_exception`), wie inlogt **als een ander** (`impersonation_started`) en fouten in een policy of property mapping
+(`policy_exception`, `property_mapping_exception`). Het veld *verdacht 24u* is oranje zodra er één is, met een tabel: wanneer, welke soort, wie, van
 welk IP en het bericht. Daarvoor volstaat het recht `view_event`.
 
 Het mini dashboard toont ook wie **beheerder** (superuser) is, met de laatste login, en welke actieve accounts al
