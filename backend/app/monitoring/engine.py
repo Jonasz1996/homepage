@@ -339,13 +339,20 @@ async def mass_check(db: AsyncSession, now: datetime | None = None) -> None:
         event(db, "gezondheid", f"Het dashboard bereikt weer bijna alles na {_fmt_duration(now - since)}", level="ok")
 
 
+def cert_days(check: dict | None) -> int:
+    """Ronde 26 nr. 3: vanaf hoeveel dagen voor het verloopt het certificaat oranje wordt (standaard 14)."""
+    v = (check or {}).get("cert_days")
+    return v if isinstance(v, int) and v > 3 else 14
+
+
 def _cert_notes(db: AsyncSession, service: Service, state: ServiceState, expires: datetime, now: datetime) -> None:
     state.cert_expires_at = expires
     days = (expires - now).total_seconds() / 86400
-    if days > 14:
+    warn = cert_days(service.check)
+    if days > warn:
         state.cert_notified = 0  # vernieuwd
         return
-    threshold = 3 if days <= 3 else 14
+    threshold = 3 if days <= 3 else warn
     if state.cert_notified and state.cert_notified <= threshold:
         return
     state.cert_notified = threshold

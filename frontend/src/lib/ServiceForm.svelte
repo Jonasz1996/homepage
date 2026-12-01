@@ -97,6 +97,8 @@
   // Rechtstreeks naar de server achter NPM (zonder DNS); uit = via de naam, zoals vroeger.
   let direct = $state(c0.direct !== false)
   let certNotify = $state(c0.cert_notify !== false)
+  // Ronde 26 nr. 3: vanaf hoeveel dagen voor het verloopt (leeg = 14).
+  let certDays = $state(c0.cert_days || '')
   let accept = $state(c0.accept || (c0.expect_status ? String(c0.expect_status) : ''))
   let followRedirects = $state(c0.follow_redirects !== false)
   let cacheBust = $state(!!c0.cache_bust)
@@ -235,6 +237,7 @@
         ...(cacheBust ? { cache_bust: true } : {}),
         ...(redirectOk ? { redirect_ok: true } : {}),
         ...(!certNotify ? { cert_notify: false } : {}),
+        ...(certNotify && +certDays ? { cert_days: +certDays } : {}),
         ...(method !== 'GET' ? { method } : {}),
         ...(BODY_METHODS.includes(method) && reqBody.trim() ? { body: reqBody, body_type: bodyType } : {}),
         ...(Object.keys(headers).length ? { headers } : {}),
@@ -245,6 +248,7 @@
         ...(tlsName.trim() ? { tls_name: tlsName.trim() } : {}),
         ...(checkInsecure ? { insecure: true } : {}),
         ...(!certNotify ? { cert_notify: false } : {}),
+        ...(certNotify && +certDays ? { cert_days: +certDays } : {}),
       })
     } else if (t === 'websocket' && checkInsecure) {
       c.insecure = true
@@ -255,6 +259,7 @@
         ...(starttls ? { starttls } : {}),
         ...(checkInsecure ? { insecure: true } : {}),
         ...(!certNotify ? { cert_notify: false } : {}),
+        ...(certNotify && +certDays ? { cert_days: +certDays } : {}),
       })
     } else if (t === 'snmp') {
       Object.assign(c, {
@@ -438,7 +443,7 @@
             </div>
           </div>
           <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend)</label>
-          <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt</label>
+          <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt{#if certNotify}, vanaf <input class="certdays" type="number" min="4" max="90" placeholder="14" aria-label="dagen voor het verloopt" bind:value={certDays} /> dagen ervoor{/if}</label>
         {/if}
       {/if}
       {#if checkType === 'redis' || checkType === 'mqtt'}
@@ -509,7 +514,7 @@
         </div>
         <label class="chk"><input type="checkbox" bind:checked={followRedirects} /> doorverwijzingen volgen</label>
         <label class="chk"><input type="checkbox" bind:checked={redirectOk} /> doorverwijzing naar een andere host is gezond (standaard down: dan zie je de loginpagina, niet de app)</label>
-        <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt</label>
+        <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt{#if certNotify}, vanaf <input class="certdays" type="number" min="4" max="90" placeholder="14" aria-label="dagen voor het verloopt" bind:value={certDays} /> dagen ervoor{/if}</label>
         <label class="chk"><input type="checkbox" bind:checked={cacheBust} /> cache omzeilen (een willekeurige <code>?_cb=</code> achter het adres, tegen Cloudflare of een proxy die een oude pagina geeft)</label>
         <details class="req" bind:open={reqOpen}>
           <summary>verzoek: methode, body, headers</summary>
@@ -795,4 +800,5 @@
   .hook .row input { flex: 1; min-width: 0 }
   .hook .ok { color: var(--ok); font-size: 12.5px }
   .hook .bad { color: var(--err); font-size: 12.5px; overflow-wrap: anywhere }
+  .certdays { width: 4.5em; display: inline-block; padding: 2px 4px; margin: 0 2px; }
 </style>
