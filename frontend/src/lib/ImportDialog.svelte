@@ -28,7 +28,7 @@
   // van wat je niet ziet blijven zoals ze staan.
   let zoek = $state('')
   const q = $derived(zoek.trim().toLowerCase())
-  const hit = (g, s) => !q || [s.name, s.check, s.skip, s.lost, g.name].some((x) => (x || '').toLowerCase().includes(q))
+  const hit = (g, s) => !q || [s.name, s.check, s.skip, s.lost, g.name, ...(s.tags || []).map((t) => `#${t}`)].some((x) => (x || '').toLowerCase().includes(q))
   const nHits = $derived(preview && q ? preview.pages.reduce((n, p) => n + p.groups.reduce((m, g) =>
     m + g.services.filter((s) => hit(g, s)).length, 0), 0) : 0)
 
@@ -152,7 +152,7 @@
                 <li class:skip={s.skip} class:off={off[k]}><label class="nm"><input type="checkbox" checked={!off[k]}
                   onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} />{#if iconUrl(s.icon)}<img class="ic" class:mono={iconIsMono(s.icon)} src={iconUrl(s.icon)} alt="" loading="lazy" title={s.icon} onerror={(e) => (e.currentTarget.style.visibility = 'hidden')} />{:else}<span class="ic"></span>{/if} {s.name}</label>
                   {#if s.exists}<span class="tag">bestaat al</span>{/if}
-                  {#if s.check}<code>{s.check}</code>{#if s.lost}<span class="lost">{s.lost}</span>{/if}{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
+                  {#if s.check}<code>{s.check}</code>{#if s.lost}<span class="lost">{s.lost}</span>{/if}{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}{#each s.tags || [] as t (t)}<span class="tag lbl">#{t}</span>{/each}</li>
                 {/if}
               {/each}
             </ul>
@@ -190,6 +190,7 @@
   .preview .ic { width: 16px; height: 16px; flex: none; object-fit: contain }
   .preview .ic.mono { filter: invert(.85) }
   .preview .tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; opacity: .8 }
+  .preview .tag.lbl { margin-left: 4px; color: var(--muted) }
   .preview li.off { opacity: .45; text-decoration: line-through }
   .preview .grp label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
   .preview label.nm { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
