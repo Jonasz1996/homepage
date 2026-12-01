@@ -9,16 +9,16 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 De nodes nog beter in beeld: klok, schijf, VIP, en 2FA dat mislukt door een verkeerde klok.
 
-1. [ ] **Klok per node.** Hoeveel de klok van elke node afwijkt van de database; Aandacht boven 30 seconden.
-2. [ ] **Schijf en load per node.** De worker meldt vrije schijfruimte en load; kolommen in de tabel nodes.
-3. [ ] **Aandacht: schijf van een node bijna vol.** Minder dan 10 % of 2 GB vrij.
-4. [ ] **Welke node heeft de VIP.** Uit de sync van ClusterForge, gemarkeerd in de tabel nodes.
-5. [ ] **Ctrl+K: nodes.** Rechtstreeks naar Gezondheid → homepage zelf.
-6. [ ] **2FA-code fout en de klok loopt verkeerd.** Dan zegt het loginscherm dat het aan de klok kan liggen.
-7. [ ] **Security: tests.** Klok en schijf zonder vreemde waarden; niets van de node zonder login.
-8. [ ] **e2e.** Kolommen klok en schijf; Ctrl+K nodes.
-9. [ ] **Docs: de klok van een node.** NTP aanzetten (chrony of systemd-timesyncd), nakijken.
-10. [ ] **Docs, README en changelog.**
+1. [x] **Klok per node.** (#404) Hoeveel de klok van elke node afwijkt van de database; Aandacht boven 30 seconden.
+2. [x] **Schijf en load per node.** (#405) De worker meldt vrije schijfruimte en load; kolommen in de tabel nodes.
+3. [x] **Aandacht: schijf van een node bijna vol.** (#406) Minder dan 10 % of 2 GB vrij.
+4. [x] **Welke node heeft de VIP.** (#407) Uit de sync van ClusterForge, gemarkeerd in de tabel nodes.
+5. [x] **Ctrl+K: nodes.** (#408) Rechtstreeks naar Gezondheid → homepage zelf.
+6. [x] **2FA-code fout en de klok loopt verkeerd.** (#409) Dan zegt het loginscherm dat het aan de klok kan liggen.
+7. [x] **Security: tests.** (#410) Klok en schijf zonder vreemde waarden; niets van de node zonder login.
+8. [x] **e2e.** (#411) Kolommen klok en schijf; Ctrl+K nodes.
+9. [x] **Docs: de klok van een node.** (#412) NTP aanzetten (chrony of systemd-timesyncd), nakijken.
+10. [x] **Docs, README en changelog.** (#412)
 
 ## Ronde 32 (2026-12-01)
 

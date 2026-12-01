@@ -1424,7 +1424,8 @@ secret van Authentik en de API-sleutels versleuteld met die sleutel. Bouw dezelf
 de nieuwe node `cf-homepage-api cf-homepage-worker`. Nakijken: Infrastructuur → **Gezondheid** → *homepage zelf* →
 tabel *nodes*: elke node met dezelfde code en dezelfde secret.key, client secret *leesbaar*, en een worker. ⚿ →
 authentik → *Authentik nu testen* zegt hetzelfde. Een vervangen node die weg is: *vergeet* in die tabel (anders gaat
-hij na 14 dagen vanzelf weg).
+hij na 14 dagen vanzelf weg). Kijk ook de kolommen *klok* (binnen 30 s), *schijf vrij* en *VIP* na; een klok die
+afwijkt: zie [ClusterForge](docs/clusterforge.md#c-het-dashboard-als-cluster-in-clusterforge).
 
 **Niet meer binnen.** Als root op een node: `bash <map van de homepage>/deploy/beheer.sh 2fa-reset` (2FA-app kwijt),
 `… wachtwoord` (wachtwoord vergeten) of `… herstel <code>` (de code die de inlogpagina toont bij *Wachtwoord vergeten

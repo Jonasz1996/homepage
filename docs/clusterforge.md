@@ -138,6 +138,14 @@ Draait het dashboard als cluster (template `homepage`), dan:
   node die weg is uit het cluster haal je eruit met *vergeet*. Het auditlog onthoudt per regel welke node het verzoek
   afhandelde, en een mislukte login via Authentik noemt de node. Een node toevoegen: zie de
   [draaiboeken](../README.md#draaiboeken).
+- **Klok, schijf en VIP per node**: de tabel *nodes* toont ook hoeveel de klok van elke node afwijkt van die van de
+  database, de vrije schijf en de load (van de worker, elke minuut), en welke node nu de VIP heeft (uit de sync van
+  ClusterForge). Wijkt een klok meer dan 30 seconden af, dan staat dat oranje in **!** Aandacht en zegt het
+  loginscherm bij een geweigerde 2FA-code dat het aan de klok kan liggen; minder dan 10 % of 2 GB vrij staat rood.
+  **Klok rechtzetten** op die node (als root): `timedatectl` (staat er *System clock synchronized: no*?), dan
+  `apt install systemd-timesyncd` of `apt install chrony`, en `timedatectl set-ntp true`. In een LXC-container volgt
+  de klok de Proxmox-host: zet NTP dan daar aan (`chronyc tracking` op de host). Binnen het uur toont de tabel de
+  nieuwe waarde (of meteen na `systemctl restart cf-homepage-api`).
 - **Niet meer binnen**: als root op een node `bash <map van de homepage>/deploy/beheer.sh 2fa-reset`, `… wachtwoord`
   of `… herstel <code>`. Zie ook [Authentik](authentik.md#jezelf-buitengesloten).
 
