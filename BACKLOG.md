@@ -5,6 +5,26 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 24 (2026-12-01)
+
+Tags beheren (hernoemen, weghalen, uitsluiten, exporteren), Homer als bron, en open apps in Authentik.
+
+1. [ ] **Tag hernoemen of weghalen.** In Ctrl+K bij `#tag`: *hernoemen…* en *tag weghalen* voor alle tegels in één keer (een
+   versie, dus terug te zetten). Tags die ClusterForge zet, blijven.
+2. [ ] **Export van één tag.** *Exporteren* kan ook alleen de tegels met een tag (`?tag=media`), bv. om ze naar een andere
+   homepage over te zetten.
+3. [ ] **Import uit Homer.** `config.yml` van Homer: de groepen onder `services` met naam, URL, logo of icoon, subtitle en tag.
+4. [ ] **SSO: apps zonder beleid in Authentik.** Een applicatie zonder policy, groep of gebruiker eraan is open voor elke
+   gebruiker van Authentik; in het mini dashboard, in het oranje.
+5. [ ] **Zoeken: `-#tag` sluit uit.** `#media -#test` toont de mediategels die geen test zijn.
+6. [ ] **ClusterForge: rol van een node als tag.** primary, replica, ...: zo toont `#primary` na een failover meteen de
+   nieuwe.
+7. [ ] **Bug/security: een foute tag.** Onderhoud of hernoemen met een tag van meer dan 32 tekens of met vreemde tekens
+   geeft een duidelijke 422; een kijker kan geen van beide (test).
+8. [ ] **Statuspagina: tegels van een tag weer uitvinken.** Naast *alle met die tag kiezen* ook *uitvinken*.
+9. [ ] **Tests: e2e.** Tag hernoemen en weghalen in Ctrl+K, en `-#tag`.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 23 (2026-12-01)
 
 Tags aan het werk zetten (onderhoud, statuspagina), Glance als bron, en wat bij terugzetten terugkomt.

@@ -1,7 +1,7 @@
 <script>
   import { api, withReauth } from './api.js'
   import { dash } from './dash.svelte.js'
-  import { ask } from './dialog.svelte.js'
+  import { ask, askText } from './dialog.svelte.js'
   import { flash, RED, storm } from './fx.js'
   import { WINDOWS } from './windows.js'
   import Card from './Card.svelte'
@@ -64,6 +64,28 @@
     } catch (e) { maintMsg = `✕ ${e.message}` }
   }
   $effect(() => { if (!maintTag) maintMsg = '' })
+
+  // Ronde 24 nr. 1: dezelfde tag hernoemen of weghalen bij alle tegels (een versie, dus terug te zetten).
+  async function tagRename(remove) {
+    const t = maintTag
+    if (!t) return
+    let naar = ''
+    if (remove) {
+      if (!await ask(`Tag #${t.tag} weghalen bij ${t.n} tegels? De tegels zelf blijven.`, { ok: 'Weghalen', danger: true })) return
+    } else {
+      naar = await askText(`Nieuwe naam voor #${t.tag} (${t.n} tegels)`, { value: t.tag, ok: 'Hernoemen' })
+      if (naar === null || !naar.trim() || naar.trim() === t.tag) return
+    }
+    try {
+      const r = await api(`/tags/${encodeURIComponent(t.tag)}/rename`, { method: 'POST', body: { naar } })
+      const skip = r.overgeslagen ? ` (${r.overgeslagen} van ClusterForge blijven)` : ''
+      await dash.loadLayout()
+      if (r.naar && r.services) query = `#${tagKey(r.naar)}`
+      tagMsg = { q: query.trim(), text: r.naar ? `✓ #${t.tag} heet nu #${r.naar} bij ${r.services} tegels${skip}` : `✓ #${t.tag} weg bij ${r.services} tegels${skip}` }
+    } catch (e) { tagMsg = { q: query.trim(), text: `✕ ${e.message}` } }
+  }
+  // Blijft staan zolang de zoekterm dezelfde is, ook als de tag weg is (dan is er geen rij voor onderhoud meer).
+  let tagMsg = $state(null)
 
   const NONE = { groups: [], service_ids: [] }
   let found = $state.raw(NONE)
@@ -205,8 +227,15 @@
       {#each [[30, '30 min'], [60, '1 u'], [240, '4 u'], [1440, '1 dag'], [0, 'stoppen']] as [m, l] (m)}
         <button class="act" onclick={() => tagMaintenance(m)}>{l}</button>
       {/each}
+      {#if !dash.viewer}
+        <button class="act" onclick={() => tagRename(false)}>hernoemen…</button>
+        <button class="act danger" onclick={() => tagRename(true)}>tag weghalen</button>
+      {/if}
       {#if maintMsg}<span class="qmsg" class:bad={maintMsg.startsWith('✕')}>{maintMsg}</span>{/if}
     </div>
+  {/if}
+  {#if tagMsg && tagMsg.q === query.trim()}
+    <p class="qmsg tagmsg" class:bad={tagMsg.text.startsWith('✕')} role="status">{tagMsg.text}</p>
   {/if}
   {#if tagHits.length}
     <div class="acts tagrow" role="group" aria-label="tags">
@@ -262,6 +291,7 @@
   .qmsg { font-size: 12px; color: var(--ok); margin-left: 4px }
   .none { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start }
   .qmsg.bad { color: var(--err) }
+  .tagmsg { margin: 4px 0 8px }
   .fgrp { padding: 10px 12px 0; display: flex; flex-direction: column }
   .frow { all: unset; cursor: pointer; display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 8px;
           border-top: 1px solid var(--line); min-width: 0 }
