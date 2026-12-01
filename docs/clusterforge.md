@@ -57,7 +57,7 @@ Wat de sync doet:
 - Van een beheerde tegel neemt ClusterForge alleen naam, link, omschrijving en groep. Icoon, plaats, check en notities
   blijven van jou. Alleen tegels met `cf_beheer` in de instellingen zijn van ClusterForge.
 - **Tags**: elke beheerde tegel krijgt `clusterforge`, de slug van zijn cluster en de omgeving van dat cluster
-  (`prod`, `test`, ...; een losse node alleen `clusterforge`), plus de tags die een node in ClusterForge zelf heeft, dus `#clusterforge` of `#databasecluster` in het zoekveld toont ze. Eigen tags blijven; verhuist een
+  (`prod`, `test`, ...; een losse node alleen `clusterforge`), plus de rol van een node (`primary`, `replica`, ...; na een failover verhuist die mee) en de tags die een node in ClusterForge zelf heeft, dus `#clusterforge` of `#databasecluster` in het zoekveld toont ze. Eigen tags blijven; verhuist een
   node naar een ander cluster, dan wisselt alleen de cluster-tag.
 - **Meteen via ntfy**: kies *storingen van een cluster* of *clusters en nodes*, dan zijn die beheerde tegels kritiek
   voor ntfy (zie [Meldingen](meldingen.md#ntfy)): een storing komt meteen, niet pas in de samenvatting. Terug op

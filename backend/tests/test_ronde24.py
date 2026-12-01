@@ -1,4 +1,5 @@
 """Ronde 24: tags hernoemen en weghalen, export per tag, Homer, Authentik, ClusterForge-rol, foute tags."""
+from .test_clusterforge_beheer import cfn  # noqa: F401 (fixture)
 
 
 async def _tiles(authed, *specs):
@@ -148,3 +149,38 @@ async def test_authentik_open_apps():
         allowed["bindings"] = False  # zonder view_policybinding: het veld valt weg, de rest blijft
         d = await Authentik("https://auth.example", {}, {"token": "t"}, c).detail()
         assert "open voor iedereen" not in {f["label"] for f in d["sections"][0]["items"]}
+
+
+async def test_clusterforge_rol_als_tag(authed, cfn):  # noqa: F811 (fixture)
+    from app import clusterforge_sync as cfs
+    from app.models import Service
+
+    from .test_clusterforge import _api, _tile
+    from .test_clusterforge_beheer import _state
+    from .test_integrations import _group
+    from .test_meldingen_onderhoud import _db
+
+    fake, http = cfn
+    fake.nodes[0]["role"] = "primary"
+    src = await _tile(authed, await _group(authed), await _api(authed))
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).status_code == 200
+    _agen, db = await _db()
+    _, tiles = await _state(db)
+    db1 = next(t for t in tiles if t.name == "db1")
+    assert "primary" in db1.tags
+    db1_id = db1.id
+    # Failover: de rol wisselt, de oude tag gaat weg (eigen tags blijven).
+    db1.tags = [*db1.tags, "kelder"]
+    await db.commit()
+    fake.nodes[0]["role"] = "replica"
+    await cfs.sync(db, http)
+    await db.commit()
+    await db.refresh(await db.get(Service, db1_id))
+    tags = (await db.get(Service, db1_id)).tags
+    assert "replica" in tags and "primary" not in tags and "kelder" in tags
+    fake.nodes[0]["role"] = "<raar>"  # geen geldige tag: valt weg
+    await cfs.sync(db, http)
+    await db.commit()
+    await db.refresh(await db.get(Service, db1_id))
+    assert "replica" not in (await db.get(Service, db1_id)).tags
+    await db.close()
