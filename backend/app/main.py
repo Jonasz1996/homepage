@@ -35,6 +35,11 @@ async def _startup() -> None:
             n = await mark_interrupted(db, ("manueel",))
             m = await ns_interrupted(db)
             await db.commit()
+        # Welke secret.key deze node heeft en of hij het client secret van Authentik kan lezen (meer nodes: Aandacht).
+        from . import nodesleutel
+        async with get_maker()() as db:
+            await nodesleutel.report(db)
+            await db.commit()
         if n:
             log.warning("%s update-run(s) onderbroken door herstart", n)
         if m:

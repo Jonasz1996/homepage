@@ -1077,10 +1077,23 @@ async def api_tokens(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     return out
 
 
+async def node_sleutels(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Meer nodes (een homepage-cluster van ClusterForge): elke node moet dezelfde secret.key hebben, anders kan een
+    node niet lezen wat een andere versleuteld opsloeg (het client secret van Authentik, API-sleutels)."""
+    from . import nodesleutel
+
+    nodes, cfg = await _state(db, nodesleutel.KEY), await _state(db, "oidc")
+    probs = nodesleutel.problems(nodes, now, cfg)
+    if not probs:
+        return []
+    return [item("node-sleutels", "err", "beveiliging", "De nodes van het dashboard lezen elkaars geheimen niet",
+                 " ".join(probs), {"window": "security", "tab": "sso"}, sig="|".join(probs))]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels)
 
 
 log = logging.getLogger("homepage.aandacht")

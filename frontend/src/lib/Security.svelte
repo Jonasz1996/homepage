@@ -219,6 +219,7 @@
   let ssoTest = $state(null)
   const SECRET_TXT = { ok: 'Authentik aanvaardt het.', fout: 'Authentik weigert het.', niet_te_lezen: 'niet te lezen op deze node.',
     geen: 'geen ingesteld (public client).', onbekend: 'onduidelijk antwoord van Authentik, probeer in te loggen.' }
+  const NODE_TXT = { ok: 'leesbaar', fout: 'NIET leesbaar', geen: 'geen' }
   let ssoTesting = $state(false)
   async function testSso() {
     ssoTesting = true
@@ -457,6 +458,10 @@
           {:else}<p class="err">{ssoTest.error}</p>{/if}
           {#if ssoTest.secret}<p class="hint">Client secret: {SECRET_TXT[ssoTest.secret] || ssoTest.secret}</p>{/if}
           {#if ssoTest.redirect_uri && !ssoTest.redirect_https}<p class="err">De redirect-URI is {ssoTest.redirect_uri}: achter NPM hoort dat https te zijn. Kijk na of NPM X-Forwarded-Proto meestuurt, of vul hierboven de basis-URL in (https://…).</p>{/if}
+          {#if ssoTest.nodes?.length}
+            <p class="hint">Nodes{ssoTest.nodes.length > 1 ? '' : ' (nog maar één gemeld)'}: {#each ssoTest.nodes as n, i (n.name)}{i ? ' · ' : ''}<b>{n.name}</b>{n.name === ssoTest.node ? ' (deze)' : ''} sleutel {n.key || '?'}, secret {NODE_TXT[n.oidc] || n.oidc}{/each}</p>
+            {#each ssoTest.node_problems || [] as p (p)}<p class="err">{p}</p>{/each}
+          {/if}
         {/if}
         {#if ssoMsg}<p class="ok">{ssoMsg}</p>{/if}
         <div class="row foot"><button type="button" class="mini" disabled={ssoTesting || !sso.issuer} onclick={testSso}>{ssoTesting ? 'testen...' : 'Authentik nu testen'}</button><button class="btn">Opslaan</button></div>

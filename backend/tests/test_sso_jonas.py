@@ -1,13 +1,18 @@
 """SSO-punten van Jonas (1/12, uit de SSO-migratie): de testknop gaat het client secret echt na, de redirect-URI is
 https achter NPM, en elke node van het cluster kan het client secret lezen."""
 
+from datetime import datetime, timedelta, timezone
+
 import httpx
 import pytest
 from cryptography.fernet import Fernet
 from starlette.requests import Request
 
+from app import attention, nodesleutel
+from app.models import AppState
 from app.routers import oidc as oidc_router
 
+from .test_buitenaf import _db
 from .test_later_oidc import SETTINGS, provider  # noqa: F401
 
 
@@ -73,5 +78,50 @@ async def test_secret_niet_te_lezen_op_deze_node(authed, provider, monkeypatch):
     # Een andere secret.key: het opgeslagen secret is hier niet te ontsleutelen.
     other = Fernet(Fernet.generate_key())
     monkeypatch.setattr(oidc_router, "decrypt", lambda v: other.decrypt(v.encode()).decode())
+    monkeypatch.setattr(nodesleutel, "decrypt", lambda v: other.decrypt(v.encode()).decode())
     r = (await authed.post("/api/auth/oidc/test")).json()
     assert r["ok"] is False and r["secret"] == "niet_te_lezen" and "secret.key" in r["error"]
+    assert [n["oidc"] for n in r["nodes"]] == ["fout"]
+    assert any("niet te ontsleutelen" in p for p in r["node_problems"])
+
+
+def test_problemen_tussen_nodes():
+    now = datetime.now(timezone.utc)
+    at = now.isoformat()
+    cfg = {"client_secret": "blob"}
+    blob = nodesleutel._blob_id(cfg)
+    same = {"hp1": {"key": "aaa", "oidc": "ok", "blob": blob, "at": at},
+            "hp2": {"key": "aaa", "oidc": "ok", "blob": blob, "at": at}}
+    assert nodesleutel.problems(same, now, cfg) == []
+    diff = {**same, "hp3": {"key": "bbb", "oidc": "fout", "blob": blob, "at": at}}
+    probs = nodesleutel.problems(diff, now, cfg)
+    assert len(probs) == 2 and "secret.key" in probs[0] and "hp3" in probs[0] and "hp3" in probs[1]
+    # Een "fout" voor een vorig secret telt niet meer (na opnieuw invullen), een oude node ook niet.
+    old = {**same, "hp3": {"key": "aaa", "oidc": "fout", "blob": "anders", "at": at},
+           "hp4": {"key": "ccc", "oidc": "fout", "blob": blob, "at": (now - timedelta(days=30)).isoformat()}}
+    assert nodesleutel.problems(old, now, cfg) == []
+
+
+async def test_node_meldt_zich_en_aandacht(authed):
+    agen, db = await _db()
+    try:
+        await _node_en_aandacht(db)
+    finally:
+        await agen.aclose()
+
+
+async def _node_en_aandacht(db):
+    now = datetime.now(timezone.utc)
+    nodes = await nodesleutel.report(db, now)
+    me = nodesleutel.node_name()
+    assert nodes[me]["key"] == nodesleutel.key_fingerprint() and len(nodes[me]["key"]) == 12
+    assert nodes[me]["oidc"] == "geen"
+    assert await attention.node_sleutels(db, now, {}) == []
+    st = await db.get(AppState, nodesleutel.KEY)
+    st.value = {**st.value, "andere-node": {"key": "ffffffffffff", "oidc": "geen", "at": now.isoformat()}}
+    await db.flush()
+    items = await attention.node_sleutels(db, now, {})
+    assert len(items) == 1 and items[0]["level"] == "err" and "andere-node" in items[0]["text"]
+    # De sleutel zelf staat nergens in de stand.
+    from app.config import get_settings
+    assert get_settings().secret_key_file.read_bytes().strip().decode() not in str(st.value)
