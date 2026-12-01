@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db
 from ..deps import current_user
-from ..models import Notification, PushQueue, User
+from ..models import AppState, Notification, PushQueue, User
 from ..monitoring import meldingen
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
@@ -27,6 +27,18 @@ async def badge(db: AsyncSession) -> dict:
             "newest": {"id": n.id, "level": n.level, "read": n.read_at is not None, "title": n.title} if n else None}
 
 
+async def nachtrust(db: AsyncSession) -> dict | None:
+    """Ronde 27 nr. 7: de nachtrust uit ⚙ ntfy, en of ze nu geldt (dan komt alleen rood meteen op gsm en ntfy)."""
+    from ..monitoring import ntfy
+
+    st = await db.get(AppState, ntfy.STATE_KEY)
+    cfg = ntfy.settings(st.value if st else None)
+    van, tot = cfg.get("nacht_van"), cfg.get("nacht_tot")
+    if not isinstance(van, int) or not isinstance(tot, int) or van == tot:
+        return None
+    return {"van": van, "tot": tot, "nu": ntfy.in_night(cfg, datetime.now(timezone.utc))}
+
+
 @router.get("")
 async def list_notifications(limit: int = 50, group: bool = False, user: User = Depends(current_user),
                              db: AsyncSession = Depends(get_db)):
@@ -38,7 +50,7 @@ async def list_notifications(limit: int = 50, group: bool = False, user: User = 
     )).scalars().all()
     unread = await _unread(db)
     if group:
-        return {"unread": unread, "items": meldingen.grouped(list(rows), limit)}
+        return {"unread": unread, "items": meldingen.grouped(list(rows), limit), "nachtrust": await nachtrust(db)}
     return {
         "unread": unread,
         "items": [
