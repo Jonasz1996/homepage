@@ -176,6 +176,10 @@ Het mini dashboard toont ook de applicaties in Authentik: naam (met de link om z
 OIDC, SAML, LDAP) en de naam ervan. Een applicatie zonder provider staat in het oranje: die laat niemand binnen. Daarvoor
 heeft het token het recht `view_application` nodig.
 
+Mislukte systeemtaken (bv. een LDAP-sync, het versturen van een outpost-update of het opruimen) staan in het mini
+dashboard als *mislukte taken* in het oranje, met een tabel: welke taak, wanneer en het laatste bericht. Dat werkt met
+nieuwe (2025.8+) en oudere versies van Authentik. Mag het token de taken niet zien, dan valt het weg.
+
 ### Welke rechten het token nodig heeft
 
 Het eenvoudigst: een eigen account (bv. `homepage`, type *service account*) met een rol die de rechten hieronder heeft,
@@ -191,6 +195,7 @@ weg; de rest van de tegel blijft werken.
 | `authentik_crypto.view_certificatekeypair` | certificaten in het mini dashboard en in Tokenverval |
 | `authentik_core.view_application` | de tabel met applicaties |
 | `authentik_core.view_token` | het verval van het eigen API-token in Tokenverval |
+| `authentik_tasks.view_task` (of oudere versies: `authentik_events.view_systemtask`) | mislukte systeemtaken |
 | superuser (systeeminfo) | het aantal workers |
 
 Rechten geef je in Authentik bij Directory → Roles → je rol → *Assigned global permissions*. Zet de rol daarna op een

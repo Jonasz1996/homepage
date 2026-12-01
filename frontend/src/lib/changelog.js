@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 171,
+    datum: '2026-12-01',
+    titel: 'Authentik: mislukte taken',
+    items: ['Het mini dashboard van de Authentik-tegel toont de systeemtaken die mislukten (een LDAP-sync, een outpost-update, het opruimen, ...), in het oranje, met wanneer en het laatste bericht. Voor nieuwe en oudere versies van Authentik.'],
+    instellen: [],
+  },
+  {
     nr: 170,
     datum: '2026-12-01',
     titel: 'Eén pagina exporteren',
