@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 240,
+    datum: '2026-12-01',
+    titel: 'Wat een token mag lezen',
+    items: ['docs/api.md somt op welke adressen een API-token mag lezen; een test probeert ze allemaal. /api/version gaf met een token een fout, nu niet meer.'],
+    instellen: [],
+  },
+  {
+    nr: 239,
+    datum: '2026-12-01',
+    titel: 'API-tokens van iedereen',
+    items: ['In ⚿ → API-tokens ziet een beheerder ook de tokens van andere accounts, en die zijn daar ook in te trekken. Bij een nieuw token staat meteen een curl-voorbeeld om het te proberen.'],
+    instellen: [],
+  },
+  {
+    nr: 238,
+    datum: '2026-12-01',
+    titel: 'API-tokens: vervaldatum en nieuw IP',
+    items: ['Aandacht waarschuwt een week voor een API-token vervalt. Een token dat vanaf een ander IP komt, geeft een melding, zoals een login vanaf een nieuw IP.'],
+    instellen: [],
+  },
+  {
+    nr: 237,
+    datum: '2026-12-01',
+    titel: 'Authentik plat? Dan meteen je eigen login',
+    items: ['Antwoordt Authentik niet, dan stuurt het loginscherm je van buitenaf niet meer door naar een foutpagina: het zegt dat Authentik niet reageert en toont meteen je wachtwoord en 2FA. Aandacht wordt rood als geen enkele beheerder nog zonder Authentik kan aanmelden.'],
+    instellen: [],
+  },
+  {
     nr: 236,
     datum: '2026-12-01',
     titel: 'Nachtrust zichtbaar en sneltoetsen',

@@ -55,8 +55,8 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
 - **zonder login** ⚿ → *van buitenaf* → **Aanmelden** kiest *altijd met 2FA*, *thuis zonder* (de standaard sinds
   nr 54: thuis geen login en geen 2FA-code, van buitenaf wel) of *overal zonder* (de standaard van nr 43 tot 54). Met
   *thuis zonder* en inloggen via Authentik aan stuurt het loginscherm je van buitenaf meteen naar Authentik; je eigen
-  wachtwoord en 2FA blijven de noodweg (link onder de knop, of `/?lokaal`), en dat geeft een melding. Niet na een fout
-  van Authentik of na afmelden. Thuis zonder login koppel je je Authentik-account via `/?aanmelden=1` (eerst echt
+  wachtwoord en 2FA blijven werken (link onder de knop, of `/?lokaal`), en dat geeft een melding. Niet na een fout
+  van Authentik of na afmelden, en niet als Authentik niet antwoordt: dan toont het loginscherm meteen je eigen login. Thuis zonder login koppel je je Authentik-account via `/?aanmelden=1` (eerst echt
   aanmelden). Zonder
   login ben je het eerste account, zodra dat 2FA heeft; er is geen sessie en geen cookie. Wat blijft:
   - van buitenaf gaan terminal, updates, acties en downloads zonder echte login nooit, ook niet als ze op *altijd*
@@ -150,7 +150,7 @@ venster staat in `frontend/src/lib/windows.js`, met de oude korte naam die je in
 - meldingen in het meldingencentrum, met web push op je gsm en een dagelijkse samenvatting via ntfy, en nachtrust
   (dan alleen rood meteen). Zie [docs/meldingen.md](docs/meldingen.md)
 - API-tokens (alleen lezen) voor een browserextensie of script, zonder Authentik: zie
-  [docs/authentik.md](docs/authentik.md)
+  [docs/authentik.md](docs/authentik.md); wat een token mag lezen staat in [docs/api.md](docs/api.md)
 - toegankelijk met toetsenbord en schermlezer: pijltjes in Ctrl+K, *naar de inhoud* bij de eerste Tab, de stand van
   een tegel ook als tekst, en storingen worden voorgelezen
 

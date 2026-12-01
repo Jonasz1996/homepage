@@ -154,8 +154,20 @@ Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA
 - Kies of het na zoveel dagen vervalt. ⚿ toont wanneer en vanaf welk IP het laatst gebruikt werd; *intrekken* maakt het
   meteen ongeldig. Accountherstel en `homepage-beheer 2fa-reset` trekken alle tokens van dat account in.
 - Een fout token telt als mislukte poging per IP; te veel geeft een tijdje 429.
+- Een token vanaf een ander IP dan de vorige keer geeft een melding (hoogstens eens per dag per IP) en een regel in de
+  audit. Aandacht waarschuwt een week voor een token vervalt, en nog een week erna.
+- Een beheerder ziet met *ook de tokens van andere accounts* die van iedereen (bv. een kijker voor een extensie) en
+  kan ze intrekken; de eigenaar krijgt een melding.
+- Bij een nieuw token staat meteen een `curl`-voorbeeld. Welke adressen een token mag lezen: [api.md](api.md).
 - Aandacht waarschuwt ook als een groep bij Authentik naar een beheerder wijst: iedereen in die groep komt dan binnen
   als die beheerder. Een alleen-lezen account is daar de veilige keuze.
+
+## Je eigen login als vangnet
+
+- **Authentik antwoordt niet**: het loginscherm stuurt je van buitenaf dan niet door, maar zegt *Authentik reageert
+  niet* en toont meteen je eigen login. Het vraagt dat hoogstens om de 30 seconden na (2 seconden wachten).
+- **Niemand kan nog zonder Authentik beheren**: staat OIDC of forward-auth aan en heeft geen enkele beheerder een eigen
+  wachtwoord met 2FA, dan is dat rood in Aandacht. Een kijker telt niet mee.
 
 ## Jezelf buitengesloten?
 
