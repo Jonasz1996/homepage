@@ -221,6 +221,31 @@
   }
 
   /** Enter in de zoekbalk: de eerste tegel, actie of vondst. */
+  // Ronde 26 nr. 6: met de pijltjes door de resultaten. ↓ uit het zoekveld komt op het eerste, ↑ op het eerste gaat
+  // terug naar het zoekveld, Escape ook.
+  let root = $state()
+  const focusables = () => [...(root?.querySelectorAll('a[href], button:not([disabled])') || [])]
+    .filter((el) => el.offsetParent !== null)
+  const toInput = () => document.querySelector('input.search')?.focus()
+  export function focusFirst() {
+    focusables()[0]?.focus()
+  }
+  $effect(() => {
+    if (!root) return
+    const nav = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toInput(); return }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      const all = focusables()
+      const i = all.indexOf(document.activeElement)
+      if (i < 0) return
+      e.preventDefault()
+      if (e.key === 'ArrowUp' && i === 0) toInput()
+      else all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus()
+    }
+    root.addEventListener('keydown', nav)
+    return () => root.removeEventListener('keydown', nav)
+  })
+
   export function first() {
     if (web) return webSearch()
     if (results[0]?.url) window.open(results[0].url, '_blank', 'noopener')
@@ -241,6 +266,7 @@
   </div>
 {/snippet}
 
+<div class="sp" bind:this={root}>
 {#if web}
 <Card title="zoeken op het web" class="results">
   <div class="pad web">
@@ -322,8 +348,10 @@
   {#each foundGroups.filter((g) => g.kind !== 'lookup') as g (g.kind)}{@render foundGroup(g)}{/each}
 </Card>
 {/if}
+</div>
 
 <style>
+  .sp { display: contents }
   :global(.results) { margin-top: 18px }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px }
   .pad { padding: 12px }

@@ -123,6 +123,12 @@
     }
   }
   function searchKey(e) {
+    if (e.key === 'ArrowDown' && search) {
+      // Ronde 26 nr. 6: ↓ naar de resultaten.
+      e.preventDefault()
+      search.focusFirst()
+      return
+    }
     if (e.key !== 'Enter') return
     // Zonder preventDefault drukt dezelfde Enter ook op de knop van een vraag die first() opent (een snelle actie).
     e.preventDefault()
