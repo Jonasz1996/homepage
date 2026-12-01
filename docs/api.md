@@ -77,4 +77,50 @@ dat hier niet staat.
 | `/api/klokweer` | Klok en weer bovenaan, als dat aan staat. |
 
 Een fout of verlopen token geeft 401 en telt als mislukte poging per IP (te veel: 429). Alles wat schrijft, of niet in
-deze lijst staat, geeft 403.
+deze lijst staat, geeft 403. Een token kan beperkt zijn tot enkele pagina's (bij het maken aan te vinken): dan ziet het
+alleen die tegels. Hoogstens 120 verzoeken per minuut per token, daarna 429 met `Retry-After`.
+
+### Voorbeeld: welke tegels zijn down (shell)
+
+Met `curl` en `jq`, bv. elke minuut uit cron. Dankzij de ETag kost een vraag zonder verandering bijna niets: het
+dashboard antwoordt dan 304 zonder inhoud.
+
+```sh
+#!/bin/sh
+# Zet in /etc/homepage-token: hp_... (alleen leesbaar voor jou: chmod 600)
+TOKEN=$(cat /etc/homepage-token)
+URL=https://homepage.jbogaert.be
+curl -sf -H "Authorization: Bearer $TOKEN" "$URL/api/overzicht?delen=status" \
+  | jq -r '.delen.status | to_entries[] | select(.value.status == "down") | .key' \
+  | while read -r id; do
+      curl -sf -H "Authorization: Bearer $TOKEN" "$URL/api/layout" \
+        | jq -r --arg id "$id" '.pages[].groups[].services[] | select((.id|tostring) == $id) | .name'
+    done
+```
+
+### Voorbeeld: een browserextensie (JavaScript)
+
+Een badge met het aantal storingen. Bewaar het token in de opslag van de extensie (`chrome.storage.local`), niet in de
+code, en geef de extensie alleen toegang tot het adres van je dashboard (`host_permissions`).
+
+```js
+const URL = 'https://homepage.jbogaert.be'
+let etag = null
+let down = 0
+
+async function poll() {
+  const { token } = await chrome.storage.local.get('token')
+  const headers = { Authorization: `Bearer ${token}` }
+  if (etag) headers['If-None-Match'] = etag
+  const r = await fetch(`${URL}/api/overzicht?delen=status`, { headers })
+  if (r.status === 304) return                    // niets veranderd
+  if (r.status === 401) return chrome.action.setBadgeText({ text: '?' })  // token fout, verlopen of ingetrokken
+  if (!r.ok) return                               // 429: later opnieuw
+  etag = r.headers.get('ETag')
+  const status = (await r.json()).delen.status
+  down = Object.values(status).filter((s) => s.status === 'down').length
+  chrome.action.setBadgeText({ text: down ? String(down) : '' })
+}
+chrome.alarms.create('poll', { periodInMinutes: 1 })
+chrome.alarms.onAlarm.addListener(poll)
+```
