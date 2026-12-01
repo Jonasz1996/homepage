@@ -468,11 +468,12 @@ def _ber_oid(oid: str) -> bytes:
     return out
 
 
-def snmp_get(community: str, oid: str, request_id: int) -> bytes:
+def snmp_get(community: str, oid: str, request_id: int, version: int = 1) -> bytes:
+    """Een GetRequest; version 0 = SNMP v1, 1 = v2c."""
     varbind = _tlv(0x30, _tlv(0x06, _ber_oid(oid)) + b"\x05\x00")
     pdu = _tlv(0xA0, _tlv(0x02, request_id.to_bytes(4, "big")) + _tlv(0x02, b"\x00") + _tlv(0x02, b"\x00")
                + _tlv(0x30, varbind))
-    return _tlv(0x30, _tlv(0x02, b"\x01") + _tlv(0x04, community.encode()) + pdu)
+    return _tlv(0x30, _tlv(0x02, bytes([version])) + _tlv(0x04, community.encode()) + pdu)
 
 
 def _ber_read(data: bytes, i: int) -> tuple[int, bytes, int]:
@@ -533,7 +534,9 @@ def snmp_value(reply: bytes, request_id: int) -> tuple[int, bytes]:
 async def snmp(ask: Ask, check: dict) -> str | None:
     oid = (check.get("oid") or "").strip() or SYS_UPTIME
     request_id = int.from_bytes(os.urandom(3), "big")
-    tag, value = snmp_value(await ask(snmp_get(check.get("community") or "public", oid, request_id)), request_id)
+    version = 0 if check.get("snmp_version") == "1" else 1
+    tag, value = snmp_value(await ask(snmp_get(check.get("community") or "public", oid, request_id, version)),
+                            request_id)
     if tag in SNMP_ERRORS:
         raise ProtocolError(f"SNMP: {oid}: {SNMP_ERRORS[tag]}")
     text = snmp_text(tag, value)

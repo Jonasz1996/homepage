@@ -206,6 +206,8 @@ def _kuma_protocol(kind: str, m: dict, host: str) -> dict | None:
             snmp["oid"] = str(m["snmpOid"]).strip()
         if m.get("expectedValue"):
             snmp["expect"] = str(m["expectedValue"])[:255]
+        if str(m.get("snmpVersion") or "") == "1":
+            snmp["snmp_version"] = "1"
         return snmp
     if kind == "smtp" and host:
         smtp = {"type": "tcp", "target": f"{host}:{_kuma_int(m.get('port'), 25, 1, 65535)}"}

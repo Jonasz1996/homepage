@@ -37,6 +37,7 @@
   // Ronde 18 nr. 6: SNMP v2c.
   let snmpCommunity = $state(c0.community || '')
   let snmpOid = $state(c0.oid || '')
+  let snmpV1 = $state(c0.snmp_version === '1')
   let snmpExpect = $state(c0.type === 'snmp' ? c0.expect || '' : '')
   let dnsRecord = $state(c0.record || 'A')
   // Ronde 17: soorten die een protocol spreken (zoals Uptime Kuma), met hun standaardpoort.
@@ -238,6 +239,7 @@
       Object.assign(c, {
         ...(snmpCommunity.trim() ? { community: snmpCommunity.trim() } : {}),
         ...(snmpOid.trim() ? { oid: snmpOid.trim() } : {}),
+        ...(snmpV1 ? { snmp_version: '1' } : {}),
         ...(snmpExpect.trim() ? { expect: snmpExpect.trim() } : {}),
       })
     } else if (t === 'dns') {
@@ -436,7 +438,7 @@
         {#if checkType === 'snmp'}
           <div class="grid">
             <div>
-              <label class="lbl" for="sf-comm">Community (v2c)</label>
+              <label class="lbl" for="sf-comm">Community</label>
               <input id="sf-comm" type="password" autocomplete="off" bind:value={snmpCommunity} placeholder="leeg = public" />
             </div>
             <div>
@@ -448,6 +450,7 @@
               <input id="sf-sexp" bind:value={snmpExpect} placeholder="bv. Linux" />
             </div>
           </div>
+          <label class="chk"><input type="checkbox" bind:checked={snmpV1} /> SNMP v1 (oude printers en UPS'en; standaard v2c)</label>
         {/if}
       {/if}
       {#if checkType === 'http'}

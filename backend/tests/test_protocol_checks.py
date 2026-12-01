@@ -646,3 +646,20 @@ def test_rommel_in_de_ontleders():
                 parse(data)
             except (protocols.ProtocolError, ValueError, struct.error, IndexError):
                 pass
+
+
+async def test_snmp_v1():
+    """Ronde 19 nr. 4: SNMP v1 (versie 0 in het bericht)."""
+    seen = []
+
+    def answer(data):
+        seen.append(protocols._ber_items(protocols._ber_read(data, 0)[1])[0][1])
+        return _snmp_reply(data, 0x43, (100 * 3600).to_bytes(4, "big"))
+    out = await _udp_check("snmp", answer, snmp_version="1")
+    assert out.ok and out.note == "uptime 1 u 0 min" and seen == [b"\x00"]
+    await _udp_check("snmp", answer)
+    assert seen[-1] == b"\x01"
+    assert clean_check({"type": "snmp", "snmp_version": "1"})["snmp_version"] == "1"
+    assert "snmp_version" not in clean_check({"type": "ping", "snmp_version": "1"})
+    from app.routers.importexport import kuma_check
+    assert kuma_check({"type": "snmp", "hostname": "ups.lan", "snmpVersion": "1"})["snmp_version"] == "1"
