@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 178,
+    datum: '2026-12-01',
+    titel: 'Authentik: het mini dashboard opent sneller',
+    items: ['Het mini dashboard van de Authentik-tegel stelt zijn vragen aan Authentik nu tegelijk (hoogstens 4), in plaats van een tiental na elkaar. Zo opent het venster een stuk sneller.'],
+    instellen: [],
+  },
+  {
     nr: 177,
     datum: '2026-12-01',
     titel: 'Authentik: beheerders en vergeten accounts',
