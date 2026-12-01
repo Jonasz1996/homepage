@@ -169,7 +169,8 @@ async def test_without_nodes_endpoint_and_adopting_imported_tiles(authed, monkey
     marks, tiles = await _state(db)
     assert len(tiles) == 3 and sorted(n for n, _ in marks.values()) == ["Databasecluster", "Homepage"]
     hp = next(t for t in tiles if t.name == "Homepage")
-    assert hp.config == {"url": BASE, "cluster": "homepage", cfs.MARK: f"cluster:{CL['homepage']}"} and hp.secrets
+    assert hp.config == {"url": BASE, "cluster": "homepage", cfs.MARK: f"cluster:{CL['homepage']}",
+                         cfs.CF_TAGS: ["clusterforge", "homepage"]} and hp.secrets
     await db.close()
     st = (await authed.get("/api/clusterforge/beheer")).json()
     assert st["last"]["nodes"] is None and st["sources"] == [{"id": src, "name": "CF"}]
