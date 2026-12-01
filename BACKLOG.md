@@ -29,7 +29,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 1. [x] (#226) **Ontbrekende feature: bladwijzers importeren.** Het HTML-bestand dat Firefox, Chrome en Edge exporteren: mappen
    worden groepen, bladwijzers tegels.
-2. [ ] **Importeren: tegels die al bestaan.** De voorvertoning markeert tegels waarvan het adres al op het dashboard
+2. [x] (#227) **Importeren: tegels die al bestaan.** De voorvertoning markeert tegels waarvan het adres al op het dashboard
    staat en vinkt ze standaard uit, zodat een tweede import geen dubbels maakt.
 3. [ ] **UX: na het importeren naar de nieuwe pagina.** Na een import opent de pagina waar de tegels kwamen.
 4. [ ] **SSO: beheerders in Authentik.** Het mini dashboard toont wie beheerder (superuser) is en welke actieve

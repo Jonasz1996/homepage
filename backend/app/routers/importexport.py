@@ -418,22 +418,45 @@ def preview_service(s: dict) -> dict:
     return out
 
 
+def _norm(v) -> str:
+    """Een adres of doel om te vergelijken: zonder hoofdletters, spaties en / op het einde."""
+    return str(v or "").strip().lower().rstrip("/")
+
+
+def known_targets(services) -> set[str]:
+    """Ronde 15 nr. 2: de adressen en checkdoelen die al op het dashboard staan."""
+    out = set()
+    for url, check in services:
+        out.add(_norm(url))
+        if isinstance(check, dict):
+            out.add(_norm(check.get("target")))
+    out.discard("")
+    return out
+
+
+def exists(s: dict, known: set[str]) -> bool:
+    check = s.get("check") if isinstance(s.get("check"), dict) else {}
+    return bool(({_norm(s.get("url")), _norm(check.get("target"))} - {""}) & known)
+
+
 @router.post("/import/preview")
-async def import_preview(data: ImportIn, user: User = Depends(current_user)):
+async def import_preview(data: ImportIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Toont wat een import zou maken, zonder iets te bewaren: pagina's, groepen en per service de check of waarom
     die wegvalt. Zo zie je bij een back-up van Uptime Kuma vooraf welke monitors niet meekomen."""
     parsed = parse_import(data.yaml)
+    known = known_targets((await db.execute(select(Service.url, Service.check))).all())
     pages, n = [], 0
     for page_name, groups in parsed:
         gs = []
         for group_name, services in groups:
-            rows = [preview_service(s) for s in services[:max(0, PREVIEW_MAX - n)]]
+            rows = [{**preview_service(s), "exists": exists(s, known)} for s in services[:max(0, PREVIEW_MAX - n)]]
             n += len(services)
             gs.append({"name": group_name, "services": rows})
         pages.append({"name": page_name or None, "groups": gs})
     flat = [x for p in pages for g in p["groups"] for x in g["services"]]
     return {"pages": pages, "services": n, "checks": sum(1 for x in flat if x["check"]),
-            "skipped": sum(1 for x in flat if x["skip"]), "truncated": n > PREVIEW_MAX}
+            "skipped": sum(1 for x in flat if x["skip"]), "existing": sum(1 for x in flat if x["exists"]),
+            "truncated": n > PREVIEW_MAX}
 
 
 def without(parsed: list, skip: list[str]) -> list:
