@@ -187,3 +187,32 @@ async def test_token_nieuw_ip_melding(authed, monkeypatch):
     n = len(list((await db.execute(select(AuditLog).where(AuditLog.action == "api_token_nieuw_ip"))).scalars()))
     await agen.aclose()
     assert n == 3
+
+
+# --- nr. 5: een beheerder ziet en trekt alle tokens in ---------------------------------------------------------------
+
+async def test_beheerder_ziet_alle_tokens(authed):
+    from app.models import ApiToken, AuditLog, Notification
+    from app.security import token_id
+
+    from app.apitokens import new_token
+    assert (await authed.post("/api/tokens", json={"name": "eigen"})).status_code == 201
+    assert (await authed.post("/api/users", json={"username": "lezer"})).status_code == 201
+    agen, db = await _db()
+    lezer = (await db.execute(select(User).where(User.username == "lezer"))).scalar_one()
+    plain = new_token()
+    db.add(ApiToken(user_id=lezer.id, name="extensie", token_hash=token_id(plain), prefix=plain[:10]))
+    await db.commit()
+    await agen.aclose()
+
+    assert [t["name"] for t in (await authed.get("/api/tokens")).json()] == ["eigen"]
+    alle = (await authed.get("/api/tokens?alle=1")).json()
+    assert [(t["owner"], t["name"]) for t in alle] == [("jonas", "eigen"), ("lezer", "extensie")]
+    ext = next(t for t in alle if t["name"] == "extensie")
+    assert (await authed.delete(f"/api/tokens/{ext['id']}")).status_code == 200
+    assert [t["name"] for t in (await authed.get("/api/tokens?alle=1")).json()] == ["eigen"]
+    agen, db = await _db()
+    a = (await db.execute(select(AuditLog).where(AuditLog.action == "api_token_ingetrokken"))).scalar_one()
+    n = (await db.execute(select(Notification).where(Notification.title == "API-token ingetrokken"))).scalar_one()
+    await agen.aclose()
+    assert a.detail["eigenaar"] == "lezer" and "lezer" in n.body

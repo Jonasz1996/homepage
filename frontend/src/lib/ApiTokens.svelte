@@ -10,10 +10,12 @@
   let dagen = $state('')
   let fresh = $state(null)
   let error = $state('')
+  // Ronde 28 nr. 5: een beheerder ziet ook de tokens van andere accounts (bv. een kijker voor een extensie).
+  let alle = $state(false)
   const when = (t) => (t ? new Date(t).toLocaleString('nl-BE') : '—')
 
   async function load() {
-    try { tokens = await api('/tokens'); error = '' } catch (e) { error = e.message }
+    try { tokens = await api(alle ? '/tokens?alle=1' : '/tokens'); error = '' } catch (e) { error = e.message }
   }
   load()
 
@@ -29,7 +31,8 @@
   }
 
   async function revoke(t) {
-    if (!(await ask(`Het token ${t.name} (${t.prefix}…) intrekken? Wat het gebruikt, werkt dan niet meer.`, { ok: 'Intrekken', danger: true }))) return
+    const van = t.owner ? ` van ${t.owner}` : ''
+    if (!(await ask(`Het token ${t.name}${van} (${t.prefix}…) intrekken? Wat het gebruikt, werkt dan niet meer.`, { ok: 'Intrekken', danger: true }))) return
     try { await api(`/tokens/${t.id}`, { method: 'DELETE' }); if (fresh?.id === t.id) fresh = null; await load() } catch (e) { error = e.message }
   }
 </script>
@@ -48,13 +51,15 @@
   <p class="ok">Het token {fresh.name}: je ziet het maar één keer.</p>
   <CopyCmd cmd={fresh.token} />
 {/if}
+<!-- data-nodirty: alleen een filter, niets om te bewaren. -->
+<label class="alle" data-nodirty><input type="checkbox" bind:checked={alle} onchange={load} /> ook de tokens van andere accounts</label>
 {#if tokens.length}
   <table class="tbl">
-    <thead><tr><th>naam</th><th>begin</th><th>gemaakt</th><th>verloopt</th><th>laatst gebruikt</th><th></th></tr></thead>
+    <thead><tr>{#if alle}<th>van</th>{/if}<th>naam</th><th>begin</th><th>gemaakt</th><th>verloopt</th><th>laatst gebruikt</th><th></th></tr></thead>
     <tbody>
       {#each tokens as t (t.id)}
         <tr>
-          <td>{t.name}</td><td><code>{t.prefix}…</code></td><td>{when(t.created_at)}</td><td>{t.expires_at ? when(t.expires_at) : 'nooit'}</td>
+          {#if alle}<td>{t.owner}</td>{/if}<td>{t.name}</td><td><code>{t.prefix}…</code></td><td>{when(t.created_at)}</td><td>{t.expires_at ? when(t.expires_at) : 'nooit'}</td>
           <td>{when(t.last_used_at)}{t.last_ip ? ` · ${t.last_ip}` : ''}</td>
           <td><button class="mini x" onclick={() => revoke(t)}>intrekken</button></td>
         </tr>
@@ -70,4 +75,5 @@
   .row input { flex: 1 1 180px }
   .row .days { flex: 0 1 170px }
   table { width: 100%; margin-top: 8px }
+  .alle { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 4px 0 }
 </style>
