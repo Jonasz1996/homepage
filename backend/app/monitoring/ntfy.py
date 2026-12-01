@@ -37,7 +37,7 @@ DEFAULT_URL = "http://192.168.105.172:8093"
 DEFAULT_TOPIC = "jonas-alerts"
 LEVELS = {"info": 0, "warn": 1, "err": 2}
 DEFAULT = {"aan": False, "url": DEFAULT_URL, "topic": DEFAULT_TOPIC, "uur": 8, "niveau": "warn", "rustig": False,
-           "beveiliging": True, "link": ""}
+           "beveiliging": True, "link": "", "nacht_van": None, "nacht_tot": None}
 TOPIC_RE = re.compile(r"^[-_A-Za-z0-9]{1,64}$")
 TIMEOUT = 10.0
 # Een kritieke melding die zo lang niet verstuurd raakte, komt alleen nog in de samenvatting.
@@ -135,8 +135,20 @@ def _click(cfg: dict, n_id: int | None = None) -> str | None:
 
 # --- meteen ------------------------------------------------------------------------------------------------
 
-def wants_now(n, critical: set[int], cfg: dict) -> bool:
+def in_night(cfg: dict, now: datetime) -> bool:
+    """Ronde 26 nr. 1: nachtrust van nacht_van tot nacht_tot uur (Brusselse tijd), ook over middernacht (23 tot 7)."""
+    van, tot = cfg.get("nacht_van"), cfg.get("nacht_tot")
+    if not isinstance(van, int) or not isinstance(tot, int) or van == tot:
+        return False
+    h = now.astimezone(TZ).hour
+    return van <= h < tot if van < tot else (h >= van or h < tot)
+
+
+def wants_now(n, critical: set[int], cfg: dict, now: datetime | None = None) -> bool:
     if n.source == "rapport":
+        return False
+    # Ronde 26 nr. 1: 's nachts alleen wat rood is (en het herstel daarvan) meteen; oranje wacht op de samenvatting.
+    if now is not None and in_night(cfg, now) and (n.recovers if n.level == "ok" else n.level) != "err":
         return False
     if n.source == "auth" and cfg.get("beveiliging") and n.level in ("warn", "err"):
         return True
@@ -160,7 +172,7 @@ async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: 
     if not rows:
         return
     critical = await critical_ids(db)
-    picked = [n for n in rows if wants_now(n, critical, cfg) and now - _aware(n.ts) < MEETEN_KEEP]
+    picked = [n for n in rows if wants_now(n, critical, cfg, now) and now - _aware(n.ts) < MEETEN_KEEP]
     # Per storing alleen het nieuwste ("down" en "weer bereikbaar" in dezelfde ronde: alleen het herstel).
     newest: "OrderedDict[str, Notification]" = OrderedDict()
     for n in picked:
