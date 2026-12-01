@@ -33,6 +33,23 @@ def check_header_name(k: str) -> None:
 CONTAINER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 
 
+def blocked_webhook_ip(ip: str) -> bool:
+    """Ronde 17 nr. 10: geen webhook naar link-local (169.254.169.254 is de metadata van een cloud) of naar het
+    dashboard zelf (loopback, 0.0.0.0)."""
+    try:
+        a = ipaddress.ip_address(ip.strip("[]").split("%")[0])
+    except ValueError:
+        return False
+    if isinstance(a, ipaddress.IPv6Address) and a.ipv4_mapped:
+        a = a.ipv4_mapped
+    return a.is_link_local or a.is_loopback or a.is_unspecified
+
+
+def blocked_webhook_host(host: str | None) -> bool:
+    host = (host or "").lower().rstrip(".")
+    return host == "localhost" or host.endswith(".localhost") or blocked_webhook_ip(host)
+
+
 class CheckIn(BaseModel):
     """De instellingen van een check. Onbekende of foute waarden worden geweigerd: één kapotte check mocht vroeger
     de hele worker stilleggen."""
@@ -165,6 +182,8 @@ class CheckIn(BaseModel):
             ok = False
         if not ok or any(c.isspace() for c in v):
             raise ValueError("Webhook is een adres dat begint met http:// of https:// (zonder gebruiker:wachtwoord@)")
+        if blocked_webhook_host(parts.hostname):
+            raise ValueError("Een webhook naar het dashboard zelf of naar een link-local adres (169.254.x.x) kan niet")
         return v
 
     @field_validator("dns_server")

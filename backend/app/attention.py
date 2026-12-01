@@ -856,6 +856,32 @@ async def clusterforge_unprotected(db, now, ctx):
                  {"window": "detail", "service_id": v["service_id"]}, sig=str(n))]
 
 
+HOOK_FAILING = timedelta(hours=1)
+
+
+async def check_webhooks(db, now, ctx):
+    """Ronde 17 nr. 3: de webhook van een check lukt al een uur niet (de meldingen komen dan niet aan waar je ze wil)."""
+    from .monitoring.checkhooks import STATE_KEY
+    fouten = (await _state(db, STATE_KEY)).get("fouten") or {}
+    if not fouten:
+        return []
+    names = {sid: name for sid, name in (await db.execute(select(Service.id, Service.name)
+                                                          .where(Service.id.in_([int(k) for k in fouten])))).all()}
+    out = []
+    for key, f in fouten.items():
+        try:
+            since = _aware(datetime.fromisoformat(str(f.get("sinds") or f.get("op"))))
+        except ValueError:
+            continue
+        if int(key) not in names or now - since < HOOK_FAILING:
+            continue
+        out.append(item(f"hook:{key}", "warn", "checks", f"Webhook van {names[int(key)]} lukt niet",
+                        f"{f.get('fout')}. Meldingen over deze tegel komen niet aan op dat adres. Pas het aan bij ✎ "
+                        "bewerken → Monitoring, en probeer het met de knop test.",
+                        {"window": "detail", "service_id": int(key)}, sig=str(f.get("fout")), since=since))
+    return out
+
+
 CF_WORST = {"critical": "kritiek", "high": "hoog"}
 
 
@@ -945,7 +971,7 @@ async def clusterforge_failovers(db: AsyncSession, now: datetime, ctx: dict) -> 
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents)
+           clusterforge_incidents, check_webhooks)
 
 
 log = logging.getLogger("homepage.aandacht")

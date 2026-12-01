@@ -111,7 +111,9 @@ en nog eens 3 dagen voor het verloopt. Uitzetten per tegel: *melding als het cer
 - **Webhook**: elke melding over de tegel (down, nog down, weer bereikbaar, het certificaat) gaat ook als JSON naar
   een eigen adres: Discord leest `content`, Slack en Mattermost `text`, en Home Assistant of n8n kiezen uit `status`
   (`down` of `up`), `title`, `body`, `level`, `time` en `service`. Met **test** gaat er meteen een testbericht. Het
-  adres gaat niet mee in een export (Discord zet de sleutel in het adres).
+  adres gaat niet mee in een export (Discord zet de sleutel in het adres). Lukt de webhook niet, dan staat dat in de
+  details van de tegel; na een uur ook in **! Aandacht**. De tegels gaan tegelijk, een trage webhook houdt de andere
+  niet op. Een adres naar het dashboard zelf (localhost) of link-local (169.254.x.x) wordt geweigerd.
 - **Responstijd**: in de details van de tegel staat naast elk uptime-percentage (24 uur, 7 en 30 dagen, een jaar) de
   gemiddelde responstijd, buiten onderhoud.
 - **Afhankelijkheden**: hangt een CT af van zijn node, dan krijg je bij een node die down is één melding.

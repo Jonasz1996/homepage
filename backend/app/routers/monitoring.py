@@ -320,8 +320,18 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
         "checks": series["checks"],
         "points": series["points"],
         "outages": series["outages"],
+        # Ronde 17 nr. 2: de laatste mislukte webhook van deze check (niet voor een kijker).
+        "webhook_error": await _webhook_error(db, svc) if visible is None else None,
         **current,
     }
+
+
+async def _webhook_error(db: AsyncSession, svc: Service) -> dict | None:
+    from ..monitoring.checkhooks import STATE_KEY
+    if not (svc.check or {}).get("webhook"):
+        return None
+    st = await db.get(AppState, STATE_KEY)
+    return (((st.value or {}).get("fouten") or {}) if st else {}).get(str(svc.id))
 
 
 # --- Onderhoud ------------------------------------------------------------------
