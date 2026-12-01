@@ -838,9 +838,53 @@ async def token_expiry(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
             for key, level, title, text in tok.attention_items(await _state(db, tok.STATE_KEY), now)]
 
 
+CF_FLAP = 3
+CF_FLAP_WINDOW = timedelta(hours=24)
+
+
+async def clusterforge_failovers(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 11 nr. 5: een VIP die blijft wisselen (CF_FLAP failovers of meer in 24 uur), uit het logboek van het beheer
+    (clusterforge_sync.failover_log). Eén failover is een melding; telkens opnieuw wijst op keepalived of het netwerk."""
+    from .clusterforge_sync import MARK, STATE_KEY
+
+    v = await _state(db, STATE_KEY)
+    if not v.get("service_id"):
+        return []
+    recent: dict[str, list[dict]] = {}
+    for e in v.get("failover_log") or []:
+        try:
+            at = _aware(datetime.fromisoformat(str(e.get("at"))))
+        except (TypeError, ValueError):
+            continue
+        if at and now - at <= CF_FLAP_WINDOW:
+            recent.setdefault(str(e.get("cluster")), []).append({**e, "_at": at})
+    if not any(len(x) >= CF_FLAP for x in recent.values()):
+        return []
+    tiles = {}
+    for s in (await db.execute(select(Service).where(Service.type == "clusterforge"))).scalars():
+        key = str((s.config or {}).get(MARK) or "")
+        if key.startswith("cluster:"):
+            tiles[key[8:]] = s.id
+    out = []
+    for cid, moves in recent.items():
+        if len(moves) < CF_FLAP:
+            continue
+        name = moves[0].get("name") or cid
+        nodes = sorted({str(m.get("van")) for m in moves} | {str(m.get("naar")) for m in moves})
+        first = min(m["_at"] for m in moves)
+        out.append(item(f"cf-flap:{cid}", "warn", "integraties",
+                        f"VIP van {name} wisselde {len(moves)} keer in 24 uur",
+                        f"Tussen {', '.join(nodes)}. Een VIP die blijft verspringen wijst meestal op keepalived (een "
+                        "node die zijn gezondheidscheck niet haalt) of op het netwerk tussen de nodes. Kijk in "
+                        "ClusterForge bij het cluster.",
+                        {"window": "detail", "service_id": tiles.get(cid, v["service_id"])},
+                        sig=f"{cid}|{first.date()}", since=first))
+    return out
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
-           clusterforge_nodes)
+           clusterforge_nodes, clusterforge_failovers)
 
 
 log = logging.getLogger("homepage.aandacht")

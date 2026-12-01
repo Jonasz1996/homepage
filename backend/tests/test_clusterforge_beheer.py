@@ -487,3 +487,34 @@ def test_failover_logboek():
     assert cfs.failover_section(log, "7")["rows"] == sec["rows"]  # op id of slug
     assert cfs.failover_section(log, "ander")["rows"] == []
     assert cfs.failover_section(None, "db")["empty"]
+
+
+async def test_vip_blijft_wisselen_in_aandacht(authed, cfn):
+    """Ronde 11 nr. 5: drie failovers van hetzelfde cluster in 24 uur staan in Aandacht."""
+    from datetime import datetime, timedelta, timezone
+
+    from app import attention
+    from app.models import AppState
+
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    await authed.put("/api/clusterforge/beheer", json={"service_id": src})
+    agen, db = await _db()
+    now = datetime.now(timezone.utc)
+    st = await db.get(AppState, cfs.STATE_KEY)
+    cid = str(fake.clusters[0].get("id") or fake.clusters[0].get("slug"))
+    move = {"cluster": cid, "slug": cid, "name": "DB", "vip": "10.0.0.1"}
+    log = [{**move, "van": "db1", "naar": "db2", "at": (now - timedelta(hours=2)).isoformat()},
+           {**move, "van": "db2", "naar": "db1", "at": (now - timedelta(hours=5)).isoformat()},
+           {**move, "van": "db1", "naar": "db2", "at": (now - timedelta(hours=30)).isoformat()}]
+    st.value = {**st.value, "failover_log": log}
+    await db.commit()
+    assert await attention.clusterforge_failovers(db, now, {}) == []  # maar twee in 24 uur
+    st.value = {**st.value, "failover_log": [{**move, "van": "db2", "naar": "db1", "at": now.isoformat()}, *log]}
+    await db.commit()
+    [it] = await attention.clusterforge_failovers(db, now, {})
+    assert it["title"] == "VIP van DB wisselde 3 keer in 24 uur" and "db1, db2" in it["text"]
+    tile = (await db.execute(select(Service).where(Service.name == fake.clusters[0]["name"]))).scalar_one()
+    assert it["fix"]["service_id"] == tile.id
+    await agen.aclose()

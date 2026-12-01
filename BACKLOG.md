@@ -36,10 +36,12 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    `server` bevat `nginx`, of `x-authentik-...`), zoals de header-conditie van Gatus.
 4. [x] (#190) **UX: de geschiedenis van een tegel als CSV.** In de details een link *CSV* met tijd, status, ms en fout van de
    gekozen periode, om in een rekenblad te openen.
-5. [ ] **ClusterForge: een node in onderhoud.** Staat een node in ClusterForge op levensfase *onderhoud*, dan staat
-   zijn tegel ook in onderhoud (geen meldingen), en weer gewoon als hij terug *actief* is.
-6. [ ] **SSO: een verouderde Authentik-outpost.** Draait een outpost een oudere versie dan Authentik zelf, dan toont
-   de Authentik-tegel dat (oranje), zodat een vergeten update opvalt.
+5. [x] (#192) **ClusterForge: een VIP die blijft wisselen.** Drie of meer failovers van hetzelfde cluster in 24 uur: dan staat
+   het in Aandacht ("VIP van X wisselde 4 keer"), want dan klopt er iets niet met keepalived of het netwerk.
+   (Eerst gepland: een node in onderhoud. Dat bestond al sinds ronde 5 nr. 2.)
+6. [ ] **SSO: drempels voor mislukte logins.** De Authentik-tegel wordt rood vanaf een instelbaar aantal mislukte
+   logins in 24 uur (standaard 25, een mogelijke aanval), oranje daaronder. (Eerst gepland: een verouderde outpost.
+   Dat toonde de tegel al sinds ronde 9 nr. 1.)
 7. [ ] **Bugs: ruff ASYNC.** Blokkerende calls in async-code (open(), time.sleep, subprocess) opsporen met de
    ASYNC-regels en oplossen wat echt blokkeert.
 8. [x] (#188) **Docs: overstappen van Uptime Kuma.** `docs/overstap-kuma.md`: exporteren, importeren, wat er meekomt en wat
