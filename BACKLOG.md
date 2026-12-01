@@ -34,7 +34,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 3. [x] (#228) **UX: na het importeren naar de nieuwe pagina.** Na een import opent de pagina waar de tegels kwamen.
 4. [x] (#229) **SSO: beheerders in Authentik.** Het mini dashboard toont wie beheerder (superuser) is en welke actieve
    accounts al 90 dagen niet inlogden.
-5. [ ] **Performance: het mini dashboard van Authentik tegelijk ophalen.** Een tiental vragen na elkaar wordt
+5. [x] (#230) **Performance: het mini dashboard van Authentik tegelijk ophalen.** Een tiental vragen na elkaar wordt
    tegelijk (met een grens), zodat het venster sneller opent.
 6. [ ] **ClusterForge: onbeschermde nodes in Aandacht.** Meldt het SOC nodes zonder bescherming (CrowdSec of
    firewall), dan een punt in Aandacht.

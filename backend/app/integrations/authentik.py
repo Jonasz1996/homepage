@@ -42,6 +42,8 @@ MAX_TASKS = 200
 TASK_ROWS = 10
 # Ronde 15 nr. 4: beheerders, en actieve accounts die lang niet inlogden (een vergeten account is een risico).
 MAX_USERS = 500
+# Ronde 15 nr. 5: de vragen van het mini dashboard tegelijk, hoogstens zoveel tegelijk.
+DETAIL_PARALLEL = 4
 IDLE_DAYS = 90
 SERVICE_TYPES = {"service_account", "internal_service_account"}
 # Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
@@ -376,10 +378,23 @@ class Authentik(Integration):
 
     # --- tegel ---------------------------------------------------------------------
 
+    async def _all(self, *coros) -> list:
+        """Ronde 15 nr. 5: tegelijk, met een grens (DETAIL_PARALLEL), in de volgorde van de argumenten. Faalt er een
+        (de versie: token of adres fout), dan die fout, zoals toen ze na elkaar liepen; de andere lopen wel af."""
+        gate = self.__dict__.setdefault("_gate", asyncio.Semaphore(DETAIL_PARALLEL))
+
+        async def one(c):
+            async with gate:
+                return await c
+        out = await asyncio.gather(*(one(c) for c in coros), return_exceptions=True)
+        for x in out:
+            if isinstance(x, BaseException):
+                raise x
+        return out
+
     async def _fields(self) -> tuple[dict, list[dict]]:
-        v = await self.version()
-        users = await self.count("/core/users/", is_active="true")
-        ok, failed = await self.logins("login"), await self.logins("login_failed")
+        v, users, ok, failed = await self._all(self.version(), self.count("/core/users/", is_active="true"),
+                                               self.logins("login"), self.logins("login_failed"))
         out = [version_field(v)]
         if users is not None:
             out.append(field("gebruikers", users))
@@ -397,11 +412,15 @@ class Authentik(Integration):
     # --- mini dashboard ---------------------------------------------------------------
 
     async def detail(self) -> dict:
+        # Eerst de velden (die vullen ook de cache van de logins van 24 uur), dan de rest tegelijk.
         v, fields = await self._fields()
-        workers = await self.workers()
+        (workers, outposts, certs, tasks, users, apps, logins, failed,
+         day_failed) = await self._all(self.workers(), self.outposts(), self.certificates(), self.failed_tasks(),
+                                       self.users(), self.applications(), self.recent_events("login"),
+                                       self.failed_events(), self.day_events("login_failed"))
         now = datetime.now(timezone.utc)
         rows = []
-        for o, h in await self.outposts():
+        for o, h in outposts:
             text, lvl = outpost_state(o, h, now)
             last = max((d for d in (_when(x.get("last_seen")) for x in h) if d), default=None)
             versions = sorted({str(x.get("version") or "?") for x in h})
@@ -409,9 +428,7 @@ class Authentik(Integration):
                          cell(", ".join(versions) or "—"),
                          cell({"age": ago(last.timestamp())} if last else "—"),
                          cell(len(o.get("providers") or []))])
-        certs = await self.certificates()
         cert = cert_field(certs, now) if certs else None
-        tasks = await self.failed_tasks()
         task = field("mislukte taken", len(tasks), "warn" if tasks else "ok") if tasks is not None else None
         info = fields + ([cert] if cert else []) + ([task] if task else []) + [
             field("workers", workers if workers is not None else "—",
@@ -425,7 +442,6 @@ class Authentik(Integration):
                                                                "providers"],
              "empty": "Geen outposts (of het token mag ze niet zien).", "rows": rows},
         ]
-        users = await self.users()
         if users is not None:
             admins = [u for u in users if u.get("is_superuser")]
             idle = idle_users(users, now)
@@ -439,21 +455,17 @@ class Authentik(Integration):
         if tasks:
             sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
                              "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})
-        apps = await self.applications()
         if apps is not None:
             sections.append({"kind": "table", "title": "applicaties", "filter": len(apps) > 10,
                              "columns": ["naam", "provider", "naam provider"],
                              "empty": "Geen applicaties.", "rows": [app_row(a) for a in apps]})
-        logins = await self.recent_events("login")
         if logins is not None:
             # Ronde 13 nr. 1: wie er laatst binnenkwam, wanneer en van waar.
             sections.append({"kind": "table", "title": "laatste logins", "columns": ["wanneer", "wie", "IP"],
                              "empty": "Geen logins.", "rows": [login_row(e) for e in logins]})
-        day_failed = await self.day_events("login_failed")
         if day_failed:
             sections.append({"kind": "table", "title": "mislukte logins per IP (24 uur)",
                              "columns": ["IP", "aantal", "geprobeerde namen"], "rows": by_ip(day_failed)})
-        failed = await self.failed_events()
         if failed is not None:
             sections.append({"kind": "table", "title": "laatste mislukte logins", "columns": ["wanneer", "naam", "IP"],
                              "empty": "Geen mislukte logins.", "rows": [login_row(e) for e in failed]})
