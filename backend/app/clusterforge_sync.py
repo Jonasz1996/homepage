@@ -34,6 +34,7 @@ from .integrations.base import cell
 from .integrations.clusterforge import ClusterForge
 from .layout import record_revision
 from .models import Group, Page, Service
+from .schemas import clean_tags
 
 log = logging.getLogger("homepage.clusterforge")
 
@@ -54,6 +55,9 @@ HELD_NAMES = 20
 # het beheer het onderhoud zette; staat er iets anders in maintenance_until, dan zette jij het en blijft het van jou.
 # Elke ronde een uur verder: stopt de sync, dan loopt het onderhoud vanzelf af.
 CF_ONDERHOUD = "cf_onderhoud"
+# Ronde 21 nr. 4: de tags die de sync zet (in de config, om ze bij een volgende sync te kunnen vervangen).
+CF_TAG = "clusterforge"
+CF_TAGS = "cf_tags"
 ONDERHOUD_VOOR = timedelta(hours=1)
 
 
@@ -79,18 +83,34 @@ def critical(s: Service, mark: str, want: str) -> None:
     s.config = cfg
 
 
+def cf_tags(slug: str | None) -> list[str]:
+    """Ronde 21 nr. 4: elke beheerde tegel heeft de tag clusterforge en die van zijn cluster (#clusterforge, #<slug>)."""
+    return clean_tags([CF_TAG, slug or ""])
+
+
+def merge_tags(s: Service, want: list[str]) -> None:
+    """De tags van ClusterForge gelijkzetten, eigen tags op de tegel houden. Wat de sync de vorige keer zette (en nu
+    niet meer klopt, bv. een node in een andere cluster) gaat weg."""
+    before = {t.lower() for t in (s.config or {}).get(CF_TAGS) or []}
+    own = [t for t in (s.tags or []) if t.lower() not in before]
+    s.tags = clean_tags(want + own)
+    s.config = {**(s.config or {}), CF_TAGS: want}
+
+
 def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None) -> tuple[dict, dict]:
     """(groepen {sleutel: naam}, tegels {merk: {...}}) zoals ClusterForge ze nu ziet."""
     groups: dict[str, str] = {}
     tiles: dict[str, dict] = {}
+    slugs: dict[str, str] = {}
     for c in clusters:
         cid = str(c.get("id") or c.get("slug"))
         groups[cid] = str(c.get("name") or c.get("slug"))[:80]
+        slugs[cid] = str(c.get("slug") or cid)
         kind = " · ".join(x for x in (c.get("type"), c.get("environment")) if x)
         tiles[f"cluster:{cid}"] = {"group": cid, "name": str(c.get("name") or c.get("slug"))[:80],
                                    "url": integ.link(c.get("url")), "description": f"cluster{' · ' + kind if kind else ''}",
                                    "config": {"cluster": str(c.get("slug") or cid)}, "icon": "mdi-server-network",
-                                   "order": (0, "")}
+                                   "order": (0, ""), "tags": cf_tags(slugs[cid])}
     for n in nodes or []:
         cid = str(n.get("cluster_id") or "")
         if cid and cid not in groups:
@@ -103,7 +123,7 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
                                     "url": integ.link(n.get("url")), "description": desc[:255] or None,
                                     "config": {"node": str(n["id"])}, "icon": "mdi-server",
                                     "order": (1, str(n.get("hostname") or "").lower()),
-                                    "onderhoud": bool(n.get("maintenance"))}
+                                    "onderhoud": bool(n.get("maintenance")), "tags": cf_tags(slugs.get(cid))}
     return groups, tiles
 
 
@@ -374,8 +394,9 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
             pos = (await db.execute(select(func.coalesce(func.max(Service.position), -1))
                                     .where(Service.group_id == g.id))).scalar_one() + 1
             s = Service(group_id=g.id, name=t["name"], url=(t["url"] or "")[:500] or None, description=t["description"],
-                        icon=t["icon"], position=pos, type="clusterforge", config=config, secrets=base["secrets"],
-                        api_id=base["api_id"], parent_id=src.id, check=dict(CHECK))
+                        icon=t["icon"], position=pos, type="clusterforge", config={**config, CF_TAGS: t["tags"]},
+                        secrets=base["secrets"], api_id=base["api_id"], parent_id=src.id, check=dict(CHECK),
+                        tags=t["tags"])
             if t.get("onderhoud"):
                 maintenance(s, True, when)
             critical(s, mark, want_critical)
@@ -387,7 +408,8 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         def layout(x: Service) -> tuple:
             # Het onderhoud is geen wijziging aan de indeling: geen versie, niet bij "bijgewerkt".
             return (x.name, x.url, x.description, x.group_id,
-                    {k: v for k, v in (x.config or {}).items() if k not in (CF_ONDERHOUD, "kritiek", CF_KRITIEK)},
+                    {k: v for k, v in (x.config or {}).items()
+                     if k not in (CF_ONDERHOUD, "kritiek", CF_KRITIEK, CF_TAGS)},
                     x.api_id)
         before = layout(s)
         s.name, s.url, s.description, s.group_id = t["name"], (t["url"] or "")[:500] or None, t["description"], g.id
@@ -396,6 +418,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
         s.api_id = base["api_id"]
         if not base["api_id"]:
             s.secrets = base["secrets"]
+        merge_tags(s, t["tags"])
         critical(s, mark, want_critical)
         if before != layout(s):
             changed += 1
