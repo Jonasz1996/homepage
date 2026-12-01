@@ -184,3 +184,25 @@ async def test_clusterforge_rol_als_tag(authed, cfn):  # noqa: F811 (fixture)
     await db.refresh(await db.get(Service, db1_id))
     assert "replica" not in (await db.get(Service, db1_id)).tags
     await db.close()
+
+
+async def test_foute_tag_en_kijker(authed):
+    """Ronde 24 nr. 7: een tag die geen tag kan zijn geeft 422; een kijker kan geen onderhoud, hernoemen of export."""
+    from .test_alleen_lezen import _kijker
+
+    await _tiles(authed, ("Plex", ["media"]))
+    long = "x" * 33
+    for path, body in ((f"/api/tags/{long}/maintenance", {"minutes": 30}), ("/api/tags/%3Cscript%3E/rename", {"naar": ""}),
+                       (f"/api/tags/{long}/rename", {"naar": "y"})):
+        r = await authed.post(path, json=body)
+        assert r.status_code == 422, (path, r.text)
+    assert (await authed.get("/api/export?tag=%3Cx%3E")).status_code == 422
+    assert (await authed.get("/api/export?tag=" + "x" * 41)).status_code == 422
+    c, _info = await _kijker(authed)
+    try:
+        assert (await c.post("/api/tags/media/maintenance", json={"minutes": 30})).status_code == 403
+        assert (await c.post("/api/tags/media/rename", json={"naar": ""})).status_code == 403
+        assert (await c.get("/api/export?tag=media")).status_code == 403
+    finally:
+        await c.aclose()
+    assert await _tags(authed, (await authed.get("/api/layout")).json()["pages"][0]["groups"][0]["services"][0]["id"]) == ["media"]
