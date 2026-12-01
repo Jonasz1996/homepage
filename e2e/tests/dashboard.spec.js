@@ -667,6 +667,48 @@ test('zoeken: is:-filters en help', async () => {
   await page.reload()
 })
 
+test('toegankelijkheid: pijltjes in Ctrl+K en naar de inhoud', async () => {
+  // Ronde 26 nr. 6 en 8.
+  const H = { 'X-Requested-With': 'homepage' }
+  const group = (await (await page.request.get('/api/layout', { headers: H })).json()).pages[0].groups[0].id
+  const ids = []
+  for (const name of ['E2E Pijl Een', 'E2E Pijl Twee']) {
+    ids.push((await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name, url: 'http://127.0.0.1:9/', tags: ['e2epijl'] } })).json()).id)
+  }
+  await page.reload()
+  const box = page.getByLabel('Zoeken')
+  await box.fill('#e2epijl')
+  const card = page.locator('.results')
+  await expect(card.getByText('E2E Pijl Twee')).toBeVisible()
+  await box.press('ArrowDown')
+  const first = await page.evaluate(() => document.activeElement?.closest('.results') !== null)
+  expect(first).toBe(true)
+  const before = await page.evaluate(() => document.activeElement?.outerHTML)
+  await page.keyboard.press('ArrowDown')
+  expect(await page.evaluate(() => document.activeElement?.outerHTML)).not.toBe(before)
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(box).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Escape')
+  await expect(box).toBeFocused()
+  await expect(box).toHaveValue('#e2epijl')
+  await box.fill('')
+  // Naar de inhoud: de eerste Tab op de pagina.
+  await page.reload()
+  const skip = page.getByRole('link', { name: 'Naar de inhoud' })
+  await expect(skip).toHaveCount(1)
+  // Het eerste focusbare element van de pagina, en pas zichtbaar met focus.
+  const firstFocusable = await page.evaluate(() => document.querySelector('a[href], button, input, select, textarea')?.textContent)
+  expect(firstFocusable).toBe('Naar de inhoud')
+  await skip.focus()
+  expect((await skip.boundingBox()).y).toBeGreaterThanOrEqual(0)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#inhoud')).toBeFocused()
+  for (const id of ids) await page.request.delete(`/api/services/${id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
