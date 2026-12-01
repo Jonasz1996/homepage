@@ -86,3 +86,24 @@ async def test_token_alleen_eigen_paginas(authed):
 async def test_token_onbekende_pagina(authed):
     r = await authed.post("/api/tokens", json={"name": "x", "paginas": [999999]})
     assert r.status_code == 422 and "999999" in r.json()["detail"]
+
+
+# --- nr. 3: token vernieuwen ------------------------------------------------------------------------------------------
+
+async def test_token_vernieuwen(authed):
+    from .test_later_oidc import _stale
+    from .test_ronde27 import _bare
+    pa, _sa, _pb, _sb = await _twee_paginas(authed)
+    oud = (await authed.post("/api/tokens", json={"name": "ext", "dagen": 30, "paginas": [pa]})).json()
+    r = await authed.post(f"/api/tokens/{oud['id']}/vernieuwen")
+    assert r.status_code == 200, r.text
+    nieuw = r.json()
+    assert nieuw["token"] != oud["token"] and nieuw["name"] == "ext" and nieuw["paginas"] == [pa]
+    assert nieuw["id"] == oud["id"] and nieuw["last_used_at"] is None
+    async with _bare() as c:
+        assert (await c.get("/api/layout", headers={"Authorization": f"Bearer {oud['token']}"})).status_code == 401
+        assert (await c.get("/api/layout", headers={"Authorization": f"Bearer {nieuw['token']}"})).status_code == 200
+    # Een verse 2FA, zoals bij het maken.
+    await _stale(authed)
+    r = await authed.post(f"/api/tokens/{oud['id']}/vernieuwen")
+    assert r.status_code == 403 and r.json()["detail"] == "reauth_required"

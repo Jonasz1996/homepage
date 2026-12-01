@@ -67,6 +67,28 @@ async def create_token(data: TokenIn, request: Request, user: User = Depends(rec
     return {**_out(t), "token": plain}
 
 
+@router.post("/{token_id_}/vernieuwen")
+async def renew_token(token_id_: int, request: Request, user: User = Depends(recent_auth),
+                      db: AsyncSession = Depends(get_db)):
+    """Ronde 29 nr. 3: een nieuw geheim voor je eigen token, met dezelfde naam, pagina's en looptijd (vanaf nu). Het
+    oude werkt meteen niet meer. Eén keer zichtbaar, zoals bij het maken."""
+    t = await db.get(ApiToken, token_id_)
+    if t is None or t.user_id != user.id:
+        raise HTTPException(404, "Onbekend token")
+    now = datetime.now(timezone.utc)
+    if t.expires_at is not None:
+        created = t.created_at if t.created_at.tzinfo else t.created_at.replace(tzinfo=timezone.utc)
+        exp = t.expires_at if t.expires_at.tzinfo else t.expires_at.replace(tzinfo=timezone.utc)
+        t.expires_at = now + max(exp - created, timedelta(days=1))
+    oud = t.prefix
+    plain = apitokens.new_token()
+    t.token_hash, t.prefix, t.created_at = token_id(plain), plain[:10], now
+    t.last_used_at = t.last_ip = None
+    await audit(db, request, user, "api_token_vernieuwd", naam=t.name, prefix=t.prefix, oud=oud)
+    await db.commit()
+    return {**_out(t), "token": plain}
+
+
 @router.delete("/{token_id_}")
 async def revoke_token(token_id_: int, request: Request, user: User = Depends(current_user),
                        db: AsyncSession = Depends(get_db)):
