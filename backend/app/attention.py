@@ -989,10 +989,31 @@ async def sso_groups(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     return out
 
 
+async def lokale_beheerder(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 28 nr. 2 (SSO-principe): met Authentik aan moet er minstens één beheerder zijn die ook zonder Authentik
+    binnenkan, met eigen wachtwoord en 2FA. Anders kan niemand nog iets beheren als Authentik of NPM wegvalt."""
+    from .routers.forwardauth import KEY as FA_KEY, enabled as fa_enabled
+
+    oidc_cfg, fa_cfg = await _state(db, "oidc"), await _state(db, FA_KEY)
+    sso = [n for n, on in (("OIDC", bool(oidc_cfg.get("enabled") and oidc_cfg.get("issuer"))),
+                           ("forward-auth", fa_enabled(fa_cfg))) if on]
+    if not sso:
+        return []
+    rows = (await db.execute(select(User).where(User.role != "kijker"))).scalars()
+    lokaal = [u for u in rows if u.totp_enabled and u.password_hash and not u.password_hash.startswith("!")]
+    if lokaal:
+        return []
+    return [item("lokale-beheerder", "err", "beveiliging", "Geen beheerder kan zonder Authentik aanmelden",
+                 f"Aanmelden via {' en '.join(sso)} staat aan, maar geen enkele beheerder heeft een eigen wachtwoord met "
+                 "2FA. Valt Authentik of NPM weg, dan kan niemand nog iets beheren. Zet voor minstens één beheerder 2FA "
+                 "aan (⚿ → wachtwoord), of op de container: homepage-beheer 2fa-reset.",
+                 {"window": "security", "tab": "password"}, sig=",".join(sso))]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder)
 
 
 log = logging.getLogger("homepage.aandacht")

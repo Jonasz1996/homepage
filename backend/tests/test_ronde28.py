@@ -1,11 +1,12 @@
 """Ronde 28 (BACKLOG.md): lokaal aanmelden blijft het vangnet, API-tokens beter in beeld."""
 
 import httpx
+from sqlalchemy import select
 import pytest
 
 from app import oidc as oidc_lib
 from app import zonderlogin
-from app.models import AppState
+from app.models import AppState, User
 from app.routers import oidc
 
 from .test_buitenaf import CF, _db
@@ -70,3 +71,47 @@ async def test_thuis_geen_check(authed, echte_check, monkeypatch):
     r = (await authed.get("/api/auth/oidc")).json()
     assert r["plat"] is False and r["voorkeur"] is False
     assert echte_check["n"] == 0
+
+
+# --- nr. 2: Aandacht als geen beheerder nog zonder Authentik binnenkan -----------------------------------------------
+
+async def _set_user(username: str, **fields) -> None:
+    agen, db = await _db()
+    u = (await db.execute(select(User).where(User.username == username))).scalar_one()
+    for k, v in fields.items():
+        setattr(u, k, v)
+    await db.commit()
+    await agen.aclose()
+
+
+async def _lokaal() -> list[dict]:
+    """De bron rechtstreeks: met 2FA uit kan de sessie van de test zelf Aandacht niet meer vragen."""
+    from datetime import datetime, timezone
+
+    from app import attention
+    agen, db = await _db()
+    try:
+        return await attention.lokale_beheerder(db, datetime.now(timezone.utc), {})
+    finally:
+        await agen.aclose()
+
+
+async def test_aandacht_geen_lokale_beheerder(authed):
+    assert await _lokaal() == []  # zonder SSO: niets
+    await _oidc()
+    assert await _lokaal() == []  # jonas heeft wachtwoord en 2FA
+    keys = {i["key"] for i in (await authed.get("/api/attention")).json()["items"]}
+    assert "lokale-beheerder" not in keys
+    await _set_user("jonas", totp_enabled=False)
+    (it,) = await _lokaal()
+    assert it["key"] == "lokale-beheerder" and it["level"] == "err" and "OIDC" in it["text"]
+
+
+async def test_aandacht_kijker_telt_niet(authed):
+    """Een kijker met wachtwoord en 2FA kan niets beheren: telt niet als vangnet."""
+    r = await authed.post("/api/users", json={"username": "lezer"})
+    assert r.status_code == 201, r.text
+    await _set_user("lezer", password_hash="$argon2id$x", totp_enabled=True)
+    await _oidc()
+    await _set_user("jonas", totp_enabled=False)
+    assert [i["key"] for i in await _lokaal()] == ["lokale-beheerder"]
