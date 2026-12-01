@@ -264,7 +264,7 @@
               <button class="btn" onclick={koppelCf} disabled={cf.busy || !cf.url.trim() || !cf.token.trim()}>{cf.busy ? 'Bezig…' : 'Ophalen'}</button>
             </div>
             {#if cf.error}<p class="e">{cf.error}</p>{/if}</li>
-          <li><b>Andere tegels</b>: importeer je <code>services.yaml</code> van homepage.dev of een eigen export, of begin
+          <li><b>Andere tegels</b>: importeer je <code>services.yaml</code> van homepage.dev, een eigen export of een back-up van Uptime Kuma, of begin
             met een lege pagina.
             <div class="row"><button class="btn alt" onclick={() => dash.open('import')}>Importeren</button>
               <button class="btn alt" onclick={newPage}>Lege pagina</button></div></li>

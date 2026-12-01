@@ -35,14 +35,15 @@
   }
 </script>
 
-<Modal title="import services.yaml" {onclose} wide>
+<Modal title="importeren" {onclose} wide>
   <p class="hint">
-    Plak je <code>services.yaml</code> van homepage.dev, of een export van dit dashboard.
+    Plak je <code>services.yaml</code> van homepage.dev, een export van dit dashboard, of de back-up van Uptime Kuma
+    (Settings → Backup → Export, JSON): die monitors worden tegels met checks op een pagina "Uptime Kuma".
     Widget-wachtwoorden en API-sleutels worden versleuteld bewaard.
   </p>
   <form onsubmit={go}>
-    <input type="file" accept=".yaml,.yml,text/yaml" onchange={pick} />
-    <label class="lbl" for="imp-text">YAML</label>
+    <input type="file" accept=".yaml,.yml,.json,text/yaml,application/json" onchange={pick} />
+    <label class="lbl" for="imp-text">YAML of JSON</label>
     <textarea id="imp-text" bind:value={text} rows="14" required></textarea>
     <div class="row two">
       <div>

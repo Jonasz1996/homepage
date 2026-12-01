@@ -25,6 +25,29 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 11 (2026-12-01)
+
+1. [x] (#185) **Overstap: een back-up van Uptime Kuma importeren.** Het JSON-bestand uit Kuma (Settings → Backup → Export)
+   wordt tegels met checks: http, keyword, port, ping, dns en push (die krijgt een nieuw push-adres). Zo gaat Kuma
+   uit zonder alles over te tikken.
+2. [ ] **Security: Permissions-Policy.** nginx stuurt ook `Permissions-Policy` (geen camera, microfoon, locatie, ...),
+   naast de CSP en de andere headers.
+3. [ ] **Check: een verwachte header.** Een HTTP-check kan ook nakijken dat een header een waarde bevat (bv.
+   `server` bevat `nginx`, of `x-authentik-...`), zoals de header-conditie van Gatus.
+4. [ ] **UX: de geschiedenis van een tegel als CSV.** In de details een link *CSV* met tijd, status, ms en fout van de
+   gekozen periode, om in een rekenblad te openen.
+5. [ ] **ClusterForge: een node in onderhoud.** Staat een node in ClusterForge op levensfase *onderhoud*, dan staat
+   zijn tegel ook in onderhoud (geen meldingen), en weer gewoon als hij terug *actief* is.
+6. [ ] **SSO: een verouderde Authentik-outpost.** Draait een outpost een oudere versie dan Authentik zelf, dan toont
+   de Authentik-tegel dat (oranje), zodat een vergeten update opvalt.
+7. [ ] **Bugs: ruff ASYNC.** Blokkerende calls in async-code (open(), time.sleep, subprocess) opsporen met de
+   ASYNC-regels en oplossen wat echt blokkeert.
+8. [ ] **Docs: overstappen van Uptime Kuma.** `docs/overstap-kuma.md`: exporteren, importeren, wat er meekomt en wat
+   niet, en de push-adressen in je scripts vervangen.
+9. [ ] **Test: de security-headers van nginx.** Een test die `deploy/nginx-headers.conf` leest en eist dat CSP,
+   nosniff, Referrer-Policy, Permissions-Policy en frame-ancestors erin staan.
+10. [ ] **Test: e2e voor de CSV.** De link in de details geeft een CSV met een kopregel en de juiste kolommen.
+
 ## Ronde 10 (2026-11-30)
 
 1. [x] (#175) **Check: ping met pakketverlies.** Nu stuurt een ping-check één pakket. Voortaan 3 (instelbaar 1-10): de tegel
