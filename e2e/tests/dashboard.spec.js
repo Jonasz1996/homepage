@@ -716,11 +716,20 @@ test('API-token: maken, lezen met het token, intrekken', async ({ browser }) => 
   await sec.getByRole('tab', { name: 'API-tokens' }).click()
   await sec.getByLabel('Naam van het token').fill('e2e-script')
   await sec.getByRole('button', { name: 'Token maken' }).click()
-  const shown = sec.locator('.cmd code')
+  const shown = sec.locator('.cmd code').first()
   await confirm2fa(shown)
   const token = (await shown.textContent()).trim()
   expect(token).toMatch(/^hp_/)
+  // Ronde 28 nr. 6: een curl-voorbeeld met het token en het adres van dit dashboard.
+  const curl = (await sec.locator('.cmd code').nth(1).textContent()).trim()
+  expect(curl).toContain(`Bearer ${token}`)
+  expect(curl).toContain('/api/overzicht?delen=status')
   await expect(sec.locator('tr', { hasText: 'e2e-script' })).toBeVisible()
+  // Ronde 28 nr. 5: ook de tokens van andere accounts, met de eigenaar.
+  await sec.getByLabel('ook de tokens van andere accounts').check()
+  await expect(sec.locator('th', { hasText: /^van$/ })).toBeVisible()
+  await sec.getByLabel('ook de tokens van andere accounts').uncheck()
+  await expect(sec.locator('th', { hasText: /^van$/ })).toHaveCount(0)
   const ctx = await browser.newContext()
   try {
     const ok = await ctx.request.get('/api/layout', { headers: { Authorization: `Bearer ${token}` } })
@@ -737,6 +746,23 @@ test('API-token: maken, lezen met het token, intrekken', async ({ browser }) => 
   }
   await sec.getByRole('button', { name: 'Sluiten' }).click()
   await expect(sec).toHaveCount(0)
+})
+
+test('Authentik plat: het loginscherm toont meteen je eigen login', async ({ browser }) => {
+  // Ronde 28 nr. 1 (SSO-principe): geen doorsturen naar een Authentik dat niet antwoordt.
+  const ctx = await browser.newContext()
+  const p = await ctx.newPage()
+  try {
+    await p.route('**/api/auth/oidc', (r) => r.fulfill({ json: { enabled: true, label: 'Authentik', buiten: true,
+      voorkeur: false, plat: true, forward: false } }))
+    await p.goto('/')
+    await expect(p.getByText('Authentik reageert niet')).toBeVisible()
+    await expect(p.locator('#u')).toBeVisible()
+    await expect(p.locator('#p')).toBeVisible()
+    expect(p.url()).not.toContain('/api/auth/oidc/start')
+  } finally {
+    await ctx.close()
+  }
 })
 
 test('gsm: knoppen achter het menu', async () => {
