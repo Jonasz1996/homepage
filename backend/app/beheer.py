@@ -8,7 +8,7 @@ Gebruik (als root, via deploy/beheer.sh = homepage-beheer, dat de juiste gebruik
                                         of kan niet inloggen?). 2FA uit, alle sessies weg en een tijdelijk wachtwoord
                                         (1 uur geldig). Daarmee inloggen, een eigen wachtwoord kiezen en 2FA opnieuw
                                         instellen. Een gebruikersnaam in plaats van de code kan ook
-  homepage-beheer 2fa-reset [naam]      2FA uit en alle sessies weg: daarna inloggen met je wachtwoord en 2FA opnieuw
+  homepage-beheer 2fa-reset [naam]      2FA uit, alle sessies en API-tokens weg: daarna inloggen met je wachtwoord en 2FA opnieuw
                                         instellen (QR-code)
   homepage-beheer wachtwoord [naam]     een nieuw wachtwoord (minstens 12 tekens), alle sessies weg
   homepage-beheer fabrieksreset         alles wissen zoals Instellingen → Fabrieksreset (vraagt WIS ALLES)
@@ -25,7 +25,7 @@ from sqlalchemy import delete, select
 from .config import get_settings
 from .db import get_maker
 from . import herstel as herstel_code
-from .models import AuditLog, HerstelVerzoek, Session, User
+from .models import ApiToken, AuditLog, HerstelVerzoek, Session, User
 
 ZIN = "WIS ALLES"
 
@@ -70,6 +70,8 @@ async def tfa_reset(naam: str | None) -> int:
         user.totp_secret = None
         user.totp_last_step = None
         n = (await db.execute(delete(Session).where(Session.user_id == user.id))).rowcount
+        # Ronde 27 nr. 8: ook de API-tokens (wie het account overnam, kan er een gemaakt hebben).
+        await db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
         _audit(db, user, "2fa-reset")
         notify(db, "2FA gewist vanaf de commandoregel",
                f"2FA van {user.username} is uitgezet in de container (homepage-beheer); {n} sessies zijn afgemeld. "
@@ -150,6 +152,7 @@ async def herstel(code_of_naam: str | None, uren: int = 1) -> int:
         await db.execute(delete(HerstelVerzoek).where(HerstelVerzoek.user_id == user.id,
                                                       HerstelVerzoek.used_at.is_(None)))
         await webpush.forget_renew(db, user.id)
+        await db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))  # ronde 27 nr. 8
         _audit(db, user, "herstel", uren=uren, met_code=verzoek is not None,
                **({"aangevraagd_vanaf": verzoek.ip} if verzoek else {}))
         notify(db, "Account hersteld vanaf de commandoregel",
