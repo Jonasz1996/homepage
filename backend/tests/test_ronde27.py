@@ -1,0 +1,74 @@
+"""Ronde 27: API-tokens (alleen lezen), Authentik-groep naar een beheerder, certificaatdrempel overal."""
+from datetime import datetime, timedelta, timezone
+
+from httpx import ASGITransport, AsyncClient
+
+from app.main import app
+
+
+def _bare() -> AsyncClient:
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
+async def _token(authed, name="script", **extra) -> dict:
+    r = await authed.post("/api/tokens", json={"name": name, **extra})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+async def test_token_leest_wat_een_kijker_ziet(authed):
+    out = await _token(authed)
+    assert out["token"].startswith("hp_") and out["prefix"] == out["token"][:10]
+    listed = (await authed.get("/api/tokens")).json()
+    assert [t["name"] for t in listed] == ["script"] and "token" not in listed[0]
+    h = {"Authorization": f"Bearer {out['token']}"}
+    async with _bare() as c:
+        assert (await c.get("/api/layout", headers=h)).status_code == 200
+        # Alleen lezen, en alleen wat een kijker mag: geen API's, geen sessies, geen schrijven.
+        assert (await c.get("/api/apis", headers=h)).status_code == 403
+        assert (await c.get("/api/auth/sessions", headers=h)).status_code == 403
+        r = await c.put("/api/favorieten", headers={**h, "X-Requested-With": "homepage"}, json={"ids": []})
+        assert r.status_code == 403
+        r = await c.post("/api/pages", headers={**h, "X-Requested-With": "homepage"}, json={"name": "x"})
+        assert r.status_code == 403
+        # Fout token: 401.
+        assert (await c.get("/api/layout", headers={"Authorization": "Bearer hp_fout"})).status_code == 401
+    listed = (await authed.get("/api/tokens")).json()
+    assert listed[0]["last_used_at"] is not None
+
+
+async def test_token_verloopt_en_intrekken(authed):
+    from sqlalchemy import update
+
+    from app.models import ApiToken
+
+    from .test_ntfy import _db
+    out = await _token(authed, dagen=1)
+    h = {"Authorization": f"Bearer {out['token']}"}
+    agen, db = await _db()
+    await db.execute(update(ApiToken).values(expires_at=datetime.now(timezone.utc) - timedelta(minutes=1)))
+    await db.commit()
+    await agen.aclose()
+    async with _bare() as c:
+        assert (await c.get("/api/layout", headers=h)).status_code == 401
+    other = await _token(authed, name="tweede")
+    assert (await authed.delete(f"/api/tokens/{other['id']}")).status_code == 200
+    async with _bare() as c:
+        assert (await c.get("/api/layout", headers={"Authorization": f"Bearer {other['token']}"})).status_code == 401
+    assert (await authed.delete("/api/tokens/99999")).status_code == 404
+
+
+async def test_token_validatie_en_grens(authed):
+    from app import apitokens
+    for bad in ({"name": ""}, {"name": "a\nb"}, {"name": "x", "dagen": 0}, {"name": "x" * 65}):
+        assert (await authed.post("/api/tokens", json=bad)).status_code == 422, bad
+    for i in range(apitokens.MAX_PER_USER):
+        await _token(authed, name=f"t{i}")
+    assert (await authed.post("/api/tokens", json={"name": "teveel"})).status_code == 409
+
+
+async def test_fout_token_wordt_afgeremd(authed):
+    async with _bare() as c:
+        codes = [(await c.get("/api/layout", headers={"Authorization": f"Bearer hp_fout{i}"})).status_code
+                 for i in range(40)]
+    assert 401 in codes and codes[-1] == 429  # conftest wist de teller na elke test

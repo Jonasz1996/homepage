@@ -19,6 +19,7 @@ from .routers import push
 from .routers import fabrieksreset, favorieten, forwardauth, gebruikers, ntfy as ntfy_router, opruimen, runbooks as runbooks_router, thema, weergave
 from .routers import klokweer, statuspagina, zoekmachine
 from .routers import clusterforge as clusterforge_router
+from .routers import apitokens as apitokens_router
 
 log = logging.getLogger("homepage.api")
 
@@ -122,6 +123,7 @@ app.include_router(favorieten.router)
 app.include_router(statuspagina.router)
 app.include_router(klokweer.router)
 app.include_router(zoekmachine.router)
+app.include_router(apitokens_router.router)
 
 
 @app.middleware("http")
