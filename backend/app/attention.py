@@ -1010,10 +1010,40 @@ async def lokale_beheerder(db: AsyncSession, now: datetime, ctx: dict) -> list[d
                  {"window": "security", "tab": "password"}, sig=",".join(sso))]
 
 
+API_TOKEN_WARN = timedelta(days=7)
+
+
+async def api_tokens(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 28 nr. 3: een API-token (⚿ → API-tokens) dat binnen een week vervalt, of de afgelopen week verviel: een
+    extensie of script dat het gebruikt, stopt dan zonder dat iemand het merkt."""
+    from .models import ApiToken
+
+    rows = (await db.execute(select(ApiToken, User.username).join(User, User.id == ApiToken.user_id)
+                             .where(ApiToken.expires_at.is_not(None)))).all()
+    out = []
+    for t, owner in rows:
+        exp = t.expires_at if t.expires_at.tzinfo else t.expires_at.replace(tzinfo=timezone.utc)
+        if exp - now > API_TOKEN_WARN or now - exp > API_TOKEN_WARN:
+            continue
+        dag = exp.astimezone().strftime("%d/%m %H:%M")
+        if exp <= now:
+            title, text = (f"API-token {t.name} van {owner} is verlopen",
+                           f"Het token {t.name} ({t.prefix}…) werkt sinds {dag} niet meer. Wat het gebruikte (een "
+                           "extensie of script), krijgt nu 401: maak een nieuw token en trek dit in.")
+        else:
+            dagen = -((now - exp) // timedelta(days=1))  # naar boven afgerond: 3 dagen min een seconde is "3 dagen"
+            title = f"API-token {t.name} van {owner} vervalt over {dagen} dag{'en' if dagen != 1 else ''}"
+            text = (f"Het token {t.name} ({t.prefix}…) werkt tot {dag}. Maak op tijd een nieuw token voor de extensie "
+                    "of het script dat het gebruikt.")
+        out.append(item(f"apitoken:{t.id}", "warn", "beveiliging", title, text, {"window": "security", "tab": "tokens"},
+                        sig=f"{t.id}|{exp <= now}"))
+    return out
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens)
 
 
 log = logging.getLogger("homepage.aandacht")
