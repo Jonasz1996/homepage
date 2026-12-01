@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 212,
+    datum: '2026-12-01',
+    titel: 'Authentik: inloggen als een ander',
+    items: ['In het mini dashboard van Authentik staan nu ook wie zich als een ander aanmeldde en fouten in een policy of property mapping, bij verdacht en fouten (24 uur).'],
+    instellen: [],
+  },
+  {
+    nr: 211,
+    datum: '2026-12-01',
+    titel: 'Ping met grotere pakketten',
+    items: ['Een ping-check kan grotere pakketten sturen (Pakketgrootte, zoals ping -s), om een MTU-probleem op een VPN of tunnel te zien. De Kuma-import neemt de pakketgrootte, het aantal pings en de poort van een DNS-monitor over.'],
+    instellen: [],
+  },
+  {
+    nr: 210,
+    datum: '2026-12-01',
+    titel: 'Tags uit Kuma, Dashy en ClusterForge',
+    items: ['Een import uit Uptime Kuma of Dashy neemt de tags mee (zie de voorvertoning). Tegels van ClusterForge krijgen de tags clusterforge en die van hun cluster: #clusterforge toont ze allemaal.'],
+    instellen: [],
+  },
+  {
+    nr: 209,
+    datum: '2026-12-01',
+    titel: 'Tags op tegels',
+    items: ['Geef een tegel tags (media, kritiek, kelder) in het formulier en zoek erop met #media in het zoekveld of met Ctrl+K. De tags staan in de details, komen mee bij dupliceren, export en import, en gaan nooit naar de statuspagina.'],
+    instellen: [],
+  },
+  {
     nr: 208,
     datum: '2026-12-01',
     titel: 'Authentik: verdachte verzoeken',

@@ -9,24 +9,24 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 Tags op tegels (Uptime Kuma, Dashy en Homarr kennen ze; hier nog niet), en de laatste velden van Kuma.
 
-1. [ ] **Tags op tegels.** Per tegel labels (media, kritiek, kelder): in het formulier, bij dupliceren, in de export en
+1. [x] (#280) **Tags op tegels.** Per tegel labels (media, kritiek, kelder): in het formulier, bij dupliceren, in de export en
    import en in de versies. Migratie 0033.
-2. [ ] **Zoeken op tag.** `#media` in het zoekveld bovenaan en in Ctrl+K toont de tegels met die tag; de tags staan
+2. [x] (#281) **Zoeken op tag.** `#media` in het zoekveld bovenaan en in Ctrl+K toont de tegels met die tag; de tags staan
    als kleine labels bij de tegel in de details.
-3. [ ] **Import: tags uit Kuma en Dashy.** De tags van een Kuma-monitor (naam of naam:waarde) en de `tags` van een
+3. [x] (#282) **Import: tags uit Kuma en Dashy.** De tags van een Kuma-monitor (naam of naam:waarde) en de `tags` van een
    item in Dashy komen mee.
-4. [ ] **ClusterForge: tags op de beheerde tegels.** `clusterforge` en de slug van het cluster, zodat `#clusterforge`
+4. [x] (#283) **ClusterForge: tags op de beheerde tegels.** `clusterforge` en de slug van het cluster, zodat `#clusterforge`
    alles van ClusterForge toont.
-5. [ ] **Ping: pakketgrootte.** Zoals Kuma (packetSize): grotere pakketten vinden een MTU-probleem. Ook uit de
+5. [x] (#284) **Ping: pakketgrootte.** Zoals Kuma (packetSize): grotere pakketten vinden een MTU-probleem. Ook uit de
    Kuma-import, samen met het aantal pings (Kuma 2.0) en de poort van een DNS-monitor.
-6. [ ] **SSO: imitaties en policy-fouten in Authentik.** Een beheerder die zich als iemand anders aanmeldt
+6. [x] (#285) **SSO: imitaties en policy-fouten in Authentik.** Een beheerder die zich als iemand anders aanmeldt
    (`impersonation_started`) en fouten in policies of property mappings komen in de tabel *verdacht en fouten*.
-7. [ ] **Security: tags blijven binnen.** Tags gaan niet naar de statuspagina, de badges of de Atom-feed, en een kijker
+7. [x] (#286) **Security: tags blijven binnen.** Tags gaan niet naar de statuspagina, de badges of de Atom-feed, en een kijker
    ziet en vindt alleen tags van de pagina's die hij mag zien (test).
-8. [ ] **Performance: zoeken op tag zonder extra vraag.** De tags zitten al in `/api/layout`: het zoekveld filtert
+8. [x] (#287) **Performance: zoeken op tag zonder extra vraag.** De tags zitten al in `/api/layout`: het zoekveld filtert
    in de browser; een test eist dat de layout niet groter wordt dan nodig (geen lege lijsten in de export).
-9. [ ] **Tests: e2e voor tags.** Een tag geven in het formulier, opslaan, en met `#tag` in het zoekveld terugvinden.
-10. [ ] **Docs, README en changelog.**
+9. [x] (#288) **Tests: e2e voor tags.** Een tag geven in het formulier, opslaan, en met `#tag` in het zoekveld terugvinden.
+10. [x] (#289) **Docs, README en changelog.**
 
 ## Ronde 20 (2026-12-01)
 
