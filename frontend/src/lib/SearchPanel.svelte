@@ -49,8 +49,8 @@
   // Ronde 23 nr. 1: precies één bestaande #tag: onderhoud voor al die tegels in één keer.
   let maintTag = $derived.by(() => {
     if (web || !onlyTags(query)) return null
-    const { tags } = parseQuery(query)
-    if (tags.length !== 1) return null
+    const { tags, not } = parseQuery(query)
+    if (tags.length !== 1 || not.length) return null
     return allTags(dash.services).find((t) => tagKey(t.tag) === tags[0]) || null
   })
   let maintMsg = $state('')

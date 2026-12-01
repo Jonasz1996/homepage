@@ -9,20 +9,24 @@ export function tagKey(tag) {
   return String(tag ?? '').toLowerCase().replace(/\s+/g, '_')
 }
 
-/** Splitst de zoekterm in tags (woorden met # ervoor, zonder #) en gewone tekst. */
+/**
+ * Splitst de zoekterm in tags (woorden met # ervoor, zonder #), uitgesloten tags (`-#test`, ronde 24 nr. 5) en gewone
+ * tekst.
+ */
 export function parseQuery(query) {
   const tags = []
+  const not = []
   const words = []
   for (const w of String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean)) {
-    if (w.startsWith('#')) { if (w.length > 1) tags.push(w.slice(1)) } else words.push(w)
+    if (w.startsWith('-#')) { if (w.length > 2) not.push(w.slice(2)) } else if (w.startsWith('#')) { if (w.length > 1) tags.push(w.slice(1)) } else words.push(w)
   }
-  return { tags, text: words.join(' ') }
+  return { tags, not, text: words.join(' ') }
 }
 
-/** Alleen tags (en minstens één): dan heeft de zoek-API van de server niets toe te voegen. */
+/** Alleen (uitgesloten) tags, en minstens één: dan heeft de zoek-API van de server niets toe te voegen. */
 export function onlyTags(query) {
-  const { tags, text } = parseQuery(query)
-  return tags.length > 0 && !text
+  const { tags, not, text } = parseQuery(query)
+  return tags.length + not.length > 0 && !text
 }
 
 /** Heeft de tegel een tag die zo heet, of zo begint (tijdens het typen: #med vindt media)? */
@@ -35,9 +39,10 @@ export function hasTag(service, tag) {
  * notities en tags. `extra` (ids die de server vond) telt alleen voor de tekst.
  */
 export function serviceMatches(service, query, extra = []) {
-  const { tags, text } = parseQuery(query)
-  if (!tags.length && !text) return false
+  const { tags, not, text } = parseQuery(query)
+  if (!tags.length && !not.length && !text) return false
   if (!tags.every((t) => hasTag(service, t))) return false
+  if (not.some((t) => hasTag(service, t))) return false
   if (!text) return true
   if (extra.includes(service.id)) return true
   return [service.name, service.description, service.url, service.notes, ...(service.tags || [])]
@@ -66,17 +71,17 @@ export function tagSuggestions(services, query, max = 40) {
   const q = String(query || '')
   if (!q.trim() || /\s$/.test(q)) return []
   const words = q.trim().toLowerCase().split(/\s+/)
-  const last = words.pop()
+  const last = words.pop().replace(/^-#/, '#')
   if (!last.startsWith('#')) return []
   const prefix = last.slice(1)
-  const chosen = new Set(words.filter((w) => w.startsWith('#')).map((w) => w.slice(1)))
+  const chosen = new Set(words.filter((w) => /^-?#/.test(w)).map((w) => w.replace(/^-?#/, '')))
   return allTags(services).filter((t) => tagKey(t.tag).startsWith(prefix) && !chosen.has(tagKey(t.tag)))
     .slice(0, max)
 }
 
-/** De zoekterm met het laatste woord vervangen door #tag (en een spatie, zodat de lijst sluit). */
+/** De zoekterm met het laatste woord vervangen door #tag (of -#tag), en een spatie zodat de lijst sluit. */
 export function pickTag(query, tag) {
   const words = String(query || '').trim().split(/\s+/).filter(Boolean)
-  words.pop()
-  return [...words, `#${tagKey(tag)}`].join(' ') + ' '
+  const not = (words.pop() || '').startsWith('-#') ? '-' : ''
+  return [...words, `${not}#${tagKey(tag)}`].join(' ') + ' '
 }
