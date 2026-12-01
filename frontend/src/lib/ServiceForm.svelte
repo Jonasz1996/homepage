@@ -365,7 +365,7 @@
       <div class="full">
         <label class="lbl" for="sf-tags">Tags</label>
         <input id="sf-tags" bind:value={tagsText} placeholder="media, kritiek, kelder" />
-        <p class="hint">Met komma's. Zoek erop met <code>#media</code> in het zoekveld of met Ctrl+K.</p>
+        <p class="hint">Met komma's. Zoek erop met <code>#media</code> in het zoekveld of met Ctrl+K (een spatie typ je als _: <code>#media_server</code>).</p>
       </div>
       <div class="full">
         <label class="lbl" for="sf-icon">Icoon</label>
