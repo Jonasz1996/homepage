@@ -194,7 +194,15 @@
     }
     sw?.addEventListener('message', fromPush)
     sw?.startMessages?.()
-    return () => { stop(); clearInterval(t); sw?.removeEventListener('message', fromPush) }
+    // Ronde 22 nr. 3: een tag in de details aanklikken zoekt erop (de vensters gaan dicht, de resultaten zijn hier).
+    const zoek = (e) => {
+      if (dash.viewer || typeof e.detail !== 'string') return
+      dash.closeAll()
+      query = e.detail
+      setTimeout(() => searchEl?.focus(), 50)
+    }
+    window.addEventListener('hp-zoek', zoek)
+    return () => { stop(); clearInterval(t); sw?.removeEventListener('message', fromPush); window.removeEventListener('hp-zoek', zoek) }
   })
 </script>
 

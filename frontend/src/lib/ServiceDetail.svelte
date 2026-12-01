@@ -161,7 +161,11 @@
       {#if service.url}<a class="url" href={service.url} target="_blank" rel="noopener noreferrer">{service.url}</a>{/if}
       {#if service.tags?.length}
         <div class="tags" title="Zoek met #tag in de zoekbalk (Ctrl+K)">
-          {#each service.tags as t (t)}<span class="tag">#{t}</span>{/each}
+          {#each service.tags as t (t)}
+            {#if dash.viewer}<span class="tag">#{t}</span>
+            {:else}<button class="tag" onclick={() => window.dispatchEvent(new CustomEvent('hp-zoek', { detail: `#${t} ` }))}
+                           title="Alle tegels met #{t}">#{t}</button>{/if}
+          {/each}
         </div>
       {/if}
     </div>
@@ -346,7 +350,9 @@
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px }
   .url { color: var(--muted); font-size: 12.5px; word-break: break-all }
   .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px }
-  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .12); color: var(--muted) }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .12); color: var(--muted); font-family: inherit }
+  button.tag { cursor: pointer }
+  button.tag:hover { color: var(--text-h); border-color: var(--line-2) }
   .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px }
   .kpi { padding: 10px 12px; border-radius: 10px; background: var(--fill); border: 1px solid rgba(255, 255, 255, .08) }
   .kpi b { display: block; font-size: 18px; color: var(--text-h); margin: 2px 0 }
