@@ -226,3 +226,21 @@ def _res(v) -> dict:
     num = lambda x: x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
     return {"disk_free_gb": num(v.get("disk_free_gb")), "disk_free_pct": num(v.get("disk_free_pct")),
             "load": num(v.get("load"))}
+
+
+SCHIJF_PCT, SCHIJF_GB = 10, 2
+
+
+def schijf_problemen(res: dict, now: datetime) -> list[str]:
+    """Ronde 33 nr. 3: nodes met minder dan 10 % of 2 GB vrij (de worker meldt het elke minuut)."""
+    bad = []
+    for h, v in sorted((res or {}).items()):
+        r = _res(v)
+        if not (isinstance(v, dict) and _recent(v.get("at"), now, LEVEND)) or r["disk_free_pct"] is None:
+            continue
+        if r["disk_free_pct"] < SCHIJF_PCT or (r["disk_free_gb"] is not None and r["disk_free_gb"] < SCHIJF_GB):
+            bad.append(f"{h} ({r['disk_free_gb']} GB, {r['disk_free_pct']} %)")
+    if not bad:
+        return []
+    return ["Bijna geen schijfruimte meer op " + ", ".join(bad) + ": de database, logs en back-ups lopen daar vast. "
+            "Ruim op (journalctl --vacuum-time=14d, oude back-ups) of maak de schijf groter."]

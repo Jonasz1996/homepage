@@ -56,3 +56,23 @@ def test_bronnen_alleen_getallen():
     assert nodesleutel._res({"disk_free_gb": "<b>", "disk_free_pct": True, "load": 0.5}) == {
         "disk_free_gb": None, "disk_free_pct": None, "load": 0.5}
     assert nodesleutel._res("rommel") == {"disk_free_gb": None, "disk_free_pct": None, "load": None}
+
+
+async def test_aandacht_schijf_bijna_vol(authed):
+    """Nr. 3: minder dan 10 % of 2 GB vrij op een node die zich recent meldde."""
+    now = datetime.now(timezone.utc)
+    ok = {"disk_free_gb": 50.0, "disk_free_pct": 60.0, "at": now.isoformat()}
+    assert nodesleutel.schijf_problemen({"a": ok}, now) == []
+    probs = nodesleutel.schijf_problemen({"a": ok, "b": {**ok, "disk_free_pct": 8.0},
+                                          "c": {**ok, "disk_free_gb": 1.5},
+                                          "d": {**ok, "disk_free_pct": 1.0, "at": (now - timedelta(hours=3)).isoformat()}},
+                                         now)
+    assert len(probs) == 1 and "b (50.0 GB, 8.0 %)" in probs[0] and "c (1.5 GB" in probs[0] and "d (" not in probs[0]
+    agen, db = await _db()
+    try:
+        db.add(AppState(key=nodesleutel.RES_KEY, value={"hp-vol": {**ok, "disk_free_pct": 3.0}}))
+        await db.flush()
+        items = await attention.node_schijf(db, now, {})
+        assert len(items) == 1 and items[0]["level"] == "err" and "hp-vol" in items[0]["text"]
+    finally:
+        await agen.aclose()
