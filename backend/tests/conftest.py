@@ -110,6 +110,15 @@ def authentik_bereikbaar(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def tokens_vers(monkeypatch):
+    """Het afremmen per token (ronde 29 nr. 4) telt per token-id: elke test begint bij nul (een nieuwe database
+    hergebruikt de id's)."""
+    from app import apitokens
+    monkeypatch.setattr(apitokens, "_minuut", {})
+    monkeypatch.setattr(apitokens, "_gemeld", {})
+
+
+@pytest.fixture(autouse=True)
 def met_login(monkeypatch):
     """De tests melden zich aan zoals vroeger: zonder keuze in ⚿ → van buitenaf geldt hier "altijd aanmelden met 2FA".
     tests/test_zonder_login.py test de stand zonder login."""

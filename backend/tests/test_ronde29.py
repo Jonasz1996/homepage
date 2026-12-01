@@ -107,3 +107,23 @@ async def test_token_vernieuwen(authed):
     await _stale(authed)
     r = await authed.post(f"/api/tokens/{oud['id']}/vernieuwen")
     assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
+
+
+# --- nr. 4: token afremmen ---------------------------------------------------------------------------------------------
+
+async def test_token_afremmen_per_token(authed, monkeypatch):
+    from app import apitokens
+
+    from .test_ronde27 import _bare
+    monkeypatch.setattr(apitokens, "PER_MINUTE", 3)
+    monkeypatch.setattr(apitokens, "_minuut", {})
+    a = (await authed.post("/api/tokens", json={"name": "a"})).json()["token"]
+    b = (await authed.post("/api/tokens", json={"name": "b"})).json()["token"]
+    async with _bare() as c:
+        codes = [(await c.get("/api/version", headers={"Authorization": f"Bearer {a}"})).status_code for _ in range(4)]
+        assert codes == [200, 200, 200, 429]
+        r = await c.get("/api/version", headers={"Authorization": f"Bearer {a}"})
+        assert r.status_code == 429 and 1 <= int(r.headers["retry-after"]) <= 60
+        # Een ander token (ook vanaf hetzelfde IP) en je gewone sessie merken er niets van.
+        assert (await c.get("/api/version", headers={"Authorization": f"Bearer {b}"})).status_code == 200
+    assert (await authed.get("/api/version")).status_code == 200
