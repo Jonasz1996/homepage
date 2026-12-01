@@ -161,7 +161,7 @@ def _verbindingen(tmp_path: Path, **env: str) -> tuple[subprocess.CompletedProce
               {**base, "PATH": f"{fake}:{os.environ['PATH']}", "PSQL_LOG": str(tmp_path / "psql.log"),
                "SYSTEMCTL_LOG": str(tmp_path / "systemctl.log"), "PG_DATA": str(data),
                "HOMEPAGE_DATABASE_URL": "postgresql+asyncpg://homepage@/homepage?host=/var/run/postgresql", **env})
-    read = lambda f: (tmp_path / f).read_text().splitlines() if (tmp_path / f).exists() else []  # noqa: E731
+    read = lambda f: (tmp_path / f).read_text().splitlines() if (tmp_path / f).exists() else []
     return r, read("psql.log"), read("systemctl.log"), (data / "postgresql.auto.conf").read_text()
 
 

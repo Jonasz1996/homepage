@@ -369,7 +369,7 @@ def test_npm_bouwstenen():
     assert npm_mod.nginx_failed({"meta": {}}) is None
     err = npm_mod.nginx_failed({"meta": {"nginx_online": False, "nginx_err": "unknown directive token=abcdef123456"}})
     assert err.startswith("NPM: nginx weigerde de configuratie: unknown directive") and "abcdef123456" not in err
-    lan = lambda *addrs, **kw: npm_mod.lan_only({"clients": [{"address": a, "directive": "allow"} for a in addrs], **kw})  # noqa: E731
+    lan = lambda *addrs, **kw: npm_mod.lan_only({"clients": [{"address": a, "directive": "allow"} for a in addrs], **kw})
     assert lan("192.168.0.0/16")[0] and lan("10.0.0.0/8", "100.64.0.0/10")[0] and lan("100.100.1.2")[0]
     assert lan("192.168.0.0/16", "0.0.0.0/0") == (False, "laat 0.0.0.0/0 toe")
     assert lan("all") == (False, "laat all toe")

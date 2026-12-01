@@ -1469,7 +1469,7 @@ async def fetch_cf(label: str, integ, npm_names: set[str]) -> CfData:  # noqa: C
 async def fetch_npm(label: str, integ) -> NpmData:
     """Alles van één NPM. Zonder proxy hosts mislukt de ronde; zonder access lists of redirection- en 404-hosts wordt
     een naam "niet na te gaan"."""
-    split = lambda v: {x.strip().lower() for x in (v.split(",") if isinstance(v, str) else v or []) if str(x).strip()}  # noqa: E731
+    split = lambda v: {x.strip().lower() for x in (v.split(",") if isinstance(v, str) else v or []) if str(x).strip()}
     d = NpmData(label=label, ip=await routes._npm_ip(integ.base), names=split(integ.config.get("npm_names")),
                 ipv6={str(_ip(x)) for x in split(integ.config.get("npm_ipv6")) if _ip(x)})
     try:

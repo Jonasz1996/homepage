@@ -342,7 +342,7 @@ async def test_selfcheck_uurtotalen(authed, tmp_path, monkeypatch):
     now = datetime.now(timezone.utc)
     db.add(AppState(key=rollup.KEY, value={"until": (rollup.floor_hour(now) - timedelta(days=2)).isoformat()}))
     await db.commit()
-    warn = lambda: authed.get("/api/health/summary")  # noqa: E731
+    warn = lambda: authed.get("/api/health/summary")
     before = (await warn()).json()["warn"]
     v = await sc.run_selfcheck(db, offsite_on=False)
     await db.commit()

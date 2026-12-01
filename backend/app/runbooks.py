@@ -102,7 +102,7 @@ async def execute(maker, run_id: int, steps: list[dict]) -> None:
                     break
     except asyncio.CancelledError:
         status = "gestopt"
-    except Exception:  # noqa: BLE001 - de run nooit op "bezig" laten staan
+    except Exception:  # de run nooit op "bezig" laten staan
         log.exception("runbook %s mislukt", run_id)
         status = "fout"
     finally:

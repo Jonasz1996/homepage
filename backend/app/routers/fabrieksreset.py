@@ -234,7 +234,7 @@ async def reset(data: ResetIn, request: Request, response: Response, user: User 
             await audit(db, request, None, "fabrieksreset", door=who)
             await db.commit()
             break
-        except Exception as e:  # noqa: BLE001 - een deadlock met de worker: nog eens
+        except Exception as e:  # een deadlock met de worker: nog eens
             await db.rollback()
             if attempt == 2 or "deadlock" not in str(e).lower():
                 raise

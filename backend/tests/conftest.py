@@ -22,10 +22,10 @@ os.environ.update(
     HOMEPAGE_SYSLOG_STATE_FILE=str(_tmp / "syslog-verlies.json"),
 )
 
-from app.db import get_db  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models import Base  # noqa: E402
-from app.security import limiter  # noqa: E402
+from app.db import get_db
+from app.main import app
+from app.models import Base
+from app.security import limiter
 
 # Standaard SQLite; zet HOMEPAGE_TEST_DATABASE_URL om tegen PostgreSQL te testen.
 TEST_DB = os.environ.get("HOMEPAGE_TEST_DATABASE_URL", "sqlite+aiosqlite://")

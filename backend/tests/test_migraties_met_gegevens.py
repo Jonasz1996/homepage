@@ -79,7 +79,7 @@ async def timescale(conn: AsyncConnection) -> bool:
 
 async def vul(conn: AsyncConnection, now: datetime) -> dict[str, int]:
     """Iets in elke tabel die er op VAN is, met alleen de kolommen van toen. Geeft de ids van de tegels terug."""
-    d = lambda **kw: now - timedelta(**kw)  # noqa: E731
+    d = lambda **kw: now - timedelta(**kw)
     await _ins(conn, "users", dict(id=1, username="jonas", password_hash=hash_password(PASSWORD),
                                    totp_secret=encrypt(TOTP), totp_enabled=True, created_at=d(days=200),
                                    last_login_at=d(days=1), last_login_ip="192.168.0.10", totp_last_step=None))

@@ -20,11 +20,11 @@ class Nodes:
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         p = req.url.path.removeprefix("/api2/json")
-        ok = lambda d: httpx.Response(200, json={"data": d})  # noqa: E731
+        ok = lambda d: httpx.Response(200, json={"data": d})
         if p == "/cluster/resources":
-            n = lambda name, mem, cpu=.1: {"type": "node", "node": name, "status": "online", "maxmem": mem,  # noqa: E731
+            n = lambda name, mem, cpu=.1: {"type": "node", "node": name, "status": "online", "maxmem": mem,
                                            "mem": mem // 2, "maxcpu": 4, "cpu": cpu}
-            gst = lambda t, v, name, node, mem, st="running": {"type": t, "vmid": v, "name": name, "node": node,  # noqa: E731
+            gst = lambda t, v, name, node, mem, st="running": {"type": t, "vmid": v, "name": name, "node": node,
                                                                "status": st, "mem": mem, "maxmem": mem * 2,
                                                                "cpu": .05, "maxcpu": 2}
             return ok([n("pve50", 16 * GB), n("pve51", 16 * GB), n("pve52", 32 * GB), n("pi5", 8 * GB),

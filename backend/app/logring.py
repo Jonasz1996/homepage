@@ -178,5 +178,5 @@ async def flush_loop(maker: async_sessionmaker, role: str, every: int = FLUSH_EV
             async with maker() as db:
                 if await flush(db, role):
                     await db.commit()
-        except Exception:  # noqa: BLE001 - de ontvanger moet blijven draaien
+        except Exception:  # de ontvanger moet blijven draaien
             log.exception("eigen logregels bewaren mislukt")

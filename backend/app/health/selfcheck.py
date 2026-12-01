@@ -302,12 +302,12 @@ def encrypt_key(secret: bytes, passphrase: str, n: int = 2 ** 15) -> dict:
     salt, nonce = os.urandom(16), os.urandom(12)
     key = _kdf(salt, n).derive(passphrase.encode())
     ct = AESGCM(key).encrypt(nonce, secret, b"homepage-secret-key")
-    b = lambda x: base64.b64encode(x).decode()  # noqa: E731
+    b = lambda x: base64.b64encode(x).decode()
     return {"v": 1, "kdf": "scrypt", "n": n, "r": 8, "p": 1, "salt": b(salt), "nonce": b(nonce), "ct": b(ct)}
 
 
 def decrypt_key(blob: dict, passphrase: str) -> bytes:
-    d = lambda k: base64.b64decode(blob[k])  # noqa: E731
+    d = lambda k: base64.b64decode(blob[k])
     key = _kdf(d("salt"), int(blob["n"])).derive(passphrase.encode())
     return AESGCM(key).decrypt(d("nonce"), d("ct"), b"homepage-secret-key")
 

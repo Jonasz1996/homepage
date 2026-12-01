@@ -225,7 +225,7 @@ async def test_rare_namen_en_veel_bestanden(authed, sftpd, monkeypatch):
 async def test_map_maken_hernoemen_verwijderen_rechten(authed, sftpd):
     root = sftpd["root"]
     _, fs = await _open(authed, sftpd)
-    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)  # noqa: E731
+    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)
     assert (await post("mkdir", path="/nieuw")).status_code == 200
     r = await post("mkdir", path="/nieuw")
     assert r.status_code == 409 and "bestaat al" in r.json()["detail"]
@@ -267,7 +267,7 @@ async def test_bewerken(authed, sftpd):
     (root / "conf").write_bytes(b"a = 1\r\nb = 2\r\n")
     os.chmod(root / "conf", 0o600)
     _, fs = await _open(authed, sftpd)
-    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)  # noqa: E731
+    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)
     r = (await post("read", path="/conf")).json()
     assert r["text"] == "a = 1\nb = 2\n" and r["eol"] == "crlf" and r["mode"] == 0o600
     w = await post("write", path="/conf", text="a = 3\nb = 2\n", eol="crlf", mtime=r["mtime"], size=r["size"])
@@ -331,12 +331,12 @@ async def test_upload_fouten_en_afbreken(authed, sftpd, monkeypatch):
     monkeypatch.setattr(bestanden, "CHUNK", 4)
     root = sftpd["root"]
     _, fs = await _open(authed, sftpd)
-    start = lambda **b: authed.post(f"/api/ssh/files/{fs}/upload", json={"dir": "/", "size": 10, **b})  # noqa: E731
+    start = lambda **b: authed.post(f"/api/ssh/files/{fs}/upload", json={"dir": "/", "size": 10, **b})
     for bad in ("../x", "a/../b", "/abs", "a//b", "", ".", "a/"):
         assert (await start(name=bad)).status_code == 422, bad
     up = (await start(name="x.bin")).json()
     assert up["chunks"] == 3
-    put = lambda i, b: authed.put(f"/api/ssh/files/{fs}/upload/{up['id']}/{i}", content=b)  # noqa: E731
+    put = lambda i, b: authed.put(f"/api/ssh/files/{fs}/upload/{up['id']}/{i}", content=b)
     assert (await put(0, b"abc")).status_code == 400  # te kort
     assert (await put(3, b"ab")).status_code == 400  # bestaat niet
     assert (await put(2, b"abc")).status_code == 400  # het laatste stuk is 2 bytes
@@ -527,7 +527,7 @@ async def test_map_verwijderen_met_backslash_en_halve_mislukking_in_auditlog(aut
     (root / "units" / "mnt-data\\x2d1.mount").write_text("x")
     os.mkdir(bytes(root) + b"/units/caf\xe9")
     _, fs = await _open(authed, sftpd)
-    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)  # noqa: E731
+    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)
     r = await post("delete", paths=["/units"], recursive=True)
     assert r.status_code == 200, r.text
     assert not (root / "units").exists()
@@ -581,7 +581,7 @@ async def test_bewerken_houdt_setuid_en_gemengde_regeleindes(authed, sftpd):
     (root / "script").write_bytes(b"#!/bin/sh\necho a\necho b\r\n")
     (root / "win").write_bytes(b"a\r\nb\r\nc\n")
     _, fs = await _open(authed, sftpd)
-    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)  # noqa: E731
+    post = lambda p, **b: authed.post(f"/api/ssh/files/{fs}/{p}", json=b)
     r = (await post("read", path="/helper")).json()
     assert (await post("write", path="/helper", text="#!/bin/sh\nexit 0\n", mtime=r["mtime"],
                        size=r["size"])).status_code == 200

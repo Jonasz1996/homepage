@@ -21,7 +21,7 @@ LATER = NOW + timedelta(days=200)
 
 
 def _jwt(body: dict) -> str:
-    enc = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")  # noqa: E731
+    enc = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")
     return f"{enc({'alg': 'HS256'})}.{enc(body)}.handtekening"
 
 

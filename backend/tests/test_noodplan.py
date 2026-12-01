@@ -210,7 +210,7 @@ def test_pick_config_en_parsers():
 
     # Maandag 6 uur lokale tijd.
     mon = datetime(2026, 10, 12, 6, 0).astimezone()
-    ago = lambda **kw: (mon - timedelta(**kw)).isoformat()  # noqa: E731
+    ago = lambda **kw: (mon - timedelta(**kw)).isoformat()
     last_week = {"at": ago(days=7)}
     assert not nood.due(last_week, mon - timedelta(minutes=1)) and nood.due(last_week, mon)
     assert not nood.due({"at": mon.isoformat()}, mon + timedelta(hours=1))

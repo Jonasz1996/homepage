@@ -388,7 +388,7 @@ async def _dry(maker: async_sessionmaker, http: HttpClients, svc: Service | None
     Nooit "running" of "history": die sturen de rotatie, de dekking, de aandacht en de checklist."""
     try:
         p = await plan(svc, http, value, manual=False, now=now)
-    except Exception as e:  # noqa: BLE001 - anders probeert de worker het elke minuut opnieuw
+    except Exception as e:  # anders probeert de worker het elke minuut opnieuw
         log.exception("hersteltest (proef)")
         p = proef.plan("Hersteltest: proef mislukt", [], checks=[
             proef.check("plan maken", False, f"Onverwachte fout: {type(e).__name__}")], now=now)
@@ -470,7 +470,7 @@ async def run(maker: async_sessionmaker, http: HttpClients, manual: bool = False
         result["step"] = "klaar"
     except IntegrationError as e:
         result["error"] = str(e)
-    except Exception as e:  # noqa: BLE001 - het resultaat moet altijd bewaard worden
+    except Exception as e:  # het resultaat moet altijd bewaard worden
         log.exception("hersteltest")
         result["error"] = f"Onverwachte fout: {type(e).__name__}"
     finally:

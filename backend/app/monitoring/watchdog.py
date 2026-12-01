@@ -198,7 +198,7 @@ async def healthz(conn: HTTPConnection, db: AsyncSession) -> bool | None:
             st = await ensure_state(db, SEEN_KEY, {})
             st.value = {"at": datetime.now(timezone.utc).isoformat(), "ip": conn.client.host if conn.client else None}
             await db.commit()
-    except Exception:  # noqa: BLE001 - database weg = niet gezond
+    except Exception:  # database weg = niet gezond
         log.exception("healthz: database niet bereikbaar")
         ok = False
     _healthz = (time.monotonic() + HEALTHZ_TTL, ok, db.bind)
