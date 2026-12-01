@@ -16,7 +16,7 @@ op een nieuwe pagina *Uptime Kuma*; groepen uit Kuma worden groepen. Daarna kun 
 gewone pagina en de lege pagina weghalen.
 
 Eerst kijken kan: **Voorvertoning** toont welke tegels er komen, met welke check, en welke monitors zonder check
-meekomen en waarom. Er wordt dan nog niets bewaard.
+meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: die monitors komen niet mee.
 
 ## Wat er meekomt
 

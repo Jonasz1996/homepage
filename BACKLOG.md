@@ -49,7 +49,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    ermee toont. Zonder een recht valt alleen dat deel weg.
 9. [x] (#214) **Test: alle soorten monitors van Kuma.** Een test die elke soort van Uptime Kuma door de import haalt: welke een
    check worden en welke wegvallen, zodat er niets onverwacht verdwijnt.
-10. [ ] **UX: in de voorvertoning kiezen wat je importeert.** Per tegel een vinkje: wat je uitvinkt, komt niet mee.
+10. [x] (#215) **UX: in de voorvertoning kiezen wat je importeert.** Per tegel een vinkje: wat je uitvinkt, komt niet mee.
 
 ## Ronde 12 (2026-12-01)
 
