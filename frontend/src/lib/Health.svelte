@@ -352,13 +352,14 @@
         <div class="host nodes lv-{data.nodes.problemen.length ? 'warn' : 'ok'}" aria-label="nodes van het dashboard">
           <div class="hh"><b>nodes</b><span class="right"><span class="pill lv-{data.nodes.problemen.length ? 'warn' : 'ok'}">{data.nodes.nodes.length} node{data.nodes.nodes.length === 1 ? '' : 's'}</span></span></div>
           <table class="small">
-            <thead><tr><th>node</th><th>code</th><th>gestart</th><th>secret.key</th><th>client secret</th><th>worker</th><th>gemeld</th><th></th></tr></thead>
+            <thead><tr><th>node</th><th>code</th><th>gestart</th><th>klok</th><th>secret.key</th><th>client secret</th><th>worker</th><th>gemeld</th><th></th></tr></thead>
             <tbody>
               {#each data.nodes.nodes as n (n.name)}
                 <tr class:dim={!n.levend}>
                   <td>{n.name}{n.deze ? ' (deze)' : ''}</td>
                   <td><code>{n.code || '?'}</code>{n.stale ? ' · herstart nodig' : ''}</td>
                   <td>{n.started ? ago(n.started) : '?'}</td>
+                  <td class:w={Math.abs(n.skew ?? 0) > 30}>{n.skew == null ? '?' : `${n.skew > 0 ? '+' : ''}${n.skew} s`}</td>
                   <td><code>{n.key || '?'}</code></td>
                   <td>{({ ok: 'leesbaar', fout: 'NIET leesbaar', geen: '–' })[n.oidc] || '?'}</td>
                   <td>{n.worker ? ago(n.worker) : '–'}</td>
