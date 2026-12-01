@@ -35,7 +35,8 @@ DIRECT_CONNECT = 3.0
 
 # Soorten die een protocol spreken (monitoring/protocols.py, ronde 17): Redis, PostgreSQL, MySQL, MQTT, Minecraft en
 # een websocket.
-PROTOCOL_KINDS = ("redis", "postgres", "mysql", "mqtt", "minecraft", "websocket", "mongodb")
+PROTOCOL_KINDS = ("redis", "postgres", "mysql", "mqtt", "minecraft", "websocket", "mongodb",
+                  "rabbitmq")
 
 
 def endpoint_of(host: str, port: int) -> str:

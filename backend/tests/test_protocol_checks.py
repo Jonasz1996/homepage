@@ -441,3 +441,30 @@ async def test_mongodb():
     assert not (await _check("mongodb", _reply(b"HTTP/1.1 400 Bad Request\r\n\r\n" + b"x" * 40))).ok
     assert target_for({"type": "mongodb"}, "http://db.lan") == "db.lan:27017"
     assert kuma_check({"type": "mongodb", "databaseConnectionString": "mongodb://u:p@db.lan:27018/x"})["target"] == "db.lan:27018"
+
+
+# --- RabbitMQ (ronde 18 nr. 2) -------------------------------------------------------------------------------
+
+def _amqp_start(props: dict[str, str]) -> bytes:
+    table = b"".join(bytes([len(k)]) + k.encode() + b"S" + struct.pack("!I", len(v)) + v.encode()
+                     for k, v in props.items())
+    table = b"\x0ccapabilities" + b"F" + struct.pack("!I", 0) + b"\x05debug" + b"t\x01" + table
+    payload = struct.pack("!HHBB", 10, 10, 0, 9) + struct.pack("!I", len(table)) + table
+    payload += struct.pack("!I", 5) + b"PLAIN" + struct.pack("!I", 5) + b"en_US"
+    return struct.pack("!BHI", 1, 0, len(payload)) + payload + b"\xce"
+
+
+async def test_rabbitmq():
+    seen = []
+
+    async def handler(reader, writer):
+        seen.append(await reader.readexactly(8))
+        writer.write(_amqp_start({"product": "RabbitMQ", "version": "3.13.1"}))
+    out = await _check("rabbitmq", handler)
+    assert out.ok and out.note == "RabbitMQ 3.13.1" and seen == [protocols.AMQP_HEADER]
+    assert (await _check("rabbitmq", _reply(_amqp_start({}), 8))).note is None
+    out = await _check("rabbitmq", _reply(b"AMQP\x00\x00\x09\x01", 8))
+    assert not out.ok and "protocolversie" in out.error
+    out = await _check("rabbitmq", _reply(b"HTTP/1.1 400 Bad Request\r\n\r\n", 8))
+    assert not out.ok and "AMQP" in out.error
+    assert target_for({"type": "rabbitmq"}, "http://mq.lan:15672") == "mq.lan:5672"
