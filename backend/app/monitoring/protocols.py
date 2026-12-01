@@ -16,13 +16,14 @@ from urllib.parse import urlsplit
 from .checks import Outcome, _seconds, _short, _ssl_expiry, endpoint_of, tls_context
 
 # De standaardpoort per soort: het doel mag dan alleen een host zijn.
-PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565, "mongodb": 27017}
+PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565, "mongodb": 27017,
+         "rabbitmq": 5672}
 # Met tls (Redis met TLS, MQTTS op 8883): een andere standaardpoort.
 TLS_PORTS = {"redis": 6379, "mqtt": 8883}
 WEBSOCKET = "websocket"
 KINDS = (*PORTS, WEBSOCKET)
 NAMES = {"redis": "Redis", "postgres": "PostgreSQL", "mysql": "MySQL/MariaDB", "mqtt": "MQTT",
-         "minecraft": "Minecraft", "mongodb": "MongoDB", WEBSOCKET: "websocket"}
+         "minecraft": "Minecraft", "mongodb": "MongoDB", "rabbitmq": "RabbitMQ", WEBSOCKET: "websocket"}
 # Zoveel van een antwoord lezen, hoogstens (de statuspagina van Minecraft heeft een icoon in base64).
 MAX_REPLY = 256_000
 LOGIN = "vraagt een login (draait wel)"
@@ -270,6 +271,58 @@ async def mongodb(reader, writer, _host: str, _port: int) -> str | None:
     return f"antwoordt ({str(reply.get('errmsg') or 'ok: 0')[:80]})"
 
 
+# --- RabbitMQ (ronde 18 nr. 2): AMQP 0-9-1 ------------------------------------------------------------------------
+
+AMQP_HEADER = b"AMQP\x00\x00\x09\x01"
+# Zoveel bytes per soort veld in een AMQP-tabel (de rest heeft een lengte ervoor, of kennen we niet).
+_AMQP_FIXED = {"t": 1, "b": 1, "B": 1, "s": 2, "u": 2, "I": 4, "i": 4, "f": 4, "l": 8, "L": 8, "d": 8, "T": 8, "D": 5,
+               "V": 0}
+
+
+def amqp_table(data: bytes) -> dict[str, str]:
+    """De tekstvelden (S) uit een AMQP-veldtabel, zoals product en version. Stopt bij een soort die we niet kennen."""
+    out, i = {}, 0
+    while i < len(data):
+        n = data[i]
+        name = data[i + 1:i + 1 + n].decode("utf-8", "replace")
+        i += 1 + n
+        if i >= len(data):
+            break
+        kind = chr(data[i])
+        i += 1
+        if kind in ("S", "F", "A", "x"):
+            (size,) = struct.unpack("!I", data[i:i + 4])
+            if kind == "S":
+                out[name] = data[i + 4:i + 4 + size].decode("utf-8", "replace")
+            i += 4 + size
+        elif kind in _AMQP_FIXED:
+            i += _AMQP_FIXED[kind]
+        else:
+            break
+    return out
+
+
+async def rabbitmq(reader, writer, _host: str, _port: int) -> str | None:
+    writer.write(AMQP_HEADER)
+    await writer.drain()
+    head = await _read(reader, 7)
+    if head.startswith(b"AMQP"):
+        raise ProtocolError("AMQP-server, maar een andere protocolversie dan 0-9-1")
+    kind, channel, size = struct.unpack("!BHI", head)
+    if kind != 1 or channel != 0 or not 4 <= size <= MAX_REPLY:
+        raise ProtocolError("Geen AMQP-antwoord")
+    payload = await _read(reader, size)
+    if payload[:4] != struct.pack("!HH", 10, 10):  # Connection.Start
+        raise ProtocolError("Geen AMQP-antwoord")
+    try:
+        (tsize,) = struct.unpack("!I", payload[6:10])
+        props = amqp_table(payload[10:10 + tsize])
+    except (struct.error, IndexError):
+        return None
+    product = " ".join(p for p in (props.get("product"), props.get("version")) if p)
+    return product[:80] or None
+
+
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -345,7 +398,7 @@ async def check_websocket(target: str, check: dict) -> Outcome:
 
 Talk = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str, int], Awaitable[str | None]]
 TALK: dict[str, Talk] = {"redis": redis, "postgres": postgres, "mysql": mysql, "mqtt": mqtt, "minecraft": minecraft,
-                         "mongodb": mongodb}
+                         "mongodb": mongodb, "rabbitmq": rabbitmq}
 
 
 async def check_protocol(kind: str, target: str, check: dict) -> Outcome:
