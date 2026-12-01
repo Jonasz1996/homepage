@@ -41,7 +41,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
 5. [x] (#210) **Bugs: ruff PLW.** Een variabele die zichzelf toekent, een lusvariabele die overschreven wordt: nakijken en
    oplossen wat echt fout kan gaan. (Gevonden: geen echte fout; twee overbodige lambda's en een dubbele toekenning opgeruimd. PLW staat aan,
    behalve global voor caches en het normaliseren van een lusvariabele.)
-6. [ ] **UX: een bestand in het importvenster slepen.** Een bestand op het tekstvak laten vallen, in plaats van eerst
+6. [x] (#211) **UX: een bestand in het importvenster slepen.** Een bestand op het tekstvak laten vallen, in plaats van eerst
    *bestand kiezen*.
 7. [ ] **Security: een grens op importeren.** Een import van tienduizenden tegels kan het dashboard traag maken: een
    grens op het aantal tegels per import, met een duidelijke fout.

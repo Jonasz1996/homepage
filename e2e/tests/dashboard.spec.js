@@ -1471,7 +1471,14 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   await menu('Beheer', 'Dashboard bewerken')
   await page.getByRole('button', { name: 'import', exact: true }).click()
   const win = page.getByRole('dialog', { name: 'importeren' })
-  await win.locator('#imp-text').fill(backup)
+  // Ronde 13 nr. 6: het bestand op het tekstvak laten vallen.
+  const dt = await page.evaluateHandle((t) => {
+    const d = new DataTransfer()
+    d.items.add(new File([t], 'Uptime_Kuma_Backup.json', { type: 'application/json' }))
+    return d
+  }, backup)
+  await win.locator('#imp-text').dispatchEvent('drop', { dataTransfer: dt })
+  await expect(win.locator('#imp-text')).toHaveValue(backup)
   await win.getByRole('button', { name: 'Voorvertoning' }).click()
   const pv = win.getByLabel('voorvertoning')
   await expect(pv).toContainText('3 tegels, 2 met een check, 1 zonder check')
