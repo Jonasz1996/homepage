@@ -1,6 +1,8 @@
 """Ronde 22: versies met een samenvatting, ClusterForge-nodetags, Homarr, woord hoofdlettergevoelig, blueprints."""
 from app.layout import DIFF_MAX, layout_diff
 
+from .test_clusterforge_beheer import cfn  # noqa: F401 (fixture)
+
 
 def _snap(services, group="Media", gid=1, page="Thuis"):
     return {"pages": [{"id": 1, "name": page, "groups": [{"id": gid, "name": group, "services": services}]}]}
@@ -38,3 +40,31 @@ async def test_versie_samenvatting(authed):
     d = (await authed.get(f"/api/revisions/{revs[1]['id']}/diff")).json()
     assert d["changes"] == ["tegel Plex erbij in G"]
     assert (await authed.get("/api/revisions/999999/diff")).status_code == 404
+
+
+async def test_clusterforge_nodetags(authed, cfn):  # noqa: F811 (fixture)
+    from app import clusterforge_sync as cfs
+    from app.models import Service
+
+    from .test_clusterforge import _api, _tile
+    from .test_clusterforge_beheer import _state
+    from .test_integrations import _group
+    from .test_meldingen_onderhoud import _db
+
+    assert cfs.node_tags({"tags": ["prod", "<x>", 3, "Prod"]}) == ["prod"] and cfs.node_tags({"tags": "x"}) == []
+    fake, http = cfn
+    fake.nodes[0]["tags"] = ["prod", "mariadb"]
+    src = await _tile(authed, await _group(authed), await _api(authed))
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).status_code == 200
+    _agen, db = await _db()
+    _, tiles = await _state(db)
+    db1 = next(t for t in tiles if t.name == "db1")
+    assert db1.tags == ["clusterforge", "databasecluster", "prod", "mariadb"]
+    db1_id = db1.id
+    # Een tag weg in ClusterForge: ook weg op de tegel.
+    fake.nodes[0]["tags"] = ["prod"]
+    await cfs.sync(db, http)
+    await db.commit()
+    await db.refresh(await db.get(Service, db1_id))
+    assert (await db.get(Service, db1_id)).tags == ["clusterforge", "databasecluster", "prod"]
+    await db.close()
