@@ -5,6 +5,24 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 17 (2026-12-01)
+
+1. [ ] **Bug: omgekeerd keert geen instelfout om.** Een omgekeerde check zonder doel of met een fout doel is nu groen;
+   een instelfout moet een fout blijven.
+2. [ ] **UX: de laatste webhook-fout in het mini dashboard.** Lukt de webhook van een check niet, dan zie je bij de
+   tegel wanneer en waarom.
+3. [ ] **Aandacht: een webhook die blijft falen.** Een webhook die al een uur faalt, staat in ! Aandacht.
+4. [ ] **Performance: webhooks tegelijk.** Eén trage webhook (time-out 10 s) houdt de andere niet meer op.
+5. [ ] **Ontbrekende feature: MongoDB-check.** Zoals Kuma: een `hello` zonder login.
+6. [ ] **Kuma-import: meldingen per monitor.** Een ntfy-melding in Kuma wordt *ook meteen via ntfy*, een webhook,
+   Discord of Slack wordt de webhook van de check.
+7. [ ] **Tests: protocollen met TLS.** Redis, MQTT en wss:// tegen een lokale TLS-server (certificaat, insecure).
+8. [ ] **Statuspagina: responstijd.** Naast de uptime de gemiddelde responstijd van 24 uur, als je dat aanzet.
+9. [ ] **Docs: Uptime Kuma vervangen.** De README en docs/checks.md met de nieuwe soorten, omgekeerd en meldingen per
+   check.
+10. [ ] **Security: geen webhook naar link-local.** Een webhook naar 169.254.x.x (metadata van een cloud) of naar het
+    dashboard zelf wordt geweigerd.
+
 ## Ideeën van Jonas (2026-11-30), eerst
 
 Wat al bestaat, staat erbij; alleen wat ontbreekt wordt gebouwd.
