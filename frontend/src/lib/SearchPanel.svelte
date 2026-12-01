@@ -6,7 +6,7 @@
   import { WINDOWS } from './windows.js'
   import Card from './Card.svelte'
   import ServiceTile from './ServiceTile.svelte'
-  import { onlyTags, serviceMatches } from './tags.js'
+  import { onlyTags, pickTag, serviceMatches, tagSuggestions } from './tags.js'
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
@@ -38,6 +38,13 @@
     // #media: tegels met die tag (ronde 21), de rest van de tekst zoekt zoals altijd, ook in de tags.
     return dash.services.filter((s) => serviceMatches(s, query, found.service_ids)).slice(0, 40)
   })
+
+  // Ronde 22 nr. 2: na # de tags om aan te vullen (alleen # = allemaal, met hun aantal).
+  let tagHits = $derived(web ? [] : tagSuggestions(dash.services, query))
+  function chooseTag(tag) {
+    query = pickTag(query, tag)
+    queueMicrotask(() => document.querySelector('input.search')?.focus())
+  }
 
   const NONE = { groups: [], service_ids: [] }
   let found = $state.raw(NONE)
@@ -173,6 +180,13 @@
 </Card>
 {:else}
 <Card title={`grep -i "${query.trim()}"`} class="results">
+  {#if tagHits.length}
+    <div class="acts tagrow" role="group" aria-label="tags">
+      {#each tagHits as t (t.tag)}
+        <button class="act" onclick={() => chooseTag(t.tag)}>#{t.tag} <span class="src">{t.n}</span></button>
+      {/each}
+    </div>
+  {/if}
   {#if actionResults.length || quickMsg}
     <div class="acts">
       {#each actionResults as a}
@@ -191,7 +205,7 @@
                    zbx={dash.zbx[s.id]} editing={dash.editing} onedit={(svc) => dash.open('service', { service: svc })}
                    ondetail={(svc) => dash.open('detail', { service: svc })} />
     {:else}
-      {#if !actionResults.length && !foundGroups.length}
+      {#if !actionResults.length && !foundGroups.length && !tagHits.length}
         <!-- Ronde 6 nr. 9: niets gevonden, dan de tip dat ?vraag op het web zoekt, met een knop die het meteen doet.
              De zoekterm gaat pas naar buiten na de klik. -->
         <div class="none">
