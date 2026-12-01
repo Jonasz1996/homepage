@@ -86,3 +86,31 @@ async def test_aandacht_groep_naar_beheerder(authed):
     await authed.put("/api/auth/forward/settings", json={"enabled": False, "groups": {"homepage-admins": "jonas"}})
     items = (await authed.get("/api/attention")).json()["items"]
     assert not [i for i in items if i["key"].startswith("ssogroep:")]
+
+
+async def test_certificaatbadge_volgt_drempel(authed):
+    """Ronde 27 nr. 4: oranje vanaf de cert_days van de check, niet altijd 14."""
+    from sqlalchemy import select
+
+    from app.models import Service, ServiceState
+    from app.routers import statuspagina
+
+    from .test_statuspagina import _db, _fill
+    statuspagina._cache.clear()
+    statuspagina._badge_cache.clear()
+    agen, db = await _db()
+    plex, _nas = await _fill(db)
+    st = (await db.execute(select(ServiceState).where(ServiceState.service_id == plex))).scalar_one()
+    st.cert_expires_at = datetime.now(timezone.utc) + timedelta(days=20, hours=1)
+    await db.commit()
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "name": "Films"}]})
+    async with _bare() as anon:
+        r = await anon.get(f"/api/openbaar/badge/{plex}/certificaat.svg")
+        assert ">20 dagen<" in r.text and "#3fb950" in r.text
+        svc = await db.get(Service, plex)
+        svc.check = {**(svc.check or {}), "type": "http", "target": "https://x.example", "cert_days": 30}
+        await db.commit()
+        statuspagina._badge_cache.clear()
+        r = await anon.get(f"/api/openbaar/badge/{plex}/certificaat.svg")
+        assert "#d29922" in r.text
+    await agen.aclose()

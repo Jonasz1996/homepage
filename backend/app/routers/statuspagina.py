@@ -26,6 +26,7 @@ from ..db import get_db
 from ..deps import audit, current_user, limit_ip
 from ..models import AppState, Event, MaintenanceWindow, Service, ServiceState, User
 from ..monitoring import planned, rollup
+from ..monitoring.engine import cert_days
 
 router = APIRouter(tags=["statuspagina"])
 
@@ -396,7 +397,9 @@ async def _badge_data(db: AsyncSession, service_id: int) -> dict:
     state = (await db.execute(select(ServiceState).where(ServiceState.service_id == service_id))).scalar_one_or_none()
     data = {**found[0][1], "ms_1h": hour[(service_id, 0)].avg if (service_id, 0) in hour else None,
             "ms_24h_badge": day[(service_id, 0)].avg if (service_id, 0) in day else None,
-            "cert_expires": _utc(state.cert_expires_at) if state is not None else None}
+            "cert_expires": _utc(state.cert_expires_at) if state is not None else None,
+            # Ronde 27 nr. 4: oranje vanaf de drempel van de check zelf (cert_days), zoals Aandacht.
+            "cert_warn": cert_days(svc.check if (svc := await db.get(Service, service_id)) else None)}
     if len(_badge_cache) > 500:
         _badge_cache.clear()
     _badge_cache[key] = (time.monotonic() + CACHE_S, data)
@@ -469,6 +472,7 @@ async def badge_cert(service_id: int, label: str | None = Label, db: AsyncSessio
     if until is None:
         return _svg(badge_svg(name, "—", "#8b949e"))
     days = int((until - datetime.now(timezone.utc)).total_seconds() // 86400)
-    color = "#3fb950" if days >= CERT_WARN_DAYS else "#d29922" if days >= CERT_ERR_DAYS else "#e5534b"
+    warn = x.get("cert_warn") or CERT_WARN_DAYS
+    color = "#3fb950" if days >= warn else "#d29922" if days >= CERT_ERR_DAYS else "#e5534b"
     value = "verlopen" if days < 0 else "1 dag" if days == 1 else f"{days} dagen"
     return _svg(badge_svg(name, value, color))
