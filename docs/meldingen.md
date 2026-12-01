@@ -61,6 +61,8 @@ Verder:
 
 - **Beveiligingsmeldingen meteen** (aanmeldingen, iets dat stilgelegd werd): standaard aan.
 - **Ook een bericht op een rustige dag**: standaard uit. Zonder meldingen stuurt het dan niets.
+- **Nachtrust** (bv. 23:00 tot 7:00, Brusselse tijd): dan komt alleen wat rood is (een storing en het herstel ervan)
+  meteen; oranje (traag, twijfel, beveiliging in het oranje) wacht op de samenvatting. Standaard geen.
 - De samenvatting vat per storing samen ("NAS down 14:02, hersteld 14:20"), ook wat al meteen verstuurd werd.
 - Lukt versturen niet, dan probeert de worker opnieuw. Een kritieke melding die te lang niet weg raakte, komt alleen
   nog in de samenvatting.

@@ -35,8 +35,10 @@
   }
 
   const bewaar = () => run(async () => {
-    const { aan, url, topic, uur, niveau, rustig, beveiliging, link } = cfg
-    const body = { aan, url: url.trim(), topic: topic.trim(), uur: +uur, niveau, rustig, beveiliging, link: link.trim() }
+    const { aan, url, topic, uur, niveau, rustig, beveiliging, link, nacht_van, nacht_tot } = cfg
+    const nacht = (v) => (v === '' || v == null ? null : +v)
+    const body = { aan, url: url.trim(), topic: topic.trim(), uur: +uur, niveau, rustig, beveiliging, link: link.trim(),
+                   nacht_van: nacht(nacht_van), nacht_tot: nacht(nacht_tot) }
     if (token.trim()) body.token = token.trim()
     else if (wisToken) body.token = ''
     cfg = await api('/ntfy', { method: 'PUT', body })
@@ -90,6 +92,20 @@
         <select id="nt-uur" bind:value={cfg.uur}>
           {#each Array.from({ length: 24 }, (_, i) => i) as h}<option value={h}>{h}:00</option>{/each}
         </select>
+      </div>
+      <div>
+        <label class="lbl" for="nt-nv">nachtrust (alleen rood meteen)</label>
+        <span class="nacht">
+          <select id="nt-nv" bind:value={cfg.nacht_van} aria-label="nachtrust vanaf">
+            <option value={null}>geen</option>
+            {#each Array.from({ length: 24 }, (_, i) => i) as h}<option value={h}>{h}:00</option>{/each}
+          </select>
+          tot
+          <select bind:value={cfg.nacht_tot} aria-label="nachtrust tot">
+            <option value={null}>geen</option>
+            {#each Array.from({ length: 24 }, (_, i) => i) as h}<option value={h}>{h}:00</option>{/each}
+          </select>
+        </span>
       </div>
       <div>
         <label class="lbl" for="nt-niv">in de samenvatting</label>
@@ -152,4 +168,5 @@
          border: 1px solid var(--line-2); border-radius: 8px }
   .lst li { padding: 3px 8px }
   .lst li + li { border-top: 1px solid var(--line-2) }
+  .nacht { display: flex; gap: 6px; align-items: center; font-size: 12px }
 </style>

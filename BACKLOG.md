@@ -5,6 +5,24 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 26 (2026-12-01)
+
+Rust 's nachts, een eigen certificaatdrempel, en het dashboard bruikbaar met een schermlezer en het toetsenbord.
+
+1. [ ] **ntfy: nachtrust.** Tussen twee uren (bv. 23 tot 7) alleen rood meteen; oranje wacht op de samenvatting.
+2. [ ] **Web Push volgt de nachtrust.** Dezelfde uren ook voor meldingen op de gsm: 's nachts alleen rood.
+3. [ ] **Checks: certificaatdrempel per check.** Hoeveel dagen vooraf *Aandacht* waarschuwt (standaard 14), per tegel, zoals
+   de drempel per monitor in Uptime Kuma.
+4. [ ] **Toegankelijkheid: storingen voorlezen.** Een tegel die down gaat of herstelt, wordt via een `aria-live`-regio
+   gemeld aan een schermlezer.
+5. [ ] **Toegankelijkheid: de stand als tekst.** Ook *werkt* staat (onzichtbaar) op de tegel, zodat de stand niet alleen
+   een kleur is.
+6. [ ] **Toegankelijkheid: pijltjes in Ctrl+K.** ↓ vanuit het zoekveld naar de resultaten, ↑/↓ ertussen, Escape terug.
+7. [ ] **Security: nachtrust en drempel gevalideerd.** Foute uren of dagen geven 422; een kijker kan ze niet wijzigen (test).
+8. [ ] **Toegankelijkheid: "naar de inhoud".** Een link die bij Tab als eerste verschijnt en de kopbalk overslaat.
+9. [ ] **Tests: e2e.** Pijltjes in Ctrl+K, de link naar de inhoud en de nachtrust in het venster.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 25 (2026-12-01)
 
 Zoeken op de stand van een tegel, homepage.dev-bladwijzers en Dashy als export, en tokens die nooit verlopen.

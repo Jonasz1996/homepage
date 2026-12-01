@@ -21,7 +21,8 @@ from ..security import encrypt
 router = APIRouter(prefix="/api/ntfy", tags=["ntfy"])
 
 # Wat de browser mag zien: geen token, geen cursors.
-PUBLIC = ("aan", "url", "topic", "uur", "niveau", "rustig", "beveiliging", "link", "laatst_ok", "laatste_fout",
+PUBLIC = ("aan", "url", "topic", "uur", "niveau", "rustig", "beveiliging", "link", "nacht_van", "nacht_tot",
+          "laatst_ok", "laatste_fout",
           "laatste_fout_op", "laatste_dag_ok")
 
 
@@ -41,6 +42,9 @@ class InstellingenIn(BaseModel):
     rustig: bool = False
     beveiliging: bool = True
     link: str = Field(default="", max_length=300)
+    # Ronde 26 nr. 1: nachtrust (uur van, uur tot); allebei leeg = geen.
+    nacht_van: int | None = Field(default=None, ge=0, le=23)
+    nacht_tot: int | None = Field(default=None, ge=0, le=23)
 
 
 class KritiekIn(BaseModel):
@@ -83,9 +87,12 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
         raise HTTPException(422, "Vul eerst een topic in")
     if link and not ntfy.url_ok(link):
         raise HTTPException(422, "De link moet een http(s)-adres zijn")
+    if (data.nacht_van is None) != (data.nacht_tot is None) or (data.nacht_van is not None
+                                                                 and data.nacht_van == data.nacht_tot):
+        raise HTTPException(422, "Nachtrust: geef een beginuur en een ander einduur (of laat allebei leeg)")
     st = await ntfy.state(db)
     old = ntfy.settings(st.value)
-    value = {**st.value, "aan": data.aan, "url": url, "topic": topic, "uur": data.uur, "niveau": data.niveau,
+    value = {**st.value, "nacht_van": data.nacht_van, "nacht_tot": data.nacht_tot, "aan": data.aan, "url": url, "topic": topic, "uur": data.uur, "niveau": data.niveau,
              "rustig": data.rustig, "beveiliging": data.beveiliging, "link": link}
     if data.token is not None:
         value["token"] = encrypt(data.token.strip()) if data.token.strip() else None
