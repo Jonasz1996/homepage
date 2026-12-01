@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .. import apitokens, viewer
 from ..db import get_db
 from ..deps import audit, current_user, notify, recent_auth
-from ..models import ApiToken, User
+from ..models import ApiToken, Page, User
 from ..security import token_id
 
 router = APIRouter(prefix="/api/tokens", tags=["api-tokens"])
@@ -20,11 +20,13 @@ class TokenIn(BaseModel):
     name: str = Field(min_length=1, max_length=64, pattern=r"^[^\x00-\x1f\x7f]+$")
     # Geldig voor zoveel dagen; leeg = tot je het intrekt.
     dagen: int | None = Field(default=None, ge=1, le=3650)
+    # Ronde 29 nr. 2: alleen deze pagina's; leeg of weg = alles wat het account ziet.
+    paginas: list[int] | None = Field(default=None, max_length=100)
 
 
 def _out(t: ApiToken, owner: str | None = None) -> dict:
     out = {"id": t.id, "name": t.name, "prefix": t.prefix, "created_at": t.created_at, "expires_at": t.expires_at,
-           "last_used_at": t.last_used_at, "last_ip": t.last_ip}
+           "last_used_at": t.last_used_at, "last_ip": t.last_ip, "paginas": t.paginas}
     return {**out, "owner": owner} if owner is not None else out
 
 
@@ -45,13 +47,20 @@ async def create_token(data: TokenIn, request: Request, user: User = Depends(rec
     n = (await db.execute(select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id))).scalar_one()
     if n >= apitokens.MAX_PER_USER:
         raise HTTPException(409, f"Hoogstens {apitokens.MAX_PER_USER} tokens; trek er eerst een in")
+    paginas = None
+    if data.paginas:
+        paginas = sorted(set(data.paginas))
+        found = set((await db.execute(select(Page.id).where(Page.id.in_(paginas)))).scalars())
+        if missing := [i for i in paginas if i not in found]:
+            raise HTTPException(422, f"Onbekende pagina: {', '.join(map(str, missing))}")
     plain = apitokens.new_token()
     now = datetime.now(timezone.utc)
     t = ApiToken(user_id=user.id, name=data.name.strip(), token_hash=token_id(plain), prefix=plain[:10], created_at=now,
-                 expires_at=now + timedelta(days=data.dagen) if data.dagen else None)
+                 expires_at=now + timedelta(days=data.dagen) if data.dagen else None, paginas=paginas)
     db.add(t)
     await db.flush()
-    await audit(db, request, user, "api_token_aangemaakt", naam=t.name, prefix=t.prefix)
+    await audit(db, request, user, "api_token_aangemaakt", naam=t.name, prefix=t.prefix,
+                **({"paginas": paginas} if paginas else {}))
     notify(db, "API-token aangemaakt", f"{user.username} maakte het token {t.name} ({t.prefix}…), alleen lezen.",
            level="info", source="auth")
     await db.commit()
