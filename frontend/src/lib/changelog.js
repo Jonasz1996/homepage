@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 170,
+    datum: '2026-12-01',
+    titel: 'Eén pagina exporteren',
+    items: ['In de bewerkmodus staat naast export een knop export pagina: alleen de pagina die open staat, als YAML. Importeren zet ze terug als nieuwe pagina, ook op een ander dashboard. Geheimen gaan niet mee.'],
+    instellen: [],
+  },
+  {
     nr: 169,
     datum: '2026-12-01',
     titel: 'Importeren uit Dashy',

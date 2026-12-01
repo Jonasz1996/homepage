@@ -87,7 +87,7 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
 - import van je homepage.dev `services.yaml` (widget-wachtwoorden en API-sleutels worden versleuteld bewaard) of van
   een back-up van Uptime Kuma (monitors worden tegels met checks) of de `conf.yml` van Dashy; hoogstens 2000 tegels
   per import
-- export naar YAML, en een versiegeschiedenis van de layout waarmee je elke wijziging terugzet
+- export naar YAML (alles of één pagina), en een versiegeschiedenis van de layout waarmee je elke wijziging terugzet
 - eigen meldingencentrum in de titelbalk (bv. login vanaf een nieuw IP). *Wis gelezen* laat meldingen staan die nog
   niet naar je gsm gestuurd zijn
 - zoeken met `Ctrl+K` of `/`, Enter opent het eerste resultaat. Begin je met `?` (`?proxmox backup`), dan zoekt
