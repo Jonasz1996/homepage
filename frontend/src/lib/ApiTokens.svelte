@@ -38,7 +38,8 @@
   2FA-app. Een token kan alleen <b>lezen</b> wat een kijker ziet (de tegels en hun status), ook dat van een beheerder.
   Stuur het mee als <code>Authorization: Bearer hp_…</code>.</p>
 {#if error}<p class="err">{error}</p>{/if}
-<form class="row" onsubmit={create}>
+<!-- data-nodirty: een token maken is meteen bewaard; sluiten hoeft niets te vragen. -->
+<form class="row" data-nodirty onsubmit={create}>
   <input aria-label="Naam van het token" placeholder="naam, bv. firefox-extensie" maxlength="64" bind:value={name} required />
   <input class="days" type="number" min="1" max="3650" aria-label="Geldig voor zoveel dagen" placeholder="dagen (leeg = altijd)" bind:value={dagen} />
   <button class="btn" disabled={!name.trim()}>Token maken</button>
