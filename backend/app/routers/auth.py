@@ -686,6 +686,42 @@ async def audit_log(before_id: int | None = None, action: str | None = None, lim
             "more": len(rows) == limit}
 
 
+AUDIT_CSV_MAX = 10_000
+
+
+@router.get("/audit.csv")
+async def audit_csv(request: Request, action: str | None = None, ip: str | None = None, wie: str | None = None,
+                    user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Ronde 30 nr. 2: het auditlog als CSV, met dezelfde filters, nieuwste eerst, hoogstens AUDIT_CSV_MAX regels.
+    Cellen nooit als formule (csv_cell). Het downloaden zelf komt ook in het log."""
+    import json as _json
+
+    from fastapi.responses import StreamingResponse
+
+    from ..config import tzinfo
+    from .monitoring import csv_cell
+
+    rows = (await db.execute((await _audit_query(db, action, ip, wie)).limit(AUDIT_CSV_MAX))).scalars().all()
+    names = {u.id: u.username for u in (await db.execute(select(User))).scalars()}
+    await audit(db, request, user, "export_auditlog", regels=len(rows),
+                **{k: v[:64] for k, v in (("soort", action), ("ip", ip), ("wie", wie)) if v})
+    await db.commit()
+    tz = tzinfo()
+
+    def lines():
+        yield "tijd,wie,wat,ip,details\r\n"
+        for a in rows:
+            ts = a.ts if a.ts.tzinfo else a.ts.replace(tzinfo=timezone.utc)
+            yield ",".join(csv_cell(v) for v in (
+                ts.astimezone(tz).isoformat(timespec="seconds"), names.get(a.user_id, ""), a.action, a.ip or "",
+                _json.dumps(a.detail or {}, ensure_ascii=False, separators=(",", ":"), default=str))) + "\r\n"
+
+    stamp = datetime.now(tz).strftime("%Y%m%d-%H%M")
+    return StreamingResponse(lines(), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="auditlog-{stamp}.csv"',
+                                      "Cache-Control": "no-store"})
+
+
 # --- wie al via een groep binnenkwam (ronde 5 nr. 3) ----------------------------------------------------------------
 
 @router.get("/groep-logins")
