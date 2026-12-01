@@ -20,3 +20,9 @@ export function loadRecent(store = globalThis.localStorage) {
 export function saveRecent(list, store = globalThis.localStorage) {
   try { store?.setItem(KEY, JSON.stringify(list.slice(0, MAX))) } catch { /* geen opslag: niet erg */ }
 }
+
+// Ronde 31 nr. 7: de lijst wissen (knopje "wis" in de rij).
+export function clearRecent(store = globalThis.localStorage) {
+  try { store?.removeItem(KEY) } catch { /* geen opslag: niet erg */ }
+  return []
+}

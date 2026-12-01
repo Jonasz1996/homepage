@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addRecent, loadRecent, saveRecent, KEY } from './recent.js'
+import { addRecent, clearRecent, loadRecent, saveRecent, KEY } from './recent.js'
 
 test('nieuwste eerst, geen dubbels, hoogstens vijf', () => {
   let l = []
@@ -25,4 +25,12 @@ test('opslag kapot of afwezig: lege lijst, geen fout', () => {
   assert.deepEqual(loadRecent(store), ['nas', 'plex'])
   m.set(KEY, '{"geen":"lijst"}')
   assert.deepEqual(loadRecent(store), [])
+})
+
+test('wissen: lege lijst en niets meer in de opslag, ook als de opslag kapot is', () => {
+  const m = new Map([[KEY, '["nas"]']])
+  const store = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }
+  assert.deepEqual(clearRecent(store), [])
+  assert.deepEqual(loadRecent(store), [])
+  assert.deepEqual(clearRecent({ removeItem: () => { throw new Error('geblokkeerd') } }), [])
 })
