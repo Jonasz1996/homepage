@@ -617,8 +617,9 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
 
 
 def _export_check(check: dict | None) -> dict | None:
-    """De check zonder het webhook-adres (Discord en Slack zetten de sleutel in het adres)."""
-    return {k: v for k, v in check.items() if k != "webhook"} if check else None
+    """De check zonder het webhook-adres (Discord en Slack zetten de sleutel in het adres) en zonder de community van
+    SNMP (ronde 18 nr. 6: een wachtwoord)."""
+    return {k: v for k, v in check.items() if k not in ("webhook", "community")} if check else None
 
 
 def _hd_service(s) -> dict:

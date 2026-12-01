@@ -34,10 +34,15 @@
   let tlsName = $state(c0.tls_name || '')
   let starttls = $state(c0.starttls || '')
   let dnsExpect = $state(c0.expect || '')
+  // Ronde 18 nr. 6: SNMP v2c.
+  let snmpCommunity = $state(c0.community || '')
+  let snmpOid = $state(c0.oid || '')
+  let snmpExpect = $state(c0.type === 'snmp' ? c0.expect || '' : '')
   let dnsRecord = $state(c0.record || 'A')
   // Ronde 17: soorten die een protocol spreken (zoals Uptime Kuma), met hun standaardpoort.
   const PROTOCOLS = { redis: ['Redis', 6379], postgres: ['PostgreSQL', 5432], mysql: ['MySQL / MariaDB', 3306],
-    mqtt: ['MQTT', 1883], mongodb: ['MongoDB', 27017], rabbitmq: ['RabbitMQ', 5672], sqlserver: ['SQL Server', 1433], kafka: ['Kafka', 9092], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
+    mqtt: ['MQTT', 1883], mongodb: ['MongoDB', 27017], rabbitmq: ['RabbitMQ', 5672], sqlserver: ['SQL Server', 1433], kafka: ['Kafka', 9092],
+    steam: ['gameserver (Steam/Source)', 27015], snmp: ['SNMP', 161], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
   const LOCAL = ['http', 'tcp', 'ping', 'dns', ...Object.keys(PROTOCOLS)]
   const targetHint = (t) => t === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.0.10:22'
     : t === 'ping' ? 'leeg = host uit de URL, of 192.168.0.10'
@@ -212,6 +217,12 @@
         ...(starttls ? { starttls } : {}),
         ...(checkInsecure ? { insecure: true } : {}),
         ...(!certNotify ? { cert_notify: false } : {}),
+      })
+    } else if (t === 'snmp') {
+      Object.assign(c, {
+        ...(snmpCommunity.trim() ? { community: snmpCommunity.trim() } : {}),
+        ...(snmpOid.trim() ? { oid: snmpOid.trim() } : {}),
+        ...(snmpExpect.trim() ? { expect: snmpExpect.trim() } : {}),
       })
     } else if (t === 'dns') {
       Object.assign(c, {
@@ -406,6 +417,22 @@
             <input id="sf-to3" type="text" inputmode="numeric" bind:value={checkTimeout} placeholder="10" />
           </div>
         </div>
+        {#if checkType === 'snmp'}
+          <div class="grid">
+            <div>
+              <label class="lbl" for="sf-comm">Community (v2c)</label>
+              <input id="sf-comm" type="password" autocomplete="off" bind:value={snmpCommunity} placeholder="leeg = public" />
+            </div>
+            <div>
+              <label class="lbl" for="sf-oid">OID (optioneel)</label>
+              <input id="sf-oid" bind:value={snmpOid} placeholder="leeg = sysUpTime (1.3.6.1.2.1.1.3.0)" />
+            </div>
+            <div>
+              <label class="lbl" for="sf-sexp">Verwachte waarde (bevat, optioneel)</label>
+              <input id="sf-sexp" bind:value={snmpExpect} placeholder="bv. Linux" />
+            </div>
+          </div>
+        {/if}
       {/if}
       {#if checkType === 'http'}
         <label class="chk tls"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend, bv. Proxmox op :8006)</label>

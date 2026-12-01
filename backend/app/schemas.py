@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 CHECK_TYPES = ("http", "tcp", "ping", "dns", "push", "container", "api",
                # Ronde 17 (zoals Uptime Kuma): een protocol spreken, zie monitoring/protocols.py.
                "redis", "postgres", "mysql", "mqtt", "minecraft", "websocket", "mongodb",
-               "rabbitmq", "sqlserver", "kafka")
+               "rabbitmq", "sqlserver", "kafka", "steam", "snmp")
 PROTOCOL_TYPES = CHECK_TYPES[7:]
 # Soorten die hier draaien (niet in de worker met de database): die kunnen ook "traag" en omgekeerd.
 LOCAL_TYPES = ("http", "tcp", "ping", "dns", *PROTOCOL_TYPES)
@@ -111,6 +111,9 @@ class CheckIn(BaseModel):
     # Eerst STARTTLS (ronde 8 nr. 2): SMTP op 587, IMAP op 143, POP3 op 110.
     starttls: Literal["smtp", "imap", "pop3"] | None = None
     expect: str | None = Field(default=None, max_length=255)
+    # snmp (ronde 18 nr. 6): v2c, de community (gaat niet mee in een export) en een eigen OID (standaard sysUpTime).
+    community: str | None = Field(default=None, max_length=64)
+    oid: str | None = Field(default=None, max_length=128, pattern=r"^[0-2](\.\d{1,10}){1,40}$")
     # container (via de Portainer-tegel)
     portainer_id: int | None = None
     env: int | None = None
@@ -134,7 +137,7 @@ class CheckIn(BaseModel):
         return data
 
     @field_validator("target", "keyword", "json_path", "json_value", "body", "expect", "dns_server", "container",
-                     "path", "accept", "header_value")
+                     "path", "accept", "header_value", "community", "oid")
     @classmethod
     def _strip(cls, v: str | None) -> str | None:
         return (v.strip() or None) if isinstance(v, str) else v
@@ -241,6 +244,8 @@ class CheckIn(BaseModel):
             self.invert = None
         if self.type != "ping":
             self.ping_count = self.loss_pct = None
+        if self.type != "snmp":
+            self.community = self.oid = None
         if self.type != "http" or not self.header_name:
             self.header_name = self.header_value = None
         if self.retry_interval and self.retry_interval > self.interval:
