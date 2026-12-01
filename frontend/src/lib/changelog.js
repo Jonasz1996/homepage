@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 184,
+    datum: '2026-12-01',
+    titel: 'Elke export in de auditlog',
+    items: ['Elke export (alles, één pagina of homepage.dev) staat nu in de auditlog (⚿ → auditlog, filter exports): wie, wanneer en van welk IP.'],
+    instellen: [],
+  },
+  {
     nr: 183,
     datum: '2026-12-01',
     titel: 'Exporteren voor homepage.dev',
