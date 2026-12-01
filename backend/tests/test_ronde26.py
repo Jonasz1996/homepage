@@ -50,3 +50,25 @@ async def test_nachtrust_validatie(authed):
         assert (await authed.put("/api/ntfy", json={**base, **bad})).status_code == 422, bad
     assert (await authed.put("/api/ntfy", json={**base, "nacht_van": 23, "nacht_tot": 7})).status_code == 200
     assert (await authed.put("/api/ntfy", json=base)).json()["nacht_van"] is None
+
+
+async def test_webpush_volgt_nachtrust(authed):
+    from .test_webpush import A, Phone, PushService, _subscribe
+    from .test_webpush import _notify as wp_notify
+    from .test_webpush import _run as wp_run
+    a = Phone(A)
+    await _subscribe(authed, a, "alles", "info")
+    h = datetime.now(TZ).hour
+    await _enable(authed, nacht_van=h, nacht_tot=(h + 1) % 24)
+    await wp_notify({"title": "NAS down", "level": "err", "source": "monitor"},
+                    {"title": "Schijf 85% vol", "level": "warn", "source": "capaciteit"},
+                    {"title": "Login vanaf nieuw IP", "level": "warn", "source": "auth"},
+                    {"title": "Weekrapport", "level": "info", "source": "rapport"})
+    svc = PushService([a])
+    await wp_run(svc)
+    assert sorted(m["title"] for m in svc.to(a)) == ["NAS down", "Weekrapport"]
+    # Overdag (geen nachtrust meer) komt oranje weer meteen.
+    await _enable(authed, nacht_van=None, nacht_tot=None)
+    await wp_notify({"title": "Schijf 90% vol", "level": "warn", "source": "capaciteit"})
+    await wp_run(svc)
+    assert svc.to(a)[-1]["title"] == "Schijf 90% vol"

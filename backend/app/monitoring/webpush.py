@@ -29,6 +29,7 @@ from ..db import ensure_state
 from ..deps import notify
 from ..models import AppState, Notification, PushQueue, PushSubscription
 from ..security import decrypt, decrypt_json, encrypt
+from . import ntfy as ntfy_mod
 
 log = logging.getLogger("homepage.webpush")
 
@@ -341,6 +342,10 @@ async def _claim(db: AsyncSession, now: datetime) -> None:
         select(Notification.id, Notification.level, Notification.source, Notification.push_key, Notification.recovers)
         .where(Notification.pushed_at.is_(None), Notification.ts > now - KEEP)
         .order_by(Notification.id).limit(CLAIM_LIMIT))).all()
+    # Ronde 26 nr. 2: de nachtrust uit de ntfy-instellingen geldt ook hier; 's nachts alleen rood (en het herstel
+    # daarvan) en het weekrapport. De rest blijft in het meldingencentrum en komt in de ntfy-samenvatting.
+    ntfy_st = await db.get(AppState, ntfy_mod.STATE_KEY)
+    night = ntfy_mod.in_night(ntfy_mod.settings(ntfy_st.value if ntfy_st else None), now)
     for n in rows:
         res = await db.execute(update(Notification).where(Notification.id == n.id, Notification.pushed_at.is_(None))
                                .values(pushed_at=now).execution_options(synchronize_session=False))
@@ -349,6 +354,8 @@ async def _claim(db: AsyncSession, now: datetime) -> None:
         recovers = n.recovers
         if n.level == "ok" and n.push_key:
             recovers = max((recovers, await _peak(db, n.push_key, n.id)), key=lambda lv: LEVELS.get(lv or "", -1))
+        if night and n.source != "rapport" and (recovers if n.level == "ok" else n.level) != "err":
+            continue
         for sid, min_level in subs:
             if not accepts(min_level, n.level, n.source, recovers):
                 continue
