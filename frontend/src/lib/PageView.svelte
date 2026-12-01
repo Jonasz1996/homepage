@@ -85,6 +85,12 @@
     v.over = null
   }
 
+  // Ronde 15 nr. 3: na een import naar de pagina waar de tegels kwamen.
+  export function showPage(id) {
+    if (!id) return
+    dash.problemsOnly = false
+    selectPage({ id })
+  }
   function selectPage(p) {
     v.pageId = p.id
     write('page', String(p.id))

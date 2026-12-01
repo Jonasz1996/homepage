@@ -80,7 +80,7 @@
           skip: preview ? Object.keys(off).filter((k) => off[k]) : [],
         },
       }))
-      ondone()
+      ondone(result)
     } catch (err) {
       error = err.message
     } finally {

@@ -490,6 +490,7 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
     target = await db.get(Page, data.page_id) if data.page_id else None
     n_groups = n_services = 0
     skipped: list[str] = []
+    first_page: int | None = None  # ronde 15 nr. 3: daar springt het dashboard na de import naartoe
     for page_name, groups in parsed:
         page = target
         if page is None or page_name:
@@ -497,6 +498,8 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
             page_pos += 1
             db.add(page)
             await db.flush()
+        if first_page is None:
+            first_page = page.id
         group_pos = (await db.execute(
             select(func.coalesce(func.max(Group.position), -1)).where(Group.page_id == page.id)
         )).scalar_one() + 1
@@ -524,7 +527,7 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
     await audit(db, request, user, "import", groups=n_groups, services=n_services)
     await record_revision(db, user, f"Import: {n_groups} groepen, {n_services} services")
     await db.commit()
-    out = {"groups": n_groups, "services": n_services}
+    out = {"groups": n_groups, "services": n_services, "page_id": first_page}
     if skipped:
         out["checks_skipped"] = skipped
     return out

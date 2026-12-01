@@ -98,7 +98,7 @@ async def test_revision_restore(authed):
 async def test_import_homepage_dev(authed):
     r = await authed.post("/api/import", json={"yaml": HOMEPAGE_YAML, "page_name": "Homelab"})
     assert r.status_code == 200, r.text
-    assert r.json() == {"groups": 3, "services": 3}
+    assert (r.json() | {"page_id": 0}) == {"groups": 3, "services": 3, "page_id": 0}
     page = (await authed.get("/api/layout")).json()["pages"][0]
     assert page["name"] == "Homelab"
     names = [g["name"] for g in page["groups"]]
@@ -119,7 +119,7 @@ async def test_export_roundtrip_without_secrets(authed):
     doc = yaml.safe_load(r.text)
     assert doc["version"] == 1
     r = await authed.post("/api/import", json={"yaml": r.text})
-    assert r.json() == {"groups": 3, "services": 3}
+    assert (r.json() | {"page_id": 0}) == {"groups": 3, "services": 3, "page_id": 0}
     pages = (await authed.get("/api/layout")).json()["pages"]
     assert len(pages) == 2
 

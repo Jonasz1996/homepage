@@ -1528,6 +1528,8 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   expect(checks['Kuma-web'].type).toBe('http')
   expect(checks['Kuma-ssh']).toMatchObject({ type: 'tcp', target: '192.168.0.20:22' })
   expect(checks).not.toHaveProperty('Kuma-spel')
+  // Ronde 15 nr. 3: het dashboard staat meteen op de nieuwe pagina.
+  await expect(page.locator('nav button.on', { hasText: 'Uptime Kuma' })).toBeVisible()
   // De knop Sluiten onderaan sluit meteen (de import is gebeurd); ✕ of Escape zou eerst vragen.
   await win.getByRole('button', { name: 'Sluiten' }).last().click()
   await expect(win).toHaveCount(0)

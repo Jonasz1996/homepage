@@ -2,6 +2,7 @@
   import { dash } from './dash.svelte.js'
   import { byId } from './windows.js'
   import Lazy from './Lazy.svelte'
+  import { showPage } from './PageView.svelte'
 
   // Alle vensters van het dashboard op één plek. Welk venster bij welke naam hoort, staat in windows.js; hier staat
   // alleen wat elk venster van het dashboard meekrijgt.
@@ -48,7 +49,7 @@
         return { service: m.service, groupId: m.groupId, groups: dash.groupOptions, services: dash.services, onclose: close,
                  onsaved: () => { reload(); setTimeout(() => dash.refresh(['widgets']), 300) } }
       case 'import':
-        return { pages: dash.pages, onclose: close, ondone: reload }
+        return { pages: dash.pages, onclose: close, ondone: async (r) => { await reload(); showPage(r?.page_id) } }
       case 'opruimen':
         return { onclose: close, ondone: () => { reload(); dash.refresh(['widgets', 'aandacht']) } }
       case 'statuspagina':
