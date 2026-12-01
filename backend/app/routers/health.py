@@ -106,7 +106,8 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
     from .. import nodesleutel
     nodes = nodesleutel.overzicht(await _value(db, nodesleutel.KEY), datetime.now(timezone.utc),
                                   await _value(db, "oidc"), await _value(db, nodesleutel.WORKER_KEY),
-                                  await _value(db, nodesleutel.RES_KEY))
+                                  await _value(db, nodesleutel.RES_KEY),
+                                  nodesleutel.vip_houders(await _value(db, "clusterforge_beheer")))
     return {"nodes": nodes, "settings": cfg, "hardware": hardware, "snapshots": snaps, "domains": domains, "selfcheck": selfc,
             "worker": worker, "syslog": syslog, "offsite_key": {"set": bool(key.get("blob")), "at": key.get("at")},
             "offsite_dir": str(get_settings().offsite_dir),

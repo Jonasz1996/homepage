@@ -162,7 +162,16 @@ def versie_problemen(nodes: dict, now: datetime) -> list[str]:
     return out
 
 
-def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None, res: dict | None = None) -> dict:
+def vip_houders(beheer: dict | None) -> set[str]:
+    """Ronde 33 nr. 4: de nodes die volgens de sync van ClusterForge een VIP hebben (hostname zonder domein)."""
+    vip = (beheer or {}).get("vip") if isinstance(beheer, dict) else None
+    if not isinstance(vip, dict):
+        return set()
+    return {str(o).split(".")[0].lower() for o in vip.values() if isinstance(o, str) and o}
+
+
+def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None, res: dict | None = None,
+              vip: set[str] | None = None) -> dict:
     """Ronde 31 nr. 2: de nodes voor Gezondheid → homepage zelf en de diagnose. Nooit de sleutel zelf, alleen de
     vingerafdruk; het client secret alleen als leesbaar of niet."""
     me = node_name()
@@ -171,6 +180,7 @@ def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None
              "levend": _recent(v.get("at"), now, LEVEND), "skew": v.get("skew"),
              # Ronde 32 nr. 1: wanneer de worker van deze node zich laatst meldde (None: nog nooit of geen worker).
              "worker": (workers or {}).get(h),
+             "vip": h.lower() in (vip or set()),
              **_res((res or {}).get(h))}
             for h, v in sorted(nodes.items()) if isinstance(v, dict) and _recent(v.get("at"), now)]
     return {"nodes": rows, "problemen": problems(nodes, now, cfg) + versie_problemen(nodes, now)

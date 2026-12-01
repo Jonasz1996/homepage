@@ -76,3 +76,16 @@ async def test_aandacht_schijf_bijna_vol(authed):
         assert len(items) == 1 and items[0]["level"] == "err" and "hp-vol" in items[0]["text"]
     finally:
         await agen.aclose()
+
+
+def test_vip_houder_gemarkeerd():
+    """Ronde 33 nr. 4: de node met de VIP (uit de sync van ClusterForge) is gemarkeerd, ook met domein of hoofdletters."""
+    now = datetime.now(timezone.utc)
+    at = now.isoformat()
+    nodes = {"node1": {"at": at, "code": "a"}, "node2": {"at": at, "code": "a"}}
+    vip = nodesleutel.vip_houders({"vip": {"c1": "Node2.jbogaert.be", "c2": "", "c3": 5}})
+    assert vip == {"node2"}
+    rows = {r["name"]: r["vip"] for r in nodesleutel.overzicht(nodes, now, {}, vip=vip)["nodes"]}
+    assert rows == {"node1": False, "node2": True}
+    assert nodesleutel.vip_houders(None) == set()
+    assert nodesleutel.vip_houders({"vip": "rommel"}) == set()
