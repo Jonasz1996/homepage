@@ -1536,6 +1536,47 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   await page.getByRole('button', { name: '✓ klaar' }).click()
 })
 
+test('importeren uit Dashy, één pagina exporteren en zonder dubbels terugzetten', async () => {
+  // Ronde 15 nr. 8 (ronde 14 nr. 4 en 5, ronde 15 nr. 2 en 3).
+  const conf = [
+    'pageInfo:', '  title: Dashy-thuis', 'appConfig:', '  statusCheck: true', 'sections:',
+    '  - name: Media', '    items:',
+    '      - title: Dashy-plex', '        icon: hl-plex', '        url: https://dashy-plex.example',
+    '      - title: Dashy-wiki', '        url: https://dashy-wiki.example', '        statusCheck: false',
+  ].join('\n')
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'import', exact: true }).click()
+  let win = page.getByRole('dialog', { name: 'importeren' })
+  await win.locator('#imp-text').fill(conf)
+  await win.getByRole('button', { name: 'Voorvertoning' }).click()
+  const pv = win.getByLabel('voorvertoning')
+  await expect(pv).toContainText('2 tegels, 1 met een check')
+  await expect(pv.locator('li', { hasText: 'Dashy-plex' })).toContainText('http https://dashy-plex.example')
+  await win.getByRole('button', { name: 'Importeren' }).click()
+  await expect(win.getByText('Geïmporteerd: 1 groepen, 2 services.')).toBeVisible()
+  await win.getByRole('button', { name: 'Sluiten' }).last().click()
+  await expect(page.locator('nav button.on', { hasText: 'Dashy-thuis' })).toBeVisible()
+
+  // Alleen deze pagina exporteren.
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'export pagina' }).click()])
+  expect(dl.suggestedFilename()).toBe('homepage-dashy-thuis.yaml')
+  const text = readFileSync(await dl.path(), 'utf8')
+  expect(text).toContain('Dashy-plex')
+  expect(text).not.toContain('Kuma-web')
+
+  // Terug importeren: alles bestaat al en staat uitgevinkt, dus er is niets te importeren.
+  await page.getByRole('button', { name: 'import', exact: true }).click()
+  win = page.getByRole('dialog', { name: 'importeren' })
+  await win.locator('#imp-text').fill(text)
+  await win.getByRole('button', { name: 'Voorvertoning' }).click()
+  await expect(win.getByLabel('voorvertoning')).toContainText('2 staan er al (uitgevinkt)')
+  await expect(win.getByLabel('voorvertoning').locator('li', { hasText: 'Dashy-wiki' })).toContainText('bestaat al')
+  await win.getByRole('button', { name: 'Importeren' }).click()
+  await expect(win.locator('.err')).toContainText('Niets aangevinkt')
+  await win.getByRole('button', { name: 'Sluiten' }).last().click()
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
