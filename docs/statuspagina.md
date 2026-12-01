@@ -47,6 +47,9 @@ dashboard.
 
 De pagina volgt het systeemthema van de bezoeker: licht of donker.
 
+Bij een storing staat die ook in de titel van het tabblad (*(1 storing) Thuis*), bij onderhoud *(onderhoud) Thuis*:
+zo zie je het in een vastgezet tabblad zonder ernaar te kijken.
+
 Een open pagina ververst elke minuut. De server berekent ze hoogstens elke 30 seconden opnieuw, hoeveel bezoekers
 er ook zijn.
 

@@ -17,8 +17,8 @@ Zoeken op de stand van een tegel, homepage.dev-bladwijzers en Dashy als export, 
    geheimen.
 4. [ ] **SSO: API-tokens zonder vervaldatum in Authentik.** Tokens (API en app-wachtwoorden) die nooit verlopen, in het mini
    dashboard, in het oranje.
-5. [ ] **Statuspagina: wanneer bijgewerkt.** Onderaan `/status` hoe laat de stand berekend werd, zodat een bezoeker ziet dat de
-   pagina niet stilstaat.
+5. [ ] **Statuspagina: storing in de titel.** Bij een storing heet het tabblad *(1 storing) Thuis*, bij onderhoud
+   *(onderhoud) Thuis*: zichtbaar in een vastgezet tabblad zonder te kijken.
 6. [ ] **ClusterForge: herstart en updates als tag.** Een node die een herstart nodig heeft of security-updates wacht, krijgt
    `#herstart` of `#updates`, zodat je ze in één keer vindt (en in onderhoud zet).
 7. [ ] **Security: de Dashy-export en de bladwijzer-import.** Geen headers, webhooks, notities of SNMP-community in de export;
