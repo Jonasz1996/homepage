@@ -122,3 +122,51 @@ async def test_login_totp_fout_met_klokhint(authed):
     # Zonder juist wachtwoord nooit iets over de klok.
     r = await authed.post("/api/auth/login", json={**body, "password": "fout-wachtwoord"})
     assert "klok" not in r.text
+
+
+async def test_nodes_lekken_niets(authed):
+    """Ronde 33 nr. 7: de nodes in /api/health en de diagnose bevatten nooit secret.key of het versleutelde client
+    secret, geven ingestuurde tekst in de bronnen niet door, en de VIP alleen als ja/nee (niet de naam uit ClusterForge)."""
+    from app.config import get_settings
+    from app.security import encrypt
+
+    blob = encrypt("geheim-client-secret")
+    agen, db = await _db()
+    try:
+        oidc = await db.get(AppState, "oidc")
+        if oidc:
+            oidc.value = {**oidc.value, "client_secret": blob}
+        else:
+            db.add(AppState(key="oidc", value={"client_secret": blob}))
+        await nodesleutel.report(db)
+        at = datetime.now(timezone.utc).isoformat()
+        rs = await db.get(AppState, nodesleutel.RES_KEY)
+        bad = {nodesleutel.node_name(): {"at": at, "disk_free_gb": "<img src=x onerror=alert(1)>", "load": True}}
+        if rs:
+            rs.value = bad
+        else:
+            db.add(AppState(key=nodesleutel.RES_KEY, value=bad))
+        cf = await db.get(AppState, "clusterforge_beheer")
+        vip = {"vip": {"c": nodesleutel.node_name() + ".geheim-domein.lan"}}
+        if cf:
+            cf.value = {**cf.value, **vip}
+        else:
+            db.add(AppState(key="clusterforge_beheer", value=vip))
+        await db.commit()
+    finally:
+        await agen.aclose()
+    key = get_settings().secret_key_file.read_bytes().strip().decode()
+    for url in ("/api/health", "/api/diagnose"):
+        r = await authed.get(url)
+        assert r.status_code == 200, url
+        assert key not in r.text and blob not in r.text and "geheim-client-secret" not in r.text, url
+        assert "onerror" not in r.text and "geheim-domein" not in r.text, url
+    rows = (await authed.get("/api/health")).json()["nodes"]["nodes"]
+    me = next(n for n in rows if n["deze"])
+    assert me["vip"] is True and me["disk_free_gb"] is None and me["load"] is None and me["oidc"] == "ok"
+
+
+async def test_nodes_niet_zonder_login(client):
+    """Ronde 33 nr. 7: zonder sessie geen nodes, geen klok, geen bronnen."""
+    for url in ("/api/health", "/api/diagnose"):
+        assert (await client.get(url)).status_code in (401, 403), url
