@@ -1,4 +1,5 @@
 """Ronde 23: onderhoud per tag, versies terugzetten met de wijzigingen, Glance, ClusterForge-omgeving, Authentik."""
+from .test_clusterforge_beheer import cfn  # noqa: F401 (fixture)
 
 
 async def _tiles(authed, *specs):
@@ -142,3 +143,43 @@ async def test_onderhoud_tag_met_spatie(authed):
     (a,) = await _tiles(authed, ("Emby", ["Media server"]))
     assert (await authed.post("/api/tags/media_server/maintenance", json={"minutes": 30})).json()["services"] == 1
     assert (await authed.post("/api/tags/Media%20server/maintenance", json={"minutes": 0})).json()["services"] == 1
+
+
+async def test_clusterforge_sync_zonder_wijziging_schrijft_niets(authed, cfn):  # noqa: F811 (fixture)
+    """Ronde 23 nr. 8: elke 5 minuten een sync; zonder wijziging in ClusterForge geen UPDATE op de tegels."""
+    from sqlalchemy import event
+
+    from app import clusterforge_sync as cfs
+
+    from .test_clusterforge import _api, _tile
+    from .test_integrations import _group
+    from .test_meldingen_onderhoud import _db
+
+    fake, http = cfn
+    fake.nodes[0]["tags"] = ["prod", "mariadb"]
+    src = await _tile(authed, await _group(authed), await _api(authed))
+    assert (await authed.put("/api/clusterforge/beheer", json={"service_id": src})).status_code == 200
+    _agen, db = await _db()
+    seen: list[str] = []
+
+    def count(conn, cursor, statement, params, context, executemany):
+        if statement.lstrip().upper().startswith(("UPDATE SERVICES", "INSERT INTO SERVICES", "DELETE FROM SERVICES",
+                                                  "INSERT INTO REVISIONS")):
+            seen.append(statement.split("\n")[0][:80])
+
+    engine = db.bind.sync_engine
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        for _ in range(2):
+            r = await cfs.sync(db, http)
+            await db.commit()
+            assert (r["added"], r["changed"], r["removed"]) == (0, 0, 0)
+        assert seen == []
+        # De teller zelf werkt: een hernoemde node is wel een UPDATE (en een versie).
+        fake.nodes[0]["hostname"] = "db1-nieuw"
+        assert (await cfs.sync(db, http))["changed"] == 1
+        await db.commit()
+        assert any(x.upper().startswith("UPDATE SERVICES") for x in seen)
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+        await db.close()
