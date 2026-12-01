@@ -1460,6 +1460,26 @@ test('gsm: compacte lijst, groepen inklappen en het zoekveld', async ({ browser 
   }
 })
 
+test('importeren: een te groot bestand geeft een duidelijke fout en importeert niets', async () => {
+  // Ronde 14 nr. 8 (ronde 13 nr. 7): hoogstens 2000 tegels per import.
+  const lines = ['- Groot:']
+  for (let i = 0; i < 2001; i++) lines.push(`    - T${i}:\n        href: http://10.0.0.${i % 250}`)
+  const before = (await (await page.request.get('/api/layout')).json()).pages.length
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'import', exact: true }).click()
+  const win = page.getByRole('dialog', { name: 'importeren' })
+  await win.locator('#imp-text').fill(lines.join('\n'))
+  await win.getByRole('button', { name: 'Voorvertoning' }).click()
+  await expect(win.locator('.err')).toContainText('Te groot voor één import: meer dan 2000 tegels, hoogstens 2000')
+  await expect(win.getByLabel('voorvertoning')).toHaveCount(0)
+  await win.getByRole('button', { name: 'Importeren' }).click()
+  await expect(win.locator('.err')).toContainText('Splits het bestand')
+  expect((await (await page.request.get('/api/layout')).json()).pages.length).toBe(before)
+  await win.getByRole('button', { name: 'Sluiten' }).last().click()
+  await expect(win).toHaveCount(0)
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+})
+
 test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async () => {
   // Ronde 12 nr. 10 (ronde 11 nr. 1 en ronde 12 nr. 5). Vlak voor de fabrieksreset: de nieuwe pagina stoort zo niemand.
   const backup = JSON.stringify({ version: '1.23.16', monitorList: [
