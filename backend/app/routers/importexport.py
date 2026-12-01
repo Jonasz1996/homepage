@@ -69,8 +69,26 @@ def _homepage_service(name: str, item: dict) -> dict:
     return svc
 
 
-def _walk_homepage(entries, prefix: str, groups: list[tuple[str, list[dict]]]) -> None:
-    """homepage.dev: lijst van {Groep: [ {Service: {...}} | {Subgroep: [...]} ]}."""
+def _too_big(n: int, most: int, what: str) -> HTTPException:
+    return HTTPException(413,
+                         f"Te groot voor één import: {n if n <= most else f'meer dan {most}'} {what}, hoogstens {most}."
+                         " Splits het bestand.")
+
+
+# Ronde 13 nr. 7: een grens op één import. Tienduizenden tegels maken het dashboard traag; zo'n bestand is een vergissing.
+IMPORT_MAX_SERVICES = 2000
+IMPORT_MAX_GROUPS = 300
+IMPORT_MAX_PAGES = 50
+WALK_DEPTH = 10
+
+
+def _walk_homepage(entries, prefix: str, groups: list[tuple[str, list[dict]]], depth: int = 0,
+                   count: list[int] | None = None) -> None:
+    """homepage.dev: lijst van {Groep: [ {Service: {...}} | {Subgroep: [...]} ]}. Stopt bij de grens van één import
+    (ook YAML met aliassen die naar zichzelf of duizendvoudig verwijzen)."""
+    if depth > WALK_DEPTH:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Subgroepen dieper dan {WALK_DEPTH} niveaus")
+    count = [0] if count is None else count  # tegels tot nu toe, over alle groepen
     for entry in entries or []:
         if not isinstance(entry, dict):
             continue
@@ -78,14 +96,19 @@ def _walk_homepage(entries, prefix: str, groups: list[tuple[str, list[dict]]]) -
             full = f"{prefix} / {group_name}" if prefix else str(group_name)
             services: list[dict] = []
             groups.append((full[:80], services))
+            if len(groups) > IMPORT_MAX_GROUPS:
+                raise _too_big(len(groups), IMPORT_MAX_GROUPS, "groepen")
             for it in items or []:
                 if not isinstance(it, dict):
                     continue
                 for name, body in it.items():
                     if isinstance(body, list):
-                        _walk_homepage([{name: body}], full, groups)
+                        _walk_homepage([{name: body}], full, groups, depth + 1, count)
                     else:
                         services.append(_homepage_service(name, body))
+                        count[0] += 1
+                        if count[0] > IMPORT_MAX_SERVICES:
+                            raise _too_big(count[0], IMPORT_MAX_SERVICES, "tegels")
 
 
 # --- Uptime Kuma (ronde 11 nr. 1) ---------------------------------------------------------------------------------
@@ -145,7 +168,10 @@ def kuma_check(m: dict) -> dict | None:
 
 
 def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
-    monitors = [m for m in (data.get("monitorList") or []) if isinstance(m, dict) and m.get("name")]
+    raw = data.get("monitorList") or []
+    if isinstance(raw, list) and len(raw) > IMPORT_MAX_SERVICES + IMPORT_MAX_GROUPS:
+        raise _too_big(len(raw), IMPORT_MAX_SERVICES + IMPORT_MAX_GROUPS, "monitors")
+    monitors = [m for m in raw if isinstance(m, dict) and m.get("name")]
     names = {m.get("id"): str(m["name"])[:80] for m in monitors if m.get("type") == "group"}
     groups: dict[str, list[dict]] = {}
     for m in monitors:
@@ -165,7 +191,18 @@ def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
 
 
 def parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
-    """Geeft [(paginanaam of "", [(groepnaam, [service])])] terug."""
+    """Geeft [(paginanaam of "", [(groepnaam, [service])])] terug, binnen de grenzen van één import."""
+    pages = _parse_import(text)
+    n_groups = sum(len(groups) for _, groups in pages)
+    n_services = sum(len(svcs) for _, groups in pages for _, svcs in groups)
+    for n, most, what in ((len(pages), IMPORT_MAX_PAGES, "pagina's"), (n_groups, IMPORT_MAX_GROUPS, "groepen"),
+                          (n_services, IMPORT_MAX_SERVICES, "tegels")):
+        if n > most:
+            raise _too_big(n, most, what)
+    return pages
+
+
+def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     try:
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
@@ -174,11 +211,29 @@ def parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         return parse_kuma(data)
     if isinstance(data, dict) and "pages" in data:
         pages = []
-        for p in data.get("pages") or []:
+        raw = data.get("pages") or []
+        # De grenzen al vóór het overlopen: een YAML met aliassen kan miljoenen keer dezelfde lijst geven.
+        if isinstance(raw, list) and len(raw) > IMPORT_MAX_PAGES:
+            raise _too_big(len(raw), IMPORT_MAX_PAGES, "pagina's")
+        n_groups = n_services = 0
+        for p in raw:
+            if not isinstance(p, dict):
+                continue
+            gl = p.get("groups") or []
+            n_groups += len(gl) if isinstance(gl, list) else 0
+            n_services += sum(len(g.get("services") or []) for g in gl if isinstance(g, dict)
+                              and isinstance(g.get("services"), list)) if isinstance(gl, list) else 0
+            if n_groups > IMPORT_MAX_GROUPS:
+                raise _too_big(n_groups, IMPORT_MAX_GROUPS, "groepen")
+            if n_services > IMPORT_MAX_SERVICES:
+                raise _too_big(n_services, IMPORT_MAX_SERVICES, "tegels")
+        for p in raw:
+            if not isinstance(p, dict):
+                continue
             groups = [
                 (str(g.get("name", "Groep"))[:80],
                  [{**s, "secrets": {}} for s in (g.get("services") or []) if isinstance(s, dict) and s.get("name")])
-                for g in (p.get("groups") or [])
+                for g in (p.get("groups") or []) if isinstance(g, dict)
             ]
             pages.append((str(p.get("name", "Import"))[:80], groups))
         return pages
