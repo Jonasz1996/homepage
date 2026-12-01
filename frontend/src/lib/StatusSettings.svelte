@@ -2,7 +2,7 @@
   import { api } from './api.js'
   import CopyCmd from './CopyCmd.svelte'
   import Modal from './Modal.svelte'
-  import { allTags, serviceMatches } from './tags.js'
+  import { allTags, serviceMatches, tagKey } from './tags.js'
 
   // ⚙ → Openbare statuspagina: welke tegels op /status staan, zonder login (BACKLOG ronde 1 nr. 2).
   let { services = [], onclose } = $props()
@@ -34,14 +34,19 @@
   // Ronde 23 nr. 3: alle tegels met een tag in één keer kiezen.
   const tagList = $derived(allTags(services))
   let addTag = $state('')
-  function pickTag() {
-    const t = addTag.toLowerCase()
+  // Ronde 24 nr. 8: of in één keer weer uitvinken. Hoofdletters en spatie/_ tellen niet, zoals in het zoekveld.
+  function pickTag(on = true) {
+    const t = tagKey(addTag)
     if (!t) return
     const s = new Set(picked)
     let n = 0
-    for (const x of services) if ((x.tags || []).some((y) => y.toLowerCase() === t) && !s.has(x.id)) { s.add(x.id); n++ }
+    for (const x of services) {
+      if (!(x.tags || []).some((y) => tagKey(y) === t) || s.has(x.id) === on) continue
+      on ? s.add(x.id) : s.delete(x.id)
+      n++
+    }
     picked = s
-    msg = `${n} tegels met #${addTag} erbij gekozen (nog niet opgeslagen).`
+    msg = `${n} tegels met #${addTag} ${on ? 'erbij gekozen' : 'uitgevinkt'} (nog niet opgeslagen).`
   }
   function toggle(id) {
     const s = new Set(picked)
@@ -104,7 +109,8 @@
             <option value="">tag…</option>
             {#each tagList as t (t.tag)}<option value={t.tag}>#{t.tag} ({t.n})</option>{/each}
           </select>
-          <button type="button" class="mini" disabled={!addTag} onclick={pickTag}>alle met die tag kiezen</button>
+          <button type="button" class="mini" disabled={!addTag} onclick={() => pickTag(true)}>alle met die tag kiezen</button>
+          <button type="button" class="mini" disabled={!addTag} onclick={() => pickTag(false)}>uitvinken</button>
         {/if}
       </div>
       <ul class="list">
