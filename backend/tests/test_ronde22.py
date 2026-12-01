@@ -131,3 +131,37 @@ def test_woord_hoofdlettergevoelig():
     assert CheckIn(type="tcp", target="x:1", keyword_case=True).keyword_case is None
     c = kuma_check({"type": "keyword", "url": "http://x", "keyword": "OK"})
     assert c["keyword"] == "OK" and c["keyword_case"] is True
+
+
+async def test_authentik_blueprints():
+    import httpx
+
+    from app.integrations.authentik import Authentik
+
+    bps = [{"name": "Mijn flow", "path": "custom/flow.yaml", "status": "error", "enabled": True,
+            "last_applied": "2026-12-01T03:00:00+00:00"},
+           {"name": "Uit", "status": "error", "enabled": False},
+           {"name": "Goed", "status": "successful", "enabled": True}]
+
+    def handler(req: httpx.Request):
+        p = req.url.path
+        if p == "/api/v3/admin/version/":
+            return httpx.Response(200, json={"version_current": "2025.10.1"})
+        if p == "/api/v3/managed/blueprints/":
+            return httpx.Response(200, json={"results": bps})
+        if p == "/api/v3/outposts/instances/":
+            return httpx.Response(200, json={"results": []})
+        return httpx.Response(404, json={"detail": "Not found."})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        d = await Authentik("https://auth.example", {}, {"token": "t"}, c).detail()
+    info = {f["label"]: f for f in d["sections"][0]["items"]}
+    assert (info["blueprints met fout"]["value"], info["blueprints met fout"]["level"]) == (1, "warn")
+    table = next(s for s in d["sections"] if s["title"] == "blueprints met een fout")
+    assert [r[0]["v"] for r in table["rows"]] == ["Mijn flow"] and table["rows"][0][1]["v"] == "custom/flow.yaml"
+    bps[:] = [bps[2]]
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        d = await Authentik("https://auth.example", {}, {"token": "t"}, c).detail()
+    info = {f["label"]: f for f in d["sections"][0]["items"]}
+    assert info["blueprints met fout"]["level"] == "ok"
+    assert not any(s["title"] == "blueprints met een fout" for s in d["sections"])
