@@ -709,6 +709,36 @@ test('toegankelijkheid: pijltjes in Ctrl+K en naar de inhoud', async () => {
   await page.reload()
 })
 
+test('API-token: maken, lezen met het token, intrekken', async ({ browser }) => {
+  // Ronde 27 nr. 1, 2 en 9.
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'API-tokens' }).click()
+  await sec.getByLabel('Naam van het token').fill('e2e-script')
+  await sec.getByRole('button', { name: 'Token maken' }).click()
+  const shown = sec.locator('.cmd code')
+  await confirm2fa(shown)
+  const token = (await shown.textContent()).trim()
+  expect(token).toMatch(/^hp_/)
+  await expect(sec.locator('tr', { hasText: 'e2e-script' })).toBeVisible()
+  const ctx = await browser.newContext()
+  try {
+    const ok = await ctx.request.get('/api/layout', { headers: { Authorization: `Bearer ${token}` } })
+    expect(ok.status()).toBe(200)
+    const nee = await ctx.request.get('/api/apis', { headers: { Authorization: `Bearer ${token}` } })
+    expect(nee.status()).toBe(403)
+    await sec.locator('tr', { hasText: 'e2e-script' }).getByRole('button', { name: 'intrekken' }).click()
+    await bevestig('Intrekken')
+    await expect(sec.locator('tr', { hasText: 'e2e-script' })).toHaveCount(0)
+    const weg = await ctx.request.get('/api/layout', { headers: { Authorization: `Bearer ${token}` } })
+    expect(weg.status()).toBe(401)
+  } finally {
+    await ctx.close()
+  }
+  await sec.getByRole('button', { name: 'Sluiten' }).click()
+  await expect(sec).toHaveCount(0)
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
@@ -1459,6 +1489,7 @@ test('sneltoetsen met ?', async () => {
   const win = page.getByRole('dialog', { name: 'sneltoetsen' })
   await expect(win).toBeVisible()
   await expect(win.getByText('Ctrl+K of /')).toBeVisible()
+  await expect(win.getByText('↓ / ↑')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.getByLabel('Zoeken').fill('a?')
