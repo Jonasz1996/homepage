@@ -9,12 +9,14 @@
   // dichtgeklapte groep staat. De tabbladen staan in de kopkaart, de groepen eronder: twee keer dit onderdeel
   // (part = 'tabs' en 'groups'), met één gedeelde toestand.
   // Via api() (met de header van de frontend): een gewone downloadlink werkt zonder login niet op http://IP.
-  async function exportYaml() {
+  // Met een pagina (ronde 14 nr. 5) alleen die pagina; importeren zet ze als nieuwe pagina terug.
+  async function exportYaml(page = null) {
     try {
-      const text = await api('/export')
+      const text = await api(page ? `/export?page_id=${page.id}` : '/export')
+      const slug = page ? page.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) : ''
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
-      a.download = 'homepage-export.yaml'
+      a.download = page ? `homepage-${slug || 'pagina'}.yaml` : 'homepage-export.yaml'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     } catch (e) { v.error = e.message }
@@ -270,7 +272,8 @@
       <button class="mini" onclick={() => (v.form = { kind: 'page', page })}>✎ pagina</button>
     {/if}
     <button class="mini" onclick={() => dash.open('import')}>import</button>
-    <button class="mini" onclick={exportYaml}>export</button>
+    <button class="mini" onclick={() => exportYaml()} title="Alle pagina's als YAML">export</button>
+    {#if page}<button class="mini" onclick={() => exportYaml(page)} title="Alleen deze pagina als YAML">export pagina</button>{/if}
     <button class="mini" onclick={() => dash.open('revisions')}>versies</button>
     <span class="tip">Sleep tegels, groepen (aan ⠿) en tabbladen om ze te verplaatsen.</span>
   </div>

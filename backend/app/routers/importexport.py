@@ -429,9 +429,18 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
 
 
 @router.get("/export", response_class=PlainTextResponse)
-async def export_yaml(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Export zonder secrets: die blijven versleuteld in de database."""
+async def export_yaml(page_id: int | None = None, user: User = Depends(current_user),
+                      db: AsyncSession = Depends(get_db)):
+    """Export zonder secrets: die blijven versleuteld in de database. Met page_id (ronde 14 nr. 5) alleen die pagina,
+    in hetzelfde formaat: importeren zet ze als nieuwe pagina terug."""
     pages = await load_pages(db)
+    name = "homepage-export"
+    if page_id is not None:
+        pages = [p for p in pages if p.id == page_id]
+        if not pages:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Pagina niet gevonden")
+        slug = re.sub(r"[^a-z0-9]+", "-", pages[0].name.lower()).strip("-")[:40]
+        name = f"homepage-{slug or 'pagina'}"
     doc = {
         "version": 1,
         "pages": [
@@ -457,5 +466,5 @@ async def export_yaml(user: User = Depends(current_user), db: AsyncSession = Dep
     }
     return PlainTextResponse(
         yaml.safe_dump(doc, sort_keys=False, allow_unicode=True),
-        headers={"Content-Disposition": 'attachment; filename="homepage-export.yaml"'},
+        headers={"Content-Disposition": f'attachment; filename="{name}.yaml"'},
     )
