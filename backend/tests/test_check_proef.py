@@ -52,3 +52,31 @@ async def test_proef_hoogstens_20_per_minuut(authed, monkeypatch):
     assert (await authed.post("/api/checks/proef", json=body)).status_code == 200
     r = await authed.post("/api/checks/proef", json=body)
     assert r.status_code == 429 and "hoogstens 2 keer" in r.json()["detail"] and int(r.headers["retry-after"]) >= 1
+
+
+async def test_proef_elk_soort(authed, monkeypatch):
+    """Ronde 19 nr. 7: nu testen geeft voor elk soort check een net antwoord tegen een dichte poort, nooit een 500."""
+    from app.routers import monitoring
+    from app.schemas import CHECK_TYPES
+
+    from app.monitoring.checks import NOT_HERE
+
+    monkeypatch.setattr(monitoring, "PROEF_MAX", 1000)
+    monkeypatch.setattr(monitoring, "_proef_calls", {})
+    targets = {"http": "http://127.0.0.1:1/", "websocket": "ws://127.0.0.1:1/", "ping": "127.0.0.1",
+               "dns": "nas.jbogaert.be", "tcp": "127.0.0.1:1"}
+    for kind in CHECK_TYPES:
+        check = {"type": kind, "timeout": 2, "target": targets.get(kind, "127.0.0.1:1")}
+        if kind == "dns":
+            check |= {"dns_server": "127.0.0.1", "dns_port": 1}
+        if kind in NOT_HERE:
+            check = {"type": kind, "interval": 300}
+        r = await authed.post("/api/checks/proef", json={"check": check})
+        if kind in NOT_HERE:
+            assert r.status_code in (400, 422), (kind, r.text)
+            continue
+        assert r.status_code == 200, (kind, r.text)
+        out = r.json()
+        if kind != "ping":  # ping naar 127.0.0.1 mag lukken
+            assert out["ok"] is False and out["error"], (kind, out)
+        assert not (out["error"] or "").startswith("Interne fout"), (kind, out)
