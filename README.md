@@ -994,7 +994,9 @@ Monitoring**:
 - **soorten checks**: HTTP(S), ping, TCP-poort (met *TLS* ook de handshake en de vervaldatum van het certificaat, voor LDAPS, SMTPS of IMAPS, en na STARTTLS voor SMTP, IMAP of POP3), DNS (A of AAAA, via een gekozen DNS-server zoals AdGuard, met een
   verwacht IP), **push** (een script meldt zich, zie hieronder), **Docker-container** (draait hij en is hij niet
   unhealthy, via je Portainer-tegel) en **API van de tegel** (de API van de integratie met zijn eigen versleutelde
-  sleutels, dus ook achter een login, met een pad en een JSON-veld naar keuze)
+  sleutels, dus ook achter een login, met een pad en een JSON-veld naar keuze). Zoals Kuma ook **Redis, PostgreSQL,
+  MySQL/MariaDB, MongoDB, MQTT, websocket en een Minecraft-server** (zonder wachtwoord: een server die om een login
+  vraagt, draait wel), en elke check **omgekeerd** (gezond als hij niet lukt)
 - **HTTP-opties**: goede statuscodes (`200-299,401`), woord op de pagina (of juist niet), JSON-veld met een
   verwachte waarde, time-out, methode GET/HEAD/POST met een body, eigen headers (geen wachtwoorden: daarvoor is de
   check "API van de tegel"), doorverwijzingen wel of niet volgen, certificaatfouten negeren. Verwijst een pagina
@@ -1007,7 +1009,8 @@ Monitoring**:
   is, blijft het down
 - **wanneer down**: na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Tussen de eerste fout en down
   staat de tegel oranje op *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller opnieuw
-- **melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: nooit, elk uur,
+- **melden**: hier en op je gsm, ook meteen via ntfy, alleen hier (🔔), of niet (alleen de tijdlijn), en per check
+  een eigen **webhook** (Discord, Slack, Home Assistant) met een knop test. Zolang hij down is: nooit, elk uur,
   elke 4 uur of elke dag een herinnering. De melding over het certificaat kan per tegel uit
 - **pauzeren** (in het mini dashboard, of in bewerken): de check loopt niet en meldt niets. Pauzeren, de meldingen
   uitzetten, de check weghalen of een tegel (groep, pagina) met een lopende check verwijderen (ook als alleen de
@@ -1021,7 +1024,7 @@ Monitoring**:
   onderhoud en een ouder die down is, gelden voor alles eronder. Een cronjob niet meer bewaken geeft alleen een
   melding. Een gepauzeerde check staat ter info in **!**, net als
   onderhoud dat met de hand gezet is en meer dan een dag loopt of voor veel services tegelijk geldt
-- **uptime** over 24 u, 7 d, 30 d en 1 jaar in het mini dashboard; op de tegel als hij onder 99,9 % zakt
+- **uptime** over 24 u, 7 d, 30 d en 1 jaar in het mini dashboard, met de gemiddelde responstijd erbij; op de tegel als hij onder 99,9 % zakt
 - **afhankelijkheden**: hangt een tegel af van een andere (CT op een node, container op Portainer), dan krijg je één
   melding voor de ouder. Is de ouder terug en het kind niet, dan alsnog een melding voor het kind. Faalt het grootste
   deel van alle checks tegelijk (netwerk of DNS van de container), dan één melding in plaats van honderd; zolang dat
