@@ -258,10 +258,9 @@ async def db_size(db: AsyncSession) -> dict:
     tables = {name: size for name, size in rows}
     try:
         async with db.begin_nested():
-            for name, size in (await db.execute(text(
-                    "SELECT hypertable_name, hypertable_size(format('%I.%I', hypertable_schema, hypertable_name)::regclass) "
-                    "FROM timescaledb_information.hypertables"))).all():
-                tables[name] = size
+            tables.update((await db.execute(text(
+                "SELECT hypertable_name, hypertable_size(format('%I.%I', hypertable_schema, hypertable_name)::regclass) "
+                "FROM timescaledb_information.hypertables"))).all())
     except SQLAlchemyError:  # geen TimescaleDB: dan alleen de gewone tabellen
         pass
     top = sorted(({"name": k, "size": v} for k, v in tables.items() if v), key=lambda t: -t["size"])[:10]

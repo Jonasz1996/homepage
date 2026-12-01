@@ -38,7 +38,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    tegelijk (met een grens), zodat het venster sneller opent.
 6. [x] (#231) **ClusterForge: onbeschermde nodes in Aandacht.** Meldt het SOC nodes zonder bescherming (CrowdSec of
    firewall), dan een punt in Aandacht.
-7. [ ] **Bugs: ruff PERF en TRY400.** Kleine prestatiefouten en `log.error` in een except die de stacktrace verliest.
+7. [x] (#232) **Bugs: ruff PERF en TRY400.** Kleine prestatiefouten en `log.error` in een except die de stacktrace verliest.
 8. [ ] **Tests: e2e voor Dashy en export pagina.** Een conf.yml van Dashy importeren, en een pagina exporteren en weer
    importeren.
 9. [ ] **Docs: elke instelling van een integratie gedocumenteerd.** Een test dat elke `config_help`-sleutel in

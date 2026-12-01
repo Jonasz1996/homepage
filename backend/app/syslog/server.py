@@ -439,7 +439,7 @@ class Receiver:
         try:
             path.write_text(json.dumps({"loss": self._loss, "last_error": self.last_error}))
         except OSError as e:
-            log.error("Verlies van %d logregels niet bewaard in %s (%s): het staat alleen in deze logregel",
+            log.error("Verlies van %d logregels niet bewaard in %s (%s): het staat alleen in deze logregel",  # noqa: TRY400 - de reden staat erin, een stacktrace zegt niets meer
                       self._loss["n"], path, e)
             return
         log.info("Verlies (%d logregels) en de laatste databasefout bewaard in %s, voor de volgende start",
