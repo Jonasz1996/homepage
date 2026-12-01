@@ -4,6 +4,20 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 262,
+    datum: '2026-12-01',
+    titel: 'Cron en zomertijd',
+    items: ['Een cronjob in het uur dat wegvalt bij de overgang naar zomertijd (bv. 02:30 eind maart) wordt verwacht meteen na de overgang, zoals cron hem draait: geen valse melding gemist meer.'],
+    instellen: [],
+  },
+  {
+    nr: 261,
+    datum: '2026-12-01',
+    titel: 'Aandacht crasht niet meer bij de nodes',
+    items: ['Liep een node achter in versie, klok of schijf, dan gaf Aandacht (en de diagnose) een fout. Nu staat dat punt onder homepage. Faalt één controle van Aandacht of één deel van de diagnose, dan werkt de rest toch.'],
+    instellen: [],
+  },
+  {
     nr: 260,
     datum: '2026-12-01',
     titel: '2FA-code geweigerd door de klok',

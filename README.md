@@ -545,7 +545,8 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   - per job het schema in gewone taal ("ma–vr om 03:30"), de volgende keren in de tijdzone van de machine, de
     laatste runs en waar hij aan komt (rsync naar de NAS, back-up naar pbs-pi, rclone naar Google Drive, ...)
   - **mislukt** (exitcode, PBS/Proxmox-taak) en **niet gelopen** (de geplande keer ontbreekt in de cronlog) geven
-    een melding; nieuwe, gewijzigde en verdwenen jobs komen op de tijdlijn. Per job "meldingen uit"
+    een melding (een job in het uur dat wegvalt bij zomertijd, bv. 02:30 eind maart, wordt verwacht meteen na de
+    overgang, zoals cron hem dan draait); nieuwe, gewijzigde en verdwenen jobs komen op de tijdlijn. Per job "meldingen uit"
   - **bewaken**: zet een cronregel via `/usr/local/bin/hp-cron`, dan meldt elke run zijn exitcode, duur en
     uitvoer. Alleen die ene regel wordt aangepast, met eerst een kopie in `/var/backups/hp-cron/`. Uitzetten zet
     de regel terug zoals hij was
