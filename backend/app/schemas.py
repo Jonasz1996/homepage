@@ -114,6 +114,8 @@ class CheckIn(BaseModel):
     # snmp (ronde 18 nr. 6): v2c, de community (gaat niet mee in een export) en een eigen OID (standaard sysUpTime).
     community: str | None = Field(default=None, max_length=64)
     oid: str | None = Field(default=None, max_length=128, pattern=r"^[0-2](\.\d{1,10}){1,40}$")
+    # Ronde 19 nr. 4: v1 voor oude printers en UPS'en; standaard v2c.
+    snmp_version: Literal["1", "2c"] | None = None
     # container (via de Portainer-tegel)
     portainer_id: int | None = None
     env: int | None = None
@@ -245,7 +247,7 @@ class CheckIn(BaseModel):
         if self.type != "ping":
             self.ping_count = self.loss_pct = None
         if self.type != "snmp":
-            self.community = self.oid = None
+            self.community = self.oid = self.snmp_version = None
         if self.type != "http" or not self.header_name:
             self.header_name = self.header_value = None
         if self.retry_interval and self.retry_interval > self.interval:

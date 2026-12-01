@@ -107,7 +107,7 @@ community bij SNMP, die je zelf invult).
 | `mqtt` | 1883, met TLS 8883 (TCP) | CONNECT zonder gebruiker | CONNACK, ook met *niet toegelaten* | *vraagt een login* |
 | `minecraft` | 25565 (TCP) | Server List Ping | een status in JSON | *3/20 spelers, 1.21.1* |
 | `steam` | 27015 (UDP) | A2S_INFO (met de challenge) | een info-antwoord | *3/16 spelers, de_dust2* |
-| `snmp` | 161 (UDP) | v2c GET van sysUpTime of je OID | een antwoord zonder fout, met de verwachte waarde | *uptime 3 d 5 u* |
+| `snmp` | 161 (UDP) | v2c (of v1) GET van sysUpTime of je OID | een antwoord zonder fout, met de verwachte waarde | *uptime 3 d 5 u* |
 | `websocket` | die van de URL (TCP) | een HTTP-upgrade | `101` met de juiste Sec-WebSocket-Accept | |
 
 Over UDP (gameserver, SNMP) is er geen verbinding: een server die niet antwoordt, is een time-out. Bij SNMP is dat
@@ -237,6 +237,7 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `dns_port` | dns | de poort van die server (standaard 53) |
 | `community` | snmp | de community (v2c), standaard `public`; gaat niet mee in een export |
 | `oid` | snmp | een eigen OID, bv. `1.3.6.1.2.1.1.1.0`; standaard sysUpTime |
+| `snmp_version` | snmp | `1` voor SNMP v1 (oude printers en UPS'en); standaard v2c |
 | `record` | dns | `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `SRV`, `CAA`, `PTR` of `SOA` |
 | `expect` | dns, snmp | het verwachte antwoord, bv. een IP bij A; bij snmp een stuk tekst dat in de waarde moet staan |
 | `tls` | tcp, redis, mqtt | ook een TLS-handshake |
