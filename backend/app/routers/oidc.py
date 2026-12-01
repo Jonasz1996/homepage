@@ -489,6 +489,16 @@ def _linking(saved: dict | None) -> bool:
     return bool(saved and saved.get("m") == "link")
 
 
+async def _waar(db: AsyncSession, reason: str) -> str:
+    """Ronde 32 nr. 6: met meer nodes zegt een technische fout (token, secret, handtekening) op welke node het misliep:
+    vaak ligt het aan één node (een andere secret.key, een oude versie). Met één node niets extra."""
+    st = await db.get(AppState, nodesleutel.KEY)
+    now = datetime.now(timezone.utc)
+    live = [h for h, v in (st.value if st else {}).items()
+            if isinstance(v, dict) and nodesleutel._recent(v.get("at"), now, nodesleutel.LEVEND)]
+    return f"{reason} (op node {nodesleutel.node_name()})" if len(live) > 1 else reason
+
+
 def _back(saved: dict | None, reason: str, login_page: bool = False) -> HTMLResponse:
     """Terug met de fout: naar het loginscherm, of bij een koppeling naar ⚿ → authentik."""
     if _linking(saved) and not login_page:
@@ -536,7 +546,7 @@ async def callback(request: Request, code: str | None = None, state: str | None 
         secret = decrypt(cfg["client_secret"]) if cfg.get("client_secret") else None
     except (InvalidToken, ValueError):
         # Een andere secret.key op deze node: zeggen wat er is, geen 500.
-        return await _fail(db, request, saved, SECRET_FOUT["niet_te_lezen"])
+        return await _fail(db, request, saved, await _waar(db, SECRET_FOUT["niet_te_lezen"]))
     try:
         disc = await discovery(http, cfg["issuer"])
         form = {"grant_type": "authorization_code", "code": code, "redirect_uri": _redirect_uri(request, cfg),
@@ -568,7 +578,7 @@ async def callback(request: Request, code: str | None = None, state: str | None 
             _, claims = verify_signature(id_token, await jwks(http, disc["jwks_uri"], fresh=True), secret)
         check_claims(claims, disc["issuer"], cfg["client_id"], saved["n"])
     except OidcError as e:
-        return await _fail(db, request, saved, str(e))
+        return await _fail(db, request, saved, await _waar(db, str(e)))
     if _linking(saved):
         return await _link(db, request, cfg, saved, claims)
 
