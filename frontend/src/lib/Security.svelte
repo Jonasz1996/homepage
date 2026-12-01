@@ -30,7 +30,10 @@
   // Ronde 30 nr. 1: ook op IP (begin) en gebruiker.
   let ipFilter = $state('')
   let wieFilter = $state('')
-  const auditCsv = $derived('/api/auth/audit.csv?' + new URLSearchParams(Object.entries({ action: filter, ip: ipFilter.trim(), wie: wieFilter.trim() }).filter(([, v]) => v)))
+  // Ronde 31 nr. 6: van en tot (dagen, allebei inbegrepen).
+  let vanFilter = $state('')
+  let totFilter = $state('')
+  const auditCsv = $derived('/api/auth/audit.csv?' + new URLSearchParams(Object.entries({ action: filter, ip: ipFilter.trim(), wie: wieFilter.trim(), van: vanFilter, tot: totFilter }).filter(([, v]) => v)))
   let error = $state('')
   let pw = $state({ current: '', new: '', again: '' })
   let pwMsg = $state('')
@@ -58,6 +61,8 @@
     if (filter) p.set('action', filter)
     if (ipFilter.trim()) p.set('ip', ipFilter.trim())
     if (wieFilter.trim()) p.set('wie', wieFilter.trim())
+    if (vanFilter) p.set('van', vanFilter)
+    if (totFilter) p.set('tot', totFilter)
     if (append && audit.length) p.set('before_id', audit[audit.length - 1].id)
     try {
       const r = await api('/auth/audit?' + p)
@@ -71,7 +76,7 @@
 
   $effect(() => {
     if (tab === 'sessions') loadSessions()
-    else if (tab === 'audit') { filter; ipFilter; wieFilter; loadAudit() }
+    else if (tab === 'audit') { filter; ipFilter; wieFilter; vanFilter; totFilter; loadAudit() }
     else if (tab === 'sso') loadSso()
     else if (tab === 'outside') loadOutside()
     else if (tab === 'users') loadUsers()
@@ -373,6 +378,8 @@
       <!-- data-nodirty: filters, niets om te bewaren. -->
       <input data-nodirty class="flt" placeholder="IP, bv. 192.168.0." aria-label="Filter op IP" bind:value={ipFilter} />
       <input data-nodirty class="flt" placeholder="gebruiker" aria-label="Filter op gebruiker" bind:value={wieFilter} />
+      <input data-nodirty class="flt dt" type="date" aria-label="Vanaf datum" title="van (inbegrepen)" bind:value={vanFilter} max={totFilter || undefined} />
+      <input data-nodirty class="flt dt" type="date" aria-label="Tot en met datum" title="tot en met" bind:value={totFilter} min={vanFilter || undefined} />
       <!-- Ronde 30 nr. 2: hetzelfde, als CSV (hoogstens 10 000 regels). -->
       <a class="mini" href={auditCsv} download>CSV</a>
     </div>
@@ -582,6 +589,7 @@
 
 <style>
   .flt { flex: 1 1 140px; max-width: 220px }
+  .flt.dt { flex: 0 1 150px; color-scheme: dark }
   .linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted }
   .pagesel { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px 12px; font-size: 12.5px }
   .pagesel label { display: flex; gap: 6px; align-items: center }

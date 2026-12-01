@@ -121,3 +121,30 @@ async def test_aandacht_bij_een_redirect_uri_over_http(authed, provider):  # noq
     assert (await authed.put("/api/auth/oidc/settings", json=s)).status_code == 200
     assert (await authed.get("/api/auth/oidc/start")).status_code == 303
     assert await items() == []
+
+
+async def test_auditlog_van_en_tot(authed):
+    """Ronde 31 nr. 6: van en tot, allebei inbegrepen, ook in de CSV; een ongeldige datum geeft 422."""
+    from app.config import tzinfo
+    from app.models import AuditLog
+
+    tz = tzinfo()
+    agen, db = await _db()
+    try:
+        for d, act in (("2026-01-09", "r31_oud"), ("2026-01-10", "r31_begin"), ("2026-01-12", "r31_eind"),
+                       ("2026-01-13", "r31_nieuw")):
+            db.add(AuditLog(action=act, ts=datetime.fromisoformat(d + "T12:00:00").replace(tzinfo=tz), detail={}))
+        # 23:59 lokale tijd op de laatste dag telt nog mee.
+        db.add(AuditLog(action="r31_laat", ts=datetime.fromisoformat("2026-01-12T23:59:00").replace(tzinfo=tz),
+                        detail={}))
+        await db.commit()
+    finally:
+        await agen.aclose()
+    r = (await authed.get("/api/auth/audit", params={"action": "r31_", "van": "2026-01-10", "tot": "2026-01-12"})).json()
+    assert sorted(i["action"] for i in r["items"]) == ["r31_begin", "r31_eind", "r31_laat"]
+    r = (await authed.get("/api/auth/audit", params={"action": "r31_", "van": "2026-01-13"})).json()
+    assert [i["action"] for i in r["items"]] == ["r31_nieuw"]
+    csv = await authed.get("/api/auth/audit.csv", params={"action": "r31_", "tot": "2026-01-09"})
+    assert csv.status_code == 200 and csv.text.count("r31_") == 1 and "r31_oud" in csv.text
+    assert (await authed.get("/api/auth/audit", params={"van": "gisteren"})).status_code == 422
+    assert (await authed.get("/api/auth/audit", params={"van": "2026-13-45"})).status_code == 422

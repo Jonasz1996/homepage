@@ -2,7 +2,7 @@ import hmac
 import math
 import time
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time as clock, timedelta, timezone
 
 import pyotp
 import segno
@@ -658,10 +658,18 @@ async def revoke_others(request: Request, sess: Session = Depends(current_sessio
     return {"ok": True, "count": result.rowcount}
 
 
-async def _audit_query(db: AsyncSession, action: str | None, ip: str | None, wie: str | None):
+async def _audit_query(db: AsyncSession, action: str | None, ip: str | None, wie: str | None,
+                       van: date | None = None, tot: date | None = None):
     """Ronde 30 nr. 1: filteren op soort (begin), IP (begin, bv. 192.168.0.) en gebruiker (naam). Een onbekende naam
-    geeft niets, niet alles."""
+    geeft niets, niet alles. Ronde 31 nr. 6: van en tot (dagen in de tijdzone van het dashboard, allebei inbegrepen)."""
+    from ..config import tzinfo
+
     stmt = select(AuditLog).order_by(AuditLog.id.desc())
+    tz = tzinfo()
+    if van:
+        stmt = stmt.where(AuditLog.ts >= datetime.combine(van, clock.min, tz))
+    if tot:
+        stmt = stmt.where(AuditLog.ts < datetime.combine(tot + timedelta(days=1), clock.min, tz))
     if action:
         stmt = stmt.where(AuditLog.action.startswith(action[:64], autoescape=True))
     if ip:
@@ -674,9 +682,10 @@ async def _audit_query(db: AsyncSession, action: str | None, ip: str | None, wie
 
 @router.get("/audit")
 async def audit_log(before_id: int | None = None, action: str | None = None, limit: int = 100, ip: str | None = None,
-                    wie: str | None = None, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+                    wie: str | None = None, van: date | None = None, tot: date | None = None,
+                    user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     limit = max(1, min(limit, 500))
-    stmt = (await _audit_query(db, action, ip, wie)).limit(limit)
+    stmt = (await _audit_query(db, action, ip, wie, van, tot)).limit(limit)
     if before_id is not None:
         stmt = stmt.where(AuditLog.id < before_id)
     rows = (await db.execute(stmt)).scalars().all()
@@ -691,6 +700,7 @@ AUDIT_CSV_MAX = 10_000
 
 @router.get("/audit.csv")
 async def audit_csv(request: Request, action: str | None = None, ip: str | None = None, wie: str | None = None,
+                    van: date | None = None, tot: date | None = None,
                     user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Ronde 30 nr. 2: het auditlog als CSV, met dezelfde filters, nieuwste eerst, hoogstens AUDIT_CSV_MAX regels.
     Cellen nooit als formule (csv_cell). Het downloaden zelf komt ook in het log."""
@@ -701,10 +711,11 @@ async def audit_csv(request: Request, action: str | None = None, ip: str | None 
     from ..config import tzinfo
     from .monitoring import csv_cell
 
-    rows = (await db.execute((await _audit_query(db, action, ip, wie)).limit(AUDIT_CSV_MAX))).scalars().all()
+    rows = (await db.execute((await _audit_query(db, action, ip, wie, van, tot)).limit(AUDIT_CSV_MAX))).scalars().all()
     names = {u.id: u.username for u in (await db.execute(select(User))).scalars()}
     await audit(db, request, user, "export_auditlog", regels=len(rows),
-                **{k: v[:64] for k, v in (("soort", action), ("ip", ip), ("wie", wie)) if v})
+                **{k: v[:64] for k, v in (("soort", action), ("ip", ip), ("wie", wie)) if v},
+                **{k: d.isoformat() for k, d in (("van", van), ("tot", tot)) if d})
     await db.commit()
     tz = tzinfo()
 
