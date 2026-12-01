@@ -607,6 +607,39 @@ test('onderhoud voor een tag, en wat terugzetten verandert', async () => {
   await page.reload()
 })
 
+test('tags: -#tag sluit uit, hernoemen en weghalen', async () => {
+  // Ronde 24 nr. 1 en 5.
+  const H = { 'X-Requested-With': 'homepage' }
+  const group = (await (await page.request.get('/api/layout', { headers: H })).json()).pages[0].groups[0].id
+  const a = await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name: 'E2E Rood', tags: ['E2E kleur', 'e2eproef'] } })).json()
+  const b = await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name: 'E2E Blauw', tags: ['E2E kleur'] } })).json()
+  await page.reload()
+  const box = page.getByLabel('Zoeken')
+  const card = page.locator('.results')
+  await box.fill('#e2e_kleur -#e2eproef')
+  await expect(card.getByText('E2E Blauw')).toBeVisible()
+  await expect(card.getByText('E2E Rood')).toHaveCount(0)
+  // Met een uitsluiting geen knoppen voor de hele tag.
+  await expect(page.getByRole('group', { name: /onderhoud voor #/ })).toHaveCount(0)
+  await box.fill('#e2e_kleur')
+  const row = page.getByRole('group', { name: /onderhoud voor #E2E kleur/ })
+  await row.getByRole('button', { name: 'hernoemen…' }).click()
+  const vraag = page.getByRole('dialog', { name: 'read -p' })
+  await vraag.getByRole('textbox').fill('E2E verf')
+  await vraag.getByRole('button', { name: 'Hernoemen' }).click()
+  await expect(box).toHaveValue('#e2e_verf')
+  await expect(page.getByRole('status').filter({ hasText: 'heet nu #E2E verf bij 2 tegels' })).toBeVisible()
+  expect((await (await page.request.get(`/api/services/${a.id}`, { headers: H })).json()).tags).toEqual(['E2E verf', 'e2eproef'])
+  await page.getByRole('group', { name: /onderhoud voor #E2E verf/ }).getByRole('button', { name: 'tag weghalen' }).click()
+  await page.getByRole('dialog', { name: 'bevestigen' }).getByRole('button', { name: 'Weghalen' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'weg bij 2 tegels' })).toBeVisible()
+  expect((await (await page.request.get(`/api/services/${b.id}`, { headers: H })).json()).tags).toEqual([])
+  await box.fill('')
+  await page.request.delete(`/api/services/${a.id}`, { headers: H })
+  await page.request.delete(`/api/services/${b.id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
