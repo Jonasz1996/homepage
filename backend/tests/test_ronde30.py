@@ -31,3 +31,18 @@ async def test_audit_filter_ip_en_wie(authed):
     assert (await authed.get("/api/auth/audit?wie=niemand")).json()["items"] == []
     # % en _ zijn gewone tekens, geen jokers.
     assert (await authed.get("/api/auth/audit?action=x_test&ip=%25")).json()["items"] == []
+
+
+# --- nr. 2: auditlog als CSV ---------------------------------------------------------------------------------------
+
+async def test_audit_csv(authed):
+    await _log(("x_csv", "10.1.1.1", "jonas"), ("x_csv", "10.2.2.2", "jonas"))
+    r = await authed.get("/api/auth/audit.csv?action=x_csv&ip=10.1.")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert 'filename="auditlog-' in r.headers["content-disposition"]
+    lines = r.text.strip().split("\r\n")
+    assert lines[0] == "tijd,wie,wat,ip,details"
+    assert len(lines) == 2 and ",jonas,x_csv,10.1.1.1," in lines[1]
+    # Het downloaden zelf staat in het log.
+    items = (await authed.get("/api/auth/audit?action=export_auditlog")).json()["items"]
+    assert items and items[0]["detail"]["regels"] == 1 and items[0]["detail"]["ip"] == "10.1."

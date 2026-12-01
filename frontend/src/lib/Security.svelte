@@ -30,6 +30,7 @@
   // Ronde 30 nr. 1: ook op IP (begin) en gebruiker.
   let ipFilter = $state('')
   let wieFilter = $state('')
+  const auditCsv = $derived('/api/auth/audit.csv?' + new URLSearchParams(Object.entries({ action: filter, ip: ipFilter.trim(), wie: wieFilter.trim() }).filter(([, v]) => v)))
   let error = $state('')
   let pw = $state({ current: '', new: '', again: '' })
   let pwMsg = $state('')
@@ -281,7 +282,7 @@
 
   const LABELS = {
     api_token_aangemaakt: 'API-token gemaakt', api_token_ingetrokken: 'API-token ingetrokken',
-    api_token_nieuw_ip: 'API-token vanaf nieuw IP', api_token_vernieuwd: 'API-token vernieuwd',
+    api_token_nieuw_ip: 'API-token vanaf nieuw IP', api_token_vernieuwd: 'API-token vernieuwd', export_auditlog: 'auditlog gedownload',
     login: 'ingelogd', login_failed: 'login mislukt', login_failed_totp: 'login mislukt (2FA)', logout: 'uitgelogd',
     setup: 'account aangemaakt', totp_enabled: '2FA ingeschakeld', reauth_failed: 'bevestiging mislukt',
     password_changed: 'wachtwoord gewijzigd', session_revoked: 'sessie afgemeld', sessions_revoked: 'andere sessies afgemeld',
@@ -369,6 +370,8 @@
       <!-- data-nodirty: filters, niets om te bewaren. -->
       <input data-nodirty class="flt" placeholder="IP, bv. 192.168.0." aria-label="Filter op IP" bind:value={ipFilter} />
       <input data-nodirty class="flt" placeholder="gebruiker" aria-label="Filter op gebruiker" bind:value={wieFilter} />
+      <!-- Ronde 30 nr. 2: hetzelfde, als CSV (hoogstens 10 000 regels). -->
+      <a class="mini" href={auditCsv} download>CSV</a>
     </div>
     <table class="tbl">
       <thead><tr><th>tijd</th><th>wie</th><th>wat</th><th>ip</th><th>details</th></tr></thead>
