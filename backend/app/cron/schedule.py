@@ -150,6 +150,21 @@ def tz_of(name: str | None) -> timezone | ZoneInfo:
         return timezone.utc
 
 
+def _utc(wall: datetime, tz) -> datetime:
+    """Een lokale wandkloktijd als UTC. Ronde 34 nr. 5: bestaat die tijd niet (het uur dat wegvalt bij de overgang naar
+    zomertijd, bv. 02:30 op de laatste zondag van maart), dan draait cron de taak meteen na de overgang (03:00): dat
+    tijdstip dus, niet 03:30. Een uur dat twee keer voorkomt (oktober) telt één keer, de eerste keer, zoals cron."""
+    t = wall.replace(tzinfo=tz).astimezone(timezone.utc)
+    if t.astimezone(tz).replace(tzinfo=None) == wall:
+        return t
+    step = timedelta(minutes=1)
+    for _ in range(240):
+        if (t - step).astimezone(tz).replace(tzinfo=None) < wall:
+            break
+        t -= step
+    return t
+
+
 def occurrences(spec: Spec, start: datetime, end: datetime, tz=timezone.utc, limit: int = 2000) -> list[datetime]:
     """Alle tijdstippen (UTC) tussen start en end, in de tijdzone van de machine uitgerekend."""
     out: list[datetime] = []
@@ -161,7 +176,7 @@ def occurrences(spec: Spec, start: datetime, end: datetime, tz=timezone.utc, lim
         if spec.day_ok(day):
             for h in hours:
                 for m in minutes:
-                    t = day.replace(hour=h, minute=m, tzinfo=tz).astimezone(timezone.utc)
+                    t = _utc(day.replace(hour=h, minute=m), tz)
                     if start <= t < end:
                         out.append(t)
                         if len(out) >= limit:

@@ -69,3 +69,29 @@ def test_tijdreis_alleen_op_vraag(monkeypatch):
     assert tijdreis.dagen() == 0
     monkeypatch.setenv("TIJDREIS_DAGEN", "400")
     assert tijdreis.dagen() == 400
+
+
+def _bxl(*a):
+    from zoneinfo import ZoneInfo
+
+    return datetime(*a, tzinfo=ZoneInfo("Europe/Brussels"))
+
+
+def test_cron_bij_zomertijd():
+    """Ronde 34 nr. 5: 02:30 bestaat niet op 28 maart 2027: cron draait om 03:00 (01:00 UTC), niet om 03:30."""
+    from zoneinfo import ZoneInfo
+
+    from app.cron.schedule import occurrences, parse_cron
+
+    tz = ZoneInfo("Europe/Brussels")
+    utc = timezone.utc
+    spec = parse_cron("30 2 * * *")
+    got = occurrences(spec, _bxl(2027, 3, 27, 0, 0), _bxl(2027, 3, 30, 0, 0), tz)
+    assert got == [datetime(2027, 3, 27, 1, 30, tzinfo=utc), datetime(2027, 3, 28, 1, 0, tzinfo=utc),
+                   datetime(2027, 3, 29, 0, 30, tzinfo=utc)]
+    # Terug naar wintertijd (31 oktober 2027): 02:30 komt twee keer voor, cron draait één keer, de eerste keer.
+    got = occurrences(spec, _bxl(2027, 10, 31, 0, 0), _bxl(2027, 11, 1, 0, 0), tz)
+    assert got == [datetime(2027, 10, 31, 0, 30, tzinfo=utc)]
+    # Een gewoon uur verandert niet.
+    assert occurrences(parse_cron("0 4 * * *"), _bxl(2027, 3, 28, 0, 0), _bxl(2027, 3, 29, 0, 0), tz) == [
+        datetime(2027, 3, 28, 2, 0, tzinfo=utc)]
