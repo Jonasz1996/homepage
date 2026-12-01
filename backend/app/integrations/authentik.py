@@ -57,9 +57,9 @@ def _since(ts: Any) -> dict | None:
     return {"age": ago(d.timestamp())} if d else None
 
 
-def failed_row(e: dict) -> list[dict]:
-    """Eén mislukte login: wanneer, welke naam (Authentik zet de getypte naam in context.username, de gebruiker is dan
-    meestal AnonymousUser) en van welk IP."""
+def login_row(e: dict) -> list[dict]:
+    """Eén login, gelukt of mislukt: wanneer, welke naam (bij een mislukte zet Authentik de getypte naam in
+    context.username, de gebruiker is dan meestal AnonymousUser) en van welk IP."""
     ctx = e.get("context") if isinstance(e.get("context"), dict) else {}
     user = e.get("user") if isinstance(e.get("user"), dict) else {}
     name = ctx.get("username") or user.get("username") or "?"
@@ -68,6 +68,9 @@ def failed_row(e: dict) -> list[dict]:
     when = _when(e.get("created"))
     return [cell({"age": ago(when.timestamp())} if when else "—"), cell(str(name)[:80]),
             cell(str(e.get("client_ip") or "—")[:64])]
+
+
+failed_row = login_row
 
 
 def cert_field(certs: list[dict], now: datetime) -> dict | None:
@@ -184,14 +187,18 @@ class Authentik(Integration):
         since = datetime.now(timezone.utc) - timedelta(days=1)
         return sum(1 for e in data.get("results") or [] if (_when(e.get("created")) or since) > since)
 
-    async def failed_events(self) -> list[dict] | None:
-        """De laatste mislukte logins, nieuwste eerst, of None als het token de events niet mag zien."""
+    async def recent_events(self, action: str) -> list[dict] | None:
+        """De laatste FAILED_ROWS gebeurtenissen van deze soort, nieuwste eerst, of None als het token de events niet
+        mag zien."""
         try:
-            data = await self.get("/events/events/", action="login_failed", ordering="-created", page_size=FAILED_ROWS)
+            data = await self.get("/events/events/", action=action, ordering="-created", page_size=FAILED_ROWS)
         except IntegrationError:
             return None
         rows = (data.get("results") or []) if isinstance(data, dict) else []
         return [e for e in rows if isinstance(e, dict)][:FAILED_ROWS]
+
+    async def failed_events(self) -> list[dict] | None:
+        return await self.recent_events("login_failed")
 
     async def certificates(self) -> list[dict] | None:
         """De certificaten in Authentik (ronde 12 nr. 2): [{name, expires}] met expires een datetime of None, of None
@@ -310,8 +317,13 @@ class Authentik(Integration):
             sections.append({"kind": "table", "title": "applicaties", "filter": len(apps) > 10,
                              "columns": ["naam", "provider", "naam provider"],
                              "empty": "Geen applicaties.", "rows": [app_row(a) for a in apps]})
+        logins = await self.recent_events("login")
+        if logins is not None:
+            # Ronde 13 nr. 1: wie er laatst binnenkwam, wanneer en van waar.
+            sections.append({"kind": "table", "title": "laatste logins", "columns": ["wanneer", "wie", "IP"],
+                             "empty": "Geen logins.", "rows": [login_row(e) for e in logins]})
         failed = await self.failed_events()
         if failed is not None:
             sections.append({"kind": "table", "title": "laatste mislukte logins", "columns": ["wanneer", "naam", "IP"],
-                             "empty": "Geen mislukte logins.", "rows": [failed_row(e) for e in failed]})
+                             "empty": "Geen mislukte logins.", "rows": [login_row(e) for e in failed]})
         return {"sections": sections}
