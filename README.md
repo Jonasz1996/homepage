@@ -92,7 +92,11 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
 - eigen meldingencentrum in de titelbalk (bv. login vanaf een nieuw IP). *Wis gelezen* laat meldingen staan die nog
   niet naar je gsm gestuurd zijn
 - zoeken met `Ctrl+K` of `/`, Enter opent het eerste resultaat. Begin je met `?` (`?proxmox backup`), dan zoekt
-  Enter op het web, met de zoekmachine uit Instellingen → Weergave (DuckDuckGo, Google, Startpage of je eigen SearXNG)
+  Enter op het web, met de zoekmachine uit Instellingen → Weergave (DuckDuckGo, Google, Startpage of je eigen SearXNG).
+  Met `#media` vind je de tegels met die **tag** (meer tags: allemaal; `#media plex` zoekt ook op tekst)
+- **tags** op tegels (in het formulier, met komma's): ze komen mee bij dupliceren, export, import (ook uit Uptime Kuma
+  en Dashy) en in de versies. Tegels van ClusterForge krijgen `clusterforge` en de slug van hun cluster. Tags blijven
+  binnen: niet op de statuspagina, de badges of de feed; een kijker ziet ze alleen op zijn eigen pagina's
 - dagelijkse back-up van de database, zonder de logregels (`/var/backups/homepage`, de 5 nieuwste blijven)
 
 **Titelbalk en menu's.** Bovenaan staan **!** Aandacht (alles wat nu mis is; het enige getal dat telt), **◉**
