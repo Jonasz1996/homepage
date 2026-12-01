@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 236,
+    datum: '2026-12-01',
+    titel: 'Nachtrust zichtbaar en sneltoetsen',
+    items: ['Het meldingencentrum zegt wanneer de nachtrust geldt. Het sneltoetsenoverzicht (?) kent de pijltjes in Ctrl+K, -#tag, is:down en naar de inhoud.'],
+    instellen: [],
+  },
+  {
+    nr: 235,
+    datum: '2026-12-01',
+    titel: 'Certificaatdrempel overal',
+    items: ['De certificaatbadge van de statuspagina, de details en de tegel kleuren oranje vanaf de drempel die je per check koos.'],
+    instellen: [],
+  },
+  {
+    nr: 234,
+    datum: '2026-12-01',
+    titel: 'Authentik-groep naar een beheerder',
+    items: ['Aandacht waarschuwt als een groep bij Authentik naar een beheerdersaccount wijst: iedereen in die groep komt dan binnen als die beheerder.'],
+    instellen: [],
+  },
+  {
+    nr: 233,
+    datum: '2026-12-01',
+    titel: 'API-tokens voor extensies en scripts',
+    items: ['In ⚿ → API-tokens maak je een token voor een browserextensie of script: zonder Authentik en zonder 2FA-app. Een token kan alleen lezen wat een kijker ziet, en vervalt bij accountherstel.'],
+    instellen: [],
+  },
+  {
     nr: 232,
     datum: '2026-12-01',
     titel: 'Toetsenbord en schermlezer',

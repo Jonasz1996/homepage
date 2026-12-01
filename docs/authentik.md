@@ -142,6 +142,21 @@ maken geldt meteen ook voor wie al binnen is.
 groep, account en IP). ⚿ → authentik toont onderaan de lijst. Met *vergeten* krijg je bij de volgende login van die
 naam weer een melding.
 
+## Zonder Authentik: API-tokens voor extensies en scripts
+
+Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA-app. Daarvoor maak je in
+**⚿ → API-tokens** een token (met een verse 2FA). Het komt één keer in beeld; stuur het mee als
+`Authorization: Bearer hp_…`.
+
+- Een token kan alleen **lezen**, en alleen wat een kijker ziet: de tegels en hun status
+  (`GET /api/layout`, `GET /api/overzicht?delen=status`). Geen acties, instellingen, sessies of terminal, ook niet met
+  het token van een beheerder.
+- Kies of het na zoveel dagen vervalt. ⚿ toont wanneer en vanaf welk IP het laatst gebruikt werd; *intrekken* maakt het
+  meteen ongeldig. Accountherstel en `homepage-beheer 2fa-reset` trekken alle tokens van dat account in.
+- Een fout token telt als mislukte poging per IP; te veel geeft een tijdje 429.
+- Aandacht waarschuwt ook als een groep bij Authentik naar een beheerder wijst: iedereen in die groep komt dan binnen
+  als die beheerder. Een alleen-lezen account is daar de veilige keuze.
+
 ## Jezelf buitengesloten?
 
 - **Authentik plat of fout ingesteld**: ga naar `https://homepage.jbogaert.be/?lokaal` (geen doorsturen naar

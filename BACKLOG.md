@@ -5,6 +5,26 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 27 (2026-12-01)
+
+Aanmelden zonder Authentik ook voor scripts (SSO-principe), groepen die te veel rechten geven, en de certificaatdrempel
+overal.
+
+1. [x] **API-tokens, alleen lezen.** (#341) `Authorization: Bearer hp_…` voor extensies en scripts: ziet wat een kijker
+   ziet, alleen GET, sha256 in de database, migratie 0035.
+2. [x] **API-tokens beheren in ⚿.** (#342) Maken (verse 2FA, één keer zichtbaar, optioneel vervaldatum), laatst gebruikt,
+   intrekken.
+3. [x] **Aandacht: Authentik-groep naar een beheerder.** (#343) OIDC of forward-auth: iedereen in die groep is dan die
+   beheerder.
+4. [x] **Certificaatbadge volgt de drempel.** (#344) Oranje vanaf `cert_days` van de check.
+5. [x] **Certificaat in de details en op de tegel volgt de drempel.** (#345)
+6. [x] **Sneltoetsen.** (#346) Pijltjes in Ctrl+K, `-#tag`, `is:down` en *naar de inhoud* in het overzicht (?).
+7. [x] **Nachtrust zichtbaar.** (#347) Het meldingencentrum zegt wanneer alleen rood meteen komt.
+8. [x] **Security: tokens.** (#348) Vervallen bij accountherstel en 2fa-reset; een token maakt geen tokens; een kijker
+   ook niet; fout token afgeremd.
+9. [x] **e2e.** (#349) Token maken, lezen, intrekken; sneltoetsen.
+10. [x] **Docs, README en changelog.** (#350)
+
 ## SSO-principe (Jonas, 2026-12-01)
 
 Authentik is een toevoeging, geen vervanging: lokale login (wachtwoord + 2FA) blijft altijd werken, en SSO maakt of
