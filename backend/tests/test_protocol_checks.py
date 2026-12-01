@@ -340,3 +340,66 @@ async def test_omgekeerd_instelfout_blijft_fout():
     assert not out.ok and out.error.startswith("Doel")
     out = await run_check({"type": "redis", "target": "host:abc", "invert": True}, None)
     assert not out.ok and out.error.startswith("Doel")
+
+
+# --- ronde 17: webhooks ------------------------------------------------------------------------------------
+
+def test_webhook_geen_link_local():
+    for bad in ("http://169.254.169.254/latest/meta-data", "http://127.0.0.1:8000/x", "http://localhost/x",
+                "http://[::1]/x", "http://0.0.0.0/x", "http://[fe80::1]/x", "http://[::ffff:169.254.1.1]/x"):
+        with pytest.raises(ValueError):
+            clean_check({"type": "ping", "webhook": bad})
+    assert clean_check({"type": "ping", "webhook": "http://192.168.0.50:8123/api/webhook/x"})["webhook"]
+
+
+async def test_webhook_naam_naar_link_local(monkeypatch):
+    async def fake(host, port, *a, **kw):
+        return [(2, 1, 6, "", ("169.254.169.254", 0))]
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", fake)
+    called = []
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: called.append(r) or httpx.Response(200))) as c:
+        error = await checkhooks.send(c, "https://metadata.example/x", {})
+    assert "geweigerd" in error and called == []
+
+
+async def test_webhooks_tegelijk_en_in_volgorde(authed, monkeypatch):
+    """Ronde 17 nr. 4: de tegels tegelijk, per tegel in volgorde; nr. 2 en 3: de fout, sinds wanneer, en Aandacht."""
+    from datetime import datetime, timedelta, timezone
+
+    from app import attention
+    monkeypatch.setattr(checkhooks, "_blocked", lambda url: asyncio.sleep(0))
+    a = await _service({"type": "ping", "webhook": "https://a.example/h"})
+    b = await _service({"type": "ping", "webhook": "https://b.example/h"})
+    assert await _hooks(lambda r: httpx.Response(200)) == 0
+    agen, db = await _db()
+    for sid in (a, b):
+        notify(db, "down", None, level="err", source="monitor", service_id=sid)
+        notify(db, "weer bereikbaar", None, level="ok", source="monitor", service_id=sid, recovers="err")
+    await db.commit()
+    await agen.aclose()
+    seen: list[tuple[str, str]] = []
+    busy = peak = 0
+
+    async def handler(r: httpx.Request):
+        nonlocal busy, peak
+        busy += 1
+        peak = max(peak, busy)
+        await asyncio.sleep(0.05)
+        busy -= 1
+        seen.append((r.url.host, json.loads(r.content)["status"]))
+        return httpx.Response(500 if r.url.host == "b.example" else 200)
+    assert await _hooks(handler) == 2
+    assert peak == 2
+    assert [s for h, s in seen if h == "a.example"] == ["down", "up"]
+    agen, db = await _db()
+    st = await db.get(AppState, checkhooks.STATE_KEY)
+    fout = st.value["fouten"][str(b)]
+    assert fout["fout"] == "HTTP 500" and fout["sinds"]
+    now = datetime.now(timezone.utc)
+    assert await attention.check_webhooks(db, now, {}) == []
+    [it] = await attention.check_webhooks(db, now + timedelta(hours=2), {})
+    assert it["title"] == "Webhook van NAS lukt niet" and it["fix"] == {"window": "detail", "service_id": b}
+    await agen.aclose()
+    h = (await authed.get(f"/api/services/{b}/history?range=24h")).json()
+    assert h["webhook_error"]["fout"] == "HTTP 500"
+    assert (await authed.get(f"/api/services/{a}/history?range=24h")).json()["webhook_error"] is None

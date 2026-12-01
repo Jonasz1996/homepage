@@ -260,6 +260,9 @@
         </div>
       </div>
 
+      {#if data.webhook_error}
+        <p class="route warn" role="status">De webhook van deze check lukt niet sinds {when(data.webhook_error.sinds || data.webhook_error.op)}: {data.webhook_error.fout}</p>
+      {/if}
       {#if data.route}
         <p class="route" class:warn={!!data.route.blocked}>
           {data.route.direct ? `De check gaat rechtstreeks naar ${data.route.to}, zonder DNS.`

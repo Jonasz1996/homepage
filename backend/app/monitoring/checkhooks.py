@@ -7,9 +7,11 @@ een adres niet, dan staat de fout bij die tegel (hooks_state) en gaat het verder
 heeft het al.
 """
 
+import asyncio
 import logging
 import zlib
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import func, select, text
@@ -17,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import ensure_state
 from ..models import Notification, Service
+from ..schemas import blocked_webhook_host, blocked_webhook_ip
 
 log = logging.getLogger("homepage.checkhooks")
 
@@ -24,6 +27,8 @@ STATE_KEY = "check_webhooks"
 TIMEOUT = 10.0
 # Zoveel meldingen per ronde; de rest in de volgende tick.
 BATCH = 100
+# Zoveel tegels tegelijk.
+PARALLEL = 5
 LOCK = zlib.crc32(b"homepage:checkhooks")
 STATUS = {"err": "down", "warn": "down", "ok": "up", "info": "info"}
 
@@ -36,8 +41,24 @@ def payload(n: Notification, service: Service) -> dict:
             "service": {"id": service.id, "name": service.name, "url": service.url}}
 
 
+async def _blocked(url: str) -> str | None:
+    """Ronde 17 nr. 10: ook een naam die naar link-local of het dashboard zelf wijst, niet."""
+    host = urlsplit(url).hostname or ""
+    if blocked_webhook_host(host):
+        return "Webhook naar het dashboard zelf of link-local: geweigerd"
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(host, None)
+    except OSError:
+        return None  # dan faalt het versturen zelf, met een duidelijkere fout
+    if any(blocked_webhook_ip(str(i[4][0])) for i in infos):
+        return f"Webhook: {host} wijst naar het dashboard zelf of link-local: geweigerd"
+    return None
+
+
 async def send(client: httpx.AsyncClient, url: str, body: dict) -> str | None:
     """Eén bericht; de fout, of None als het aankwam."""
+    if why := await _blocked(url):
+        return why
     try:
         r = await client.post(url, json=body, timeout=TIMEOUT, follow_redirects=False)
     except httpx.HTTPError as e:
@@ -69,21 +90,31 @@ async def run_hooks(db: AsyncSession, client: httpx.AsyncClient, now: datetime |
         return 0
     ids = {n.service_id for n in rows}
     services = {s.id: s for s in (await db.execute(select(Service).where(Service.id.in_(ids)))).scalars()}
-    sent = 0
-    errors = dict(value.get("fouten") or {})
+    # Ronde 17 nr. 4: per tegel in volgorde (down vóór weer bereikbaar), de tegels tegelijk: één trage webhook houdt
+    # de andere niet op.
+    per: dict[int, list[Notification]] = {}
     for n in rows:
         service = services.get(n.service_id)
-        url = ((service.check or {}).get("webhook") if service else None) or None
-        if not url:
-            continue
-        error = await send(client, url, payload(n, service))
-        when = (now or datetime.now(timezone.utc)).isoformat()
-        if error:
-            log.warning("webhook van %s mislukt: %s", service.name, error)
-            errors[str(service.id)] = {"fout": error, "op": when}
-        else:
-            sent += 1
-            errors.pop(str(service.id), None)
+        if service is not None and (service.check or {}).get("webhook"):
+            per.setdefault(service.id, []).append(n)
+    errors = dict(value.get("fouten") or {})
+    when = (now or datetime.now(timezone.utc)).isoformat()
+    gate = asyncio.Semaphore(PARALLEL)
+
+    async def one(sid: int) -> int:
+        service, ok = services[sid], 0
+        async with gate:
+            for n in per[sid]:
+                error = await send(client, service.check["webhook"], payload(n, service))
+                if error:
+                    log.warning("webhook van %s mislukt: %s", service.name, error)
+                    old = errors.get(str(sid)) or {}
+                    errors[str(sid)] = {"fout": error, "op": when, "sinds": old.get("sinds") or when}
+                else:
+                    ok += 1
+                    errors.pop(str(sid), None)
+        return ok
+    sent = sum(await asyncio.gather(*(one(sid) for sid in per)))
     value["cursor"] = rows[-1].id
     value["fouten"] = errors
     st.value = value
