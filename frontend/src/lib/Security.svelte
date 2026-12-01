@@ -277,7 +277,7 @@
     setup: 'account aangemaakt', totp_enabled: '2FA ingeschakeld', reauth_failed: 'bevestiging mislukt',
     password_changed: 'wachtwoord gewijzigd', session_revoked: 'sessie afgemeld', sessions_revoked: 'andere sessies afgemeld',
     integration_action: 'actie', integration_action_failed: 'actie mislukt', service_deleted: 'service verwijderd',
-    service_secrets_changed: 'geheimen gewijzigd', import: 'import', npm_import: 'NPM-import',
+    service_secrets_changed: 'geheimen gewijzigd', import: 'import', export: 'export', npm_import: 'NPM-import',
     ssh_defaults_changed: 'standaard SSH-login gewijzigd', ssh_hosts_imported: 'SSH-hosts uit Proxmox', ssh_snippets_changed: 'snippets gewijzigd',
     cron_monitor: 'cronjob bewaken aan/uit', cron_run: 'cronjob zelf gestart', cron_job_changed: 'cronjob aangepast',
     health_settings: 'gezondheid: instellingen', offsite_key_set: 'wachtzin voor back-upsleutel ingesteld', snapshot_delete: 'snapshot verwijderd',
@@ -352,6 +352,7 @@
         <option value="login">logins</option>
         <option value="login_failed">mislukte logins</option>
         <option value="integration_action">acties</option>
+        <option value="export">exports</option>
         <option value="ssh">terminal en sleutels</option>
         <option value="session">sessies</option>
       </select>

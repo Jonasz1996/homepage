@@ -4,7 +4,9 @@ const DASH = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons'
 export function iconUrl(icon) {
   if (!icon) return null
   const v = icon.trim()
-  if (/^https?:\/\//i.test(v) || v.startsWith('/')) return v
+  if (/^https?:\/\//i.test(v)) return v
+  // Een pad op dit dashboard; "//host/x" zou een andere server zijn (protocol-relatief): niet.
+  if (v.startsWith('/')) return v.startsWith('//') || v.startsWith('/\\') ? null : v
   if (v.startsWith('mdi-')) return `https://cdn.jsdelivr.net/npm/@mdi/svg/svg/${v.slice(4)}.svg`
   if (v.startsWith('si-')) return `https://cdn.jsdelivr.net/npm/simple-icons/icons/${v.slice(3)}.svg`
   if (v.startsWith('sh-')) {

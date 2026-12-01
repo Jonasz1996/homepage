@@ -152,6 +152,25 @@ def node_attention(clusters: list[dict], nodes: list[dict]) -> list[dict]:
     return sorted(out.values(), key=lambda c: c["name"].lower())
 
 
+# Ronde 16 nr. 3: open incidenten van deze niveaus komen in Aandacht (laag niet: dat toont de clustertegel).
+INCIDENT_WORST = ("critical", "high")
+
+
+def incident_attention(clusters: list[dict]) -> list[dict]:
+    """Clusters met open incidenten van niveau hoog of kritiek, voor Aandacht."""
+    out = []
+    for c in clusters:
+        try:
+            n = int(c.get("incidents_open") or 0)
+        except (TypeError, ValueError):
+            n = 0
+        worst = str(c.get("incidents_worst") or "")
+        if n > 0 and worst in INCIDENT_WORST:
+            out.append({"cluster": str(c.get("id") or c.get("slug") or ""), "name": str(c.get("name") or c.get("slug"))[:80],
+                        "open": n, "worst": worst})
+    return sorted(out, key=lambda c: c["name"].lower())
+
+
 SOC_RANK = {"verhoogd": 1, "kritiek": 2}
 SOC_NOTE = {0: "ok", 1: "warn", 2: "err"}
 
@@ -287,6 +306,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     soc_notify(db, prev_soc, value["soc"], value.get("service_id"))
 
     groups_want, tiles_want = _desired(integ, clusters, nodes)
+    value["incidenten"] = incident_attention(clusters)
     value["vip"], moved = failovers(value.get("vip") or {}, clusters)
     if moved:
         value["failover_log"] = log_failovers(value.get("failover_log"), moved, now)

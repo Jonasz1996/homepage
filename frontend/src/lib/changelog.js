@@ -4,6 +4,41 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 185,
+    datum: '2026-12-01',
+    titel: 'Zoeken in de voorvertoning van een import',
+    items: ['Bij een import met meer dan 15 tegels staat er een zoekveld boven de voorvertoning (op naam, check of groep). Wat je uitvinkt, blijft uit als je de zoekterm wist.'],
+    instellen: [],
+  },
+  {
+    nr: 184,
+    datum: '2026-12-01',
+    titel: 'Elke export in de auditlog',
+    items: ['Elke export (alles, één pagina of homepage.dev) staat nu in de auditlog (⚿ → auditlog, filter exports): wie, wanneer en van welk IP.'],
+    instellen: [],
+  },
+  {
+    nr: 183,
+    datum: '2026-12-01',
+    titel: 'Exporteren voor homepage.dev',
+    items: ['In de bewerkmodus zet export homepage.dev alle pagina\'s om naar een services.yaml van homepage.dev, om tegels te delen. Een HTTP-check wordt siteMonitor, een ping-check ping; integraties en geheimen gaan niet mee.'],
+    instellen: [],
+  },
+  {
+    nr: 182,
+    datum: '2026-12-01',
+    titel: 'ClusterForge: open incidenten in Aandacht',
+    items: ['Heeft een cluster in ClusterForge een open incident van niveau hoog of kritiek, dan staat dat in rood in ! Aandacht, met het aantal. Een klik opent de clustertegel.'],
+    instellen: [],
+  },
+  {
+    nr: 181,
+    datum: '2026-12-01',
+    titel: 'Authentik: accounts zonder tweede factor',
+    items: ['Het mini dashboard van Authentik toont welke actieve accounts geen tweede factor hebben (TOTP, passkey, Duo, sms of e-mail), beheerders eerst. Rood als een beheerder er geen heeft.'],
+    instellen: ['Het token van de Authentik-tegel moet de authenticators mogen zien (view_totpdevice, view_webauthndevice, ...): zie docs/authentik.md.'],
+  },
+  {
     nr: 180,
     datum: '2026-12-01',
     titel: 'Checks zoals Uptime Kuma: databases, MQTT, websocket, Minecraft',
