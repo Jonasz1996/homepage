@@ -13,7 +13,7 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
    tegel wanneer en waarom.
 3. [x] **Aandacht: een webhook die blijft falen.** Een webhook die al een uur faalt, staat in ! Aandacht.
 4. [x] **Performance: webhooks tegelijk.** Eén trage webhook (time-out 10 s) houdt de andere niet meer op.
-5. [ ] **Ontbrekende feature: MongoDB-check.** Zoals Kuma: een `hello` zonder login.
+5. [x] **Ontbrekende feature: MongoDB-check.** Zoals Kuma: een `hello` zonder login.
 6. [ ] **Kuma-import: meldingen per monitor.** Een ntfy-melding in Kuma wordt *ook meteen via ntfy*, een webhook,
    Discord of Slack wordt de webhook van de check.
 7. [ ] **Tests: protocollen met TLS.** Redis, MQTT en wss:// tegen een lokale TLS-server (certificaat, insecure).

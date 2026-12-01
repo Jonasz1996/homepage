@@ -135,7 +135,7 @@ def _kuma_int(v, default: int, lo: int, hi: int) -> int:
 
 # Ronde 17: de protocollen die hier nu ook bestaan. De verbindingsstring van Kuma heeft een wachtwoord: alleen host en
 # poort komen mee.
-KUMA_DB = {"redis": "redis", "postgres": "postgres", "mysql": "mysql"}
+KUMA_DB = {"redis": "redis", "postgres": "postgres", "mysql": "mysql", "mongodb": "mongodb"}
 
 
 def _kuma_where(host: str, port) -> str:

@@ -15,13 +15,13 @@ from urllib.parse import urlsplit
 from .checks import Outcome, _seconds, _short, _ssl_expiry, endpoint_of, tls_context
 
 # De standaardpoort per soort: het doel mag dan alleen een host zijn.
-PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565}
+PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565, "mongodb": 27017}
 # Met tls (Redis met TLS, MQTTS op 8883): een andere standaardpoort.
 TLS_PORTS = {"redis": 6379, "mqtt": 8883}
 WEBSOCKET = "websocket"
 KINDS = (*PORTS, WEBSOCKET)
 NAMES = {"redis": "Redis", "postgres": "PostgreSQL", "mysql": "MySQL/MariaDB", "mqtt": "MQTT",
-         "minecraft": "Minecraft", WEBSOCKET: "websocket"}
+         "minecraft": "Minecraft", "mongodb": "MongoDB", WEBSOCKET: "websocket"}
 # Zoveel van een antwoord lezen, hoogstens (de statuspagina van Minecraft heeft een icoon in base64).
 MAX_REPLY = 256_000
 LOGIN = "vraagt een login (draait wel)"
@@ -197,6 +197,78 @@ def minecraft_note(status) -> str | None:
     return ", ".join(parts) or None
 
 
+# --- MongoDB (ronde 17 nr. 5) --------------------------------------------------------------------------------
+
+def _cstring(s: str) -> bytes:
+    return s.encode() + b"\x00"
+
+
+def bson_hello() -> bytes:
+    """{hello: 1, $db: "admin"} in BSON: het kleinste wat een MongoDB zonder login beantwoordt."""
+    body = (b"\x10" + _cstring("hello") + struct.pack("<i", 1)
+            + b"\x02" + _cstring("$db") + struct.pack("<i", 6) + _cstring("admin"))
+    return struct.pack("<i", len(body) + 5) + body + b"\x00"
+
+
+# Vaste lengtes van BSON-soorten om over te slaan: double, ObjectId, bool, datum, null, int32, timestamp, int64.
+_BSON_FIXED = {0x01: 8, 0x07: 12, 0x08: 1, 0x09: 8, 0x0A: 0, 0x10: 4, 0x11: 8, 0x12: 8, 0x13: 16}
+
+
+def bson_top(doc: bytes) -> dict:
+    """De velden van het hoogste niveau die we nodig hebben (getallen, booleans, tekst); de rest overslaan."""
+    out: dict = {}
+    i, end = 4, min(len(doc), struct.unpack_from("<i", doc)[0]) - 1
+    while i < end:
+        kind = doc[i]
+        name_end = doc.index(b"\x00", i + 1)
+        name = doc[i + 1:name_end].decode("utf-8", errors="replace")
+        i = name_end + 1
+        if kind == 0x01:
+            out[name] = struct.unpack_from("<d", doc, i)[0]
+        elif kind == 0x08:
+            out[name] = doc[i] == 1
+        elif kind == 0x10:
+            out[name] = struct.unpack_from("<i", doc, i)[0]
+        elif kind == 0x02:
+            n = struct.unpack_from("<i", doc, i)[0]
+            out[name] = doc[i + 4:i + 3 + n].decode("utf-8", errors="replace")
+            i += 4 + n
+            continue
+        if kind in _BSON_FIXED:
+            i += _BSON_FIXED[kind]
+        elif kind in (0x03, 0x04):
+            i += struct.unpack_from("<i", doc, i)[0]
+        elif kind == 0x05:
+            i += 5 + struct.unpack_from("<i", doc, i)[0]
+        else:
+            break  # een soort die we niet kennen: wat we al hebben, volstaat
+    return out
+
+
+async def mongodb(reader, writer, _host: str, _port: int) -> str | None:
+    doc = bson_hello()
+    body = struct.pack("<i", 0) + b"\x00" + doc  # OP_MSG: flags, sectie 0
+    writer.write(struct.pack("<iiii", 16 + len(body), 1, 0, 2013) + body)
+    await writer.drain()
+    head = await _read(reader, 16)
+    size, _, _, op = struct.unpack("<iiii", head)
+    if op != 2013 or not 21 <= size <= MAX_REPLY:
+        raise ProtocolError("Geen MongoDB-antwoord")
+    rest = await _read(reader, size - 16)
+    try:
+        reply = bson_top(rest[5:])
+    except (struct.error, ValueError, IndexError):
+        raise ProtocolError("Geen MongoDB-antwoord") from None
+    if reply.get("ok") == 1:
+        if reply.get("setName"):
+            role = "primary" if reply.get("isWritablePrimary") or reply.get("ismaster") else "secondary"
+            return f"{reply['setName']}: {role}"
+        return None
+    if reply.get("code") in (13, 18) or "auth" in str(reply.get("errmsg") or "").lower():
+        return LOGIN
+    return f"antwoordt ({str(reply.get('errmsg') or 'ok: 0')[:80]})"
+
+
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -266,7 +338,8 @@ async def check_websocket(target: str, check: dict) -> Outcome:
 
 
 Talk = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str, int], Awaitable[str | None]]
-TALK: dict[str, Talk] = {"redis": redis, "postgres": postgres, "mysql": mysql, "mqtt": mqtt, "minecraft": minecraft}
+TALK: dict[str, Talk] = {"redis": redis, "postgres": postgres, "mysql": mysql, "mqtt": mqtt, "minecraft": minecraft,
+                         "mongodb": mongodb}
 
 
 async def check_protocol(kind: str, target: str, check: dict) -> Outcome:

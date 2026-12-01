@@ -27,7 +27,7 @@ SOORTEN = {
     "sqlserver": ({"databaseConnectionString": "Server=x"}, None),
     "postgres": ({"databaseConnectionString": "postgres://x"}, "postgres"),
     "mysql": ({"databaseConnectionString": "mysql://x"}, "mysql"),
-    "mongodb": ({"databaseConnectionString": "mongodb://x"}, None),
+    "mongodb": ({"databaseConnectionString": "mongodb://x"}, "mongodb"),
     "radius": ({"hostname": "10.0.0.8", "port": 1812}, None),
     "redis": ({"databaseConnectionString": "redis://x"}, "redis"),
     "tailscale-ping": ({"hostname": "node"}, None),

@@ -403,3 +403,41 @@ async def test_webhooks_tegelijk_en_in_volgorde(authed, monkeypatch):
     h = (await authed.get(f"/api/services/{b}/history?range=24h")).json()
     assert h["webhook_error"]["fout"] == "HTTP 500"
     assert (await authed.get(f"/api/services/{a}/history?range=24h")).json()["webhook_error"] is None
+
+
+# --- MongoDB (ronde 17 nr. 5) ------------------------------------------------------------------------------
+
+def _bson(fields: list[tuple[int, str, bytes]]) -> bytes:
+    body = b"".join(bytes([k]) + n.encode() + b"\x00" + v for k, n, v in fields)
+    return struct.pack("<i", len(body) + 5) + body + b"\x00"
+
+
+def _mongo(fields):
+    async def handler(reader, writer):
+        size = struct.unpack("<i", await reader.readexactly(4))[0]
+        rest = await reader.readexactly(size - 4)
+        assert struct.unpack_from("<i", rest, 8)[0] == 2013 and b"hello" in rest
+        doc = _bson(fields)
+        body = struct.pack("<i", 0) + b"\x00" + doc
+        writer.write(struct.pack("<iiii", 16 + len(body), 7, 1, 2013) + body)
+    return handler
+
+
+def _str(s: str) -> bytes:
+    return struct.pack("<i", len(s) + 1) + s.encode() + b"\x00"
+
+
+async def test_mongodb():
+    ok = [(0x08, "helloOk", b"\x01"), (0x03, "topologyVersion", _bson([(0x10, "x", struct.pack("<i", 1))])),
+          (0x10, "maxWireVersion", struct.pack("<i", 21)), (0x01, "ok", struct.pack("<d", 1.0))]
+    out = await _check("mongodb", _mongo(ok))
+    assert out.ok and out.note is None
+    rs = [(0x02, "setName", _str("rs0")), (0x08, "isWritablePrimary", b"\x00"), (0x01, "ok", struct.pack("<d", 1.0))]
+    assert (await _check("mongodb", _mongo(rs))).note == "rs0: secondary"
+    auth = [(0x01, "ok", struct.pack("<d", 0.0)), (0x02, "errmsg", _str("requires authentication")),
+            (0x10, "code", struct.pack("<i", 13))]
+    out = await _check("mongodb", _mongo(auth))
+    assert out.ok and out.note == protocols.LOGIN
+    assert not (await _check("mongodb", _reply(b"HTTP/1.1 400 Bad Request\r\n\r\n" + b"x" * 40))).ok
+    assert target_for({"type": "mongodb"}, "http://db.lan") == "db.lan:27017"
+    assert kuma_check({"type": "mongodb", "databaseConnectionString": "mongodb://u:p@db.lan:27018/x"})["target"] == "db.lan:27018"
