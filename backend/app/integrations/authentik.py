@@ -22,6 +22,8 @@ FAILED_ERR = 25
 # Een instantie van een outpost meldt zich om de paar seconden; langer stil = niet verbonden.
 OUTPOST_STALE = 5 * 60
 MAX_OUTPOSTS = 50
+# Zoveel mislukte logins toont het mini dashboard (ronde 12 nr. 1).
+FAILED_ROWS = 10
 
 
 def _n(v: Any) -> int:
@@ -44,6 +46,19 @@ def _when(ts: Any) -> datetime | None:
 def _since(ts: Any) -> dict | None:
     d = _when(ts)
     return {"age": ago(d.timestamp())} if d else None
+
+
+def failed_row(e: dict) -> list[dict]:
+    """Eén mislukte login: wanneer, welke naam (Authentik zet de getypte naam in context.username, de gebruiker is dan
+    meestal AnonymousUser) en van welk IP."""
+    ctx = e.get("context") if isinstance(e.get("context"), dict) else {}
+    user = e.get("user") if isinstance(e.get("user"), dict) else {}
+    name = ctx.get("username") or user.get("username") or "?"
+    if isinstance(name, dict):  # oudere versies: {"username": ...}
+        name = name.get("username") or "?"
+    when = _when(e.get("created"))
+    return [cell({"age": ago(when.timestamp())} if when else "—"), cell(str(name)[:80]),
+            cell(str(e.get("client_ip") or "—")[:64])]
 
 
 def version_field(v: dict) -> dict:
@@ -136,6 +151,15 @@ class Authentik(Integration):
         since = datetime.now(timezone.utc) - timedelta(days=1)
         return sum(1 for e in data.get("results") or [] if (_when(e.get("created")) or since) > since)
 
+    async def failed_events(self) -> list[dict] | None:
+        """De laatste mislukte logins, nieuwste eerst, of None als het token de events niet mag zien."""
+        try:
+            data = await self.get("/events/events/", action="login_failed", ordering="-created", page_size=FAILED_ROWS)
+        except IntegrationError:
+            return None
+        rows = (data.get("results") or []) if isinstance(data, dict) else []
+        return [e for e in rows if isinstance(e, dict)][:FAILED_ROWS]
+
     async def outposts(self) -> list[tuple[dict, list[dict]]]:
         data = await self.get("/outposts/instances/", page_size=MAX_OUTPOSTS)
         out = []
@@ -213,9 +237,14 @@ class Authentik(Integration):
             field("nieuwste versie", v.get("version_latest") or "—"),
             field("build", str(v.get("build_hash") or "—")[:12]),
         ]
-        return {"sections": [
+        sections = [
             {"kind": "kv", "title": "Authentik", "items": info, "href": self.base},
             {"kind": "table", "title": "outposts", "columns": ["naam", "soort", "status", "versie", "laatst gezien",
                                                                "providers"],
              "empty": "Geen outposts (of het token mag ze niet zien).", "rows": rows},
-        ]}
+        ]
+        failed = await self.failed_events()
+        if failed is not None:
+            sections.append({"kind": "table", "title": "laatste mislukte logins", "columns": ["wanneer", "naam", "IP"],
+                             "empty": "Geen mislukte logins.", "rows": [failed_row(e) for e in failed]})
+        return {"sections": sections}

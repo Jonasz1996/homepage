@@ -157,7 +157,9 @@ en de (mislukte) logins van de laatste 24 uur, en in het mini dashboard of elke 
 *API van de tegel*: hij wordt rood als een outpost wegvalt, nog voor iemand merkt dat de apps niet meer opengaan.
 
 Mislukte logins: de tegel is oranje zodra er een is, en rood (ook de check, dus een melding) vanaf 25 in 24 uur,
-een mogelijke aanval. Die drempel zet je met de instelling `failed_err` bij de API.
+een mogelijke aanval. Die drempel zet je met de instelling `failed_err` bij de API. Het mini dashboard toont de laatste
+10 mislukte logins: wanneer, welke naam er getypt werd en van welk IP. Zo zie je of het een aanval is of iemand die zijn
+wachtwoord vergat.
 
 Verloopt het API-token, dan staat het 30 dagen vooraf in Aandacht (Tokenverval). Vul daarvoor bij de API de instelling
 `token_identifier` in: de *Identifier* van het token in Directory → Tokens and App passwords. Leeg werkt ook, zolang het
