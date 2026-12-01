@@ -21,7 +21,20 @@ def fingerprint() -> str:
     return hashlib.sha1(raw.encode(), usedforsecurity=False).hexdigest()[:12]
 
 
+def content() -> str:
+    """Een vingerafdruk van de inhoud van de Python-code (niet de tijdstippen): op elke node van een cluster dezelfde
+    als dezelfde versie gebouwd is, ook al bouwde elke node op een ander moment (ronde 31 nr. 1)."""
+    h = hashlib.sha1(usedforsecurity=False)
+    try:
+        for p in sorted(APP.rglob("*.py")):
+            h.update(str(p.relative_to(APP)).encode() + b"\0" + p.read_bytes() + b"\0")
+    except OSError:
+        return "?"
+    return h.hexdigest()[:12]
+
+
 STARTED = fingerprint()
+CONTENT = content()
 STARTED_AT = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
