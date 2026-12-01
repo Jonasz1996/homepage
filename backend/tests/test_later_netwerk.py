@@ -33,7 +33,7 @@ class Net:
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         p, host = req.url.path, req.url.host
-        if p.startswith("/api/routes/") or p.startswith("/api/core/"):
+        if p.startswith(("/api/routes/", "/api/core/")):
             assert req.headers["authorization"] == "Basic " + base64.b64encode(b"k:s").decode()
             if p == "/api/routes/gateway/status":
                 return httpx.Response(200, json={"status": "ok", "items": [

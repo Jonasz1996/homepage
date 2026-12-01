@@ -280,8 +280,7 @@ async def test_fout_na_het_weggooien_zegt_hoe_het_terug_moet(tmp_path):
         assert o.systemctl() == [f"stop {DIENSTEN}"]
         assert o.dump.with_name(o.dump.name + ".bezig").read_text() == f"{safe}\n"
         # De uitleg uitvoeren, zoals ze er staat (de log van pg_restore in een eigen map), ook wat erachter staat.
-        uitleg = [line.strip() for line in out.splitlines() if line.startswith("  runuser ")
-                  or line.startswith("  homepage-herstelfouten ")]
+        uitleg = [line.strip() for line in out.splitlines() if line.startswith(("  runuser ", "  homepage-herstelfouten "))]
         assert uitleg[-1].startswith("homepage-herstelfouten /root/pg_restore.log")
         assert f"  runuser -u postgres -- pg_restore -d {o.db} {safe} 2> /root/pg_restore.log" in out
         if ts:
