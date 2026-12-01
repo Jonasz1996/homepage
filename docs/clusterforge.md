@@ -126,6 +126,11 @@ Draait het dashboard als cluster (template `homepage`), dan:
   "wat is er nieuw" toont de nieuwe nummers.
 - **Terugzetten**: dezelfde plaats, de vorige versie, toepassen en herstarten. Databasemigraties gaan niet vanzelf
   terug; zie de [draaiboeken](../README.md#draaiboeken).
+- **Eén secret.key voor alle nodes**: de nodes delen één database, en daarin staan het client secret van Authentik en
+  de API-sleutels versleuteld met `secret.key`. Elke node meldt bij het opstarten van de API een vingerafdruk van zijn
+  sleutel (nooit de sleutel zelf) en of hij het client secret kan lezen. ⚿ → authentik → *Authentik nu testen* toont
+  die nodes; heeft een node een andere sleutel, dan staat dat rood in **!** Aandacht. Zet dan op elke node dezelfde
+  `secret.key` (via ClusterForge) en herstart de API daar.
 - **Niet meer binnen**: als root op een node `bash <map van de homepage>/deploy/beheer.sh 2fa-reset`, `… wachtwoord`
   of `… herstel <code>`. Zie ook [Authentik](authentik.md#jezelf-buitengesloten).
 

@@ -22,7 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import outside, viewer, zonderlogin
+from .. import nodesleutel, outside, viewer, zonderlogin
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, notify, recent_auth, secure_cookie
 from ..models import AppState, Session, User
@@ -244,6 +244,7 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
         db.add(AppState(key=KEY, value=new))
     # Een groep die weg is (of naar een ander account wijst): wie daarmee binnenkwam, is meteen afgemeld.
     revoked = await revoke_group_sessions(db, "authentik", cfg.get("groups") or {}, new["groups"])
+    await nodesleutel.report(db)
     await audit(db, request, user, "oidc_settings_changed", enabled=data.enabled, issuer=data.issuer,
                 **({"sessions_revoked": revoked} if revoked else {}))
     await db.commit()
@@ -292,14 +293,21 @@ async def start(request: Request, db: AsyncSession = Depends(get_db)):
 @router.post("/test")
 async def test_provider(request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Controleert nu (zonder cache) of Authentik bereikbaar is: de discovery, de sleutels (JWKS), of er een
-    afmeldadres is (ronde 3 nr. 7), of Authentik het client secret aanvaardt en de redirect-URI. Verandert niets."""
+    afmeldadres is (ronde 3 nr. 7), of Authentik het client secret aanvaardt, de redirect-URI, en of elke node van het
+    cluster het secret kan lezen. Verandert niets aan de instellingen."""
     cfg = await _settings(db)
-    await db.commit()  # geen transactie open terwijl de provider antwoordt
     if not cfg.get("issuer"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Vul eerst de issuer in")
+    now = datetime.now(timezone.utc)
+    nodes = await nodesleutel.report(db, now)
+    await db.commit()  # geen transactie open terwijl de provider antwoordt
     redirect = _redirect_uri(request, cfg)
     out: dict = {"ok": False, "issuer": None, "keys": None, "end_session": False, "same_issuer": None, "error": None,
-                 "secret": None, "redirect_uri": redirect, "redirect_https": redirect.startswith("https://")}
+                 "secret": None, "redirect_uri": redirect, "redirect_https": redirect.startswith("https://"),
+                 "node": nodesleutel.node_name(),
+                 "nodes": [{"name": h, "key": v.get("key"), "oidc": v.get("oidc"), "at": v.get("at")}
+                           for h, v in sorted(nodes.items())],
+                 "node_problems": nodesleutel.problems(nodes, now, cfg)}
     http = client(bool(cfg.get("insecure")))
     try:
         disc = await discovery(http, cfg["issuer"], fresh=True)

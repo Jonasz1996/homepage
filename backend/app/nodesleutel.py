@@ -1,0 +1,99 @@
+"""Draait het dashboard op meer dan één node (een homepage-cluster van ClusterForge), dan staan de instellingen in één
+gedeelde database, maar heeft elke node zijn eigen secret.key. Het client secret van Authentik (en elke API-sleutel)
+staat versleuteld in die database: een node met een andere sleutel kan het niet lezen, en aanmelden via Authentik
+mislukt dan alleen op die node.
+
+Elke API meldt bij het opstarten (en bij *Authentik nu testen*) in AppState "nodes" welke sleutel hij heeft (een
+vingerafdruk, nooit de sleutel zelf) en of hij het client secret kan ontsleutelen. Aandacht en de testknop vergelijken
+dat over de nodes heen."""
+
+import hashlib
+import socket
+from datetime import datetime, timedelta, timezone
+
+from cryptography.fernet import InvalidToken
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .config import get_settings
+from .models import AppState
+from .security import decrypt
+
+KEY = "nodes"
+# Een node die zich zo lang niet meldde, telt niet meer mee (weg uit het cluster of hernoemd).
+VERGETEN = timedelta(days=14)
+
+
+def node_name() -> str:
+    return (socket.gethostname().split(".")[0].lower() or "node")[:64]
+
+
+def key_fingerprint() -> str | None:
+    """De eerste 12 tekens van de SHA-256 van secret.key: genoeg om te vergelijken, niets om de sleutel uit te halen."""
+    try:
+        return hashlib.sha256(get_settings().secret_key_file.read_bytes().strip()).hexdigest()[:12]
+    except OSError:
+        return None
+
+
+def _blob_id(cfg: dict) -> str | None:
+    blob = cfg.get("client_secret")
+    return hashlib.sha256(blob.encode()).hexdigest()[:8] if blob else None
+
+
+def secret_status(cfg: dict) -> str:
+    """"geen", "ok" of "fout": kan deze node het client secret van Authentik ontsleutelen?"""
+    blob = cfg.get("client_secret")
+    if not blob:
+        return "geen"
+    try:
+        decrypt(blob)
+    except (InvalidToken, ValueError, OSError):
+        return "fout"
+    return "ok"
+
+
+async def report(db: AsyncSession, now: datetime | None = None) -> dict:
+    """Deze node in AppState "nodes" zetten (de caller commit). Geeft de nieuwe stand terug."""
+    now = now or datetime.now(timezone.utc)
+    oidc = await db.get(AppState, "oidc")
+    cfg = dict(oidc.value) if oidc else {}
+    # blob: welk opgeslagen secret deze node naging. Na een nieuw secret telt een oude "fout" niet meer mee.
+    me = {"key": key_fingerprint(), "oidc": secret_status(cfg), "blob": _blob_id(cfg),
+          "at": now.replace(microsecond=0).isoformat()}
+    st = await db.get(AppState, KEY)
+    nodes = {h: v for h, v in (dict(st.value) if st else {}).items()
+             if isinstance(v, dict) and _recent(v.get("at"), now)}
+    nodes[node_name()] = me
+    if st:
+        st.value = nodes
+    else:
+        db.add(AppState(key=KEY, value=nodes))
+    return nodes
+
+
+def _recent(at: str | None, now: datetime) -> bool:
+    try:
+        return now - datetime.fromisoformat(at) < VERGETEN
+    except (TypeError, ValueError):
+        return False
+
+
+def problems(nodes: dict, now: datetime, cfg: dict) -> list[str]:
+    """Wat niet klopt tussen de nodes, in gewone zinnen (leeg = alles in orde of maar één node). cfg: de instellingen
+    van Authentik zoals ze nu zijn."""
+    live = {h: v for h, v in nodes.items() if isinstance(v, dict) and _recent(v.get("at"), now)}
+    out = []
+    keys = {v.get("key") for v in live.values() if v.get("key")}
+    if len(keys) > 1:
+        groups: dict[str, list[str]] = {}
+        for h, v in sorted(live.items()):
+            groups.setdefault(v.get("key") or "?", []).append(h)
+        out.append("De nodes hebben niet dezelfde secret.key (" + " / ".join(", ".join(g) for g in groups.values())
+                   + "): wat de ene node versleuteld opslaat, zoals het client secret van Authentik en de API-sleutels, "
+                   "kan de andere niet lezen. Zet op elke node dezelfde secret.key en herstart de API.")
+    blob = _blob_id(cfg)
+    bad = sorted(h for h, v in live.items() if v.get("oidc") == "fout" and blob and v.get("blob") == blob)
+    if bad:
+        out.append(f"Het client secret van Authentik is niet te ontsleutelen op {', '.join(bad)}: aanmelden via "
+                   "Authentik mislukt daar.")
+    return out

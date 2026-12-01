@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 251,
+    datum: '2026-12-01',
+    titel: 'Client secret op elke node',
+    items: ['Elke node van het dashboard meldt bij het opstarten welke secret.key hij heeft (een vingerafdruk) en of hij het client secret van Authentik kan lezen. Authentik nu testen toont de nodes; een verschil staat in ! Aandacht.'],
+    instellen: [],
+  },
+  {
     nr: 250,
     datum: '2026-12-01',
     titel: 'Redirect-URI van Authentik altijd https achter NPM',
