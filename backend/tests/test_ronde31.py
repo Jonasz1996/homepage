@@ -61,3 +61,17 @@ async def test_gezondheid_toont_de_nodes_zonder_sleutel(authed):
     assert r["problemen"] == []
     from app.config import get_settings
     assert get_settings().secret_key_file.read_bytes().strip().decode() not in str(r)
+
+
+async def test_diagnose_heeft_de_nodes(authed):
+    """Ronde 31 nr. 3: het diagnosebestand bevat de nodes, zonder de sleutel zelf."""
+    agen, db = await _db()
+    try:
+        await nodesleutel.report(db)
+        await db.commit()
+    finally:
+        await agen.aclose()
+    data = (await authed.get("/api/diagnose")).json()
+    assert [n["name"] for n in data["nodes"]["nodes"]] == [nodesleutel.node_name()]
+    from app.config import get_settings
+    assert get_settings().secret_key_file.read_bytes().strip().decode() not in str(data)
