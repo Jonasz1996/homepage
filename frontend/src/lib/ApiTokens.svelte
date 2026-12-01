@@ -55,7 +55,8 @@
   <p class="hint">Proberen: de stand van je tegels als JSON.</p>
   <CopyCmd cmd={curl(fresh.token)} />
 {/if}
-<label class="alle"><input type="checkbox" bind:checked={alle} onchange={load} /> ook de tokens van andere accounts</label>
+<!-- data-nodirty: alleen een filter, niets om te bewaren. -->
+<label class="alle" data-nodirty><input type="checkbox" bind:checked={alle} onchange={load} /> ook de tokens van andere accounts</label>
 {#if tokens.length}
   <table class="tbl">
     <thead><tr>{#if alle}<th>van</th>{/if}<th>naam</th><th>begin</th><th>gemaakt</th><th>verloopt</th><th>laatst gebruikt</th><th></th></tr></thead>
