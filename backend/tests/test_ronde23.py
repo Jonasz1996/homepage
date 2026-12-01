@@ -108,3 +108,31 @@ def test_clusterforge_omgeving_als_tag():
     assert cf_tags("db", "prod") == ["clusterforge", "db", "prod"]
     assert cf_tags("db", "") == ["clusterforge", "db"] and cf_tags(None) == ["clusterforge"]
     assert cf_tags("db", "<x>") == ["clusterforge", "db"]
+
+
+async def test_authentik_providers_zonder_app():
+    import httpx
+
+    from app.integrations.authentik import Authentik
+
+    provs = [{"name": "Grafana", "verbose_name": "OAuth2/OpenID Provider", "assigned_application_name": "Grafana"},
+             {"name": "oud-proxy", "verbose_name": "Proxy Provider", "assigned_application_name": ""},
+             {"name": "scim", "verbose_name": "SCIM Provider", "assigned_application_name": None,
+              "assigned_backchannel_application_name": "Grafana"}]
+
+    def handler(req: httpx.Request):
+        p = req.url.path
+        if p == "/api/v3/admin/version/":
+            return httpx.Response(200, json={"version_current": "2025.10.1"})
+        if p == "/api/v3/providers/all/":
+            return httpx.Response(200, json={"results": provs})
+        if p == "/api/v3/outposts/instances/":
+            return httpx.Response(200, json={"results": []})
+        return httpx.Response(404, json={"detail": "Not found."})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        d = await Authentik("https://auth.example", {}, {"token": "t"}, c).detail()
+    info = {f["label"]: f for f in d["sections"][0]["items"]}
+    assert (info["providers zonder app"]["value"], info["providers zonder app"]["level"]) == (1, "warn")
+    table = next(s for s in d["sections"] if s["title"] == "providers zonder applicatie")
+    assert [[c["v"] for c in r] for r in table["rows"]] == [["oud-proxy", "Proxy Provider"]]

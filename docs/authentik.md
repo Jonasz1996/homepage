@@ -190,6 +190,11 @@ welk IP en het bericht. Daarvoor volstaat het recht `view_event`.
 een update) staat als *blueprints met fout* in het oranje, met een tabel: naam, pad en wanneer hij laatst lukte.
 Daarvoor volstaat het recht `view_blueprintinstance`.
 
+**Providers zonder applicatie**: een provider die aan geen applicatie hangt (ook niet als backchannel) doet niets,
+maar kan nog een client secret of certificaat bevatten. Ze staan als *providers zonder app* in het oranje, met een
+tabel: naam en soort. Ruim ze op in Authentik (Applications → Providers) of hang ze aan een applicatie. Daarvoor
+volstaat het recht `view_provider`.
+
 Het mini dashboard toont ook wie **beheerder** (superuser) is, met de laatste login, en welke actieve accounts al
 **90 dagen niet inlogden** (of nooit). Een vergeten account met een wachtwoord is een risico: zet het uit in Authentik
 (Directory → Users → Deactivate). Serviceaccounts tellen niet mee.

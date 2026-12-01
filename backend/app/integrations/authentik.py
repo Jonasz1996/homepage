@@ -367,6 +367,17 @@ class Authentik(Integration):
         rows = (data.get("results") or []) if isinstance(data, dict) else []
         return [a for a in rows if isinstance(a, dict)]
 
+    async def orphan_providers(self) -> list[dict] | None:
+        """Ronde 23 nr. 6: providers die aan geen applicatie hangen (ook niet als backchannel), of None als het token ze
+        niet mag zien. Zo'n provider is vergeten of half opgeruimd: hij doet niets, maar kan nog een geheim bevatten."""
+        try:
+            data = await self.get("/providers/all/", page_size=MAX_APPS)
+        except IntegrationError:
+            return None
+        rows = (data.get("results") or []) if isinstance(data, dict) else []
+        return [p for p in rows if isinstance(p, dict) and not p.get("assigned_application_name")
+                and not p.get("assigned_backchannel_application_name")]
+
     async def users(self) -> list[dict] | None:
         """De actieve accounts (ronde 15 nr. 4), of None als het token ze niet mag zien (recht view_user)."""
         try:
@@ -504,10 +515,11 @@ class Authentik(Integration):
         # Eerst de velden (die vullen ook de cache van de logins van 24 uur), dan de rest tegelijk.
         v, fields = await self._fields()
         (workers, outposts, certs, tasks, users, apps, logins, failed,
-         day_failed, owners, blueprints, *alarm_lists) = await self._all(
+         day_failed, owners, blueprints, orphans, *alarm_lists) = await self._all(
             self.workers(), self.outposts(), self.certificates(), self.failed_tasks(), self.users(),
             self.applications(), self.recent_events("login"), self.failed_events(), self.day_events("login_failed"),
-            self.mfa_owners(), self.broken_blueprints(), *(self.day_events(a) for a in ALARMS))
+            self.mfa_owners(), self.broken_blueprints(), self.orphan_providers(),
+            *(self.day_events(a) for a in ALARMS))
         alarm = alarms(alarm_lists)
         now = datetime.now(timezone.utc)
         rows = []
@@ -527,6 +539,8 @@ class Authentik(Integration):
             extra.append(field("verdacht 24u", len(alarm), "warn" if alarm else "ok"))
         if blueprints is not None:
             extra.append(field("blueprints met fout", len(blueprints), "warn" if blueprints else "ok"))
+        if orphans is not None:
+            extra.append(field("providers zonder app", len(orphans), "warn" if orphans else "ok"))
         info = fields + extra + [
             field("workers", workers if workers is not None else "—",
                   "err" if workers == 0 else "ok" if workers else None),
@@ -566,6 +580,12 @@ class Authentik(Integration):
             sections.append({"kind": "table", "title": "blueprints met een fout",
                              "columns": ["naam", "pad", "laatst toegepast"],
                              "rows": [blueprint_row(b) for b in blueprints[:TASK_ROWS]]})
+        if orphans:
+            sections.append({"kind": "table", "title": "providers zonder applicatie", "columns": ["naam", "soort"],
+                             "filter": len(orphans) > 10,
+                             "rows": [[cell(str(p.get("name") or "?")[:80], "warn"),
+                                       cell(str(p.get("verbose_name") or p.get("component") or "—")[:60])]
+                                      for p in orphans]})
         if tasks:
             sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
                              "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})
