@@ -46,7 +46,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    niet, en de push-adressen in je scripts vervangen.
 9. [x] (#187) **Test: de security-headers van nginx.** Een test die `deploy/nginx-headers.conf` leest en eist dat CSP,
    nosniff, Referrer-Policy, Permissions-Policy en frame-ancestors erin staan.
-10. [ ] **Test: e2e voor de CSV.** De link in de details geeft een CSV met een kopregel en de juiste kolommen.
+10. [x] (#191) **Test: e2e voor de CSV.** De link in de details geeft een CSV met een kopregel en de juiste kolommen.
 
 ## Ronde 10 (2026-11-30)
 
