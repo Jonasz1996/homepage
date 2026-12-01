@@ -93,8 +93,21 @@ def _ssl_expiry(ssl_object) -> datetime | None:
         return None
 
 
+_BRACKET = re.compile(r"""\[\s*(?:(\d+)|'([^']*)'|"([^"]*)")\s*\]""")
+
+
+def path_parts(path: str) -> list[str]:
+    """Ronde 20 nr. 1: een JSON-pad zoals Kuma en Gatus het schrijven ($.data.items[0].naam, $["a b"]) of zoals hier
+    (data.items.0.naam), als lijst van stukken."""
+    p = str(path).strip()
+    if p.startswith("$"):
+        p = p[1:]
+    p = _BRACKET.sub(lambda m: "." + next(g for g in m.groups() if g is not None), p)
+    return [part for part in p.split(".") if part != ""]
+
+
 def _lookup(data, path: str):
-    for part in str(path).split("."):
+    for part in path_parts(path):
         if isinstance(data, list):
             try:
                 data = data[int(part)]

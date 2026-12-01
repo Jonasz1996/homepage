@@ -41,7 +41,8 @@ Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
 
 - **Goede statuscodes**: standaard alles onder 400; bv. `200-299,401` als een 401 normaal is.
 - **Woord op de pagina**: down als het woord ontbreekt, of met *mag er juist niet staan* als het er staat.
-- **JSON-veld**: bv. `status.health` = `ok`.
+- **JSON-veld**: bv. `status.health` = `ok`. Ook zoals Uptime Kuma en Gatus het schrijven: `$.status.health`, `items[0].naam`
+  of `$["een naam"]`.
 - **Header**: een header in het antwoord die een waarde moet bevatten, bv. `server` bevat `nginx` (hoofdletters tellen
   niet). Zonder waarde moet de header er gewoon zijn.
 - **Doorverwijzing naar een andere host** (meestal de loginpagina van Authentik) is **down**: de check ziet dan de
@@ -220,7 +221,7 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `insecure` | http, tcp met TLS, redis, mqtt, websocket | certificaatfouten negeren |
 | `keyword` | http | een woord dat op de pagina moet staan |
 | `keyword_absent` | http | `true` = het woord mag er juist niet staan |
-| `json_path` | http, api | een JSON-veld, bv. `status.health` |
+| `json_path` | http, api | een JSON-veld, bv. `status.health` of `$.items[0].naam` |
 | `json_value` | http, api | de waarde die dat veld moet hebben |
 | `accept` | http | goede statuscodes, bv. `200-299,401` |
 | `follow_redirects` | http | doorverwijzingen volgen |

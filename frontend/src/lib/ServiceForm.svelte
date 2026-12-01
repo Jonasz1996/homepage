@@ -470,7 +470,7 @@
           <div>
             <label class="lbl" for="sf-jp">JSON-veld (optioneel)</label>
             <div class="row nowrap">
-              <input id="sf-jp" bind:value={jsonPath} placeholder="status.health" />
+              <input id="sf-jp" bind:value={jsonPath} placeholder="status.health of $.items[0].naam" />
               <input bind:value={jsonValue} placeholder="= ok" aria-label="Verwachte waarde" disabled={!jsonPath.trim()} />
             </div>
           </div>

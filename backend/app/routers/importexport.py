@@ -238,6 +238,22 @@ def _kuma_protocol(kind: str, m: dict, host: str) -> dict | None:
     return None
 
 
+# Ronde 20 nr. 1: een json-query van Kuma (JSONata). Alleen een gewoon pad komt mee ($.a.b[0]), geen functies.
+KUMA_JSON_PATH = re.compile(r"""^\$?[\w.\[\]'" -]{1,200}$""")
+
+
+def _kuma_json(m: dict) -> dict:
+    path = str(m.get("jsonPath") or "").strip()
+    if not KUMA_JSON_PATH.match(path) or path == "$":
+        return {}
+    out = {"json_path": path}
+    op = str(m.get("jsonPathOperator") or "==").strip()
+    value = m.get("expectedValue")
+    if op == "==" and value not in (None, ""):
+        out["json_value"] = str(value).lower() if isinstance(value, bool) else str(value)[:200]
+    return out
+
+
 def kuma_check(m: dict) -> dict | None:
     """De check voor één Kuma-monitor, of None als dat soort hier niet bestaat (dan wordt het een gewone link)."""
     kind = str(m.get("type") or "")
@@ -256,6 +272,8 @@ def kuma_check(m: dict) -> dict | None:
         codes = [str(c) for c in (m.get("accepted_statuscodes") or []) if str(c) != "200-299"]
         if codes:
             check["accept"] = ",".join(codes)
+        if kind == "json-query":
+            check.update(_kuma_json(m))
         if kind == "keyword" and m.get("keyword"):
             check["keyword"] = str(m["keyword"])[:200]
             if m.get("invertKeyword"):
