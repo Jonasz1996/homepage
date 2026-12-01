@@ -8,14 +8,13 @@ vingerafdruk, nooit de sleutel zelf) en of hij het client secret kan ontsleutele
 dat over de nodes heen."""
 
 import hashlib
-import socket
 from datetime import datetime, timedelta, timezone
 
 from cryptography.fernet import InvalidToken
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
-from .models import AppState
+from .models import AppState, this_node
 from .security import decrypt
 
 KEY = "nodes"
@@ -24,7 +23,7 @@ VERGETEN = timedelta(days=14)
 
 
 def node_name() -> str:
-    return (socket.gethostname().split(".")[0].lower() or "node")[:64]
+    return this_node()
 
 
 def key_fingerprint() -> str | None:

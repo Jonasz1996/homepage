@@ -41,7 +41,7 @@ async def test_audit_csv(authed):
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
     assert 'filename="auditlog-' in r.headers["content-disposition"]
     lines = r.text.strip().split("\r\n")
-    assert lines[0] == "tijd,wie,wat,ip,details"
+    assert lines[0] == "tijd,wie,wat,ip,details,node"
     assert len(lines) == 2 and ",jonas,x_csv,10.1.1.1," in lines[1]
     # Het downloaden zelf staat in het log.
     items = (await authed.get("/api/auth/audit?action=export_auditlog")).json()["items"]

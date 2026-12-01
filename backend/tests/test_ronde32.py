@@ -26,3 +26,12 @@ async def test_worker_meldt_zich_per_node(authed):
         await agen.aclose()
     me = [n for n in (await authed.get("/api/health")).json()["nodes"]["nodes"] if n["deze"]][0]
     assert me["worker"]
+
+
+async def test_auditlog_onthoudt_de_node(authed):
+    """Nr. 2: elke regel krijgt de node die het verzoek afhandelde, in de API en in de CSV."""
+    await authed.get("/api/auth/audit.csv")  # schrijft zelf een regel export_auditlog
+    r = (await authed.get("/api/auth/audit", params={"action": "export_auditlog"})).json()["items"]
+    assert r and r[0]["node"] == nodesleutel.node_name()
+    lines = (await authed.get("/api/auth/audit.csv", params={"action": "export_auditlog"})).text.splitlines()
+    assert lines[0] == "tijd,wie,wat,ip,details,node" and lines[1].endswith("," + nodesleutel.node_name())
