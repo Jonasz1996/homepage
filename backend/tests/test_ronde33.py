@@ -35,3 +35,24 @@ def test_klok_problemen_grens():
     now = datetime.now(timezone.utc)
     assert nodesleutel.klok_problemen({"a": _n(now, skew=30.0), "b": _n(now, skew=None), "c": _n(now)}, now) == []
     assert "+31 s" in nodesleutel.klok_problemen({"a": _n(now, skew=31.0)}, now)[0]
+
+
+async def test_schijf_en_load_per_node(authed):
+    """Nr. 2: de worker meldt vrije schijf en load; Gezondheid toont ze, alleen als getal."""
+    from app.health import selfcheck
+
+    agen, db = await _db()
+    try:
+        await nodesleutel.report(db)
+        await selfcheck.heartbeat(db, datetime.now(timezone.utc))
+        await db.commit()
+    finally:
+        await agen.aclose()
+    me = [n for n in (await authed.get("/api/health")).json()["nodes"]["nodes"] if n["deze"]][0]
+    assert me["disk_free_gb"] > 0 and 0 < me["disk_free_pct"] <= 100 and me["load"] >= 0
+
+
+def test_bronnen_alleen_getallen():
+    assert nodesleutel._res({"disk_free_gb": "<b>", "disk_free_pct": True, "load": 0.5}) == {
+        "disk_free_gb": None, "disk_free_pct": None, "load": 0.5}
+    assert nodesleutel._res("rommel") == {"disk_free_gb": None, "disk_free_pct": None, "load": None}

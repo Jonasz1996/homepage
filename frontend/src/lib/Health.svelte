@@ -352,7 +352,7 @@
         <div class="host nodes lv-{data.nodes.problemen.length ? 'warn' : 'ok'}" aria-label="nodes van het dashboard">
           <div class="hh"><b>nodes</b><span class="right"><span class="pill lv-{data.nodes.problemen.length ? 'warn' : 'ok'}">{data.nodes.nodes.length} node{data.nodes.nodes.length === 1 ? '' : 's'}</span></span></div>
           <table class="small">
-            <thead><tr><th>node</th><th>code</th><th>gestart</th><th>klok</th><th>secret.key</th><th>client secret</th><th>worker</th><th>gemeld</th><th></th></tr></thead>
+            <thead><tr><th>node</th><th>code</th><th>gestart</th><th>klok</th><th>secret.key</th><th>client secret</th><th>worker</th><th>schijf vrij</th><th>load</th><th>gemeld</th><th></th></tr></thead>
             <tbody>
               {#each data.nodes.nodes as n (n.name)}
                 <tr class:dim={!n.levend}>
@@ -363,6 +363,8 @@
                   <td><code>{n.key || '?'}</code></td>
                   <td>{({ ok: 'leesbaar', fout: 'NIET leesbaar', geen: '–' })[n.oidc] || '?'}</td>
                   <td>{n.worker ? ago(n.worker) : '–'}</td>
+                  <td class:w={n.disk_free_pct != null && (n.disk_free_pct < 10 || n.disk_free_gb < 2)}>{n.disk_free_gb == null ? '–' : `${n.disk_free_gb} GB (${n.disk_free_pct} %)`}</td>
+                  <td class:w={n.load > 1.5}>{n.load ?? '–'}</td>
                   <td>{ago(n.at)}</td>
                   <td>{#if !n.deze && !n.levend}<button class="mini" onclick={() => forgetNode(n)} aria-label="Node {n.name} vergeten">vergeet</button>{/if}</td>
                 </tr>
