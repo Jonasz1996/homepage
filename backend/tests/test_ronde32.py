@@ -35,3 +35,23 @@ async def test_auditlog_onthoudt_de_node(authed):
     assert r and r[0]["node"] == nodesleutel.node_name()
     lines = (await authed.get("/api/auth/audit.csv", params={"action": "export_auditlog"})).text.splitlines()
     assert lines[0] == "tijd,wie,wat,ip,details,node" and lines[1].endswith("," + nodesleutel.node_name())
+
+
+async def test_node_vergeten(authed):
+    """Nr. 3: een node die weg is, meteen uit de tabel; niet de eigen node; in het auditlog."""
+    agen, db = await _db()
+    try:
+        await nodesleutel.report(db)
+        st = await db.get(AppState, nodesleutel.KEY)
+        st.value = {**st.value, "hp-weg": {"key": "x", "at": datetime.now(timezone.utc).isoformat()}}
+        db.add(AppState(key=nodesleutel.WORKER_KEY, value={"hp-weg": datetime.now(timezone.utc).isoformat()}))
+        await db.commit()
+    finally:
+        await agen.aclose()
+    assert (await authed.delete("/api/health/nodes/hp-weg")).status_code == 200
+    names = [n["name"] for n in (await authed.get("/api/health")).json()["nodes"]["nodes"]]
+    assert names == [nodesleutel.node_name()]
+    assert (await authed.delete("/api/health/nodes/hp-weg")).status_code == 404
+    assert (await authed.delete(f"/api/health/nodes/{nodesleutel.node_name()}")).status_code == 409
+    r = (await authed.get("/api/auth/audit", params={"action": "node_vergeten"})).json()["items"]
+    assert r[0]["detail"] == {"node": "hp-weg"}

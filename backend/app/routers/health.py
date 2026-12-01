@@ -113,6 +113,27 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
             "summary": summ}
 
 
+@router.delete("/nodes/{name}")
+async def forget_node(name: str, request: Request, user: User = Depends(recent_auth), db: AsyncSession = Depends(get_db)):
+    """Ronde 32 nr. 3: een node die weg is uit het cluster meteen uit de tabel halen (anders na 14 dagen vanzelf).
+    Niet de eigen node: die meldt zich toch meteen opnieuw. Leeft hij nog, dan staat hij er binnen het uur terug."""
+    from .. import nodesleutel
+
+    if name == nodesleutel.node_name():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Dat is de node die nu antwoordt")
+    found = False
+    for key in (nodesleutel.KEY, nodesleutel.WORKER_KEY):
+        st = await db.get(AppState, key)
+        if st and name in (st.value or {}):
+            st.value = {k: v for k, v in st.value.items() if k != name}
+            found = True
+    if not found:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Onbekende node")
+    await audit(db, request, user, "node_vergeten", node=name[:64])
+    await db.commit()
+    return {"ok": True}
+
+
 @router.get("/summary")
 async def summary(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Voor de knop in de titelbalk. Kijkt ook of de worker nog leeft (en meldt het als hij stilviel)."""
