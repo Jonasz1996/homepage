@@ -1,5 +1,6 @@
 """Portainer: omgevingen, containers en stacks; containers starten, stoppen en herstarten."""
 
+from typing import ClassVar
 import re
 
 from .base import Integration, IntegrationError, cell, field
@@ -10,15 +11,15 @@ CID_RE = re.compile(r"^[0-9a-f]{12,64}$")
 class Portainer(Integration):
     name = "portainer"
     label = "Portainer"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "https://portainer.jbogaert.be",
         "env": "optioneel: id van één omgeving (endpoint), anders alle",
         "insecure": "true bij een zelfondertekend certificaat",
         "logs": "true om de containerlogs in de logviewer op te halen (standaard uit: ze nemen veel schijf in)",
     }
-    secret_help = {"key": "API-sleutel (My account → Access tokens)"}
+    secret_help: ClassVar[dict[str, str]] = {"key": "API-sleutel (My account → Access tokens)"}
     call_prefix = "/api"
-    actions = {"start", "stop", "restart"}
+    actions: ClassVar[set[str]] = {"start", "stop", "restart"}
 
     async def call_auth(self) -> dict:
         return {"headers": self.headers()}

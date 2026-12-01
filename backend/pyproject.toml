@@ -50,17 +50,19 @@ target-version = "py311"
 # S (bandit, ronde 12 nr. 6): security. S110 niet: try/except/pass is hier overal een bewuste "dan niet" (opruimen,
 # een optioneel veld); de echte fouten worden elders gemeld.
 # DTZ (ronde 13 nr. 4): datums zonder tijdzone. Waar lokale tijd bewust is: astimezone() of een noqa met reden.
+# RUF012 (ronde 14 nr. 2): een lijst of dict op een klasse is gedeeld; dus als ClassVar, zodat niemand ze per object
+# denkt aan te passen.
 # BLE (ronde 14 nr. 1): except Exception alleen met een noqa en reden; een onverwachte fout gaat naar de log
 # (integrations.base.log_unexpected).
 # PLW (ronde 13 nr. 5): pylint-waarschuwingen. PLW0603 (global voor een module-cache of achtergrondtaak) en PLW2901
 # (een lusvariabele normaliseren, line = line.strip()) niet: overal nagekeken en bewust.
-select = ["F", "C901", "B", "ASYNC", "S", "DTZ", "PLW", "BLE"]
+select = ["F", "C901", "B", "ASYNC", "S", "DTZ", "PLW", "BLE", "RUF012"]
 # B905: zip zonder strict is hier bewust; ASYNC109: een timeout-parameter is onze gewone stijl (asyncio.wait_for binnenin).
 ignore = ["B905", "ASYNC109", "S110", "PLW0603", "PLW2901"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests mogen blokkeren (subprocess, bestanden): ze draaien alleen, niets anders wacht op hun event loop.
-"tests/**" = ["ASYNC", "S", "DTZ", "PLW", "BLE"]
+"tests/**" = ["ASYNC", "S", "DTZ", "PLW", "BLE", "RUF012"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI: Depends() en Query() als standaardwaarde is hoe FastAPI werkt, geen gedeelde veranderlijke waarde.

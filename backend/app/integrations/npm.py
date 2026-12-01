@@ -4,6 +4,7 @@ Lezen gaat met de gewone NPM-gebruiker. Een nieuwe service maken of opruimen (ni
 gebruiker (action_username), en alleen daar: eigen calls uit API-beheer en "uitproberen" blijven op de leesgebruiker.
 """
 
+from typing import ClassVar
 import ipaddress
 import time
 from datetime import datetime, timezone
@@ -49,10 +50,10 @@ def host_url(h: dict) -> str | None:
 class NginxProxyManager(Integration):
     name = "npm"
     label = "Nginx Proxy Manager"
-    config_help = {"url": "http://192.168.0.245:81 (de beheerpoort van NPM)",
+    config_help: ClassVar[dict[str, str]] = {"url": "http://192.168.0.245:81 (de beheerpoort van NPM)",
                    "npm_names": "optioneel: andere namen van NPM zoals cloudflared ze gebruikt (bv. npm, nginx-proxy-manager)",
                    "npm_ipv6": "optioneel: publieke IPv6-adressen van NPM (voor AAAA-records)"}
-    secret_help = {"username": "e-mailadres van de NPM-gebruiker (alle items zichtbaar; View op proxy, redirection en 404 "
+    secret_help: ClassVar[dict[str, str]] = {"username": "e-mailadres van de NPM-gebruiker (alle items zichtbaar; View op proxy, redirection en 404 "
                                "hosts, access lists en certificaten)", "password": "wachtwoord",
                    "action_username": "optioneel: e-mail van een tweede NPM-gebruiker om proxy hosts te maken en te "
                                       "verwijderen (README)",

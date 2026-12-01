@@ -1,5 +1,6 @@
 """Proxmox Backup Server: opslag per datastore, laatste back-up per VM/CT en mislukte taken."""
 
+from typing import ClassVar
 import time
 
 from .base import Integration, ago, cell, field, level_for, pct
@@ -18,12 +19,12 @@ def backup_level(age: float | None, failed: bool = False) -> str:
 class ProxmoxBackupServer(Integration):
     name = "proxmoxbackupserver"
     label = "Proxmox Backup Server"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "https://pbs.jbogaert.be (of https://192.168.0.60:8007)",
         "datastore": "optioneel: alleen deze datastore",
         "insecure": "true bij een zelfondertekend certificaat",
     }
-    secret_help = {
+    secret_help: ClassVar[dict[str, str]] = {
         "username": "token-id, bv. homepage@pbs!dashboard (rechten: Datastore.Audit, Sys.Audit)",
         "password": "geheim van het token",
     }

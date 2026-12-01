@@ -14,7 +14,7 @@ deel van het dashboard).
 """
 
 import re
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import quote, urlsplit
 
 from .base import Integration, IntegrationError, cell, field
@@ -116,7 +116,7 @@ def node_row(n: dict, href: str | None = None) -> list[dict]:
 class ClusterForge(Integration):
     name = "clusterforge"
     label = "ClusterForge"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "http://<IP van ClusterForge>:8080 (rechtstreeks op IP, zonder /api)",
         "cluster": "optioneel: slug, naam of id van één cluster; leeg = alle clusters",
         "soc": "true voor het beveiligingsoverzicht (SOC) in plaats van de clusters",
@@ -127,7 +127,7 @@ class ClusterForge(Integration):
                 "standaard het adres van de API",
         "insecure": "true bij https met een zelfondertekend certificaat",
     }
-    secret_help = {"token": "API-token cfa_… (ClusterForge: Instellingen → Dashboard-API (homepage) → Token maken)"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "API-token cfa_… (ClusterForge: Instellingen → Dashboard-API (homepage) → Token maken)"}
     call_prefix = PREFIX
 
     # --- aanmelding en calls ------------------------------------------------------
@@ -397,7 +397,7 @@ class ClusterForge(Integration):
             cell(c.get("firewall") or "—"),
         ]}
 
-    COLUMNS = ["cluster", "status", "score", "nodes", "VIP", "database", "incidenten", "updates", "herstart",
+    COLUMNS: ClassVar[list[str]] = ["cluster", "status", "score", "nodes", "VIP", "database", "incidenten", "updates", "herstart",
                "CrowdSec", "firewall"]
 
     def _soc_section(self, s: dict) -> dict:

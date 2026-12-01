@@ -1,5 +1,6 @@
 """Proxmox VE: nodes, VM's, containers en opslag via de API met een API-token."""
 
+from typing import ClassVar
 import asyncio
 import re
 from urllib.parse import quote
@@ -28,19 +29,19 @@ def has_priv(perms: dict, priv: str, path: str) -> bool:
 class Proxmox(Integration):
     name = "proxmox"
     label = "Proxmox VE"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "url": "https://pve50.jbogaert.be (of https://192.168.0.50:8006)",
         "node": "optioneel: alleen deze node tonen",
         "insecure": "true bij een zelfondertekend certificaat",
     }
-    secret_help = {
+    secret_help: ClassVar[dict[str, str]] = {
         "username": "token-id om te lezen, bv. homepage@pve!dashboard (rol PVEAuditor)",
         "password": "geheim van dat token",
         "action_username": "optioneel, token-id voor acties, snapshots, updates en de hersteltest, bv. homepage-acties@pve!acties",
         "action_password": "geheim van het actietoken",
     }
     call_prefix = "/api2/json"
-    actions = {"start", "shutdown", "reboot", "stop"}
+    actions: ClassVar[set[str]] = {"start", "shutdown", "reboot", "stop"}
 
     async def call_auth(self) -> dict:
         return {"headers": self.headers()}

@@ -5,6 +5,7 @@ config: {"auth": {"type": "none|bearer|header|query|basic", "name": "X-Api-Key",
 secrets: {"token": "..."} of bij basic {"username": "...", "password": "..."}
 """
 
+from typing import ClassVar
 from . import calls
 from .base import Integration, IntegrationError
 
@@ -14,11 +15,11 @@ AUTH_TYPES = ("none", "bearer", "header", "query", "basic")
 class RestApi(Integration):
     name = "rest"
     label = "Eigen API"
-    config_help = {
+    config_help: ClassVar[dict[str, str]] = {
         "auth": '{"type": "header", "name": "X-Api-Key"} (none, bearer, header, query of basic)',
         "headers": '{"Accept": "application/json"} (niet geheim)',
     }
-    secret_help = {"token": "API-sleutel of token", "username": "bij basic", "password": "bij basic"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "API-sleutel of token", "username": "bij basic", "password": "bij basic"}
 
     async def call_auth(self) -> dict:
         a = self.config.get("auth") or {}

@@ -1,5 +1,6 @@
 """AdGuard Home: DNS-verzoeken, blokkades en bescherming aan/uit."""
 
+from typing import ClassVar
 from .base import Integration, IntegrationError, cell, field
 
 
@@ -13,10 +14,10 @@ def _top(items: list) -> list[tuple[str, int]]:
 class AdGuard(Integration):
     name = "adguard"
     label = "AdGuard Home"
-    config_help = {"url": "https://adguard.jbogaert.be"}
-    secret_help = {"username": "gebruikersnaam", "password": "wachtwoord"}
+    config_help: ClassVar[dict[str, str]] = {"url": "https://adguard.jbogaert.be"}
+    secret_help: ClassVar[dict[str, str]] = {"username": "gebruikersnaam", "password": "wachtwoord"}
     call_prefix = "/control"
-    actions = {"protection"}
+    actions: ClassVar[set[str]] = {"protection"}
 
     async def call_auth(self) -> dict:
         return {"auth": self.auth()}

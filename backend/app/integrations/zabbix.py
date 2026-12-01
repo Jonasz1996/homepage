@@ -6,7 +6,7 @@ vanzelf als de header geweigerd wordt.
 """
 
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 from .base import Integration, IntegrationError, cell, field
 
@@ -35,8 +35,8 @@ def level(severity: int | None) -> str | None:
 class Zabbix(Integration):
     name = "zabbix"
     label = "Zabbix"
-    config_help = {"url": "https://zabbix.jbogaert.be (de webinterface, zonder /api_jsonrpc.php)"}
-    secret_help = {"token": "API-token (Gebruikers → API-tokens, met een gebruiker die alle hosts mag lezen)"}
+    config_help: ClassVar[dict[str, str]] = {"url": "https://zabbix.jbogaert.be (de webinterface, zonder /api_jsonrpc.php)"}
+    secret_help: ClassVar[dict[str, str]] = {"token": "API-token (Gebruikers → API-tokens, met een gebruiker die alle hosts mag lezen)"}
 
     async def call_auth(self) -> dict:
         return {"headers": {"Authorization": f"Bearer {self.need('token')[0]}"}}
