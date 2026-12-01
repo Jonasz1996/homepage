@@ -31,7 +31,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    log); de rest is opruimen.
 2. [ ] **SSO: accounts zonder tweede factor in Authentik.** Het mini dashboard toont welke actieve accounts geen
    authenticator (TOTP, WebAuthn, ...) hebben.
-3. [ ] **ClusterForge: open incidenten in Aandacht.** Een cluster met een open incident van niveau hoog of kritiek
+3. [x] **ClusterForge: open incidenten in Aandacht.** Een cluster met een open incident van niveau hoog of kritiek
    staat in Aandacht, met het cluster en het aantal.
 4. [ ] **Ontbrekende feature: exporteren naar homepage.dev.** De pagina's als `services.yaml` van homepage.dev, om
    tegels te delen met wie dat gebruikt.
