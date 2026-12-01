@@ -865,8 +865,8 @@ async def check_webhooks(db, now, ctx):
     fouten = (await _state(db, STATE_KEY)).get("fouten") or {}
     if not fouten:
         return []
-    names = {sid: name for sid, name in (await db.execute(select(Service.id, Service.name)
-                                                          .where(Service.id.in_([int(k) for k in fouten])))).all()}
+    names = dict((await db.execute(select(Service.id, Service.name)
+                                   .where(Service.id.in_([int(k) for k in fouten])))).all())
     out = []
     for key, f in fouten.items():
         try:

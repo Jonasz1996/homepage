@@ -120,7 +120,7 @@ async def test_zes_dubbels_met_dezelfde_cf_key(client):
     for svc in (await db.execute(select(Service))).scalars().all():
         if (svc.config or {}).get("cf_key"):
             per_key.setdefault(svc.config["cf_key"], []).append(svc.id)
-    assert {k: len(v) for k, v in per_key.items()} == {k: 1 for k in keys}
+    assert {k: len(v) for k, v in per_key.items()} == dict.fromkeys(keys, 1)
     assert len(s) == 7
     await agen.aclose()
 

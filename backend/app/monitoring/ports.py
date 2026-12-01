@@ -77,10 +77,7 @@ def uses(services: list[Service], apis: list[ApiConnection], hosts: list[SshHost
         fw = plan.firewall if plan else None
         how = "via NPM" if plan and plan.firewall_npm else "rechtstreeks"
         if target:
-            if kind == "http" and (hp := _from_url(target)):
-                out.append((fw[0], "tcp", fw[1], f"{s.name} (check, {how})") if fw
-                           else (hp[0], "tcp", hp[1], f"{s.name} (check)"))
-            elif kind == "tcp" and (hp := _hostport(target)):
+            if (kind == "http" and (hp := _from_url(target))) or (kind == "tcp" and (hp := _hostport(target))):
                 out.append((fw[0], "tcp", fw[1], f"{s.name} (check, {how})") if fw
                            else (hp[0], "tcp", hp[1], f"{s.name} (check)"))
             elif kind == "ping":

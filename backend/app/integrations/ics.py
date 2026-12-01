@@ -349,8 +349,8 @@ def expand(events: list[dict[str, list[Prop]]], start: datetime, end: datetime, 
         if dur is None or dur < timedelta(0):
             dur = timedelta(days=1) if all_day else timedelta(0)
         uid = _text(ev, "UID")
-        base = dict(summary=_text(ev, "SUMMARY") or "(zonder titel)", location=_text(ev, "LOCATION"),
-                    description=_text(ev, "DESCRIPTION"), uid=uid)
+        base = {"summary": _text(ev, "SUMMARY") or "(zonder titel)", "location": _text(ev, "LOCATION"),
+                "description": _text(ev, "DESCRIPTION"), "uid": uid}
         is_override = bool(ev.get("RECURRENCE-ID"))
         rrule = None if is_override or not ev.get("RRULE") else _rule(ev["RRULE"][0].value)
 

@@ -332,9 +332,8 @@ def brief(value: dict, depth: int = 0) -> dict:
             bad = [{**{n: i[n] for n in NAMES if n in i}, "error": _errors(i["error"])}
                    for i in x if isinstance(i, dict) and i.get("error")]
             out[k] = {"aantal": len(x), **({"fouten": bad[:MAX_ERRORS]} if bad else {})}
-        elif isinstance(x, dict) and depth == 0:
-            if sub := brief(x, 1):
-                out[k] = sub
+        elif isinstance(x, dict) and depth == 0 and (sub := brief(x, 1)):
+            out[k] = sub
     return out
 
 

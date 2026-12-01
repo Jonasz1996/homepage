@@ -44,9 +44,7 @@ def debounce(prev: dict, items: dict[str, str]) -> tuple[dict, list[tuple[str, s
     out, changes = {}, []
     for name, status in items.items():
         p = prev.get(name)
-        if p is None:
-            out[name] = {"status": status, "seen": status}
-        elif status == p["status"]:
+        if p is None or status == p["status"]:
             out[name] = {"status": status, "seen": status}
         elif status == p.get("seen"):
             changes.append((name, p["status"], status))

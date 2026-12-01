@@ -199,7 +199,7 @@ def _clear_caches() -> None:
 
 async def wipe(db: AsyncSession) -> None:
     """Alle tabellen leeg, en wat een verse installatie in de migraties meekrijgt opnieuw. Eén transactie."""
-    tables = [t for t in reversed(Base.metadata.sorted_tables)]
+    tables = list(reversed(Base.metadata.sorted_tables))
     keep = [(s.key, s.value) for s in (await db.execute(select(AppState).where(AppState.key.in_(KEEP_STATE))))
             .scalars()]
     if db.bind.dialect.name == "postgresql":

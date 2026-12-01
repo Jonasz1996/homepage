@@ -214,8 +214,8 @@ async def _fail(db, sid, n=3, now=None):
 
 
 async def _titles(db):
-    return [n for n in (await db.execute(select(Notification.title).where(Notification.source == "monitor")
-                                         .order_by(Notification.id))).scalars()]
+    return list((await db.execute(select(Notification.title).where(Notification.source == "monitor")
+                                  .order_by(Notification.id))).scalars())
 
 
 async def test_dependency_gives_one_notification(authed):

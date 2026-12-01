@@ -418,9 +418,9 @@ async def _pve_backup_runs(st: Store, job: CronJob, existing: dict, tasks: list[
     if last:
         job.last_run_at, job.last_status, job.last_duration = last
     exp = prev_before(spec, now - timedelta(minutes=30), tz)
-    if job.enabled and exp and exp > _aware(job.first_seen) and tasks:
-        if not any(exp - timedelta(minutes=2) <= t["started_at"] <= exp + timedelta(hours=3) for t in tasks):
-            job.last_status = "gemist"
+    if job.enabled and exp and exp > _aware(job.first_seen) and tasks and not any(
+            exp - timedelta(minutes=2) <= t["started_at"] <= exp + timedelta(hours=3) for t in tasks):
+        job.last_status = "gemist"
 
 
 def _alert(db: AsyncSession, job: CronJob, old: str | None, new: str | None) -> None:
