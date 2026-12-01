@@ -1,16 +1,17 @@
 // Tests voor tags.js: npm test (node --test).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasTag, onlyTags, parseQuery, serviceMatches } from './tags.js'
+import { hasTag, onlyTags, parseQuery, pickTag, serviceMatches, tagSuggestions } from './tags.js'
 
 const plex = { id: 1, name: 'Plex', url: 'http://plex', tags: ['media', 'Film'] }
 const nas = { id: 2, name: 'NAS', description: 'opslag', tags: ['opslag'] }
 const kaal = { id: 3, name: 'Kaal' }
 
 test('zoekterm splitsen in tags en tekst', () => {
-  assert.deepEqual(parseQuery('  #Media plex '), { tags: ['media'], text: 'plex' })
-  assert.deepEqual(parseQuery('#'), { tags: [], text: '' })
-  assert.deepEqual(parseQuery(''), { tags: [], text: '' })
+  assert.deepEqual(parseQuery('  #Media plex '), { tags: ['media'], not: [], text: 'plex' })
+  assert.deepEqual(parseQuery('#'), { tags: [], not: [], text: '' })
+  assert.deepEqual(parseQuery(''), { tags: [], not: [], text: '' })
+  assert.deepEqual(parseQuery('#media -#Test -#'), { tags: ['media'], not: ['test'], text: '' })
   assert.equal(onlyTags('#media #film'), true)
   assert.equal(onlyTags('#media plex'), false)
   assert.equal(onlyTags('plex'), false)
@@ -65,4 +66,19 @@ test('een tag met een spatie: #media_server', async () => {
   assert.equal(serviceMatches(svc, 'media_server'), true)
   assert.deepEqual(tagSuggestions([svc], '#me').map((t) => t.tag), ['Media server'])
   assert.equal(pickTag('#me', 'Media server'), '#media_server ')
+})
+
+test('-#tag sluit uit (ronde 24 nr. 5)', () => {
+  const test1 = { id: 4, name: 'Plex test', tags: ['media', 'test'] }
+  assert.equal(serviceMatches(plex, '#media -#test'), true)
+  assert.equal(serviceMatches(test1, '#media -#test'), false)
+  assert.equal(serviceMatches(nas, '-#media'), true)
+  assert.equal(serviceMatches(plex, '-#media'), false)
+  assert.equal(serviceMatches(test1, 'plex -#test'), false)
+  assert.equal(onlyTags('-#test'), true)
+  assert.equal(onlyTags('-#'), false)
+  // Aanvullen werkt ook na -#, en houdt het minteken.
+  assert.deepEqual(tagSuggestions([plex, test1], '#media -#te').map((t) => t.tag), ['test'])
+  assert.equal(pickTag('#media -#te', 'test'), '#media -#test ')
+  assert.deepEqual(tagSuggestions([plex, test1], '-#test #').map((t) => t.tag), ['media', 'Film'])
 })
