@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 165,
+    datum: '2026-12-01',
+    titel: 'Importeren: een grens',
+    items: ['Eén import mag hoogstens 2000 tegels, 300 groepen en 50 pagina\'s hebben. Is het bestand groter, dan zegt het importvenster dat meteen; splits het dan. YAML met aliassen die zichzelf of duizenden keren herhalen stopt ook meteen.'],
+    instellen: [],
+  },
+  {
     nr: 164,
     datum: '2026-12-01',
     titel: 'Importeren: sleep het bestand erin',
