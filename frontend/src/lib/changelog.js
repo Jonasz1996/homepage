@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 168,
+    datum: '2026-12-01',
+    titel: 'Importeren: kies wat er meekomt',
+    items: ['In de voorvertoning van het importvenster staat een vinkje bij elke tegel. Wat je uitvinkt, komt niet mee; een groep die daardoor leeg wordt ook niet. Handig bij een back-up van Uptime Kuma met monitors die je hier niet meer nodig hebt.'],
+    instellen: [],
+  },
+  {
     nr: 167,
     datum: '2026-12-01',
     titel: 'Uptime Kuma: ook JSON-query en browser',
