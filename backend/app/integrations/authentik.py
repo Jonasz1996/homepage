@@ -34,6 +34,12 @@ TOP_IPS = 5
 IP_WARN = 5
 MAX_CERTS = 100
 MAX_APPS = 200
+# Ronde 14 nr. 6: systeemtaken. Nieuwe versies (2025.8+): /tasks/tasks/ met aggregated_status; daarvoor
+# /events/system_tasks/ (2024.2+) en nog eerder /admin/system_tasks/, met status.
+TASK_PATHS = ("/tasks/tasks/", "/events/system_tasks/", "/admin/system_tasks/")
+TASK_BAD = {"error", "rejected"}
+MAX_TASKS = 200
+TASK_ROWS = 10
 # Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
 CERT_WARN_DAYS = 30
 
@@ -116,6 +122,31 @@ def by_ip(events: list[dict], top: int = TOP_IPS) -> list[list[dict]]:
         rows.append([cell(ip), cell(n, "warn" if n >= IP_WARN else None),
                      cell(", ".join(tried[:5]) + (" …" if len(tried) > 5 else "") or "—")])
     return rows
+
+
+def _task_message(msgs: Any) -> str:
+    """Het laatste bericht van een taak: een tekst (oud) of een logregel {"event": ...} (nieuw)."""
+    if not isinstance(msgs, list) or not msgs:
+        return ""
+    last = msgs[-1]
+    return str((last.get("event") or "") if isinstance(last, dict) else last)[:300]
+
+
+def task_failed(t: dict) -> dict | None:
+    """Een mislukte taak als {name, when, message}, of None als de taak niet mislukt is (oude en nieuwe vorm)."""
+    status = str(t.get("aggregated_status") or t.get("status") or "").lower()
+    if status not in TASK_BAD:
+        return None
+    name = t.get("actor_name") or t.get("full_name") or t.get("name") or t.get("description") or "?"
+    if t.get("uid") and t.get("uid") not in str(name):
+        name = f"{name} ({t['uid']})"
+    when = _when(t.get("mtime") or t.get("finish_timestamp") or t.get("start_timestamp"))
+    return {"name": str(name)[:120], "when": when, "message": _task_message(t.get("messages"))}
+
+
+def task_row(t: dict) -> list[dict]:
+    return [cell(t["name"]), cell({"age": ago(t["when"].timestamp())} if t["when"] else "—"),
+            cell(t["message"] or "—", "err")]
 
 
 def version_field(v: dict) -> dict:
@@ -253,6 +284,22 @@ class Authentik(Integration):
         rows = (data.get("results") or []) if isinstance(data, dict) else []
         return [a for a in rows if isinstance(a, dict)]
 
+    async def failed_tasks(self) -> list[dict] | None:
+        """De mislukte systeemtaken (ronde 14 nr. 6), nieuwste eerst, of None als het token ze niet mag zien of deze
+        versie ze niet kent."""
+        for path in TASK_PATHS:
+            try:
+                data = await self.get(path, page_size=MAX_TASKS)
+            except Forbidden:
+                return None
+            except IntegrationError:  # 404: een andere versie, dus het volgende pad
+                continue
+            rows = data.get("results") if isinstance(data, dict) else data
+            bad = [x for x in (task_failed(t) for t in (rows or []) if isinstance(t, dict)) if x]
+            old = datetime.min.replace(tzinfo=timezone.utc)
+            return sorted(bad, key=lambda x: x["when"] or old, reverse=True)
+        return None
+
     async def outposts(self) -> list[tuple[dict, list[dict]]]:
         """Elke outpost met de gezondheid van zijn instanties. Die vragen gaan tegelijk (ronde 12 nr. 7), hoogstens
         OUTPOST_PARALLEL tegelijk, zodat veel outposts de tegel niet traag maken en Authentik niet overspoeld wordt."""
@@ -335,7 +382,9 @@ class Authentik(Integration):
                          cell(len(o.get("providers") or []))])
         certs = await self.certificates()
         cert = cert_field(certs, now) if certs else None
-        info = fields + ([cert] if cert else []) + [
+        tasks = await self.failed_tasks()
+        task = field("mislukte taken", len(tasks), "warn" if tasks else "ok") if tasks is not None else None
+        info = fields + ([cert] if cert else []) + ([task] if task else []) + [
             field("workers", workers if workers is not None else "—",
                   "err" if workers == 0 else "ok" if workers else None),
             field("nieuwste versie", v.get("version_latest") or "—"),
@@ -347,6 +396,9 @@ class Authentik(Integration):
                                                                "providers"],
              "empty": "Geen outposts (of het token mag ze niet zien).", "rows": rows},
         ]
+        if tasks:
+            sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
+                             "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})
         apps = await self.applications()
         if apps is not None:
             sections.append({"kind": "table", "title": "applicaties", "filter": len(apps) > 10,

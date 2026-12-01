@@ -35,7 +35,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 4. [x] (#219) **Ontbrekende feature: importeren uit Dashy.** De `conf.yml` van Dashy (sections met items) wordt pagina's,
    groepen en tegels, met de statuscheck van Dashy als HTTP-check.
 5. [x] (#220) **UX: één pagina exporteren.** Naast de hele export ook één pagina, om ze te delen of te verhuizen.
-6. [ ] **SSO: mislukte taken in Authentik.** Systeemtaken van Authentik die mislukken (bv. een LDAP-sync of het
+6. [x] (#221) **SSO: mislukte taken in Authentik.** Systeemtaken van Authentik die mislukken (bv. een LDAP-sync of het
    opruimen) in het mini dashboard en in het oranje; oude en nieuwe versies van Authentik.
 7. [ ] **ClusterForge: een melding als het beveiligingsniveau verandert.** Naast Aandacht: een melding (en push bij
    kritiek) als het SOC-niveau stijgt of weer daalt.
