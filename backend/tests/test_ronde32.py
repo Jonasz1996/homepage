@@ -96,3 +96,26 @@ async def test_auditlog_bewaartermijn(authed):
     assert left == ["r32_jong"]
     r = (await authed.get("/api/auth/audit", params={"action": "audit_bewaren"})).json()["items"]
     assert r[0]["detail"] == {"van": 365, "naar": 60}
+
+
+async def test_mislukte_login_noemt_de_node(authed, provider):  # noqa: F811
+    """Nr. 6: met meer nodes zegt een technische fout bij de login via Authentik op welke node het misliep."""
+    import httpx
+
+    from .test_later_oidc import _login, _target
+
+    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
+    provider.token_response = httpx.Response(500, text="kapot")
+    await authed.post("/api/auth/logout")
+    err = _target(await _login(authed, provider))[1]["login_error"]
+    assert "Token ophalen mislukt" in err and "op node" not in err  # één node: niets extra
+    agen, db = await _db()
+    try:
+        await nodesleutel.report(db)
+        st = await db.get(AppState, nodesleutel.KEY)
+        st.value = {**st.value, "hp2": {"key": "x", "at": datetime.now(timezone.utc).isoformat()}}
+        await db.commit()
+    finally:
+        await agen.aclose()
+    err = _target(await _login(authed, provider))[1]["login_error"]
+    assert err.endswith(f"(op node {nodesleutel.node_name()})")
