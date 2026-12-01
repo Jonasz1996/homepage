@@ -682,7 +682,7 @@ async def test_firewall_view_lists_push_hosts(authed, monkeypatch):
     async def fake_resolve(names):
         return {n: {"fcm.googleapis.com": ["142.250.1.10"], "web.push.apple.com": ["17.188.1.1"]}.get(n, []) for n in names}
 
-    monkeypatch.setattr(ports, "nameservers", lambda: [])
+    monkeypatch.setattr(ports, "nameservers", list)
     monkeypatch.setattr(ports, "resolve", fake_resolve)
     data = (await authed.get("/api/network/ports")).json()
     rows = {r["ip"]: r for r in data["rows"]}

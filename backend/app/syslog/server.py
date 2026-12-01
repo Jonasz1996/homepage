@@ -351,7 +351,8 @@ class Receiver:
             log.warning("Database onbereikbaar (%s): logregels wachten in het geheugen (%d in de wachtrij)", why,
                         self.backlog())
         else:
-            log.exception("Wegschrijven van %d logregels mislukt; nieuwe poging tot het lukt", len(self.current))
+            # Expliciet de fout zelf: log.exception werkt hier alleen omdat de aanroeper in een except staat.
+            log.error("Wegschrijven van %d logregels mislukt; nieuwe poging tot het lukt", len(self.current), exc_info=e)
 
     def _recovered(self) -> None:
         if self.down_since is None:

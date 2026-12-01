@@ -25,6 +25,25 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 16 (2026-12-01)
+
+1. [ ] **Bugs: ruff LOG, PIE en RSE.** Vooral `log.exception` buiten een except (dan staat er een lege stacktrace in de
+   log); de rest is opruimen.
+2. [ ] **SSO: accounts zonder tweede factor in Authentik.** Het mini dashboard toont welke actieve accounts geen
+   authenticator (TOTP, WebAuthn, ...) hebben.
+3. [ ] **ClusterForge: open incidenten in Aandacht.** Een cluster met een open incident van niveau hoog of kritiek
+   staat in Aandacht, met het cluster en het aantal.
+4. [ ] **Ontbrekende feature: exporteren naar homepage.dev.** De pagina's als `services.yaml` van homepage.dev, om
+   tegels te delen met wie dat gebruikt.
+5. [ ] **UX: zoeken in de voorvertoning.** Een zoekveld boven een lange voorvertoning (bv. honderden bladwijzers).
+6. [ ] **Security: export in de auditlog.** Elke export (alles, een pagina of homepage.dev) komt in de auditlog.
+7. [ ] **Tests: iconen.** Unit tests voor `icons.js`: mdi-, si-, sh-, dashboard-icons en adressen.
+8. [ ] **UX: het icoon in de voorvertoning.** Elke tegel in de voorvertoning toont zijn icoon, zodat je ziet of het
+   klopt.
+9. [ ] **Performance: de check van de Authentik-tegel tegelijk.** De check (elke minuut) doet vier vragen na elkaar;
+   nu tegelijk.
+10. [ ] **Docs: importeren en exporteren bijwerken.** Export naar homepage.dev, zoeken en iconen in de voorvertoning.
+
 ## Ronde 15 (2026-12-01)
 
 1. [x] (#226) **Ontbrekende feature: bladwijzers importeren.** Het HTML-bestand dat Firefox, Chrome en Edge exporteren: mappen

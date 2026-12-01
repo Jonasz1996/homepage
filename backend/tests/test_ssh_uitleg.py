@@ -140,7 +140,7 @@ async def test_niet_bevestigd_is_geen_netwerkfout(authed, sshd, monkeypatch):  #
 
 async def test_ssh_exec_zegt_waarom(monkeypatch):
     async def traag(*a, **kw):
-        raise asyncio.TimeoutError()
+        raise asyncio.TimeoutError
 
     monkeypatch.setattr(ssh_exec.asyncssh, "connect", traag)
     h = SshHost(name="pbs", host="192.168.0.20", port=22,

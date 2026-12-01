@@ -34,11 +34,11 @@ def test_jwt_exp():
 def _handler(req: httpx.Request) -> httpx.Response:
     p = req.url.path
     auth = req.headers.get("authorization", "")
-    if p.endswith("/access/users/lees%40pve/token/r") or p.endswith("/access/users/lees@pve/token/r"):
+    if p.endswith(("/access/users/lees%40pve/token/r", "/access/users/lees@pve/token/r")):
         return httpx.Response(200, json={"data": {"expire": int(SOON.timestamp()), "privsep": 0}})
-    if p.endswith("/access/users/actie%40pve/token/w") or p.endswith("/access/users/actie@pve/token/w"):
+    if p.endswith(("/access/users/actie%40pve/token/w", "/access/users/actie@pve/token/w")):
         return httpx.Response(200, json={"data": {"expire": 0}})
-    if p.endswith("/access/users/backup%40pbs/token/d") or p.endswith("/access/users/backup@pbs/token/d"):
+    if p.endswith(("/access/users/backup%40pbs/token/d", "/access/users/backup@pbs/token/d")):
         return httpx.Response(403, json={"data": None})
     if p == "/client/v4/user/tokens/verify":
         if "gebruiker" in auth:

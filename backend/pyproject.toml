@@ -50,6 +50,7 @@ target-version = "py311"
 # S (bandit, ronde 12 nr. 6): security. S110 niet: try/except/pass is hier overal een bewuste "dan niet" (opruimen,
 # een optioneel veld); de echte fouten worden elders gemeld.
 # DTZ (ronde 13 nr. 4): datums zonder tijdzone. Waar lokale tijd bewust is: astimezone() of een noqa met reden.
+# LOG, PIE, RSE (ronde 16 nr. 1): logging-fouten (log.exception buiten een except), overbodige code.
 # PERF102, PERF403, TRY400 (ronde 15 nr. 7): values() waar alleen de waarden tellen, een dict in één keer, en
 # log.exception in een except (met stacktrace) tenzij de reden al in de melding staat.
 # RUF100 (ronde 14 nr. 3): een noqa die niets meer onderdrukt is weg; de reden staat dan als gewone opmerking.
@@ -59,7 +60,7 @@ target-version = "py311"
 # (integrations.base.log_unexpected).
 # PLW (ronde 13 nr. 5): pylint-waarschuwingen. PLW0603 (global voor een module-cache of achtergrondtaak) en PLW2901
 # (een lusvariabele normaliseren, line = line.strip()) niet: overal nagekeken en bewust.
-select = ["F", "C901", "B", "ASYNC", "S", "DTZ", "PLW", "BLE", "RUF012", "RUF100", "PERF102", "PERF403", "TRY400"]
+select = ["F", "C901", "B", "ASYNC", "S", "DTZ", "PLW", "BLE", "RUF012", "RUF100", "PERF102", "PERF403", "TRY400", "LOG", "PIE", "RSE"]
 # B905: zip zonder strict is hier bewust; ASYNC109: een timeout-parameter is onze gewone stijl (asyncio.wait_for binnenin).
 ignore = ["B905", "ASYNC109", "S110", "PLW0603", "PLW2901"]
 
