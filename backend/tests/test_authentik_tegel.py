@@ -31,7 +31,9 @@ def api(state: dict):
         if p == "/api/v3/admin/workers/":
             return httpx.Response(200, json=[{"worker_id": "w"}] * state.get("workers", 1))
         if p == "/api/v3/core/users/":
-            assert req.url.params["page_size"] == "1"
+            if req.url.params["page_size"] != "1":  # de lijst voor beheerders (ronde 15 nr. 4)
+                return httpx.Response(200, json={"results": [{"username": "jonas", "is_superuser": True,
+                                                              "last_login": iso(NOW)}]})
             return httpx.Response(200, json={"pagination": {"count": 7}, "results": [{}]})
         if p == "/api/v3/events/events/":
             if req.url.params["action"] == "login_failed":
