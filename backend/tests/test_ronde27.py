@@ -126,3 +126,29 @@ async def test_meldingencentrum_toont_nachtrust(authed):
     assert r.status_code == 200, r.text
     out = (await authed.get("/api/notifications?group=1")).json()["nachtrust"]
     assert out == {"van": h, "tot": (h + 1) % 24, "nu": True}
+
+
+async def test_herstel_en_2fa_reset_trekken_tokens_in(authed, monkeypatch):
+    """Ronde 27 nr. 8: na accountherstel of 2fa-reset werkt geen enkel API-token meer."""
+    from app import beheer
+
+    from .test_fabrieksreset import _Maker
+    monkeypatch.setattr(beheer, "get_maker", lambda: _Maker())
+    a = await _token(authed, name="voor-reset")
+    assert await beheer.tfa_reset(None) == 0
+    async with _bare() as c:
+        assert (await c.get("/api/layout", headers={"Authorization": f"Bearer {a['token']}"})).status_code == 401
+
+
+async def test_token_kan_geen_tokens_maken_en_kijker_niet(authed):
+    from .test_alleen_lezen import _kijker
+    out = await _token(authed)
+    h = {"Authorization": f"Bearer {out['token']}", "X-Requested-With": "homepage"}
+    async with _bare() as c:
+        assert (await c.get("/api/tokens", headers=h)).status_code == 403
+        assert (await c.post("/api/tokens", headers=h, json={"name": "x"})).status_code == 403
+    k, _ = await _kijker(authed)
+    try:
+        assert (await k.post("/api/tokens", json={"name": "x"})).status_code == 403
+    finally:
+        await k.aclose()
