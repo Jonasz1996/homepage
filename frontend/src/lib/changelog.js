@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 176,
+    datum: '2026-12-01',
+    titel: 'Na het importeren naar de nieuwe pagina',
+    items: ['Na een import springt het dashboard naar de pagina waar de tegels kwamen, zodat je meteen ziet wat erbij kwam.'],
+    instellen: [],
+  },
+  {
     nr: 175,
     datum: '2026-12-01',
     titel: 'Importeren zonder dubbels',

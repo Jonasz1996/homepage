@@ -19,7 +19,7 @@ async def test_een_pagina(authed):
     assert [p["name"] for p in doc["pages"]] == ["Media & Co"]
     assert doc["pages"][0]["groups"][0]["services"][0]["name"] == "Plex"
     # Terug importeren: een nieuwe pagina met dezelfde naam.
-    assert (await authed.post("/api/import", json={"yaml": r.text})).json() == {"groups": 1, "services": 1}
+    assert ((await authed.post("/api/import", json={"yaml": r.text})).json() | {"page_id": 0}) == {"groups": 1, "services": 1, "page_id": 0}
     names = [p["name"] for p in (await authed.get("/api/layout")).json()["pages"]]
     assert names.count("Media & Co") == 2 and names.count("Netwerk") == 1
 

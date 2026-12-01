@@ -24,7 +24,7 @@ def test_without():
 async def test_api(authed):
     r = await authed.post("/api/import", json={"yaml": DOC, "page_name": "Gekozen", "skip": ["0.0.0", "0.1.0"]})
     assert r.status_code == 200, r.text
-    assert r.json() == {"groups": 2, "services": 1}
+    assert (r.json() | {"page_id": 0}) == {"groups": 2, "services": 1, "page_id": 0}
     layout = (await authed.get("/api/layout")).json()
     page = next(p for p in layout["pages"] if p["name"] == "Gekozen")
     assert [(g["name"], [s["name"] for s in g["services"]]) for g in page["groups"]] == [("A", ["a2"]), ("Leeg", [])]
@@ -34,3 +34,10 @@ async def test_alles_uitgevinkt(authed):
     one = yaml.safe_dump([{"A": [{"a1": {"href": "http://a1"}}]}])
     r = await authed.post("/api/import", json={"yaml": one, "skip": ["0.0.0"]})
     assert r.status_code == 400 and "Niets aangevinkt" in r.json()["detail"]
+
+
+async def test_page_id_van_de_import(authed):
+    """Ronde 15 nr. 3: de import zegt op welke pagina de tegels kwamen; het dashboard springt erheen."""
+    r = (await authed.post("/api/import", json={"yaml": DOC, "page_name": "Hierheen"})).json()
+    page = next(p for p in (await authed.get("/api/layout")).json()["pages"] if p["name"] == "Hierheen")
+    assert r["page_id"] == page["id"]

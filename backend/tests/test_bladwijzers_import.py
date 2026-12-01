@@ -55,7 +55,7 @@ def test_zonder_bladwijzers():
 async def test_api(authed):
     r = await authed.post("/api/import", json={"yaml": HTML, "page_name": "Bladwijzers"})
     assert r.status_code == 200, r.text
-    assert r.json() == {"groups": 3, "services": 4}
+    assert (r.json() | {"page_id": 0}) == {"groups": 3, "services": 4, "page_id": 0}
     page = next(p for p in (await authed.get("/api/layout")).json()["pages"] if p["name"] == "Bladwijzers")
     assert [g["name"] for g in page["groups"]] == ["Bladwijzerbalk", "Bladwijzerbalk / Homelab & co", "Bladwijzers"]
     r = await authed.post("/api/import/preview", json={"yaml": HTML})
