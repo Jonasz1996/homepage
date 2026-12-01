@@ -256,7 +256,7 @@
           <small>{data.checks} checks</small>
         </div>
         {#if certDays !== null}
-          <div class="kpi" class:bad={certDays <= 14}>
+          <div class="kpi" class:bad={certDays <= (service.check?.cert_days || 14)} title="Oranje vanaf {service.check?.cert_days || 14} dagen (instelbaar per check)">
             <small>certificaat</small>
             <b>{certDays} dagen</b>
             <small>tot {when(data.state.cert_expires_at)}</small>
