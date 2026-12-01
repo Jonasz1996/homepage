@@ -22,9 +22,10 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 
 | Kuma | Homepage |
 |---|---|
-| HTTP(s) | HTTP-check, met *ignore TLS* (eigen certificaat), methode en extra statuscodes |
+| HTTP(s) | HTTP-check, met *ignore TLS* (eigen certificaat), methode (ook PUT, PATCH, DELETE en OPTIONS), extra statuscodes, body, headers, time-out, *max redirects* 0 (niet volgen) en *cache buster* |
 | HTTP(s) - Keyword | HTTP-check met woord (ook *invert keyword*: het woord mag er niet staan) |
-| HTTP(s) - Json Query, HTTP(s) - Browser Engine | gewone HTTP-check op hetzelfde adres (de JSON-voorwaarde komt niet mee) |
+| HTTP(s) - Json Query | HTTP-check met het JSON-pad (`$.status`) en bij *==* de verwachte waarde; een andere voorwaarde (`>`, *contains*) of een JSONata-functie niet |
+| HTTP(s) - Browser Engine | gewone HTTP-check op hetzelfde adres |
 | TCP Port | TCP-check `host:poort` |
 | Ping | ping-check (3 pakketten, met pakketverlies) |
 | DNS | DNS-check met het soort record (A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR, SOA) en de eerste DNS-server |
@@ -41,8 +42,15 @@ meekomen en waarom. Er wordt dan nog niets bewaard. Vink uit wat je niet wilt: d
 | WebSocket Upgrade | websocket-check (met *ignore TLS*) |
 | Group | een groep |
 
-Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 mislukte checks), *upside down* (wordt
-*omgekeerd*) en of de monitor actief was (anders een gepauzeerde check).
+Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 mislukte checks), *heartbeat retry
+interval* (sneller opnieuw bij twijfel), *resend notification every X heartbeats* (een herinnering zolang het down is,
+omgerekend naar uren), *upside down* (wordt *omgekeerd*) en of de monitor actief was (anders een gepauzeerde check).
+
+**Wat niet meekomt, staat in de voorvertoning** bij de tegel, in het oranje: aanmelding (basic auth, NTLM, OAuth2,
+een clientcertificaat), headers met een geheim (Authorization, een token, een cookie) en een JSON-voorwaarde die hier
+niet bestaat. Wachtwoorden en sleutels komen nooit in een check: zet zo'n app als tegel met een integratie (de sleutels
+versleuteld) of met de check *API van de tegel*. De melding bij een verlopend certificaat staat hier standaard aan,
+ook als ze in Kuma uit stond.
 
 **Meldingen per monitor**: een ntfy-melding in Kuma wordt *Melden: ook meteen via ntfy*; een webhook, Discord, Slack,
 Mattermost, Rocket.Chat, Teams of Google Chat wordt de **webhook** van de check (de eerste per monitor). Telegram, mail
