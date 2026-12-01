@@ -735,7 +735,7 @@ test('API-token: maken, lezen met het token, intrekken', async ({ browser }) => 
   } finally {
     await ctx.close()
   }
-  await page.keyboard.press('Escape')
+  await sec.getByRole('button', { name: 'Sluiten' }).click()
   await expect(sec).toHaveCount(0)
 })
 
