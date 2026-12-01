@@ -44,7 +44,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    ASYNC-regels en oplossen wat echt blokkeert.
 8. [ ] **Docs: overstappen van Uptime Kuma.** `docs/overstap-kuma.md`: exporteren, importeren, wat er meekomt en wat
    niet, en de push-adressen in je scripts vervangen.
-9. [ ] **Test: de security-headers van nginx.** Een test die `deploy/nginx-headers.conf` leest en eist dat CSP,
+9. [x] (#187) **Test: de security-headers van nginx.** Een test die `deploy/nginx-headers.conf` leest en eist dat CSP,
    nosniff, Referrer-Policy, Permissions-Policy en frame-ancestors erin staan.
 10. [ ] **Test: e2e voor de CSV.** De link in de details geeft een CSV met een kopregel en de juiste kolommen.
 
