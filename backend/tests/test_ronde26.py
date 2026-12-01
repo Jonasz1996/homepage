@@ -201,3 +201,26 @@ def test_migratie_maakt_bestaande_naamkoppeling_expliciet():
     # Via een groep of een andere naam: niets vanzelf.
     assert "users" not in run({"enabled": True, "last": {**last, "group": "admins"}})
     assert run({"users": {"ak": "jonas"}, "last": {**last, "name": "iemand"}})["users"] == {"ak": "jonas"}
+
+
+async def test_validatie_en_kijker(authed):
+    """Ronde 26 nr. 7: foute uren of dagen geven 422; een kijker kan nachtrust, drempel en koppelingen niet wijzigen."""
+    from .test_alleen_lezen import _kijker
+    base = {"aan": True, "url": "https://ntfy.example", "topic": "t"}
+    for bad in ({"nacht_van": "elf", "nacht_tot": 7}, {"nacht_van": 22.5, "nacht_tot": 7}, {"nacht_tot": 7}):
+        assert (await authed.put("/api/ntfy", json={**base, **bad})).status_code == 422, bad
+    page = (await authed.post("/api/pages", json={"name": "v"})).json()
+    group = (await authed.post("/api/groups", json={"page_id": page["id"], "name": "g"})).json()
+    for days in (3, 0, 91, "veel"):
+        r = await authed.post("/api/services", json={"group_id": group["id"], "name": "x",
+                                                     "check": {"type": "http", "target": "https://x.example",
+                                                               "cert_days": days}})
+        assert r.status_code == 422, days
+    c, _ = await _kijker(authed)
+    try:
+        assert (await c.put("/api/ntfy", json={**base, "nacht_van": 23, "nacht_tot": 7})).status_code == 403
+        assert (await c.put("/api/auth/forward/settings", json={"enabled": True, "users": {"x": "huisgenoot"}})
+                ).status_code == 403
+        assert (await c.get("/api/auth/forward/settings")).status_code == 403
+    finally:
+        await c.aclose()
