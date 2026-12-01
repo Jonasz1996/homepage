@@ -145,3 +145,28 @@ async def test_overzicht_etag_voor_tokens(authed):
     # De browser (sessie, geen token) krijgt gewoon JSON zonder ETag: "tijd" moet vers blijven.
     r = await authed.get("/api/overzicht?delen=status", headers={"If-None-Match": etag})
     assert r.status_code == 200 and "etag" not in r.headers
+
+
+# --- nr. 6: Aandacht als een token al 90 dagen niet gebruikt is ---------------------------------------------------------
+
+async def test_aandacht_token_ongebruikt(authed):
+    from app.models import ApiToken
+    assert (await authed.post("/api/tokens", json={"name": "vergeten"})).status_code == 201
+
+    def idle(r):
+        return [i for i in r.json()["items"] if i["key"].startswith("apitoken-idle:")]
+    assert idle(await authed.get("/api/attention")) == []
+    agen, db = await _db()
+    t = (await db.execute(select(ApiToken))).scalar_one()
+    t.created_at = datetime.now(timezone.utc) - timedelta(days=100)
+    await db.commit()
+    (it,) = idle(await authed.get("/api/attention"))
+    assert it["level"] == "info" and "nooit gebruikt" in it["title"]
+    t.last_used_at = datetime.now(timezone.utc) - timedelta(days=95)
+    await db.commit()
+    (it,) = idle(await authed.get("/api/attention"))
+    assert "al 95 dagen niet gebruikt" in it["title"]
+    t.last_used_at = datetime.now(timezone.utc) - timedelta(days=3)
+    await db.commit()
+    await agen.aclose()
+    assert idle(await authed.get("/api/attention")) == []

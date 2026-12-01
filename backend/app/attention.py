@@ -1011,6 +1011,7 @@ async def lokale_beheerder(db: AsyncSession, now: datetime, ctx: dict) -> list[d
 
 
 API_TOKEN_WARN = timedelta(days=7)
+API_TOKEN_IDLE = timedelta(days=90)
 
 
 async def api_tokens(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
@@ -1018,10 +1019,21 @@ async def api_tokens(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     extensie of script dat het gebruikt, stopt dan zonder dat iemand het merkt."""
     from .models import ApiToken
 
-    rows = (await db.execute(select(ApiToken, User.username).join(User, User.id == ApiToken.user_id)
-                             .where(ApiToken.expires_at.is_not(None)))).all()
+    rows = (await db.execute(select(ApiToken, User.username).join(User, User.id == ApiToken.user_id))).all()
     out = []
     for t, owner in rows:
+        # Ronde 29 nr. 6: al 90 dagen niet gebruikt (of nooit, en 90 dagen oud): wat niemand gebruikt, trek je in.
+        last = t.last_used_at or t.created_at
+        last = last if last.tzinfo else last.replace(tzinfo=timezone.utc)
+        if now - last > API_TOKEN_IDLE:
+            nooit = t.last_used_at is None
+            out.append(item(f"apitoken-idle:{t.id}", "info", "beveiliging",
+                            f"API-token {t.name} van {owner} {'nooit' if nooit else 'al ' + str((now - last).days) + ' dagen niet'} gebruikt",
+                            f"Het token {t.name} ({t.prefix}…) werd {'nog nooit' if nooit else 'sinds ' + last.astimezone().strftime('%d/%m/%Y') + ' niet meer'} "
+                            "gebruikt. Wat niemand gebruikt, trek je beter in: een vergeten token is een open deur.",
+                            {"window": "security", "tab": "tokens"}, sig=f"{t.id}|{nooit}"))
+        if t.expires_at is None:
+            continue
         exp = t.expires_at if t.expires_at.tzinfo else t.expires_at.replace(tzinfo=timezone.utc)
         if exp - now > API_TOKEN_WARN or now - exp > API_TOKEN_WARN:
             continue
