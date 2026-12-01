@@ -18,6 +18,9 @@
   <Modal title={d.title || (d.kind === 'text' ? 'read -p' : 'bevestigen')} small onclose={() => cancel(d)}>
     <form onsubmit={(e) => submit(e, d)}>
       <p class="q">{d.text}</p>
+      {#if d.lines?.length}
+        <ul class="lines" aria-label="wat er verandert">{#each d.lines as l, i (i)}<li>{l}</li>{/each}</ul>
+      {/if}
       {#if d.kind === 'text'}
         <input value={values[d.id] ?? d.value} oninput={(e) => (values[d.id] = e.currentTarget.value)}
                type={d.type || 'text'} inputmode={d.inputmode} placeholder={d.placeholder} aria-label={d.text} />
@@ -33,6 +36,7 @@
 <style>
   .q { margin: 0 0 14px; white-space: pre-line; line-height: 1.55; color: var(--text) }
   input { margin-bottom: 14px }
+  .lines { margin: -6px 0 14px; padding-left: 16px; max-height: 40vh; overflow: auto; font-size: 12.5px; color: var(--muted) }
   .btn.danger { background: #a84a4a }
   .btn.danger:hover { background: #c05656 }
 </style>

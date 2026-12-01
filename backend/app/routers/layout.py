@@ -1,6 +1,7 @@
 import hashlib
 import json
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.encoders import jsonable_encoder
@@ -12,7 +13,7 @@ from .. import outside, tilestate, viewer
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, notify, recent_auth
 from ..integrations import REGISTRY
-from ..layout import layout_diff, load_pages, pages_out, record_revision, restore_snapshot, service_out
+from ..layout import layout_diff, load_pages, pages_out, record_revision, restore_snapshot, service_out, snapshot
 from ..models import ApiConnection, Group, Page, Revision, Service, Session, User
 from ..monitoring import buitencheck
 from ..monitoring.engine import active, group_silencing, identity, parent_silencing, reset_state, restarts, silencing
@@ -374,9 +375,13 @@ async def list_revisions(user: User = Depends(current_user), db: AsyncSession = 
 
 
 @router.get("/revisions/{revision_id}/diff")
-async def revision_diff(revision_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Ronde 22 nr. 1: wat deze versie veranderde t.o.v. de vorige (de oudste bewaarde: alles is nieuw)."""
+async def revision_diff(revision_id: int, tegen: Literal["vorige", "nu"] = "vorige",
+                        user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Ronde 22 nr. 1: wat deze versie veranderde t.o.v. de vorige (de oudste bewaarde: alles is nieuw). Ronde 23 nr. 2:
+    tegen=nu geeft wat terugzetten zou veranderen (van de layout van nu naar deze versie)."""
     rev = await _get(db, Revision, revision_id)
+    if tegen == "nu":
+        return {"id": rev.id, "previous": None, "changes": layout_diff(snapshot(await load_pages(db)), rev.snapshot)}
     prev = (await db.execute(select(Revision).where(Revision.id < revision_id).order_by(Revision.id.desc())
                              .limit(1))).scalar_one_or_none()
     return {"id": rev.id, "previous": prev.id if prev else None,
