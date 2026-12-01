@@ -12,7 +12,7 @@
   import ReauthDialog from './ReauthDialog.svelte'
   import KlokWeer from './KlokWeer.svelte'
   import SearchPanel from './SearchPanel.svelte'
-  import { addRecent, loadRecent, saveRecent } from './recent.js'
+  import { addRecent, clearRecent, loadRecent, saveRecent } from './recent.js'
   import Sneltoetsen from './Sneltoetsen.svelte'
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
@@ -272,6 +272,7 @@
         <div class="recent" role="group" aria-label="recente zoekopdrachten">
           <span class="lbl">recent</span>
           {#each recent as r (r)}<button class="mini" onmousedown={(e) => e.preventDefault()} onclick={() => (query = r)}>{r}</button>{/each}
+          <button class="mini wis" title="Recente zoekopdrachten wissen" onmousedown={(e) => e.preventDefault()} onclick={() => (recent = clearRecent())}>wis</button>
         </div>
       {/if}</div>{/if}
     </div>
@@ -368,6 +369,7 @@
     gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line-2); border-radius: 8px;
     background: #101010; box-shadow: 0 8px 24px rgba(0, 0, 0, .5) }
   .recent .lbl { font-size: 11.5px; color: var(--dim) }
+  .recent .wis { margin-left: auto; opacity: .7 }
   :global(.empty) { margin-top: 18px }
   .steps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 14px; font-size: 13.5px; line-height: 1.6 }
   .steps .row { margin-top: 6px }
