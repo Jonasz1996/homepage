@@ -18,7 +18,7 @@ Badges en de laatste stukjes van Uptime Kuma.
    Rust, ARK, ...) wordt een gameserver-check, niet langer een link zonder check.
 6. [x] **Formulier: soorten in groepen.** De lijst is lang geworden: web, netwerk, databases, berichten, spellen en
    toestellen, overig.
-7. [ ] **Tests: nu testen voor elk soort.** De knop *nu testen* geeft voor elk soort check een nette fout tegen een
+7. [x] **Tests: nu testen voor elk soort.** De knop *nu testen* geeft voor elk soort check een nette fout tegen een
    dichte poort, nooit een 500.
 8. [x] **Docs: badges.** docs/statuspagina.md en docs/api.md met de nieuwe badge en de parameters.
 9. [x] **Statuspagina-instellingen: alle badges.** De lijst met badge-adressen om te kopiëren toont ook de
