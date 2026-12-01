@@ -27,6 +27,7 @@ from .capacity import SAMPLE_EVERY, check_forecasts, sample
 from .network import NETWORK_EVERY, PUBLIC_IP_EVERY, sample_power, watch_gateways, watch_public_ip, watch_tunnels
 from .report import weekly_notification
 from .updates import UPDATES_EVERY, run_updates
+from ..routers.oidc import SECRET_CHECK_EVERY, daily_secret_check
 from .upgrade import auto_updates, cleanup_snapshots, mark_interrupted
 from . import (buitencheck, cluster, clusterforge, configs, containerlogs, coverage, devices, exposure, healing, noodplan, planned,
                restoretest, rollup, routes, tokens, zabbix)
@@ -394,6 +395,8 @@ class Worker:
         last_outside = start - buitencheck.EVERY + 90
         # Vervaldatum van de API-tokens: 10 minuten na de start, dan twee keer per dag.
         last_tokens = start - tokens.EVERY + 600
+        # Ronde 31 nr. 4: het client secret van Authentik, 15 minuten na de start en dan elke dag.
+        last_secret = start - SECRET_CHECK_EVERY + 900
         while True:
             try:
                 for sid, check, url in await self.due_services():
@@ -459,6 +462,9 @@ class Worker:
                 if time.monotonic() - last_exposure > exposure.EVERY:
                     last_exposure = time.monotonic()
                     self.job("exposure", lambda: self.step("blootstelling", lambda db: exposure.run_exposure(db, self.http)))
+                if time.monotonic() - last_secret > SECRET_CHECK_EVERY:
+                    last_secret = time.monotonic()
+                    self.job("oidc_secret", lambda: self.step("client secret van Authentik", daily_secret_check))
                 if time.monotonic() - last_tokens > tokens.EVERY:
                     last_tokens = time.monotonic()
                     self.job("tokens", lambda: self.step("vervaldatum van API-tokens",
