@@ -40,6 +40,9 @@ groep zet al zijn tegels in één keer uit of aan.
 Bij meer dan 15 tegels staat er een **zoekveld** boven de voorvertoning: op naam, check of groep. Wat je uitvinkt
 blijft uit als je de zoekterm wist.
 
+Naast elke tegel staat zijn **icoon**, zoals het op het dashboard komt. Een icoon dat niet laadt (een naam die
+dashboard-icons niet kent) blijft leeg: pas het na het importeren aan via bewerken.
+
 Staat een tegel al op het dashboard (hetzelfde adres of hetzelfde checkdoel), dan staat hij in de voorvertoning met
 *bestaat al* en is hij al uitgevinkt. Zo maakt een tweede import geen dubbels; vink hem aan als je hem toch wilt. Verander je de
 tekst, dan verdwijnen de voorvertoning en de vinkjes: klik dan opnieuw op Voorvertoning.

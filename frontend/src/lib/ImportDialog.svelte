@@ -1,6 +1,7 @@
 <script>
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
+  import { iconIsMono, iconUrl } from './icons.js'
 
   let { pages, onclose, ondone } = $props()
 
@@ -149,7 +150,7 @@
                 {@const k = `${pi}.${gi}.${si}`}
                 {#if hit(g, s)}
                 <li class:skip={s.skip} class:off={off[k]}><label class="nm"><input type="checkbox" checked={!off[k]}
-                  onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} /> {s.name}</label>
+                  onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} />{#if iconUrl(s.icon)}<img class="ic" class:mono={iconIsMono(s.icon)} src={iconUrl(s.icon)} alt="" loading="lazy" title={s.icon} onerror={(e) => (e.currentTarget.style.visibility = 'hidden')} />{:else}<span class="ic"></span>{/if} {s.name}</label>
                   {#if s.exists}<span class="tag">bestaat al</span>{/if}
                   {#if s.check}<code>{s.check}</code>{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
                 {/if}
@@ -186,6 +187,8 @@
   .preview .grp { opacity: .8; margin-top: 4px }
   .preview .nm { min-width: 10em }
   .preview .why { opacity: .7 }
+  .preview .ic { width: 16px; height: 16px; flex: none; object-fit: contain }
+  .preview .ic.mono { filter: invert(.85) }
   .preview .tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; opacity: .8 }
   .preview li.off { opacity: .45; text-decoration: line-through }
   .preview .grp label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
