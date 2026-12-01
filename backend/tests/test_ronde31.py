@@ -6,6 +6,7 @@ from app import attention, codeversie, nodesleutel
 from app.models import AppState
 
 from .test_buitenaf import _db
+from .test_later_oidc import SETTINGS, provider  # noqa: F401
 
 
 def _n(code, at, stale=False, key="aaa"):
@@ -75,3 +76,28 @@ async def test_diagnose_heeft_de_nodes(authed):
     assert [n["name"] for n in data["nodes"]["nodes"]] == [nodesleutel.node_name()]
     from app.config import get_settings
     assert get_settings().secret_key_file.read_bytes().strip().decode() not in str(data)
+
+
+async def test_dagelijkse_controle_van_het_client_secret(authed, provider):  # noqa: F811
+    """Ronde 31 nr. 4: de worker vraagt elke dag of het secret nog klopt; Aandacht als Authentik het weigert."""
+    from app.routers import oidc as oidc_router
+
+    async def run():
+        agen, db = await _db()
+        try:
+            out = await oidc_router.daily_secret_check(db)
+            return out, await attention.oidc_secret(db, datetime.now(timezone.utc), {})
+        finally:
+            await agen.aclose()
+
+    assert await run() == (None, [])  # nog niets ingesteld
+    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
+    out, items = await run()
+    assert out["secret"] == "ok" and items == []
+    assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "client_secret": "nieuw-in-authentik"})).status_code == 200
+    out, items = await run()
+    assert out["secret"] == "fout" and len(items) == 1 and items[0]["level"] == "err"
+    assert provider.form is None  # nooit een echte token-uitwisseling
+    # Authentik uit: niets na te gaan, het punt verdwijnt.
+    assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "enabled": False})).status_code == 200
+    assert await run() == (None, [])

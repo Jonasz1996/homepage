@@ -1101,10 +1101,21 @@ async def node_versies(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
                  " ".join(probs), {"window": "health", "tab": "homepage"}, sig="|".join(probs))]
 
 
+async def oidc_secret(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 31 nr. 4: de dagelijkse controle van het client secret bij Authentik zei dat het niet (meer) klopt."""
+    v = await _state(db, "oidc_secret_check")
+    if v.get("secret") != "fout":
+        return []
+    return [item("oidc-secret", "err", "beveiliging", "Authentik weigert het client secret van het dashboard",
+                 "Inloggen via Authentik mislukt tot het klopt. Werd het secret in Authentik vernieuwd? Kopieer het uit "
+                 "de provider in Authentik naar ⚿ → authentik en sla op. Je wachtwoord en 2FA werken gewoon.",
+                 {"window": "security", "tab": "sso"}, sig="fout", since=v.get("at"))]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret)
 
 
 log = logging.getLogger("homepage.aandacht")

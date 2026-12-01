@@ -338,7 +338,7 @@ SECRET_FOUT = {
 TEST_CODE = "homepage-test-geen-echte-code"
 
 
-async def _check_secret(http: httpx.AsyncClient, disc: dict, cfg: dict, request: Request) -> str:
+async def _check_secret(http: httpx.AsyncClient, disc: dict, cfg: dict, request: Request | str) -> str:
     """Het client secret echt nagaan bij Authentik, met een token-uitwisseling met een ongeldige code (ronde SSO nr. 1).
     Klopt de client, dan zegt Authentik invalid_grant (de code); klopt de client-id of het secret niet, invalid_client.
     Geeft "ok", "fout", "niet_te_lezen", "geen" (geen secret: een public client) of "onbekend" (een ander antwoord).
@@ -351,7 +351,8 @@ async def _check_secret(http: httpx.AsyncClient, disc: dict, cfg: dict, request:
         return "niet_te_lezen"
     if not disc.get("token_endpoint"):
         raise OidcError("De discovery heeft geen token_endpoint")
-    form = {"grant_type": "authorization_code", "code": TEST_CODE, "redirect_uri": _redirect_uri(request, cfg),
+    redirect = request if isinstance(request, str) else _redirect_uri(request, cfg)
+    form = {"grant_type": "authorization_code", "code": TEST_CODE, "redirect_uri": redirect,
             "client_id": cfg["client_id"], "code_verifier": secrets.token_urlsafe(48)}
     try:
         r = await http.post(disc["token_endpoint"], data=form, auth=httpx.BasicAuth(cfg["client_id"], secret))
@@ -366,6 +367,41 @@ async def _check_secret(http: httpx.AsyncClient, disc: dict, cfg: dict, request:
     if err in ("invalid_grant", "invalid_request"):
         return "ok"
     return "onbekend"
+
+
+CHECK_STATE_KEY = "oidc_secret_check"
+SECRET_CHECK_EVERY = 24 * 3600
+
+
+async def daily_secret_check(db: AsyncSession) -> dict | None:
+    """Ronde 31 nr. 4: één keer per dag (de worker) Authentik vragen of het client secret nog klopt, zoals de testknop.
+    Vernieuwt iemand het secret in Authentik, dan weet je het vóór de volgende login mislukt. Bewaart
+    {at, secret, error} in AppState; None als er niets na te gaan is (uit of geen secret)."""
+    cfg = await _settings(db)
+    await db.commit()
+    if not _enabled(cfg) or not cfg.get("client_secret"):
+        st = await db.get(AppState, CHECK_STATE_KEY)
+        if st:
+            await db.delete(st)
+            await db.commit()
+        return None
+    http = client(bool(cfg.get("insecure")))
+    out = {"at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "secret": None, "error": None}
+    try:
+        disc = await discovery(http, cfg["issuer"])
+        # De redirect-URI telt niet: Authentik kijkt eerst naar de client.
+        out["secret"] = await _check_secret(http, disc, cfg, (cfg.get("redirect_base") or "https://homepage.invalid")
+                                            .rstrip("/") + "/api/auth/oidc/callback")
+    except (OidcError, httpx.HTTPError) as e:
+        # Authentik niet bereikbaar: dat meldt de loginpagina al (bereikbaar()); hier geen oordeel over het secret.
+        out["error"] = str(e)[:200]
+    st = await db.get(AppState, CHECK_STATE_KEY)
+    if st:
+        st.value = out
+    else:
+        db.add(AppState(key=CHECK_STATE_KEY, value=out))
+    await db.commit()
+    return out
 
 
 @router.post("/link")
