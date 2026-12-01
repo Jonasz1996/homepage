@@ -598,3 +598,51 @@ def test_snmp_community_geheim():
         clean_check({"type": "snmp", "oid": "iso.3.6"})
     from app.routers.importexport import _export_check
     assert "community" not in _export_check(c)
+
+
+# --- Rommel als antwoord (ronde 18 nr. 8) --------------------------------------------------------------------
+
+RUBBISH = [b"", b"\x00", b"\x01\x02\x03", b"\xff" * 64, b"HTTP/1.1 200 OK\r\n\r\n", bytes(range(256)),
+           struct.pack("!i", 2_000_000_000) + b"\x00" * 12, b"\x00" * 40]
+TCP_KINDS = [k for k in protocols.PORTS if k not in protocols.UDP_TALK]
+
+
+@pytest.mark.parametrize("kind", TCP_KINDS)
+@pytest.mark.parametrize("junk", range(len(RUBBISH)))
+async def test_rommel_over_tcp(kind, junk):
+    async def handler(reader, writer):
+        try:
+            async with asyncio.timeout(0.2):
+                await reader.read(4096)
+        except TimeoutError:
+            pass
+        writer.write(RUBBISH[junk])
+    out = await _check(kind, handler, timeout=2)
+    assert not out.ok, (kind, junk, out)
+    assert out.error and not out.error.startswith("Interne fout") and out.error != "Time-out", (kind, junk, out.error)
+
+
+@pytest.mark.parametrize("kind", list(protocols.UDP_TALK))
+@pytest.mark.parametrize("junk", range(1, len(RUBBISH)))
+async def test_rommel_over_udp(kind, junk):
+    out = await _udp_check(kind, lambda d: RUBBISH[junk], timeout=2)
+    assert not out.ok and out.error and not out.error.startswith("Interne fout"), (kind, junk, out.error)
+
+
+def test_rommel_in_de_ontleders():
+    """Willekeurige bytes: een ontleder geeft None, een waarde of een ProtocolError, nooit iets anders."""
+    import random
+    rnd = random.Random(18)
+    for _ in range(3000):
+        data = rnd.randbytes(rnd.randrange(0, 80))
+        protocols.a2s_note(b"\xff\xff\xff\xffI" + data)
+        protocols.tds_version(data)
+        try:
+            protocols.amqp_table(data)
+        except (struct.error, IndexError):
+            pass  # rabbitmq() vangt die op
+        for parse in (lambda d: protocols.snmp_value(d, 1), protocols.bson_top):
+            try:
+                parse(data)
+            except (protocols.ProtocolError, ValueError, struct.error, IndexError):
+                pass
