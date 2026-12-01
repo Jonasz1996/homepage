@@ -14,7 +14,7 @@ export const CHANGELOG = [
     nr: 150,
     datum: '2026-12-01',
     titel: 'Uptime Kuma importeren',
-    items: ['Het importvenster (Beheer → Importeren) neemt nu ook de back-up van Uptime Kuma aan (JSON). Elke monitor wordt een tegel met dezelfde check: http, keyword, poort, ping, DNS en push. Groepen uit Kuma worden groepen, op een nieuwe pagina "Uptime Kuma". Een push-check krijgt een nieuw adres, dat je in de details van de tegel vindt. Soorten die hier niet bestaan, worden gewone links.'],
+    items: ['Het importvenster (Beheer → Dashboard bewerken → import) neemt nu ook de back-up van Uptime Kuma aan (JSON). Elke monitor wordt een tegel met dezelfde check: http, keyword, poort, ping, DNS en push. Groepen uit Kuma worden groepen, op een nieuwe pagina "Uptime Kuma". Een push-check krijgt een nieuw adres, dat je in de details van de tegel vindt. Soorten die hier niet bestaan, worden gewone links.'],
     instellen: ['In Uptime Kuma: Settings → Backup → Export (JSON). Na het importeren: vervang in je scripts de push-adressen van Kuma door die uit de details van de tegels.'],
   },
   {
