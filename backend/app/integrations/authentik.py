@@ -40,6 +40,10 @@ TASK_PATHS = ("/tasks/tasks/", "/events/system_tasks/", "/admin/system_tasks/")
 TASK_BAD = {"error", "rejected"}
 MAX_TASKS = 200
 TASK_ROWS = 10
+# Ronde 15 nr. 4: beheerders, en actieve accounts die lang niet inlogden (een vergeten account is een risico).
+MAX_USERS = 500
+IDLE_DAYS = 90
+SERVICE_TYPES = {"service_account", "internal_service_account"}
 # Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
 CERT_WARN_DAYS = 30
 
@@ -147,6 +151,22 @@ def task_failed(t: dict) -> dict | None:
 def task_row(t: dict) -> list[dict]:
     return [cell(t["name"]), cell({"age": ago(t["when"].timestamp())} if t["when"] else "—"),
             cell(t["message"] or "—", "err")]
+
+
+def user_row(u: dict, now: datetime, idle: bool = False) -> list[dict]:
+    last = _when(u.get("last_login"))
+    name = str(u.get("username") or "?")[:80]
+    if u.get("name") and u.get("name") != u.get("username"):
+        name = f"{name} ({str(u['name'])[:60]})"
+    return [cell(name), cell({"age": ago(last.timestamp())} if last else "nooit", "warn" if idle else None)]
+
+
+def idle_users(users: list[dict], now: datetime, days: int = IDLE_DAYS) -> list[dict]:
+    """Actieve, gewone accounts zonder login in de laatste `days` dagen (of nooit), langst geleden eerst."""
+    cut = now - timedelta(days=days)
+    out = [u for u in users if u.get("is_active", True) and str(u.get("type") or "") not in SERVICE_TYPES
+           and (_when(u.get("last_login")) or datetime.min.replace(tzinfo=timezone.utc)) < cut]
+    return sorted(out, key=lambda u: _when(u.get("last_login")) or datetime.min.replace(tzinfo=timezone.utc))
 
 
 def version_field(v: dict) -> dict:
@@ -284,6 +304,15 @@ class Authentik(Integration):
         rows = (data.get("results") or []) if isinstance(data, dict) else []
         return [a for a in rows if isinstance(a, dict)]
 
+    async def users(self) -> list[dict] | None:
+        """De actieve accounts (ronde 15 nr. 4), of None als het token ze niet mag zien (recht view_user)."""
+        try:
+            data = await self.get("/core/users/", is_active="true", page_size=MAX_USERS, ordering="username")
+        except IntegrationError:
+            return None
+        rows = (data.get("results") or []) if isinstance(data, dict) else []
+        return [u for u in rows if isinstance(u, dict)]
+
     async def failed_tasks(self) -> list[dict] | None:
         """De mislukte systeemtaken (ronde 14 nr. 6), nieuwste eerst, of None als het token ze niet mag zien of deze
         versie ze niet kent."""
@@ -396,6 +425,17 @@ class Authentik(Integration):
                                                                "providers"],
              "empty": "Geen outposts (of het token mag ze niet zien).", "rows": rows},
         ]
+        users = await self.users()
+        if users is not None:
+            admins = [u for u in users if u.get("is_superuser")]
+            idle = idle_users(users, now)
+            info.insert(len(fields), field("beheerders", len(admins)))
+            sections.append({"kind": "table", "title": "beheerders", "columns": ["account", "laatste login"],
+                             "empty": "Geen beheerders gevonden.", "rows": [user_row(u, now) for u in admins]})
+            if idle:
+                sections.append({"kind": "table", "title": f"actief, maar {IDLE_DAYS} dagen niet ingelogd",
+                                 "columns": ["account", "laatste login"], "filter": len(idle) > 10,
+                                 "rows": [user_row(u, now, True) for u in idle]})
         if tasks:
             sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
                              "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})

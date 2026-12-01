@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 177,
+    datum: '2026-12-01',
+    titel: 'Authentik: beheerders en vergeten accounts',
+    items: ['Het mini dashboard van de Authentik-tegel toont wie beheerder is (met de laatste login), en welke actieve accounts al 90 dagen of nooit inlogden. Een vergeten account is een risico: zet het uit in Authentik. Serviceaccounts tellen niet mee.'],
+    instellen: [],
+  },
+  {
     nr: 176,
     datum: '2026-12-01',
     titel: 'Na het importeren naar de nieuwe pagina',

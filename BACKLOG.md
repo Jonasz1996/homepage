@@ -32,7 +32,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 2. [x] (#227) **Importeren: tegels die al bestaan.** De voorvertoning markeert tegels waarvan het adres al op het dashboard
    staat en vinkt ze standaard uit, zodat een tweede import geen dubbels maakt.
 3. [x] (#228) **UX: na het importeren naar de nieuwe pagina.** Na een import opent de pagina waar de tegels kwamen.
-4. [ ] **SSO: beheerders in Authentik.** Het mini dashboard toont wie beheerder (superuser) is en welke actieve
+4. [x] (#229) **SSO: beheerders in Authentik.** Het mini dashboard toont wie beheerder (superuser) is en welke actieve
    accounts al 90 dagen niet inlogden.
 5. [ ] **Performance: het mini dashboard van Authentik tegelijk ophalen.** Een tiental vragen na elkaar wordt
    tegelijk (met een grens), zodat het venster sneller opent.
