@@ -10,7 +10,7 @@
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
-  let { query = $bindable(''), onlogs } = $props()
+  let { query = $bindable(''), onlogs, onpick } = $props()
 
   // Begint de zoekterm met ?, dan zoekt Enter op het web (DuckDuckGo) naar de rest (BACKLOG ronde 4 nr. 6), zoals de
   // zoek-widget van homepage.dev. Tot je Enter drukt gaat er niets naar buiten, ook niet naar de eigen zoek-API.
@@ -266,7 +266,8 @@
   </div>
 {/snippet}
 
-<div class="sp" bind:this={root}>
+<!-- Ronde 30 nr. 4: elke klik op een resultaat of actie onthoudt de zoekopdracht (Dashboard: recent). -->
+<div class="sp" bind:this={root} onclickcapture={(e) => { if (e.target.closest?.('button, a')) onpick?.() }}>
 {#if web}
 <Card title="zoeken op het web" class="results">
   <div class="pad web">

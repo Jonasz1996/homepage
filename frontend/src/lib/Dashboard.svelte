@@ -12,6 +12,7 @@
   import ReauthDialog from './ReauthDialog.svelte'
   import KlokWeer from './KlokWeer.svelte'
   import SearchPanel from './SearchPanel.svelte'
+  import { addRecent, loadRecent, saveRecent } from './recent.js'
   import Sneltoetsen from './Sneltoetsen.svelte'
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
@@ -42,6 +43,13 @@
   }
 
   let query = $state('')
+  // Ronde 30 nr. 4: de laatste vijf zoekopdrachten (deze browser), bij een leeg zoekveld met focus.
+  let recent = $state(loadRecent())
+  let zoekFocus = $state(false)
+  function remember() {
+    recent = addRecent(recent, query)
+    saveRecent(recent)
+  }
   let now = $state(new Date())
   let searchEl = $state()
   let search = $state()
@@ -132,6 +140,7 @@
     if (e.key !== 'Enter') return
     // Zonder preventDefault drukt dezelfde Enter ook op de knop van een vraag die first() opent (een snelle actie).
     e.preventDefault()
+    remember()
     search?.first()
   }
 
@@ -245,7 +254,7 @@
           {#if dash.partOk.status || dash.lastOk}{' · '}<span class="upd" class:old={stale || dash.statusLost} title="Wanneer het dashboard de status van je services laatst kon ophalen">bijgewerkt {hm(dash.partOk.status || dash.lastOk)}</span>{/if}<span class="cur"></span>
         </p>
       </div>
-      {#if !dash.viewer}<input
+      {#if !dash.viewer}<div class="zoek"><input
         class="search"
         type="search"
         placeholder="Zoeken...  (Ctrl+K of /, #tag, ?vraag = op het web, ? = sneltoetsen)"
@@ -253,8 +262,18 @@
         bind:value={query}
         bind:this={searchEl}
         onkeydown={searchKey}
+        onfocus={() => (zoekFocus = true)}
+        onblur={() => (zoekFocus = false)}
         autocomplete="off"
-      />{/if}
+      />
+      {#if zoekFocus && !query.trim() && recent.length}
+        <!-- Zwevend onder het zoekveld: de tegels verschuiven niet als het verschijnt of verdwijnt.
+             mousedown: anders verliest het zoekveld de focus en verdwijnt de rij vóór de klik. -->
+        <div class="recent" role="group" aria-label="recente zoekopdrachten">
+          <span class="lbl">recent</span>
+          {#each recent as r (r)}<button class="mini" onmousedown={(e) => e.preventDefault()} onclick={() => (query = r)}>{r}</button>{/each}
+        </div>
+      {/if}</div>{/if}
     </div>
     {#if dash.statusLost && !dash.offline}
       <div class="offline" role="alert">
@@ -278,7 +297,7 @@
 
   <div id="inhoud" tabindex="-1" class="sr-only">Inhoud</div>
   {#if query.trim()}
-    <SearchPanel bind:this={search} bind:query onlogs={openLogs} />
+    <SearchPanel bind:this={search} bind:query onlogs={openLogs} onpick={remember} />
   {:else if dash.loaded && dash.pages.length === 0 && !dash.layoutError && !dash.viewer}
     <Card title="welkom" class="empty">
       <div class="body">
@@ -343,6 +362,12 @@
   .head { display: flex; gap: 18px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding-bottom: 12px }
   .hello .hint { margin: 6px 0 0 }
   .search { max-width: 340px }
+  .zoek { position: relative; width: 100%; max-width: 340px }
+  .zoek .search { width: 100% }
+  .recent { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; display: flex; flex-wrap: wrap;
+    gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line-2); border-radius: 8px;
+    background: #101010; box-shadow: 0 8px 24px rgba(0, 0, 0, .5) }
+  .recent .lbl { font-size: 11.5px; color: var(--dim) }
   :global(.empty) { margin-top: 18px }
   .steps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 14px; font-size: 13.5px; line-height: 1.6 }
   .steps .row { margin-top: 6px }
@@ -352,6 +377,6 @@
   @media (max-width: 560px) {
     .head { padding: 18px 16px 12px }
     .offline { margin: 0 16px 12px }
-    .search { max-width: none }
+    .search, .zoek { max-width: none }
   }
 </style>
