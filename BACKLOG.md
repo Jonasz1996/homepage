@@ -17,7 +17,7 @@ Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
 5. [x] **Gameserver-check (Steam/Source).** A2S_INFO over UDP, met de challenge; notitie met spelers en map. Poort 27015.
 6. [x] **SNMP-check.** v2c GET van sysUpTime (of een eigen OID), met community; de community gaat niet mee in een
    export en is niet zichtbaar voor kijkers.
-7. [ ] **Kuma-import: de nieuwe soorten.** sqlserver, rabbitmq, kafka-producer, snmp, steam en de DNS-records worden
+7. [x] **Kuma-import: de nieuwe soorten.** sqlserver, rabbitmq, kafka-producer, snmp, steam en de DNS-records worden
    een check van het juiste type, in plaats van een tcp-check of niets.
 8. [ ] **Tests: rommel als antwoord.** Elk protocol krijgt een afgebroken of onzinnig antwoord: altijd een duidelijke
    fout, nooit een crash of "Interne fout".

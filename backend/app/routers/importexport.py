@@ -144,6 +144,35 @@ def _kuma_where(host: str, port) -> str:
     return endpoint_of(host, p) if p else host
 
 
+CHECK_TARGET = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*(:\d{1,5})?|\[[0-9A-Fa-f:.]+\](:\d{1,5})?")
+
+
+def _kuma_first(value) -> str:
+    """Het eerste adres uit een lijst van Kuma (soms als JSON-tekst bewaard)."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            value = [value]
+    if not isinstance(value, list) or not value:
+        return ""
+    return str(value[0] or "").strip()[:500]
+
+
+def _kuma_sqlserver(conn: str) -> str | None:
+    """De server uit een verbindingsstring van SQL Server: Server=host,poort; of Data Source=tcp:host\\instantie."""
+    for part in conn.split(";"):
+        key, _, value = part.partition("=")
+        if key.strip().lower() in ("server", "data source", "address", "addr"):
+            value = value.strip().removeprefix("tcp:")
+            host, _, port = value.partition(",")
+            host = host.split("\\")[0].strip()
+            if host and (not port.strip() or port.strip().isdigit()):
+                where = _kuma_where(host, port.strip() or None)
+                return where if CHECK_TARGET.fullmatch(where) else None
+    return None
+
+
 def _kuma_protocol(kind: str, m: dict, host: str) -> dict | None:
     if kind in KUMA_DB:
         try:
@@ -156,6 +185,38 @@ def _kuma_protocol(kind: str, m: dict, host: str) -> dict | None:
         return {"type": "mqtt", "target": _kuma_where(host, m.get("port"))}
     if kind == "gamedig" and host and str(m.get("game") or "").lower() == "minecraft":
         return {"type": "minecraft", "target": _kuma_where(host, m.get("port"))}
+    # Ronde 18 nr. 7: de soorten die er in ronde 18 bij kwamen.
+    if kind == "sqlserver" and (where := _kuma_sqlserver(str(m.get("databaseConnectionString") or ""))):
+        return {"type": "sqlserver", "target": where}
+    if kind == "rabbitmq" and (node := _kuma_first(m.get("rabbitmqNodes"))):
+        try:
+            node_host = urlsplit(node if "://" in node else f"http://{node}").hostname
+        except ValueError:
+            node_host = None
+        return {"type": "rabbitmq", "target": node_host} if node_host else None
+    if kind == "kafka-producer" and (broker := _kuma_first(m.get("kafkaProducerBrokers"))):
+        return {"type": "kafka", "target": broker} if CHECK_TARGET.fullmatch(broker) else None
+    if kind == "steam" and host:
+        return {"type": "steam", "target": _kuma_where(host, m.get("port"))}
+    if kind == "snmp" and host:
+        snmp = {"type": "snmp", "target": _kuma_where(host, m.get("port"))}
+        if m.get("radiusPassword"):  # Kuma bewaart de community in dat veld
+            snmp["community"] = str(m["radiusPassword"])[:64]
+        if re.fullmatch(r"[0-2](\.\d{1,10}){1,40}", str(m.get("snmpOid") or "").strip()):
+            snmp["oid"] = str(m["snmpOid"]).strip()
+        if m.get("expectedValue"):
+            snmp["expect"] = str(m["expectedValue"])[:255]
+        return snmp
+    if kind == "smtp" and host:
+        smtp = {"type": "tcp", "target": f"{host}:{_kuma_int(m.get('port'), 25, 1, 65535)}"}
+        security = str(m.get("smtpSecurity") or "").lower()
+        if security in ("secure", "starttls"):
+            smtp["tls"] = True
+            if security == "starttls":
+                smtp["starttls"] = "smtp"
+            if m.get("ignoreTls"):
+                smtp["insecure"] = True
+        return smtp
     if kind == "websocket-upgrade" and str(m.get("url") or "").lower().startswith(("ws://", "wss://")):
         return {"type": "websocket", "target": str(m["url"]).strip()[:500],
                 **({"insecure": True} if m.get("ignoreTls") else {})}
