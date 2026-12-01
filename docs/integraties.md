@@ -283,7 +283,9 @@ Sleutels:
 
 ## authentik
 
-**Authentik.** Authentik: de login voor de apps (SSO), via zijn API v3 met een API-token.
+**Authentik.** Authentik: de login voor de apps (SSO), via zijn API v3 met een API-token. Wat de tegel en het mini
+dashboard tonen (logins, outposts, certificaten, applicaties, taken, beheerders) en welke rechten het token daarvoor
+nodig heeft: [Authentik](authentik.md#welke-rechten-het-token-nodig-heeft).
 
 Instellingen:
 

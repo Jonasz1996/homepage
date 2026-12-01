@@ -180,6 +180,13 @@ Mislukte systeemtaken (bv. een LDAP-sync, het versturen van een outpost-update o
 dashboard als *mislukte taken* in het oranje, met een tabel: welke taak, wanneer en het laatste bericht. Dat werkt met
 nieuwe (2025.8+) en oudere versies van Authentik. Mag het token de taken niet zien, dan valt het weg.
 
+Het mini dashboard toont ook wie **beheerder** (superuser) is, met de laatste login, en welke actieve accounts al
+**90 dagen niet inlogden** (of nooit). Een vergeten account met een wachtwoord is een risico: zet het uit in Authentik
+(Directory → Users → Deactivate). Serviceaccounts tellen niet mee.
+
+Het venster stelt zijn vragen aan Authentik tegelijk (hoogstens 4), zodat het snel opent, ook met veel outposts of
+gebeurtenissen.
+
 ### Welke rechten het token nodig heeft
 
 Het eenvoudigst: een eigen account (bv. `homepage`, type *service account*) met een rol die de rechten hieronder heeft,
@@ -189,7 +196,7 @@ weg; de rest van de tegel blijft werken.
 | Recht in Authentik (RBAC) | Wat de tegel ermee toont |
 |---|---|
 | geen (elk geldig token) | versie, en of de API antwoordt (check *API van de tegel*) |
-| `authentik_core.view_user` | aantal actieve gebruikers |
+| `authentik_core.view_user` | aantal actieve gebruikers, de beheerders en de accounts die 90 dagen niet inlogden |
 | `authentik_events.view_event` | (mislukte) logins van 24 uur, de laatste logins, mislukte logins per IP, rood bij een aanval |
 | `authentik_outposts.view_outpost` | outposts en of ze verbonden zijn, rood als er een wegvalt |
 | `authentik_crypto.view_certificatekeypair` | certificaten in het mini dashboard en in Tokenverval |
