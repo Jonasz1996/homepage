@@ -22,21 +22,25 @@ in delen én in fouten. Is er geen (recente) vorige stand, dan komt het zonder t
 """
 
 import asyncio
+import hashlib
+import json
 import logging
 import time
 from collections import deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db, get_maker, timed_out
-from .. import viewer
+from .. import apitokens, viewer
 from ..deps import current_user
 from ..models import User
 from . import attention, cron, health, integrations, monitoring, network, notifications, outside, timeline, zabbix
+from . import layout as layout_router
 
 router = APIRouter(prefix="/api", tags=["overzicht"])
 log = logging.getLogger("homepage.api")
@@ -260,5 +264,22 @@ async def overzicht(request: Request, delen: str | None = None, vers: bool = Fal
         await _wacht_op_tegels(taak, tot, uit, fouten)
     if "aandacht" in gevraagd:
         await _deel("aandacht", request, user, db, uit, fouten)
-    return {"tijd": tijd.isoformat(), "delen": {k: uit[k] for k in DELEN if k in uit},
-            "fouten": {k: fouten[k] for k in DELEN if k in fouten}}
+    out = {"tijd": tijd.isoformat(), "delen": {k: uit[k] for k in DELEN if k in uit},
+           "fouten": {k: fouten[k] for k in DELEN if k in fouten}}
+    if apitokens.bearer(request) is not None:
+        return _met_etag(request, user, out)
+    return out
+
+
+def _met_etag(request: Request, user: User, out: dict) -> Response:
+    """Ronde 29 nr. 5: een script met een API-token dat elke minuut vraagt, krijgt 304 als de stand niet veranderde.
+    De ETag gaat over de delen en fouten, niet over "tijd" (die verandert altijd). Alleen voor tokens: de browser
+    gebruikt "tijd" om te tonen wanneer het laatst bijgewerkt is."""
+    body = json.dumps(jsonable_encoder(out), ensure_ascii=False, separators=(",", ":")).encode()
+    vast = json.dumps(jsonable_encoder({"d": out["delen"], "f": out["fouten"]}), sort_keys=True,
+                      separators=(",", ":")).encode()
+    etag = 'W/"' + hashlib.sha256(f"{user.id}:".encode() + vast).hexdigest()[:32] + '"'
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Authorization"}
+    if layout_router._matches(request.headers.get("if-none-match"), etag):
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)

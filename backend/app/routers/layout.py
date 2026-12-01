@@ -72,7 +72,8 @@ async def get_layout(request: Request, user: User = Depends(current_user), db: A
                       ensure_ascii=False, separators=(",", ":")).encode()
     # Per gebruiker: een kijker ziet minder, en een gedeelde cache mag het nooit bewaren.
     etag = 'W/"' + hashlib.sha256(f"{user.id}:".encode() + body).hexdigest()[:32] + '"'
-    headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Cookie"}
+    # Authorization: een API-token (ronde 27) ziet minder dan de sessie in dezelfde browser.
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Cookie, Authorization"}
     if _matches(request.headers.get("if-none-match"), etag):
         return Response(status_code=304, headers=headers)
     return Response(body, media_type="application/json", headers=headers)

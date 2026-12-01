@@ -127,3 +127,21 @@ async def test_token_afremmen_per_token(authed, monkeypatch):
         # Een ander token (ook vanaf hetzelfde IP) en je gewone sessie merken er niets van.
         assert (await c.get("/api/version", headers={"Authorization": f"Bearer {b}"})).status_code == 200
     assert (await authed.get("/api/version")).status_code == 200
+
+
+# --- nr. 5: ETag op de stand voor scripts -------------------------------------------------------------------------------
+
+async def test_overzicht_etag_voor_tokens(authed):
+    from .test_ronde27 import _bare
+    tok = (await authed.post("/api/tokens", json={"name": "poll"})).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    async with _bare() as c:
+        r = await c.get("/api/overzicht?delen=status", headers=h)
+        assert r.status_code == 200 and r.json()["delen"] == {"status": {}}
+        etag = r.headers["etag"]
+        assert r.headers["vary"] == "Authorization"
+        r2 = await c.get("/api/overzicht?delen=status", headers={**h, "If-None-Match": etag})
+        assert r2.status_code == 304 and r2.content == b"" and r2.headers["etag"] == etag
+    # De browser (sessie, geen token) krijgt gewoon JSON zonder ETag: "tijd" moet vers blijven.
+    r = await authed.get("/api/overzicht?delen=status", headers={"If-None-Match": etag})
+    assert r.status_code == 200 and "etag" not in r.headers
