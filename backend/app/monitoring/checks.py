@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import dns.asyncresolver
 import dns.exception
 import dns.resolver
+import dns.reversename
 import httpx
 from cryptography import x509
 
@@ -427,7 +428,7 @@ def _seconds(value, default: float) -> float:
     return min(max(v, 1.0), 60.0)
 
 
-DNS_RECORDS = ("A", "AAAA", "CNAME", "MX", "TXT", "NS")
+DNS_RECORDS = ("A", "AAAA", "CNAME", "MX", "TXT", "NS", "SRV", "CAA", "PTR", "SOA")
 
 
 def dns_values(record: str, answer) -> list[str]:
@@ -438,8 +439,12 @@ def dns_values(record: str, answer) -> list[str]:
             out.append(b"".join(getattr(r, "strings", ()) or ()).decode("utf-8", "replace"))
         elif record == "MX":
             out.append(f"{r.preference} {r.exchange.to_text().rstrip('.').lower()}")
-        elif record in ("CNAME", "NS"):
+        elif record in ("CNAME", "NS", "PTR"):
             out.append(r.target.to_text().rstrip(".").lower())
+        elif record == "SRV":
+            out.append(f"{r.priority} {r.weight} {r.port} {r.target.to_text().rstrip('.').lower()}")
+        elif record == "SOA":
+            out.append(f"{r.mname.to_text().rstrip('.').lower()} {r.rname.to_text().rstrip('.').lower()} {r.serial}")
         else:
             out.append(r.to_text())
     return sorted(out)
@@ -450,15 +455,26 @@ def dns_match(record: str, expect: str, values: list[str]) -> bool:
     if record == "TXT":
         return any(expect in v for v in values)
     want = expect.strip().rstrip(".").lower() if record != "A" and record != "AAAA" else expect.strip()
+    if record in ("CAA", "SOA"):
+        # Ronde 18 nr. 1: CAA '0 issue "letsencrypt.org"' bevat letsencrypt.org; SOA bevat de naamserver of het serienummer.
+        return any(want in v.lower() for v in values)
     if record == "MX":
         return any(want == v or want == v.partition(" ")[2] for v in values)
+    if record == "SRV":
+        # De volledige regel, de naam, of "poort naam".
+        return any(want in (v, v.split(" ", 3)[3], " ".join(v.split(" ")[2:])) for v in values)
     return want in values
 
 
 async def check_dns(target: str, check: dict) -> Outcome:
     """Lost de naam op (via een gekozen DNS-server, bv. AdGuard) en vergelijkt eventueel met het verwachte antwoord.
-    Records: A, AAAA, CNAME, MX, TXT en NS (ronde 9 nr. 3)."""
+    Records: A, AAAA, CNAME, MX, TXT en NS (ronde 9 nr. 3); SRV, CAA, PTR en SOA (ronde 18 nr. 1). PTR mag een IP als doel."""
     name = target.strip().rstrip(".")
+    if check.get("record") == "PTR":
+        try:
+            name = dns.reversename.from_address(name).to_text().rstrip(".")
+        except (ValueError, dns.exception.SyntaxError):
+            pass  # al een naam, bv. 245.0.168.192.in-addr.arpa
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", name):
         return Outcome(False, error="Ongeldige naam")
     resolver = dns.asyncresolver.Resolver(configure=not check.get("dns_server"))

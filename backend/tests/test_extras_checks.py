@@ -114,7 +114,11 @@ async def dns_server():
             extra = {("jbogaert.be.", "MX"): ["10 mail.jbogaert.be.", "20 backup.jbogaert.be."],
                      ("jbogaert.be.", "TXT"): ['"v=spf1 include:_spf.example ~all"', '"google-site-verification=x"'],
                      ("jbogaert.be.", "NS"): ["ns1.cloudflare.com.", "ns2.cloudflare.com."],
-                     ("www.jbogaert.be.", "CNAME"): ["jbogaert.be."]}
+                     ("www.jbogaert.be.", "CNAME"): ["jbogaert.be."],
+                     ("_sip._tcp.jbogaert.be.", "SRV"): ["10 5 5060 pbx.jbogaert.be."],
+                     ("jbogaert.be.", "CAA"): ['0 issue "letsencrypt.org"'],
+                     ("245.0.168.192.in-addr.arpa.", "PTR"): ["npm.jbogaert.be."],
+                     ("jbogaert.be.", "SOA"): ["ns1.cloudflare.com. dns.cloudflare.com. 2026120101 10000 2400 604800 1800"]}
             if name == "jellyfin.jbogaert.be." and rtype == "A":
                 resp.answer.append(dns.rrset.from_text(name, 60, "IN", "A", "192.168.0.245"))
             elif (name, rtype) in extra:
@@ -161,7 +165,30 @@ async def test_dns_check_andere_records(dns_server):
     assert await ok("jellyfin.jbogaert.be", "MX") == (False, "Geen MX-record voor jellyfin.jbogaert.be")
     assert clean_check({"type": "dns", "record": "TXT"})["record"] == "TXT"
     with pytest.raises(ValueError):
-        clean_check({"type": "dns", "record": "SOA"})
+        clean_check({"type": "dns", "record": "ANY"})
+
+
+async def test_dns_srv_caa_ptr_soa(dns_server):
+    """Ronde 18 nr. 1 (zoals Kuma): SRV, CAA, PTR en SOA."""
+    base = {"type": "dns", "dns_server": "127.0.0.1", "dns_port": dns_server}
+
+    async def ok(name, record, expect=None):
+        out = await check_dns(name, {**base, "record": record, **({"expect": expect} if expect else {})})
+        return out.ok, out.error
+
+    assert await ok("_sip._tcp.jbogaert.be", "SRV", "pbx.jbogaert.be") == (True, None)
+    assert await ok("_sip._tcp.jbogaert.be", "SRV", "5060 pbx.jbogaert.be") == (True, None)
+    assert await ok("_sip._tcp.jbogaert.be", "SRV", "10 5 5060 pbx.jbogaert.be.") == (True, None)
+    assert (await ok("_sip._tcp.jbogaert.be", "SRV", "5061 pbx.jbogaert.be"))[1] == (
+        "_sip._tcp.jbogaert.be SRV → 10 5 5060 pbx.jbogaert.be (verwacht 5061 pbx.jbogaert.be)")
+    assert await ok("jbogaert.be", "CAA", "letsencrypt.org") == (True, None)
+    assert not (await ok("jbogaert.be", "CAA", "digicert.com"))[0]
+    assert await ok("192.168.0.245", "PTR", "npm.jbogaert.be") == (True, None)
+    assert await ok("245.0.168.192.in-addr.arpa", "PTR") == (True, None)
+    assert await ok("jbogaert.be", "SOA", "ns1.cloudflare.com") == (True, None)
+    assert await ok("jbogaert.be", "SOA", "2026120101") == (True, None)
+    for r in ("SRV", "CAA", "PTR", "SOA"):
+        assert clean_check({"type": "dns", "record": r})["record"] == r
 
 
 # --- Onderhoud, afhankelijkheden, certificaatmeldingen ----------------------------

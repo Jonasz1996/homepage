@@ -9,7 +9,7 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
 
-1. [ ] **DNS: SRV, CAA, PTR en SOA.** Kuma kent die records; de DNS-check nu alleen A, AAAA, CNAME, MX, TXT en NS.
+1. [x] **DNS: SRV, CAA, PTR en SOA.** Kuma kent die records; de DNS-check nu alleen A, AAAA, CNAME, MX, TXT en NS.
 2. [ ] **RabbitMQ-check.** AMQP 0-9-1: de server antwoordt op de protocolkop met Connection.Start (bereikbaar, met de
    versie als notitie). Poort 5672.
 3. [ ] **SQL Server-check.** TDS PRELOGIN: de server antwoordt met zijn versie. Poort 1433.

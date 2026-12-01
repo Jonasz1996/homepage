@@ -121,7 +121,7 @@ def _walk_homepage(entries, prefix: str, groups: list[tuple[str, list[dict]]], d
 # hetzelfde importvenster. Groepen uit Kuma (type "group") worden groepen; monitors zonder groep komen in "Uptime Kuma".
 KUMA_PAGE = "Uptime Kuma"
 KUMA_GROUP = "Uptime Kuma"
-KUMA_DNS = ("A", "AAAA", "CNAME", "MX", "TXT", "NS")
+KUMA_DNS = ("A", "AAAA", "CNAME", "MX", "TXT", "NS", "SRV", "CAA", "PTR", "SOA")
 # Ronde 13 nr. 9: json-query (de JSON-voorwaarde komt niet mee) en real-browser (laadt de pagina) worden een gewone
 # HTTP-check op hetzelfde adres: beter dan geen check.
 KUMA_HTTP = ("http", "keyword", "json-query", "real-browser")

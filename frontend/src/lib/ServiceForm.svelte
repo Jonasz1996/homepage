@@ -46,7 +46,8 @@
     : PROTOCOLS[t] ? `leeg = host uit de URL op ${PROTOCOLS[t][1]}, of 192.168.0.30:${PROTOCOLS[t][1]}`
     : 'leeg = de URL hierboven'
   // Ronde 9 nr. 3: wat je bij elk soort record als verwacht antwoord invult.
-  const DNS_HINT = { AAAA: 'fd00::245', CNAME: 'jbogaert.be', MX: 'mail.jbogaert.be', TXT: 'v=spf1', NS: 'ns1.cloudflare.com' }
+  const DNS_HINT = { AAAA: 'fd00::245', CNAME: 'jbogaert.be', MX: 'mail.jbogaert.be', TXT: 'v=spf1', NS: 'ns1.cloudflare.com',
+    SRV: '5060 pbx.jbogaert.be', CAA: 'letsencrypt.org', PTR: 'npm.jbogaert.be', SOA: 'ns1.cloudflare.com' }
   // Wanneer down, hoe melden, en de HTTP-opties (wat Uptime Kuma ook kon).
   const baseDown = (t) => (t === 'push' ? 1 : 3)
   let downAfter = $state(c0.down_after || baseDown(c0.type))
@@ -480,6 +481,8 @@
               <option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option>
               <option value="CNAME">CNAME (alias)</option><option value="MX">MX (mail)</option>
               <option value="TXT">TXT (bevat, bv. v=spf1)</option><option value="NS">NS (naamservers)</option>
+              <option value="SRV">SRV (dienst, bv. _sip._tcp)</option><option value="CAA">CAA (wie certificaten mag maken)</option>
+              <option value="PTR">PTR (omgekeerd, IP → naam)</option><option value="SOA">SOA (zone)</option>
             </select>
           </div>
         </div>
