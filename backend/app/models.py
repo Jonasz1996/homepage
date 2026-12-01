@@ -191,8 +191,9 @@ class AuditLog(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     ts: Mapped[datetime] = mapped_column(default=utcnow, index=True)
-    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    action: Mapped[str] = mapped_column(String(64))
+    # Ronde 30 nr. 3: filteren op gebruiker en soort blijft snel met een groot log (migratie 0037).
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    action: Mapped[str] = mapped_column(String(64), index=True)
     detail: Mapped[dict] = mapped_column(Json, default=dict)
     ip: Mapped[str | None] = mapped_column(String(64))
 
