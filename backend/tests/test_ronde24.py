@@ -108,3 +108,43 @@ async def test_homer_import(authed):
     lay = (await authed.get("/api/layout")).json()
     names = {s["name"] for p in lay["pages"] for g in p["groups"] for s in g["services"]}
     assert {"Plex", "Jelly", "Wiki"} <= names
+
+
+async def test_authentik_open_apps():
+    import httpx
+
+    from app.integrations.authentik import Authentik
+
+    apps = [{"pk": "a1", "name": "Grafana", "slug": "grafana", "provider": 1,
+             "provider_obj": {"name": "grafana-oidc", "verbose_name": "OAuth2/OpenID Provider"}},
+            {"pk": "a2", "name": "Wiki", "slug": "wiki", "provider": 2,
+             "provider_obj": {"name": "wiki-proxy", "verbose_name": "Proxy Provider"}},
+            {"pk": "a3", "name": "Link", "slug": "link", "provider": None, "provider_obj": None},
+            {"pk": "a4", "name": "Oud", "slug": "oud", "provider": 4, "provider_obj": {"name": "p4"}}]
+    binds = [{"target": "a1", "enabled": True}, {"target": "a4", "enabled": False}]
+    allowed = {"bindings": True}
+
+    def handler(req: httpx.Request):
+        p = req.url.path
+        if p == "/api/v3/admin/version/":
+            return httpx.Response(200, json={"version_current": "2025.10.1"})
+        if p == "/api/v3/core/applications/":
+            return httpx.Response(200, json={"results": apps})
+        if p == "/api/v3/policies/bindings/":
+            if not allowed["bindings"]:
+                return httpx.Response(403, json={"detail": "nope"})
+            return httpx.Response(200, json={"results": binds})
+        if p == "/api/v3/outposts/instances/":
+            return httpx.Response(200, json={"results": []})
+        return httpx.Response(404, json={"detail": "Not found."})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        d = await Authentik("https://auth.example", {}, {"token": "t"}, c).detail()
+        info = {f["label"]: f for f in d["sections"][0]["items"]}
+        # Wiki en Oud (binding uit) staan open; Link heeft geen provider en telt niet.
+        assert (info["open voor iedereen"]["value"], info["open voor iedereen"]["level"]) == (2, "warn")
+        table = next(s for s in d["sections"] if s["title"].startswith("apps zonder beleid"))
+        assert [r[0]["v"] for r in table["rows"]] == ["Wiki", "Oud"]
+        allowed["bindings"] = False  # zonder view_policybinding: het veld valt weg, de rest blijft
+        d = await Authentik("https://auth.example", {}, {"token": "t"}, c).detail()
+        assert "open voor iedereen" not in {f["label"] for f in d["sections"][0]["items"]}
