@@ -37,7 +37,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    tegels te delen met wie dat gebruikt.
 5. [ ] **UX: zoeken in de voorvertoning.** Een zoekveld boven een lange voorvertoning (bv. honderden bladwijzers).
 6. [ ] **Security: export in de auditlog.** Elke export (alles, een pagina of homepage.dev) komt in de auditlog.
-7. [ ] **Tests: iconen.** Unit tests voor `icons.js`: mdi-, si-, sh-, dashboard-icons en adressen.
+7. [x] **Tests: iconen.** Unit tests voor `icons.js`: mdi-, si-, sh-, dashboard-icons en adressen.
 8. [ ] **UX: het icoon in de voorvertoning.** Elke tegel in de voorvertoning toont zijn icoon, zodat je ziet of het
    klopt.
 9. [ ] **Performance: de check van de Authentik-tegel tegelijk.** De check (elke minuut) doet vier vragen na elkaar;
