@@ -10,23 +10,36 @@ export function tagKey(tag) {
 }
 
 /**
- * Splitst de zoekterm in tags (woorden met # ervoor, zonder #), uitgesloten tags (`-#test`, ronde 24 nr. 5) en gewone
- * tekst.
+ * Splitst de zoekterm in tags (woorden met # ervoor, zonder #), uitgesloten tags (`-#test`, ronde 24 nr. 5), filters op
+ * de stand (`is:down`, ronde 25 nr. 1) en gewone tekst.
  */
 export function parseQuery(query) {
   const tags = []
   const not = []
+  const is = []
   const words = []
   for (const w of String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean)) {
-    if (w.startsWith('-#')) { if (w.length > 2) not.push(w.slice(2)) } else if (w.startsWith('#')) { if (w.length > 1) tags.push(w.slice(1)) } else words.push(w)
+    if (w.startsWith('-#')) { if (w.length > 2) not.push(w.slice(2)) } else if (w.startsWith('#')) { if (w.length > 1) tags.push(w.slice(1)) } else if (w.startsWith('is:')) { if (w.length > 3) is.push(w.slice(3)) } else words.push(w)
   }
-  return { tags, not, text: words.join(' ') }
+  return { tags, not, is, text: words.join(' ') }
 }
 
-/** Alleen (uitgesloten) tags, en minstens één: dan heeft de zoek-API van de server niets toe te voegen. */
+/** Alleen tags en filters (en minstens één): dan heeft de zoek-API van de server niets toe te voegen. */
 export function onlyTags(query) {
-  const { tags, not, text } = parseQuery(query)
-  return tags.length + not.length > 0 && !text
+  const { tags, not, is, text } = parseQuery(query)
+  return tags.length + not.length + is.length > 0 && !text
+}
+
+/**
+ * Ronde 25 nr. 1: `is:down`, `is:up`, `is:onderhoud`, `is:pauze` en `is:zondercheck`, op de stand die het dashboard al
+ * heeft (st = de status van die tegel). Een onbekend filter past nergens op.
+ */
+export const IS_FILTERS = {
+  down: (s, st) => st?.status === 'down' && !st?.maintenance_until && !st?.paused,
+  up: (s, st) => st?.status === 'up' && !st?.maintenance_until && !st?.paused && !s?.check?.paused,
+  onderhoud: (s, st) => !!st?.maintenance_until,
+  pauze: (s, st) => !!(st?.paused || s?.check?.paused),
+  zondercheck: (s) => !s?.check?.type,
 }
 
 /** Heeft de tegel een tag die zo heet, of zo begint (tijdens het typen: #med vindt media)? */
@@ -36,11 +49,12 @@ export function hasTag(service, tag) {
 
 /**
  * Past de tegel bij de zoekterm? Elke #tag moet kloppen; de rest van de tekst zoekt in naam, beschrijving, url,
- * notities en tags. `extra` (ids die de server vond) telt alleen voor de tekst.
+ * notities en tags. `extra` (ids die de server vond) telt alleen voor de tekst; `status` (per id) is voor `is:`.
  */
-export function serviceMatches(service, query, extra = []) {
-  const { tags, not, text } = parseQuery(query)
-  if (!tags.length && !not.length && !text) return false
+export function serviceMatches(service, query, extra = [], status = {}) {
+  const { tags, not, is, text } = parseQuery(query)
+  if (!tags.length && !not.length && !is.length && !text) return false
+  if (!is.every((f) => IS_FILTERS[f]?.(service, status?.[service?.id]))) return false
   if (!tags.every((t) => hasTag(service, t))) return false
   if (not.some((t) => hasTag(service, t))) return false
   if (!text) return true
@@ -84,4 +98,13 @@ export function pickTag(query, tag) {
   const words = String(query || '').trim().split(/\s+/).filter(Boolean)
   const not = (words.pop() || '').startsWith('-#') ? '-' : ''
   return [...words, `${not}#${tagKey(tag)}`].join(' ') + ' '
+}
+
+/** Ronde 25 nr. 1: begint het laatste woord met is:, dan de filters die zo beginnen (om aan te klikken). */
+export function isSuggestions(query) {
+  const q = String(query || '')
+  if (/\s$/.test(q)) return []
+  const last = q.trim().toLowerCase().split(/\s+/).pop() || ''
+  if (!last.startsWith('is:')) return []
+  return Object.keys(IS_FILTERS).filter((f) => f.startsWith(last.slice(3)) && last.slice(3) !== f)
 }
