@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..models import ApiConnection, Service, SshHost
-from .checks import target_for
+from .checks import PROTOCOL_KINDS, target_for
 from .routes import Table
 from .routes import load as load_routes
 from .webpush import endpoint_hosts
@@ -34,6 +34,18 @@ def _from_url(url: str | None) -> tuple[str, int] | None:
     except ValueError:
         return None
     return (host, port) if host and p.scheme in ("http", "https") else None
+
+
+def _protocol_port(kind: str, target: str, tls: bool) -> tuple[str, int] | None:
+    from .protocols import WEBSOCKET, split_target
+    if kind == WEBSOCKET:
+        parts = urlsplit(target)
+        try:
+            port = parts.port or (443 if parts.scheme == "wss" else 80)
+        except ValueError:
+            return None
+        return (parts.hostname, port) if parts.hostname else None
+    return split_target(kind, target, tls)
 
 
 def _hostport(target: str) -> tuple[str, int] | None:
@@ -73,6 +85,8 @@ def uses(services: list[Service], apis: list[ApiConnection], hosts: list[SshHost
                            else (hp[0], "tcp", hp[1], f"{s.name} (check)"))
             elif kind == "ping":
                 out.append((target, "icmp", None, f"{s.name} (ping)"))
+            elif kind in PROTOCOL_KINDS and (hp := _protocol_port(kind, target, bool(check.get("tls")))):
+                out.append((hp[0], "tcp", hp[1], f"{s.name} ({kind})"))
         if s.type and s.type != "link":
             url = api_url.get(s.api_id) if s.api_id else (s.config or {}).get("url") or s.url
             if hp := _from_url(url):

@@ -22,6 +22,16 @@ Wat er **nu** mis is, staat niet in de meldingen maar onder **! Aandacht**. De m
 
 ---
 
+## Per check
+
+Bij elke check (**✎ bewerken → Monitoring**) kies je hoe hij meldt, zoals bij Uptime Kuma per monitor:
+
+- **Melden**: hier en op je gsm, ook meteen via ntfy, alleen hier (🔔), of niet (alleen de tijdlijn).
+- **Webhook**: een eigen adres dat elke melding over de tegel als JSON krijgt (Discord, Slack, Home Assistant, n8n),
+  met een knop **test**. Meer in [Checks](checks.md#wanneer-down-en-wat-meldt-het).
+
+---
+
 ## Web push (gsm of browser)
 
 Zonder Telegram, mail of een dienst van buiten: het dashboard versleutelt zelf (Web Push met VAPID).
@@ -45,7 +55,7 @@ Wat altijd komt, ongeacht het niveau:
    (standaard `jonas-alerts`) en eventueel een token. Het token komt nooit terug naar de browser.
 2. Kies het **uur** van de samenvatting (Brusselse tijd) en vanaf welk **niveau** iets erin komt.
 3. Noem diensten **kritiek** in de lijst eronder. Een storing van een kritieke dienst (en het herstel) komt meteen,
-   niet pas in de samenvatting.
+   niet pas in de samenvatting. Of per tegel: **✎ bewerken → Monitoring → Melden: ook meteen via ntfy**.
 
 Verder:
 

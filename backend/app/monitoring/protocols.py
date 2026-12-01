@@ -1,0 +1,312 @@
+"""Checks die een protocol spreken, zoals Uptime Kuma: Redis, PostgreSQL, MySQL/MariaDB, MQTT, een Minecraft-server
+en een websocket. Elke check opent zelf een verbinding, zegt het minimum om een antwoord te krijgen, en sluit weer.
+Geen wachtwoorden: een server die om een login vraagt draait wel, en is dus gezond (met een kanttekening)."""
+
+import asyncio
+import base64
+import hashlib
+import json
+import os
+import struct
+import time
+from collections.abc import Awaitable, Callable
+from urllib.parse import urlsplit
+
+from .checks import Outcome, _seconds, _short, _ssl_expiry, endpoint_of, tls_context
+
+# De standaardpoort per soort: het doel mag dan alleen een host zijn.
+PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565}
+# Met tls (Redis met TLS, MQTTS op 8883): een andere standaardpoort.
+TLS_PORTS = {"redis": 6379, "mqtt": 8883}
+WEBSOCKET = "websocket"
+KINDS = (*PORTS, WEBSOCKET)
+NAMES = {"redis": "Redis", "postgres": "PostgreSQL", "mysql": "MySQL/MariaDB", "mqtt": "MQTT",
+         "minecraft": "Minecraft", WEBSOCKET: "websocket"}
+# Zoveel van een antwoord lezen, hoogstens (de statuspagina van Minecraft heeft een icoon in base64).
+MAX_REPLY = 256_000
+LOGIN = "vraagt een login (draait wel)"
+
+
+class ProtocolError(Exception):
+    """Wel een verbinding, maar niet het verwachte antwoord."""
+
+
+def split_target(kind: str, target: str, tls: bool = False) -> tuple[str, int] | None:
+    """host of host:poort (IPv6 tussen haken) naar (host, poort), met de standaardpoort van de soort."""
+    target = target.strip()
+    if "://" in target:
+        parts = urlsplit(target)
+        host, port = parts.hostname or "", parts.port
+    elif target.startswith("["):
+        host, _, rest = target[1:].partition("]")
+        port = int(rest[1:]) if rest.startswith(":") and rest[1:].isdigit() else None
+    elif target.count(":") == 1:
+        host, _, p = target.partition(":")
+        if not p.isdigit():
+            return None
+        port = int(p)
+    else:
+        host, port = target, None
+    if not host or (port is not None and not 0 < port < 65536):
+        return None
+    return host, port or (TLS_PORTS.get(kind) if tls else None) or PORTS[kind]
+
+
+def target_from_url(kind: str, url: str) -> str | None:
+    """Zonder doel: de host van de tegel met de standaardpoort, of voor een websocket het adres als ws(s)://."""
+    parts = urlsplit(url)
+    if not parts.hostname:
+        return None
+    if kind == WEBSOCKET:
+        scheme = "wss" if parts.scheme in ("https", "wss") else "ws"
+        return f"{scheme}://{parts.netloc}{parts.path or '/'}"
+    return endpoint_of(parts.hostname, PORTS[kind])
+
+
+async def _read(reader: asyncio.StreamReader, n: int) -> bytes:
+    try:
+        return await reader.readexactly(n)
+    except asyncio.IncompleteReadError:
+        raise ProtocolError("De server sloot de verbinding zonder antwoord") from None
+
+
+async def redis(reader, writer, _host: str, _port: int) -> str | None:
+    writer.write(b"PING\r\n")
+    await writer.drain()
+    line = (await reader.readline())[:300].decode("utf-8", errors="replace").strip()
+    if line == "+PONG":
+        return None
+    if line.startswith(("-NOAUTH", "-WRONGPASS")) or (line.startswith("-ERR") and "auth" in line.lower()):
+        return LOGIN
+    if line.startswith(("-LOADING", "-MASTERDOWN", "-BUSY")):
+        raise ProtocolError(f"Redis is bezig: {line[1:]}")
+    raise ProtocolError(f"Geen Redis-antwoord ({line[:80] or 'leeg'})")
+
+
+async def postgres(reader, writer, _host: str, _port: int) -> str | None:
+    # SSLRequest: de kortste vraag waar elke PostgreSQL op antwoordt (S = TLS kan, N = zonder TLS), zonder login.
+    writer.write(struct.pack("!ii", 8, 80877103))
+    await writer.drain()
+    reply = await _read(reader, 1)
+    if reply in (b"S", b"N"):
+        return None
+    raise ProtocolError(f"Geen PostgreSQL-antwoord ({reply!r})")
+
+
+async def mysql(reader, _writer, _host: str, _port: int) -> str | None:
+    # De server begint zelf: een handshake (protocol 10), of een foutpakket als hij dit IP niet toelaat.
+    head = await _read(reader, 4)
+    size = int.from_bytes(head[:3], "little")
+    if not 0 < size <= MAX_REPLY:
+        raise ProtocolError("Geen MySQL-antwoord")
+    body = await _read(reader, size)
+    if body[0] == 10:
+        return None
+    if body[0] == 0xFF and len(body) >= 3:
+        code = int.from_bytes(body[1:3], "little")
+        text = body[3:].decode("utf-8", errors="replace")
+        text = (text[6:] if text.startswith("#") else text).strip()
+        if code in (1129, 1130):  # host geblokkeerd of niet toegelaten: de server draait wel
+            return f"weigert dit dashboard ({code})"
+        raise ProtocolError(f"MySQL-fout {code}: {text[:120]}")
+    raise ProtocolError("Geen MySQL-antwoord")
+
+
+def _mqtt_connect(client_id: str) -> bytes:
+    cid = client_id.encode()
+    body = (b"\x00\x04MQTT\x04\x02\x00\x3c" + struct.pack("!H", len(cid)) + cid)
+    return bytes([0x10, len(body)]) + body
+
+
+MQTT_REFUSED = {1: "protocolversie niet ondersteund", 2: "client-id geweigerd", 3: "server niet beschikbaar"}
+
+
+async def mqtt(reader, writer, _host: str, _port: int) -> str | None:
+    writer.write(_mqtt_connect(f"homepage-{os.urandom(4).hex()}"))
+    await writer.drain()
+    ack = await _read(reader, 4)
+    if ack[0] != 0x20 or ack[1] != 2:
+        raise ProtocolError("Geen MQTT-antwoord")
+    code = ack[3]
+    if code == 0:
+        writer.write(b"\xe0\x00")  # DISCONNECT, netjes
+        return None
+    if code in (4, 5):
+        return LOGIN
+    raise ProtocolError(f"MQTT weigert: {MQTT_REFUSED.get(code, f'code {code}')}")
+
+
+def _varint(n: int) -> bytes:
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+async def _read_varint(reader) -> int:
+    n = 0
+    for i in range(5):
+        b = (await _read(reader, 1))[0]
+        n |= (b & 0x7F) << (7 * i)
+        if not b & 0x80:
+            return n
+    raise ProtocolError("Geen Minecraft-antwoord")
+
+
+def _mc_string(s: str) -> bytes:
+    raw = s.encode()
+    return _varint(len(raw)) + raw
+
+
+def _mc_packet(data: bytes) -> bytes:
+    return _varint(len(data)) + data
+
+
+async def minecraft(reader, writer, host: str, port: int) -> str | None:
+    # Server List Ping (Java-editie, 1.7+): handshake naar "status", dan de vraag; het antwoord is JSON.
+    writer.write(_mc_packet(b"\x00" + _varint(767) + _mc_string(host) + struct.pack("!H", port) + b"\x01")
+                 + _mc_packet(b"\x00"))
+    await writer.drain()
+    size = await _read_varint(reader)
+    if not 0 < size <= MAX_REPLY or await _read_varint(reader) != 0:
+        raise ProtocolError("Geen Minecraft-antwoord")
+    length = await _read_varint(reader)
+    if not 0 < length <= MAX_REPLY:
+        raise ProtocolError("Geen Minecraft-antwoord")
+    try:
+        status = json.loads(await _read(reader, length))
+    except ValueError:
+        raise ProtocolError("Geen Minecraft-antwoord (geen JSON)") from None
+    return minecraft_note(status)
+
+
+def minecraft_note(status) -> str | None:
+    """'3/20 spelers, 1.21.1': wie er speelt, op de tegel."""
+    if not isinstance(status, dict):
+        return None
+    players = status.get("players") if isinstance(status.get("players"), dict) else {}
+    version = status.get("version") if isinstance(status.get("version"), dict) else {}
+    parts = []
+    if isinstance(players.get("online"), int) and isinstance(players.get("max"), int):
+        parts.append(f"{players['online']}/{players['max']} spelers")
+    if isinstance(version.get("name"), str) and version["name"]:
+        parts.append(version["name"][:40])
+    return ", ".join(parts) or None
+
+
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+def ws_accept(key: str) -> str:
+    return base64.b64encode(hashlib.sha1((key + WS_GUID).encode(), usedforsecurity=False).digest()).decode()
+
+
+def ws_request(host_header: str, path: str, key: str) -> bytes:
+    return (f"GET {path} HTTP/1.1\r\nHost: {host_header}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: homepage-check\r\n\r\n").encode()
+
+
+async def _ws_headers(reader) -> tuple[int, dict[str, str]]:
+    status = (await reader.readline()).decode("latin-1").split()
+    if len(status) < 2 or not status[0].startswith("HTTP/") or not status[1].isdigit():
+        raise ProtocolError("Geen HTTP-antwoord")
+    headers: dict[str, str] = {}
+    total = 0
+    while (line := await reader.readline()) not in (b"\r\n", b"\n", b""):
+        total += len(line)
+        if total > 16_000:
+            raise ProtocolError("Te veel headers")
+        name, _, value = line.decode("latin-1").partition(":")
+        headers[name.strip().lower()] = value.strip()
+    return int(status[1]), headers
+
+
+async def check_websocket(target: str, check: dict) -> Outcome:
+    """Een websocket-upgrade (zoals Kuma): 101 Switching Protocols met de juiste Sec-WebSocket-Accept = gezond."""
+    parts = urlsplit(target)
+    if parts.scheme not in ("ws", "wss") or not parts.hostname:
+        return Outcome(False, error="Doel voor een websocket begint met ws:// of wss://")
+    secure = parts.scheme == "wss"
+    try:
+        port = parts.port or (443 if secure else 80)
+    except ValueError:
+        return Outcome(False, error="Poort klopt niet")
+    path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    key = base64.b64encode(os.urandom(16)).decode()
+    host_header = parts.netloc.rpartition("@")[2]
+    kwargs = {"ssl": tls_context(bool(check.get("insecure"))), "server_hostname": parts.hostname} if secure else {}
+    start = time.perf_counter()
+    writer = None
+    try:
+        async with asyncio.timeout(_seconds(check.get("timeout"), 10)):
+            reader, writer = await asyncio.open_connection(parts.hostname, port, limit=MAX_REPLY, **kwargs)
+            writer.write(ws_request(host_header, path, key))
+            await writer.drain()
+            code, headers = await _ws_headers(reader)
+        ms = round((time.perf_counter() - start) * 1000, 1)
+        expires = _ssl_expiry(writer.get_extra_info("ssl_object")) if secure else None
+        if code != 101:
+            return Outcome(False, ms, code, error=f"Geen websocket: HTTP {code}", cert_expires=expires)
+        if headers.get("sec-websocket-accept") != ws_accept(key):
+            return Outcome(False, ms, code, error="Websocket-antwoord klopt niet (Sec-WebSocket-Accept)",
+                           cert_expires=expires)
+        return Outcome(True, ms, code, cert_expires=expires)
+    except ProtocolError as e:
+        return Outcome(False, error=str(e))
+    except (asyncio.TimeoutError, TimeoutError):
+        return Outcome(False, error="Time-out")
+    except OSError as e:
+        return Outcome(False, error=_short(e))
+    finally:
+        if writer is not None:
+            writer.close()
+
+
+Talk = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str, int], Awaitable[str | None]]
+TALK: dict[str, Talk] = {"redis": redis, "postgres": postgres, "mysql": mysql, "mqtt": mqtt, "minecraft": minecraft}
+
+
+async def check_protocol(kind: str, target: str, check: dict) -> Outcome:
+    """Verbinden, het protocol spreken, en de tijd tot het antwoord meten."""
+    if kind == WEBSOCKET:
+        return await check_websocket(target, check)
+    tls = bool(check.get("tls")) and kind in TLS_PORTS
+    where = split_target(kind, target, tls)
+    if where is None:
+        return Outcome(False, error=f"Doel is een host of host:poort (standaard {PORTS[kind]})")
+    host, port = where
+    kwargs = {}
+    if tls:
+        kwargs = {"ssl": tls_context(bool(check.get("insecure"))),
+                  "server_hostname": (check.get("tls_name") or "").strip() or host}
+    start = time.perf_counter()
+    writer = None
+    try:
+        async with asyncio.timeout(_seconds(check.get("timeout"), 10)):
+            reader, writer = await asyncio.open_connection(host, port, limit=MAX_REPLY, **kwargs)
+            note = await TALK[kind](reader, writer, host, port)
+        ms = round((time.perf_counter() - start) * 1000, 1)
+        expires = _ssl_expiry(writer.get_extra_info("ssl_object")) if tls else None
+        return Outcome(True, ms, cert_expires=expires, note=note)
+    except ProtocolError as e:
+        return Outcome(False, error=str(e)[:300])
+    except (asyncio.TimeoutError, TimeoutError):
+        return Outcome(False, error="Time-out")
+    except OSError as e:
+        return Outcome(False, error=_short(e))
+    finally:
+        if writer is not None:
+            writer.close()
+
+
+INVERTED = "Bereikbaar, maar deze check is omgekeerd: hij verwacht dat het niet lukt"
+
+
+def inverted(out: Outcome) -> Outcome:
+    """Omgekeerd (Kuma: upside down): gezond als het niet lukt, down als het wel lukt."""
+    if out.ok:
+        return Outcome(False, out.latency_ms, out.status_code, INVERTED)
+    return Outcome(True, out.latency_ms, out.status_code)

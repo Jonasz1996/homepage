@@ -35,6 +35,16 @@
   let starttls = $state(c0.starttls || '')
   let dnsExpect = $state(c0.expect || '')
   let dnsRecord = $state(c0.record || 'A')
+  // Ronde 17: soorten die een protocol spreken (zoals Uptime Kuma), met hun standaardpoort.
+  const PROTOCOLS = { redis: ['Redis', 6379], postgres: ['PostgreSQL', 5432], mysql: ['MySQL / MariaDB', 3306],
+    mqtt: ['MQTT', 1883], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
+  const LOCAL = ['http', 'tcp', 'ping', 'dns', ...Object.keys(PROTOCOLS)]
+  const targetHint = (t) => t === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.0.10:22'
+    : t === 'ping' ? 'leeg = host uit de URL, of 192.168.0.10'
+    : t === 'dns' ? 'leeg = naam uit de URL'
+    : t === 'websocket' ? 'leeg = de URL als ws(s)://, of wss://ha.jbogaert.be/api/websocket'
+    : PROTOCOLS[t] ? `leeg = host uit de URL op ${PROTOCOLS[t][1]}, of 192.168.0.30:${PROTOCOLS[t][1]}`
+    : 'leeg = de URL hierboven'
   // Ronde 9 nr. 3: wat je bij elk soort record als verwacht antwoord invult.
   const DNS_HINT = { AAAA: 'fd00::245', CNAME: 'jbogaert.be', MX: 'mail.jbogaert.be', TXT: 'v=spf1', NS: 'ns1.cloudflare.com' }
   // Wanneer down, hoe melden, en de HTTP-opties (wat Uptime Kuma ook kon).
@@ -43,6 +53,9 @@
   let retryInterval = $state(c0.retry_interval || '')
   let remindHours = $state(c0.remind_hours || 0)
   let notifyMode = $state(c0.notify || 'push')
+  // Ronde 17 (zoals Kuma): omgekeerd, en een eigen webhook per check.
+  let invert = $state(!!c0.invert)
+  let webhook = $state(c0.webhook || '')
   let paused = $state(!!c0.paused)
   // Rechtstreeks naar de server achter NPM (zonder DNS); uit = via de naam, zoals vroeger.
   let direct = $state(c0.direct !== false)
@@ -137,9 +150,17 @@
     ? `✓ werkt${p.latency_ms != null ? ` (${Math.round(p.latency_ms)} ms)` : ''}${p.status_code ? ` · HTTP ${p.status_code}` : ''}${p.cert_expires ? ` · certificaat tot ${new Date(p.cert_expires).toLocaleDateString('nl-BE')}` : ''}${p.note ? ` · ${p.note}` : ''}`
     : `✕ ${p.error || 'mislukt'}`
 
+  let hookTest = $state(null)
+  async function testWebhook() {
+    hookTest = { busy: true }
+    try {
+      hookTest = await api('/checks/webhook-proef', { method: 'POST', body: { webhook: webhook.trim(), name: name.trim() || null } })
+    } catch (e) { hookTest = { ok: false, error: e.message } }
+  }
+
   function buildCheck() {
     const t = checkType
-    const withTarget = ['http', 'tcp', 'ping', 'dns'].includes(t)
+    const withTarget = LOCAL.includes(t)
     const json = (t === 'http' || t === 'api') && jsonPath.trim()
     const secs = Number(checkTimeout)
     const c = {
@@ -153,8 +174,10 @@
       ...(paused ? { paused: true } : {}),
       ...(['http', 'tcp', 'ping'].includes(t) && !direct ? { direct: false } : {}),
       ...(json ? { json_path: jsonPath.trim(), json_value: String(jsonValue).trim() || null } : {}),
-      ...((t === 'http' || t === 'api') && secs ? { timeout: secs } : {}),
-      ...(['http', 'tcp', 'ping', 'dns'].includes(t) && Number(slowMs) > 0 ? { slow_ms: Math.round(Number(slowMs)) } : {}),
+      ...((t === 'http' || t === 'api' || PROTOCOLS[t]) && secs ? { timeout: secs } : {}),
+      ...(LOCAL.includes(t) && invert ? { invert: true } : {}),
+      ...(webhook.trim() ? { webhook: webhook.trim() } : {}),
+      ...(LOCAL.includes(t) && Number(slowMs) > 0 ? { slow_ms: Math.round(Number(slowMs)) } : {}),
       ...(t === 'ping' && Number(pingCount) !== 3 ? { ping_count: Math.min(10, Math.max(1, Math.round(Number(pingCount)) || 3)) } : {}),
       ...(t === 'ping' && Number(lossPct) > 0 ? { loss_pct: Math.min(100, Math.round(Number(lossPct))) } : {}),
     }
@@ -172,6 +195,15 @@
         ...(method === 'POST' && reqBody.trim() ? { body: reqBody, body_type: bodyType } : {}),
         ...(Object.keys(headers).length ? { headers } : {}),
       })
+    } else if ((t === 'redis' || t === 'mqtt') && tcpTls) {
+      Object.assign(c, {
+        tls: true,
+        ...(tlsName.trim() ? { tls_name: tlsName.trim() } : {}),
+        ...(checkInsecure ? { insecure: true } : {}),
+        ...(!certNotify ? { cert_notify: false } : {}),
+      })
+    } else if (t === 'websocket' && checkInsecure) {
+      c.insecure = true
     } else if (t === 'tcp' && tcpTls) {
       Object.assign(c, {
         tls: true,
@@ -309,6 +341,9 @@
             <option value="push">push (een script meldt zich)</option>
             <option value="container">Docker-container (via Portainer)</option>
             <option value="api">API van de tegel</option>
+            <optgroup label="protocol (zoals Uptime Kuma)">
+              {#each Object.entries(PROTOCOLS) as [k, [l]]}<option value={k}>{l}</option>{/each}
+            </optgroup>
           </select>
         </div>
         <div>
@@ -319,11 +354,11 @@
           <div class="full">
             <label class="lbl" for="sf-target">Doel</label>
             <input id="sf-target" bind:value={checkTarget} disabled={!checkType}
-                   placeholder={checkType === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.0.10:22' : checkType === 'ping' ? 'leeg = host uit de URL, of 192.168.0.10' : checkType === 'dns' ? 'leeg = naam uit de URL' : 'leeg = de URL hierboven'} />
+                   placeholder={targetHint(checkType)} />
           </div>
         {/if}
       </div>
-      {#if ['http', 'tcp', 'ping', 'dns'].includes(checkType)}
+      {#if LOCAL.includes(checkType)}
         <div class="proef">
           <button type="button" class="mini" onclick={testCheck} disabled={proef?.busy}>{proef?.busy ? 'bezig...' : 'nu testen'}</button>
           {#if proef && !proef.busy}<span class:ok={proef.ok} class:bad={!proef.ok} role="status">{proefText(proef)}</span>{/if}
@@ -353,6 +388,23 @@
           <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend)</label>
           <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt</label>
         {/if}
+      {/if}
+      {#if checkType === 'redis' || checkType === 'mqtt'}
+        <label class="chk"><input type="checkbox" bind:checked={tcpTls} /> TLS{checkType === 'mqtt' ? ' (MQTTS, standaard op 8883)' : ''}: ook de handshake en het certificaat</label>
+        {#if tcpTls}
+          <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend)</label>
+        {/if}
+      {:else if checkType === 'websocket'}
+        <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (wss:// met een zelfondertekend certificaat)</label>
+      {/if}
+      {#if PROTOCOLS[checkType]}
+        <p class="help">{checkType === 'websocket' ? 'Gezond als de server de verbinding omzet naar een websocket (101).' : `Spreekt ${PROTOCOLS[checkType][0]} zonder wachtwoord: vraagt de server een login, dan draait hij wel en is de tegel gezond (met een kanttekening).`}{checkType === 'minecraft' ? ' Het aantal spelers en de versie staan op de tegel (Java-editie).' : ''}</p>
+        <div class="grid">
+          <div>
+            <label class="lbl" for="sf-to3">Time-out (seconden)</label>
+            <input id="sf-to3" type="text" inputmode="numeric" bind:value={checkTimeout} placeholder="10" />
+          </div>
+        </div>
       {/if}
       {#if checkType === 'http'}
         <label class="chk tls"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend, bv. Proxmox op :8006)</label>
@@ -487,6 +539,7 @@
             <label class="lbl" for="sf-nm">Melden</label>
             <select id="sf-nm" bind:value={notifyMode}>
               <option value="push">hier en op je gsm</option>
+              <option value="ntfy">ook meteen via ntfy</option>
               <option value="centrum">alleen hier (🔔)</option>
               <option value="uit">niet (alleen de tijdlijn)</option>
             </select>
@@ -498,7 +551,7 @@
               <option value={4}>elke 4 uur</option><option value={24}>elke dag</option>
             </select>
           </div>
-          {#if ['http', 'tcp', 'ping', 'dns'].includes(checkType)}
+          {#if LOCAL.includes(checkType)}
             <div>
               <label class="lbl" for="sf-slow">Traag boven (ms)</label>
               <input id="sf-slow" type="text" inputmode="numeric" bind:value={slowMs} placeholder="leeg = nooit" />
@@ -515,6 +568,18 @@
             </div>
           {/if}
         </div>
+        <div class="full hook">
+          <label class="lbl" for="sf-hook">Webhook bij een melding (optioneel)</label>
+          <div class="row">
+            <input id="sf-hook" bind:value={webhook} placeholder="https://discord.com/api/webhooks/... of http://192.168.0.50:8123/api/webhook/..." autocomplete="off" />
+            <button type="button" class="mini" onclick={testWebhook} disabled={!webhook.trim() || hookTest?.busy}>{hookTest?.busy ? 'bezig...' : 'test'}</button>
+          </div>
+          {#if hookTest && !hookTest.busy}<span class:ok={hookTest.ok} class:bad={!hookTest.ok} role="status">{hookTest.ok ? '✓ aangekomen' : `✕ ${hookTest.error || 'mislukt'}`}</span>{/if}
+          <p class="help">Down, nog down en weer bereikbaar gaan als JSON naar dit adres (Discord, Slack, Home Assistant, n8n). Niet bij "Melden: niet". Het adres gaat niet mee in een export.</p>
+        </div>
+        {#if LOCAL.includes(checkType)}
+          <label class="chk"><input type="checkbox" bind:checked={invert} /> omgekeerd: gezond als het <b>niet</b> lukt (een poort die dicht moet blijven, een oude server die uit moet staan)</label>
+        {/if}
         <label class="chk"><input type="checkbox" bind:checked={paused} /> check gepauzeerd (stilzetten of meldingen uitzetten vraagt je 2FA)</label>
       {/if}
       <div class="dep">
@@ -647,4 +712,9 @@
   .proef { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 6px 0; font-size: 12.5px }
   .proef .ok { color: var(--ok) }
   .proef .bad { color: var(--err); overflow-wrap: anywhere }
+  .hook { margin: 8px 0 }
+  .hook .row { display: flex; gap: 8px; align-items: center }
+  .hook .row input { flex: 1; min-width: 0 }
+  .hook .ok { color: var(--ok); font-size: 12.5px }
+  .hook .bad { color: var(--err); font-size: 12.5px; overflow-wrap: anywhere }
 </style>

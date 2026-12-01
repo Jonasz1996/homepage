@@ -2,10 +2,16 @@ import ipaddress
 import re
 from datetime import datetime
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-CHECK_TYPES = ("http", "tcp", "ping", "dns", "push", "container", "api")
+CHECK_TYPES = ("http", "tcp", "ping", "dns", "push", "container", "api",
+               # Ronde 17 (zoals Uptime Kuma): een protocol spreken, zie monitoring/protocols.py.
+               "redis", "postgres", "mysql", "mqtt", "minecraft", "websocket")
+PROTOCOL_TYPES = CHECK_TYPES[7:]
+# Soorten die hier draaien (niet in de worker met de database): die kunnen ook "traag" en omgekeerd.
+LOCAL_TYPES = ("http", "tcp", "ping", "dns", *PROTOCOL_TYPES)
 ACCEPT = re.compile(r"^\d{3}(-\d{3})?(,\d{3}(-\d{3})?)*$")
 HEADER_NAME = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 # Wachtwoorden en sleutels horen niet in de check (die gaat naar de browser, de export en de versies):
@@ -47,8 +53,12 @@ class CheckIn(BaseModel):
     # ping: zoveel pakketten (standaard 3) en vanaf zoveel % verlies het label "verlies" (ronde 10 nr. 1).
     ping_count: int | None = Field(default=None, ge=1, le=10)
     loss_pct: int | None = Field(default=None, ge=1, le=100)
-    # push = hier en op je gsm, centrum = alleen hier, uit = alleen op de tijdlijn.
-    notify: Literal["push", "centrum", "uit"] | None = None
+    # push = hier en op je gsm, centrum = alleen hier, uit = alleen op de tijdlijn. ntfy = zoals push, en meteen via
+    # ntfy (zoals een kritieke dienst) in plaats van pas in de dagelijkse samenvatting (ronde 17).
+    notify: Literal["push", "ntfy", "centrum", "uit"] | None = None
+    # Een eigen webhook voor deze check (ronde 17, zoals Kuma): down en weer bereikbaar als JSON (Discord, Slack,
+    # Home Assistant, n8n). Het adres kan een geheim bevatten: het gaat niet mee in een export.
+    webhook: str | None = Field(default=None, max_length=500)
     cert_notify: bool | None = None
     paused: bool | None = None
     # false = via de naam (DNS en NPM) checken, ook als NPM het IP erachter kent (monitoring/routes.py).
@@ -89,6 +99,8 @@ class CheckIn(BaseModel):
     container: str | None = Field(default=None, max_length=128)
     # api (de API van de tegel zelf, met zijn eigen sleutels)
     path: str | None = Field(default=None, max_length=500)
+    # Omgekeerd (Kuma: upside down): gezond als het niet lukt, bv. een poort die dicht moet blijven.
+    invert: bool | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -140,6 +152,21 @@ class CheckIn(BaseModel):
                 raise ValueError(f"Waarde van header {k} is te lang of heeft een regeleinde")
         return v
 
+    @field_validator("webhook")
+    @classmethod
+    def _webhook(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if not v:
+            return None
+        try:
+            parts = urlsplit(v)
+            ok = parts.scheme in ("http", "https") and bool(parts.hostname) and not parts.username
+        except ValueError:
+            ok = False
+        if not ok or any(c.isspace() for c in v):
+            raise ValueError("Webhook is een adres dat begint met http:// of https:// (zonder gebruiker:wachtwoord@)")
+        return v
+
     @field_validator("dns_server")
     @classmethod
     def _dns_server(cls, v: str | None) -> str | None:
@@ -164,8 +191,10 @@ class CheckIn(BaseModel):
                 raise ValueError("Kies een Portainer-tegel en een container")
             if not CONTAINER.match(self.container):
                 raise ValueError("Containernaam klopt niet")
-        if self.type != "tcp" and (self.tls or self.tls_name or self.starttls):
+        if self.type not in ("tcp", "redis", "mqtt") and (self.tls or self.tls_name or self.starttls):
             self.tls, self.tls_name, self.starttls = None, None, None
+        if self.type != "tcp":
+            self.starttls = None
         if self.starttls and not self.tls:
             raise ValueError("STARTTLS hoort bij een TCP-check met TLS")
         if self.type == "tcp" and self.target:
@@ -175,14 +204,21 @@ class CheckIn(BaseModel):
         if self.type in ("ping", "dns") and self.target and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:_\[\]-]*",
                                                                             self.target):
             raise ValueError("Doel is een hostnaam of IP-adres")
+        if self.type == "websocket" and self.target and not self.target.lower().startswith(("ws://", "wss://")):
+            raise ValueError("Doel voor een websocket begint met ws:// of wss://")
+        if self.type in PROTOCOL_TYPES and self.type != "websocket" and self.target and not re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9._-]*(:\d{1,5})?|\[[0-9A-Fa-f:.]+\](:\d{1,5})?", self.target):
+            raise ValueError("Doel is een host of host:poort, bv. 192.168.0.30 of 192.168.0.30:6380")
         if self.type == "http" and self.target and not self.target.lower().startswith(("http://", "https://")):
             raise ValueError("Doel voor HTTP begint met http:// of https://")
         if self.method == "HEAD" and (self.keyword or self.json_path):
             raise ValueError("Met HEAD komt er geen inhoud: kies GET om op een woord of JSON-veld te controleren")
         if self.type == "push" and self.interval < 60:
             raise ValueError("Een push-check verwacht hoogstens elke 60 s een signaal")
-        if self.slow_ms and self.type not in ("http", "tcp", "ping", "dns"):
+        if self.slow_ms and self.type not in LOCAL_TYPES:
             self.slow_ms = None
+        if self.type not in LOCAL_TYPES:
+            self.invert = None
         if self.type != "ping":
             self.ping_count = self.loss_pct = None
         if self.type != "http" or not self.header_name:

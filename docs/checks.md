@@ -20,6 +20,12 @@ zonder op te slaan.
 | **push** | een script of back-up meldt zich zelf | (een push-adres) |
 | **Docker-container** | draait een container, en is hij niet *unhealthy*? | (via je Portainer-tegel) |
 | **API van de tegel** | een app achter een login, met de sleutels van de integratie | een pad en een JSON-veld |
+| **Redis** | antwoordt Redis op `PING`? | `192.168.0.30` (poort 6379) |
+| **PostgreSQL** | antwoordt de database? | `192.168.0.31` (poort 5432) |
+| **MySQL / MariaDB** | stuurt de database zijn begroeting? | `192.168.0.32` (poort 3306) |
+| **MQTT** | aanvaardt de broker (Mosquitto) een verbinding? | `192.168.0.33` (poort 1883, met TLS 8883) |
+| **Minecraft-server** | antwoordt de server, en hoeveel spelers zijn er? | `192.168.0.34` (poort 25565) |
+| **websocket** | zet de server een verbinding om naar een websocket (Home Assistant, een chat)? | `wss://ha.jbogaert.be/api/websocket` |
 
 Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
 
@@ -62,9 +68,29 @@ begroeting start, kies **Eerst STARTTLS**: SMTP (587, 25), IMAP (143) of POP3 (1
 
 ---
 
+## Protocollen (zoals Uptime Kuma)
+
+Redis, PostgreSQL, MySQL/MariaDB, MQTT en Minecraft openen een verbinding en zeggen het minimum om een antwoord te
+krijgen. Er gaat **geen wachtwoord** mee: vraagt de server een login (Redis met `requirepass`, Mosquitto zonder
+anonieme toegang), of weigert MySQL het IP van het dashboard, dan draait hij wel. De tegel is dan gezond met een
+kanttekening (*vraagt een login (draait wel)*). Het doel is een host, of host:poort als het niet de standaardpoort is.
+
+- **Redis** en **MQTT** kunnen ook met **TLS** (MQTTS op 8883), met dezelfde certificaatcontrole als TCP.
+- **Minecraft** (Java-editie): op de tegel staan het aantal spelers en de versie, bv. *3/20 spelers, 1.21.1*.
+- **websocket**: gezond bij `101 Switching Protocols` met het juiste antwoord van de server. Leeg doel = de URL van de
+  tegel als `ws://` of `wss://`.
+
+## Omgekeerd
+
+Met *omgekeerd* is de check gezond als hij **niet** lukt: een poort die dicht moet blijven (telnet, een oude
+beheerpoort), of een server die uit moet staan. Lukt hij wel, dan gaat de tegel down met *Bereikbaar, maar deze check
+is omgekeerd*. Kan bij HTTP, TCP, ping, DNS en de protocollen.
+
+---
+
 ## Certificaten
 
-Bij HTTPS en TCP met TLS onthoudt het dashboard hoe lang het certificaat nog geldt. Je krijgt een melding 14 dagen
+Bij HTTPS, TCP met TLS, wss:// en Redis of MQTT met TLS onthoudt het dashboard hoe lang het certificaat nog geldt. Je krijgt een melding 14 dagen
 en nog eens 3 dagen voor het verloopt. Uitzetten per tegel: *melding als het certificaat bijna verloopt*.
 
 ---
@@ -72,15 +98,22 @@ en nog eens 3 dagen voor het verloopt. Uitzetten per tegel: *melding als het cer
 ## Wanneer down, en wat meldt het
 
 - **Traag**: met *traag boven (ms)* krijgt een gezonde tegel het oranje label *traag: 812 ms* als de check trager is
-  dan de drempel (HTTP, TCP, ping en DNS). De tegel gaat er niet down van en er komt geen melding.
+  dan de drempel (HTTP, TCP, ping, DNS en de protocollen). De tegel gaat er niet down van en er komt geen melding.
 - **Pakketverlies** (ping): een ping-check stuurt 3 pakketten (*pakketten per ping*, 1 tot 10) en de responstijd is het
   gemiddelde. Vanaf *verlies vanaf (%)* (standaard 50) krijgt de tegel het oranje label *verlies: 67 %*; down is hij pas
   als er geen enkel antwoord terugkomt.
 
 - **Down** na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Daartussen staat de tegel oranje op
   *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller.
-- **Melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: geen herinnering,
-  of elk uur, elke 4 uur of elke dag. Zie [Meldingen](meldingen.md).
+- **Melden**: hier en op je gsm, **ook meteen via ntfy** (zoals een kritieke dienst, niet pas in de dagelijkse
+  samenvatting), alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: geen herinnering, of elk uur,
+  elke 4 uur of elke dag. Zie [Meldingen](meldingen.md).
+- **Webhook**: elke melding over de tegel (down, nog down, weer bereikbaar, het certificaat) gaat ook als JSON naar
+  een eigen adres: Discord leest `content`, Slack en Mattermost `text`, en Home Assistant of n8n kiezen uit `status`
+  (`down` of `up`), `title`, `body`, `level`, `time` en `service`. Met **test** gaat er meteen een testbericht. Het
+  adres gaat niet mee in een export (Discord zet de sleutel in het adres).
+- **Responstijd**: in de details van de tegel staat naast elk uptime-percentage (24 uur, 7 en 30 dagen, een jaar) de
+  gemiddelde responstijd, buiten onderhoud.
 - **Afhankelijkheden**: hangt een CT af van zijn node, dan krijg je bij een node die down is één melding.
 - **Pauzeren** en **onderhoud** zetten de meldingen uit. Ze vragen een recente 2FA en geven zelf een melding: dat is
   het eerste wat iemand met een gestolen sessie zou doen.
@@ -134,20 +167,22 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 
 | Veld | Bij | Betekenis |
 |---|---|---|
-| `type` | alle | `http`, `tcp`, `ping`, `dns`, `push`, `container` of `api` |
+| `type` | alle | `http`, `tcp`, `ping`, `dns`, `push`, `container`, `api`, `redis`, `postgres`, `mysql`, `mqtt`, `minecraft` of `websocket` |
 | `target` | alle | het doel; leeg = uit de URL van de tegel |
 | `interval` | alle | seconden tussen twee checks (15 tot 86400, standaard 60) |
 | `down_after` | alle | down na zoveel mislukte checks op rij (1 tot 10) |
 | `retry_interval` | alle | bij twijfel sneller opnieuw, na zoveel seconden |
 | `remind_hours` | alle | zolang down: elke zoveel uur een herinnering (0 = nooit) |
-| `slow_ms` | http, tcp, ping, dns | het label *traag* boven zoveel ms |
+| `slow_ms` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket | het label *traag* boven zoveel ms |
 | `ping_count` | ping | pakketten per ping (1 tot 10, standaard 3) |
 | `loss_pct` | ping | het label *verlies* vanaf zoveel % (standaard 50) |
-| `notify` | alle | `push` (hier en gsm), `centrum` (alleen hier) of `uit` |
-| `cert_notify` | http, tcp met TLS | `false` = geen melding als het certificaat bijna verloopt |
+| `notify` | alle | `push` (hier en gsm), `ntfy` (ook meteen via ntfy), `centrum` (alleen hier) of `uit` |
+| `webhook` | alle | een adres dat elke melding als JSON krijgt (niet in een export) |
+| `invert` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket | `true` = gezond als de check niet lukt |
+| `cert_notify` | http, tcp met TLS, redis, mqtt, websocket | `false` = geen melding als het certificaat bijna verloopt |
 | `paused` | alle | `true` = gepauzeerd |
 | `direct` | http, tcp, ping | `false` = via de naam (DNS en NPM) checken, niet rechtstreeks |
-| `insecure` | http, tcp met TLS | certificaatfouten negeren |
+| `insecure` | http, tcp met TLS, redis, mqtt, websocket | certificaatfouten negeren |
 | `keyword` | http | een woord dat op de pagina moet staan |
 | `keyword_absent` | http | `true` = het woord mag er juist niet staan |
 | `json_path` | http, api | een JSON-veld, bv. `status.health` |
@@ -167,8 +202,8 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `dns_port` | dns | de poort van die server (standaard 53) |
 | `record` | dns | `A`, `AAAA`, `CNAME`, `MX`, `TXT` of `NS` |
 | `expect` | dns | het verwachte antwoord, bv. een IP bij A |
-| `tls` | tcp | ook een TLS-handshake |
-| `tls_name` | tcp met TLS | de naam op het certificaat als het doel een IP is |
+| `tls` | tcp, redis, mqtt | ook een TLS-handshake |
+| `tls_name` | tcp met TLS, redis, mqtt | de naam op het certificaat als het doel een IP is |
 | `starttls` | tcp met TLS | eerst STARTTLS: `smtp`, `imap` of `pop3` |
 | `portainer_id` | container | de Portainer-tegel |
 | `env` | container | de omgeving in Portainer |

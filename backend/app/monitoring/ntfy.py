@@ -81,12 +81,14 @@ def url_ok(url: str) -> bool:
 
 
 def is_critical(service: Service) -> bool:
-    return bool((service.config or {}).get("kritiek"))
+    return bool((service.config or {}).get("kritiek")) or (service.check or {}).get("notify") == "ntfy"
 
 
 async def critical_ids(db: AsyncSession) -> set[int]:
-    rows = (await db.execute(select(Service.id, Service.config))).all()
-    return {sid for sid, cfg in rows if isinstance(cfg, dict) and cfg.get("kritiek")}
+    """Kritiek in Instellingen → ntfy (config), of "meteen via ntfy" bij de check zelf (ronde 17)."""
+    rows = (await db.execute(select(Service.id, Service.config, Service.check))).all()
+    return {sid for sid, cfg, check in rows if (isinstance(cfg, dict) and cfg.get("kritiek"))
+            or (isinstance(check, dict) and check.get("notify") == "ntfy")}
 
 
 def _auth(token: str | None) -> dict:

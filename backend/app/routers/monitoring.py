@@ -19,7 +19,7 @@ from ..models import AppState, CheckResult, Group, Service, ServiceState, Sessio
 from ..monitoring import buitencheck, checks, coverage, rollup, routes
 from ..monitoring.engine import active, down_after, reset_state
 from ..monitoring.rollup import NOT_MAINT
-from ..schemas import clean_check
+from ..schemas import CheckIn, clean_check
 
 router = APIRouter(prefix="/api", tags=["monitoring"])
 
@@ -177,22 +177,30 @@ async def _all_status(db: AsyncSession) -> dict:
 # Uptime over 24 uur, 7 en 30 dagen en een jaar naast elkaar (zoals Kuma), per service vijf minuten onthouden.
 # 24 uur uit de losse checks, de rest met de uurtotalen.
 UPTIME_ALL = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30), "1y": timedelta(days=365)}
-_uptime_all_cache: dict[tuple[int, int], tuple[float, dict]] = {}
+_uptime_all_cache: dict[tuple[int, int], tuple[float, dict, dict]] = {}
 
 
-async def _uptime_all(db: AsyncSession, service_id: int, now: datetime) -> dict:
+async def _periods(db: AsyncSession, service_id: int, now: datetime) -> tuple[dict, dict]:
+    """Uptime en gemiddelde responstijd (ms, buiten onderhoud) per periode, vijf minuten onthouden (ronde 17: de
+    responstijd naast het percentage, zoals Kuma)."""
     key = (id(db.bind), service_id)
     hit = _uptime_all_cache.get(key)
     if hit and hit[0] > time.monotonic():
-        return hit[1]
-    out = {}
+        return hit[1], hit[2]
+    up, ms = {}, {}
     for name, span in UPTIME_ALL.items():
         per = await rollup.totals(db, now - span, service_id=service_id, hourly=name != "24h")
-        out[name] = per[(service_id, 0)].uptime if (service_id, 0) in per else None
+        tot = per.get((service_id, 0))
+        up[name] = tot.uptime if tot else None
+        ms[name] = round(tot.avg, 1) if tot and tot.avg is not None else None
     if len(_uptime_all_cache) > 1000:
         _uptime_all_cache.clear()
-    _uptime_all_cache[key] = (time.monotonic() + 300, out)
-    return out
+    _uptime_all_cache[key] = (time.monotonic() + 300, up, ms)
+    return up, ms
+
+
+async def _uptime_all(db: AsyncSession, service_id: int, now: datetime) -> dict:
+    return (await _periods(db, service_id, now))[0]
 
 
 async def _series(db: AsyncSession, service_id: int, start: datetime, size: int) -> dict:
@@ -308,7 +316,7 @@ async def history(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7
         # Gaat de check rechtstreeks naar de server achter NPM (zonder DNS), en zo niet, waarom niet.
         "route": routes.describe(svc.check, svc.url, await routes.load(db)),
         "uptime": series["uptime"],
-        "uptime_all": await _uptime_all(db, service_id, now),
+        **dict(zip(("uptime_all", "latency_all"), await _periods(db, service_id, now), strict=True)),
         "checks": series["checks"],
         "points": series["points"],
         "outages": series["outages"],
@@ -465,3 +473,28 @@ async def check_proef(data: ProefIn, user: User = Depends(current_user), db: Asy
     out = await checks.run_check(check, (data.url or "").strip() or None, clients, table)
     return {"ok": out.ok, "latency_ms": out.latency_ms, "status_code": out.status_code, "error": out.error,
             "cert_expires": out.cert_expires, "note": out.note, "redirected_to": out.redirected_to}
+
+
+class WebhookProefIn(BaseModel):
+    webhook: str = Field(max_length=500)
+    name: str | None = Field(default=None, max_length=200)
+
+
+@router.post("/checks/webhook-proef")
+async def webhook_proef(data: WebhookProefIn, user: User = Depends(current_user)):
+    """Ronde 17: een testbericht naar de webhook van een check, zonder op te slaan. Telt mee voor de proefgrens."""
+    if wait := proef_wait(user.id):
+        raise HTTPException(429, f"Even wachten: hoogstens {PROEF_MAX} keer per minuut testen (nog {wait} s)",
+                            headers={"Retry-After": str(wait)})
+    try:
+        url = CheckIn.model_validate({"type": "http", "webhook": data.webhook}).webhook
+    except ValueError as e:
+        raise HTTPException(422, str(e).splitlines()[-1][:300]) from None
+    from ..monitoring import checkhooks
+    from .integrations import clients
+    name = (data.name or "").strip() or "Test"
+    body = {"content": f"Test van het dashboard voor {name}", "text": f"Test van het dashboard voor {name}",
+            "title": "Test", "body": None, "level": "info", "status": "test",
+            "time": datetime.now(timezone.utc).isoformat(), "service": {"id": None, "name": name, "url": None}}
+    error = await checkhooks.send(clients.get(False), url, body)
+    return {"ok": error is None, "error": error}
