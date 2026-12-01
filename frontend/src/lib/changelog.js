@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 172,
+    datum: '2026-12-01',
+    titel: 'ClusterForge: melding als de beveiliging verandert',
+    items: ['Stijgt het beveiligingsniveau (SOC) van ClusterForge naar verhoogd of kritiek, of zakt het weer, dan krijg je een melding met de reden. Kritiek, en terug uit kritiek, komt ook op je gsm.'],
+    instellen: [],
+  },
+  {
     nr: 171,
     datum: '2026-12-01',
     titel: 'Authentik: mislukte taken',
