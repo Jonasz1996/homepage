@@ -81,7 +81,7 @@
       location.href = '/api/auth/oidc/start'
     }
   }).catch(() => {})
-  // Het wachtwoordformulier: altijd, behalve van buitenaf met Authentik aan; dan achter "noodweg".
+  // Het wachtwoordformulier: altijd; van buitenaf met Authentik aan achter één klik (SSO-principe: lokaal blijft werken).
   const toonForm = $derived(!sso.voorkeur || lokaal || needCode || params.has('lokaal'))
 
   async function run(fn) {
@@ -261,10 +261,10 @@
           <a class="btn sso" href="/api/auth/oidc/start" onclick={startSso}>Inloggen met {sso.label}</a>
           {#if !toonForm}
             <a class="linkbtn" href="#lokaal" onclick={(e) => { e.preventDefault(); lokaal = true }}>
-              {sso.label} werkt niet? Noodweg: inloggen met je eigen wachtwoord en 2FA
+              Inloggen met je eigen wachtwoord en 2FA
             </a>
           {:else}
-            <div class="or"><span>noodweg: eigen wachtwoord en 2FA</span></div>
+            <div class="or"><span>of met je eigen wachtwoord en 2FA</span></div>
           {/if}
         {/if}
         {#if toonForm}

@@ -5,6 +5,11 @@ gebruikersnaam door in X-authentik-username. Het dashboard gelooft die header al
 NPM zet (X-Homepage-Forward-Secret): zonder dat geheim kan iedereen op het LAN die rechtstreeks naar het dashboard gaat
 (bv. op het VIP) gewoon zelf een X-authentik-username meesturen.
 
+SSO-principe (Jonas, 2026-12-01): forward-auth is een toevoeging. Een naam van Authentik komt alleen binnen op een
+account waaraan hij expliciet gekoppeld is (de lijst naam=account, of een groep); nooit vanzelf op dezelfde naam, en er
+wordt nooit een account aangemaakt. Een geweigerde naam verschijnt in de instellingen, met een knop om hem aan je eigen
+account te koppelen. Je eigen wachtwoord en 2FA blijven altijd werken.
+
 Klopt het geheim en hoort de naam bij een account met 2FA, dan maakt POST /api/auth/forward een gewone sessie (cookie),
 zoals inloggen via Authentik met OIDC: aangemeld, maar de eerste gevaarlijke actie vraagt toch je eigen 2FA-code. Alles
 daarna (terminal, van buitenaf, alleen-lezen) werkt zoals met elke andere login.
@@ -66,13 +71,15 @@ async def read_settings(user: User = Depends(current_user), db: AsyncSession = D
     cfg = await _settings(db)
     return {"enabled": bool(cfg.get("enabled")), "has_secret": bool(cfg.get("secret")),
             "user_header": cfg.get("user_header") or DEFAULT_USER_HEADER, "users": cfg.get("users") or {},
-            "groups": cfg.get("groups") or {}, "last": cfg.get("last")}
+            "groups": cfg.get("groups") or {}, "last": cfg.get("last"), "me": user.username,
+            # Een naam die Authentik doorgaf maar aan geen account gekoppeld is (SSO-principe, 2026-12-01).
+            "geweigerd": cfg.get("geweigerd")}
 
 
 class SettingsIn(BaseModel):
     enabled: bool = False
     user_header: str = Field(default=DEFAULT_USER_HEADER, pattern=r"^[A-Za-z0-9-]{1,60}$")
-    # Naam bij Authentik → gebruikersnaam in het dashboard. Leeg: dezelfde naam.
+    # Naam bij Authentik → gebruikersnaam in het dashboard. Alleen wie hier (of in een groep) staat, komt binnen.
     users: dict[str, str] = Field(default_factory=dict, max_length=20)
     # Groep bij Authentik → account hier, voor een naam die hier geen account heeft (bv. homepage-kijkers=kijker).
     groups: dict[str, str] = Field(default_factory=dict, max_length=20)
@@ -120,9 +127,11 @@ def groups_of(header: str) -> set[str]:
 
 
 async def _target(db: AsyncSession, cfg: dict, name: str, groups: set[str] = frozenset()) -> tuple[User | None, str | None]:
-    """Het account voor deze naam: uit de lijst, of dezelfde naam. Is er geen, dan het account van de eerste groep
-    (in de volgorde van de instellingen) waarin Authentik je zet. Geeft ook die groep terug."""
-    user = await _account(db, (cfg.get("users") or {}).get(name.lower(), name))
+    """Het account voor deze naam: alleen uit de lijst (expliciet gekoppeld), nooit vanzelf op dezelfde naam. Is er
+    geen, dan het account van de eerste groep (in de volgorde van de instellingen) waarin Authentik je zet. Geeft ook
+    die groep terug."""
+    linked = (cfg.get("users") or {}).get(name.lower())
+    user = await _account(db, linked) if linked else None
     if user is not None:
         return user, None
     for group, account in (cfg.get("groups") or {}).items():
@@ -160,9 +169,12 @@ async def login(request: Request, response: Response, db: AsyncSession = Depends
     # Authentik volstaat.
     if user is None or not (user.totp_enabled or viewer.is_viewer(user)):
         await audit(db, request, None, "login_failed", method="forward", username=name,
-                    reason="geen account" if user is None else "geen 2FA")
+                    reason="niet gekoppeld" if user is None else "geen 2FA")
+        if user is None:
+            await _save(db, {**cfg, "geweigerd": {"at": datetime.now(timezone.utc).isoformat(), "name": name}})
         await db.commit()
-        raise HTTPException(status.HTTP_403_FORBIDDEN, f"Geen account met 2FA voor {name} bij Authentik")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"{name} van Authentik is aan geen account met 2FA gekoppeld. "
+                            "Log in met je eigen wachtwoord en 2FA en koppel het onder ⚿ → forward-auth.")
     await first_group_login(db, request, user, group, name, via=" via NPM")
     now = datetime.now(timezone.utc)
     user.last_login_at = now

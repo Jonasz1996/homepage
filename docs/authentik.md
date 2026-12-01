@@ -11,6 +11,12 @@ de noodweg. Alles staat in het dashboard onder **⚿ Beveiliging → authentik**
 
 Je kan A en B samen gebruiken. C werkt met allebei, elk met een eigen lijst.
 
+**Altijd zo (SSO-principe):** Authentik is een *toevoeging*. Je eigen login (gebruiker, wachtwoord en 2FA) blijft
+altijd werken, ook als Authentik of NPM plat ligt, en geen instelling zet die uit. Inloggen via Authentik maakt nooit
+een account aan, en koppelt nooit vanzelf op dezelfde naam: OIDC koppel je zelf onder ⚿ → authentik, forward-auth via
+de lijst *naam bij Authentik = account* (een naam die geweigerd werd, kan je daar met één knop aan je eigen account
+koppelen).
+
 ---
 
 ## A. Inloggen met Authentik (OIDC)

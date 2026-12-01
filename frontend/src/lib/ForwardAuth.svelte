@@ -26,6 +26,13 @@
   }
   load()
 
+  // SSO-principe (2026-12-01): een naam van Authentik komt alleen op een account dat jij er expliciet aan koppelt.
+  const geweigerd = $derived(cfg?.geweigerd && !(cfg.geweigerd.name.toLowerCase() in (cfg.users || {})) ? cfg.geweigerd : null)
+  function koppel(e) {
+    users = [users.trim(), `${geweigerd.name}=${cfg.me}`].filter(Boolean).join('\n')
+    save(e)
+  }
+
   async function save(e, newSecret = false) {
     e?.preventDefault()
     msg = ''
@@ -50,11 +57,17 @@
     <label class="chk"><input type="checkbox" bind:checked={cfg.enabled} /> aanmelden via forward-auth toestaan</label>
     <label class="lbl" for="fw-h">Header met de gebruikersnaam</label>
     <input id="fw-h" bind:value={cfg.user_header} />
-    <label class="lbl" for="fw-u">Naam bij Authentik = account hier (één per regel; leeg: dezelfde naam)</label>
+    <label class="lbl" for="fw-u">Naam bij Authentik = account hier (één per regel). Alleen wie hier of in een groep staat,
+      komt binnen: nooit vanzelf op dezelfde naam.</label>
     <textarea id="fw-u" rows="2" bind:value={users} placeholder="akadmin=jonas"></textarea>
     <label class="lbl" for="fw-g">Groep bij Authentik = account hier, voor een naam zonder eigen account (één per regel, de eerste
       die past wint). Een alleen-lezen account maakt er een kijker van, zonder 2FA; een beheerder heeft 2FA nodig.</label>
     <textarea id="fw-g" rows="2" bind:value={groups} placeholder="homepage-kijkers=huisgenoot"></textarea>
+    {#if geweigerd}
+      <p class="hint">{geweigerd.name} kwam via Authentik binnen ({new Date(geweigerd.at).toLocaleString('nl-BE')}), maar is aan
+        geen account gekoppeld. Ben jij dat?
+        <button type="button" class="mini" onclick={koppel}>koppel {geweigerd.name} aan {cfg.me}</button></p>
+    {/if}
     {#if cfg.last}<p class="hint">Laatst aangemeld: {cfg.last.name} als {cfg.last.user}{cfg.last.group ? ` (groep ${cfg.last.group})` : ''}, {new Date(cfg.last.at).toLocaleString('nl-BE')}</p>{/if}
     {#if msg}<p class="ok">{msg}</p>{/if}
     <div class="row foot">
