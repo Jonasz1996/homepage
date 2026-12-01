@@ -5,6 +5,27 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 18 (2026-12-01)
+
+Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
+
+1. [ ] **DNS: SRV, CAA, PTR en SOA.** Kuma kent die records; de DNS-check nu alleen A, AAAA, CNAME, MX, TXT en NS.
+2. [ ] **RabbitMQ-check.** AMQP 0-9-1: de server antwoordt op de protocolkop met Connection.Start (bereikbaar, met de
+   versie als notitie). Poort 5672.
+3. [ ] **SQL Server-check.** TDS PRELOGIN: de server antwoordt met zijn versie. Poort 1433.
+4. [ ] **Kafka-check.** ApiVersions: een broker die antwoordt, is bereikbaar. Poort 9092.
+5. [ ] **Gameserver-check (Steam/Source).** A2S_INFO over UDP, met de challenge; notitie met spelers en map. Poort 27015.
+6. [ ] **SNMP-check.** v2c GET van sysUpTime (of een eigen OID), met community; de community gaat niet mee in een
+   export en is niet zichtbaar voor kijkers.
+7. [ ] **Kuma-import: de nieuwe soorten.** sqlserver, rabbitmq, kafka-producer, snmp, steam en de DNS-records worden
+   een check van het juiste type, in plaats van een tcp-check of niets.
+8. [ ] **Tests: rommel als antwoord.** Elk protocol krijgt een afgebroken of onzinnig antwoord: altijd een duidelijke
+   fout, nooit een crash of "Interne fout".
+9. [ ] **UX: wat telt als bereikbaar.** Onder het type in het formulier één regel per protocol (bv. "MySQL: de server
+   stuurt zijn handshake; een login-fout telt als draait").
+10. [ ] **Docs: per protocol.** Tabel in docs/checks.md met poort, wat er gevraagd wordt en wat bereikbaar betekent;
+    README bijgewerkt.
+
 ## Ronde 17 (2026-12-01)
 
 1. [x] **Bug: omgekeerd keert geen instelfout om.** Een omgekeerde check zonder doel of met een fout doel is nu groen;
