@@ -12,12 +12,16 @@
   let busy = $state(false)
   // Voorvertoning (ronde 12 nr. 5): wat er zou komen, zonder iets te bewaren.
   let preview = $state(null)
+  // Ronde 13 nr. 10: wat je in de voorvertoning uitvinkt ("pagina.groep.tegel") komt niet mee.
+  let off = $state({})
+  const nOff = $derived(Object.values(off).filter(Boolean).length)
 
   async function look() {
     busy = true
     error = ''
     try {
       preview = await api('/import/preview', { method: 'POST', body: { yaml: text } })
+      off = {}
     } catch (err) {
       error = err.message
       preview = null
@@ -59,7 +63,11 @@
       // Van buitenaf vragen tegels met een integratie (die zelf iets ophalen) een verse 2FA.
       result = await withReauth(() => api('/import', {
         method: 'POST',
-        body: { yaml: text, page_id: target === 'new' ? null : Number(target), page_name: pageName },
+        body: {
+          yaml: text, page_id: target === 'new' ? null : Number(target), page_name: pageName,
+          // Alleen met een voorvertoning van deze tekst: elke wijziging aan de tekst wist ze (en dus ook de vinkjes).
+          skip: preview ? Object.keys(off).filter((k) => off[k]) : [],
+        },
       }))
       ondone()
     } catch (err) {
@@ -99,14 +107,17 @@
     <p class="err">{error}</p>
     {#if preview}
       <div class="preview" aria-label="voorvertoning">
-        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}.{#if preview.truncated} De lijst is ingekort.{/if}</p>
+        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}.{#if preview.truncated} De lijst is ingekort.{/if}
+          Vink uit wat je niet wilt{#if nOff}: <b>{nOff} komen niet mee</b>{/if}.</p>
         {#each preview.pages as p, pi (pi)}
           {#if p.name}<div class="pg">{p.name}</div>{/if}
           {#each p.groups as g, gi (gi)}
             <div class="grp">{g.name}</div>
             <ul>
               {#each g.services as s, si (si)}
-                <li class:skip={s.skip}><span class="nm">{s.name}</span>
+                {@const k = `${pi}.${gi}.${si}`}
+                <li class:skip={s.skip} class:off={off[k]}><label class="nm"><input type="checkbox" checked={!off[k]}
+                  onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} /> {s.name}</label>
                   {#if s.check}<code>{s.check}</code>{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
               {/each}
             </ul>
@@ -138,5 +149,7 @@
   .preview .grp { opacity: .8; margin-top: 4px }
   .preview .nm { min-width: 10em }
   .preview .why { opacity: .7 }
+  .preview li.off { opacity: .45; text-decoration: line-through }
+  .preview label.nm { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
   .preview li.skip .nm { color: var(--mid) }
 </style>

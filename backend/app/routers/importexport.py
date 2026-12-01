@@ -287,10 +287,30 @@ async def import_preview(data: ImportIn, user: User = Depends(current_user)):
             "skipped": sum(1 for x in flat if x["skip"]), "truncated": n > PREVIEW_MAX}
 
 
+def without(parsed: list, skip: list[str]) -> list:
+    """Ronde 13 nr. 10: laat de tegels weg die in de voorvertoning uitgevinkt zijn ("pagina.groep.tegel", dezelfde
+    volgorde als de voorvertoning). Een groep die daardoor leeg wordt valt ook weg; een groep die al leeg was blijft."""
+    off = set(skip)
+    if not off:
+        return parsed
+    out = []
+    for pi, (page_name, groups) in enumerate(parsed):
+        gs = []
+        for gi, (group_name, services) in enumerate(groups):
+            keep = [s for si, s in enumerate(services) if f"{pi}.{gi}.{si}" not in off]
+            if keep or not services:
+                gs.append((group_name, keep))
+        if gs:
+            out.append((page_name, gs))
+    return out
+
+
 @router.post("/import")
 async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(current_session),
                       user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    parsed = parse_import(data.yaml)
+    parsed = without(parse_import(data.yaml), data.skip)
+    if not parsed:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Niets aangevinkt: er is niets om te importeren")
     # Tegels met een integratie halen zelf iets op bij hun adres: van buitenaf is dat een actie (zie layout.py).
     if any(str(s.get("type") or "link") in REGISTRY for _, groups in parsed for _, svcs in groups for s in svcs):
         await outside.require(request, db, "acties", sess, user)

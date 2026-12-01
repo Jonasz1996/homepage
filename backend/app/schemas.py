@@ -302,5 +302,7 @@ class OrderIn(BaseModel):
 
 class ImportIn(BaseModel):
     yaml: str = Field(max_length=2_000_000)
+    # Ronde 13 nr. 7/10: tegels die je in de voorvertoning uitvinkte, als "pagina.groep.tegel" (volgnummers vanaf 0).
+    skip: list[str] = Field(default_factory=list, max_length=5000)
     page_id: int | None = None
     page_name: str | None = Field(default=None, max_length=80)
