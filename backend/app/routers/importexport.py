@@ -601,11 +601,11 @@ def homepage_dev(pages) -> list:
 
 
 @router.get("/export", response_class=PlainTextResponse)
-async def export_yaml(page_id: int | None = None, format: Literal["eigen", "homepage"] = "eigen",
+async def export_yaml(request: Request, page_id: int | None = None, format: Literal["eigen", "homepage"] = "eigen",
                       user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Export zonder secrets: die blijven versleuteld in de database. Met page_id (ronde 14 nr. 5) alleen die pagina,
     in hetzelfde formaat: importeren zet ze als nieuwe pagina terug. format=homepage: services.yaml van homepage.dev
-    (ronde 16 nr. 4)."""
+    (ronde 16 nr. 4). Elke export komt in de auditlog (ronde 16 nr. 6): wie haalde wanneer je hele indeling op."""
     pages = await load_pages(db)
     name = "homepage-export"
     if page_id is not None:
@@ -614,6 +614,10 @@ async def export_yaml(page_id: int | None = None, format: Literal["eigen", "home
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Pagina niet gevonden")
         slug = re.sub(r"[^a-z0-9]+", "-", pages[0].name.lower()).strip("-")[:40]
         name = f"homepage-{slug or 'pagina'}"
+    await audit(db, request, user, "export", format=format, pages=len(pages),
+                services=sum(len(g.services) for p in pages for g in p.groups),
+                **({"page": pages[0].name[:80]} if page_id is not None else {}))
+    await db.commit()
     if format == "homepage":
         fname = "services" if page_id is None else name.replace("homepage-", "services-", 1)
         return PlainTextResponse(

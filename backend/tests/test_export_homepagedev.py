@@ -55,3 +55,15 @@ async def test_export_en_terug(authed):
                                                "page_name": "Terug"})
     assert r.status_code == 200, r.text
     assert r.json()["services"] == 1
+
+
+async def test_export_in_de_auditlog(authed):
+    """Ronde 16 nr. 6: elke export (alles, een pagina, homepage.dev) staat in de auditlog."""
+    pid = (await authed.post("/api/pages", json={"name": "Media"})).json()["id"]
+    await authed.get("/api/export")
+    await authed.get(f"/api/export?page_id={pid}&format=homepage")
+    rows = (await authed.get("/api/auth/audit?action=export")).json()
+    rows = rows.get("items", rows) if isinstance(rows, dict) else rows
+    details = [r["detail"] for r in rows]
+    assert {"format": "homepage", "page": "Media"}.items() <= details[0].items()
+    assert details[1]["format"] == "eigen" and "page" not in details[1]
