@@ -226,6 +226,8 @@
 
 <svelte:window onkeydown={keydown} />
 
+<!-- Ronde 26 nr. 8: bij de eerste Tab zichtbaar; slaat de kopbalk (zoeken, klok, aandacht, tabbladen) over. -->
+<a class="skip" href="#inhoud" onclick={(e) => { e.preventDefault(); document.getElementById('inhoud')?.focus() }}>Naar de inhoud</a>
 <main class="wrap" ondragend={endDrag}>
   <Card title="homepage" glow class="top">
     {#snippet right()}<Topbar {clock} uitloggen={!zonder || sessie} zonder={zonder && !sessie} onlogout={logout} />{/snippet}
@@ -274,6 +276,7 @@
     {#if !query.trim()}<PageView part="tabs" />{/if}
   </Card>
 
+  <div id="inhoud" tabindex="-1" class="sr-only">Inhoud</div>
   {#if query.trim()}
     <SearchPanel bind:this={search} bind:query onlogs={openLogs} />
   {:else if dash.loaded && dash.pages.length === 0 && !dash.layoutError && !dash.viewer}
