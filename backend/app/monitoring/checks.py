@@ -4,6 +4,7 @@ import asyncio
 import ipaddress
 import json
 import re
+import secrets
 import ssl
 import time
 from dataclasses import dataclass
@@ -790,6 +791,15 @@ async def check_service(maker, sid: int, check: dict, url: str | None, clients: 
         return Outcome(False, error="Time-out")
 
 
+CACHE_BUST = "_cb"
+
+
+def cache_busted(target: str) -> str:
+    """Ronde 20 nr. 5 (Kuma 2.0: cache buster): een willekeurige parameter achter het adres, zodat Cloudflare of een
+    proxy geen bewaarde pagina geeft terwijl de app zelf plat ligt."""
+    return str(httpx.URL(target).copy_set_param(CACHE_BUST, secrets.token_hex(6)))
+
+
 async def _run_check(check: dict, url: str | None, clients: HttpClients | None = None, routes=None) -> Outcome:
     kind = check.get("type")
     if kind in NOT_HERE:
@@ -800,6 +810,8 @@ async def _run_check(check: dict, url: str | None, clients: HttpClients | None =
     # Zonder DNS (monitoring/routes.py): rechtstreeks naar de server achter NPM, of naar NPM op zijn IP.
     plan = routes.plan(check, url) if routes is not None else None
     if kind == "http":
+        if check.get("cache_bust"):
+            target = cache_busted(target)
         if plan is not None and plan.route is not None:
             return await check_http_direct(httpx.URL(target), check, clients, routes, plan.route)
         client = clients.get(bool(check.get("insecure"))) if clients else None
