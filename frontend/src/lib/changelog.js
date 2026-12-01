@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 224,
+    datum: '2026-12-01',
+    titel: 'ClusterForge-rol en de statuspagina',
+    items: ['Nodetegels van ClusterForge krijgen hun rol als tag (bv. #primary), die na een failover meeverhuist. In de instellingen van de statuspagina vink je de tegels van een tag ook weer in één keer uit.'],
+    instellen: [],
+  },
+  {
+    nr: 223,
+    datum: '2026-12-01',
+    titel: 'Authentik: apps open voor iedereen',
+    items: ['Het mini dashboard van Authentik toont applicaties zonder policy, groep of gebruiker eraan: daar mag elke gebruiker in.'],
+    instellen: ['Het token heeft het recht view_policybinding nodig (zie docs/authentik.md).'],
+  },
+  {
+    nr: 222,
+    datum: '2026-12-01',
+    titel: 'Homer als bron',
+    items: ['Importeren kent nu ook de config.yml van Homer: groepen, tegels, subtitle, tag en Ping-kaarten als check.'],
+    instellen: [],
+  },
+  {
+    nr: 221,
+    datum: '2026-12-01',
+    titel: 'Tags beheren',
+    items: ['Zoek op precies één #tag (Ctrl+K) en hernoem de tag, haal hem weg of exporteer alleen die tegels, voor alle tegels in één keer. Met -#tag sluit je een tag uit: #media -#test.'],
+    instellen: [],
+  },
+  {
     nr: 220,
     datum: '2026-12-01',
     titel: 'ClusterForge-omgeving en Authentik-providers',
