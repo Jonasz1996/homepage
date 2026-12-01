@@ -42,7 +42,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    klopt.
 9. [x] **Performance: de check van de Authentik-tegel tegelijk.** De check (elke minuut) doet vier vragen na elkaar;
    nu tegelijk.
-10. [ ] **Docs: importeren en exporteren bijwerken.** Export naar homepage.dev, zoeken en iconen in de voorvertoning.
+10. [x] **Docs: importeren en exporteren bijwerken.** Export naar homepage.dev, zoeken en iconen in de voorvertoning.
 
 ## Ronde 15 (2026-12-01)
 

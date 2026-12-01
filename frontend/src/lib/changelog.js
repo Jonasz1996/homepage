@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 186,
+    datum: '2026-12-01',
+    titel: 'Iconen in de voorvertoning',
+    items: ['De voorvertoning van een import toont het icoon van elke tegel, zodat je meteen ziet of het klopt.'],
+    instellen: [],
+  },
+  {
     nr: 185,
     datum: '2026-12-01',
     titel: 'Zoeken in de voorvertoning van een import',
