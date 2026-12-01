@@ -17,7 +17,7 @@ from app.routers import npmroutes
 from .test_kuma_vervangen import _db, _group
 
 NOW = datetime(2026, 10, 5, 21, 0, tzinfo=timezone.utc)
-CERT = "2026-12-01 10:00:00"
+CERT = "2099-12-01 10:00:00"  # ver in de toekomst: een vaste datum liep op 1 december 2026 af
 HOSTS = [
     {"id": 1, "domain_names": ["jelly.jbogaert.be"], "forward_scheme": "http", "forward_host": "192.168.0.27",
      "forward_port": 8096, "certificate_id": 5, "enabled": True},
@@ -91,7 +91,7 @@ def table(probes_ok: bool = True, enabled: bool = True, via: str | None = NPM_IP
 def test_tabel_uit_npm():
     t = table()
     jelly = t.find("JELLY.jbogaert.be.", "/", "https")
-    assert jelly == routes.Route("http", "192.168.0.27", 8096, datetime(2026, 12, 1, 10, tzinfo=timezone.utc))
+    assert jelly == routes.Route("http", "192.168.0.27", 8096, datetime(2099, 12, 1, 10, tzinfo=timezone.utc))
     assert t.find("pve.jbogaert.be").scheme == "https"
     # Waarom het niet rechtstreeks kan.
     assert t.explain("uit.jbogaert.be")[1] == "staat uit in NPM"
@@ -104,7 +104,7 @@ def test_tabel_uit_npm():
     assert t.explain("lijst.jbogaert.be")[1] == "toegangslijst in NPM"
     # NPM stuurt http door naar https: de eerste stap via NPM, https daarna rechtstreeks.
     assert t.explain("forced.jbogaert.be", "/", "http")[:2] == (routes.Route("http", NPM_IP, 80, datetime(
-        2026, 12, 1, 10, tzinfo=timezone.utc), npm=True), "NPM stuurt http door naar https")
+        2099, 12, 1, 10, tzinfo=timezone.utc), npm=True), "NPM stuurt http door naar https")
     assert t.find("forced.jbogaert.be", "/", "https").where == "192.168.0.27:8096"
     assert t.explain("docker.jbogaert.be")[1] == "het doel (jellyfin) is geen IP-adres"
     assert "localhost" in t.explain("npm.jbogaert.be")[1]
@@ -132,7 +132,7 @@ def test_tabel_uit_npm():
     # Wat de firewall tegenhoudt: naar NPM op zijn IP (zonder DNS), met het adres erbij en de server voor de
     # firewallregel.
     route, why, blocked, fw = t.explain("dicht.jbogaert.be", "/", "https")
-    assert route == routes.Route("https", NPM_IP, 443, datetime(2026, 12, 1, 10, tzinfo=timezone.utc), npm=True)
+    assert route == routes.Route("https", NPM_IP, 443, datetime(2099, 12, 1, 10, tzinfo=timezone.utc), npm=True)
     assert route.label == f"via NPM op {NPM_IP}" and fw == ("192.168.0.80", 8080)
     assert blocked == "192.168.0.80:8080" and "time-out" in why and "firewall" in why
     # Ook voor wat NPM zelf doet (uit, containernaam, localhost, eigen configuratie): naar NPM.
@@ -248,7 +248,7 @@ async def test_rechtstreekse_http_check():
     o = await run_check({"type": "http", "keyword": "Jellyfin"}, "https://jelly.jbogaert.be/web", clients, t)
     assert o.ok and o.status_code == 200 and o.redirected_to is None, o
     # Het certificaat van NPM: dat ziet een check op het IP niet meer.
-    assert o.cert_expires == datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
+    assert o.cert_expires == datetime(2099, 12, 1, 10, tzinfo=timezone.utc)
     first = s.seen[0]
     assert str(first.url) == "http://192.168.0.27:8096/web"
     assert first.headers["host"] == "jelly.jbogaert.be"
@@ -292,7 +292,7 @@ async def test_doorverwijzingen_in_namen():
     # NPM stuurt http door naar https: eerst NPM (zonder DNS), dan rechtstreeks met het certificaat uit NPM.
     s.seen.clear()
     o = await run_check({"type": "http"}, "http://forced.jbogaert.be/web/index.html", clients, t)
-    assert o.ok and o.cert_expires == datetime(2026, 12, 1, 10, tzinfo=timezone.utc), o
+    assert o.ok and o.cert_expires == datetime(2099, 12, 1, 10, tzinfo=timezone.utc), o
     assert [str(r.url) for r in s.seen] == [f"http://{NPM_IP}/web/index.html", "http://192.168.0.27:8096/web/index.html"]
     assert s.seen[-1].headers["x-forwarded-proto"] == "https"
     await clients.aclose()
@@ -393,7 +393,7 @@ async def test_https_doel_fouten_en_uitzonderingen():
     assert req.headers["host"] == "dicht.jbogaert.be" and req.extensions["sni_hostname"] == "dicht.jbogaert.be"
     assert req.headers["connection"] == "close" and "x-forwarded-proto" not in req.headers
     # Via NPM het certificaat dat NPM toont; zonder TLS (in de test) de vervaldatum uit NPM.
-    assert o.cert_expires == datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
+    assert o.cert_expires == datetime(2099, 12, 1, 10, tzinfo=timezone.utc)
     o = await run_check({"type": "http"}, "http://uit.jbogaert.be/", clients, t)
     assert o.ok and str(s.seen[-1].url) == f"http://{NPM_IP}/" and "sni_hostname" not in s.seen[-1].extensions
     # De server niet te bereiken (verhuisd, de route nog van voor de wijziging in NPM): via NPM, zoals de link.
