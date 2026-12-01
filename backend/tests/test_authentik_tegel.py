@@ -35,7 +35,9 @@ def api(state: dict):
             return httpx.Response(200, json={"pagination": {"count": 7}, "results": [{}]})
         if p == "/api/v3/events/events/":
             if req.url.params["action"] == "login_failed":
-                return httpx.Response(200, json={"results": [{"created": iso(NOW - timedelta(hours=1))},
+                return httpx.Response(200, json={"results": [{"created": iso(NOW - timedelta(hours=1)),
+                                                              "user": {"username": "AnonymousUser"},
+                                                              "context": {"username": "jonas"}, "client_ip": "203.0.113.7"},
                                                              {"created": iso(NOW - timedelta(days=2))}]})
             return httpx.Response(200, json={"results": [{"created": iso(NOW - timedelta(minutes=m))} for m in (5, 50, 90)]})
         if p == "/api/v3/outposts/instances/":
@@ -65,6 +67,10 @@ async def test_tegel_en_mini_dashboard():
         assert [(r[0]["v"], r[2]["level"], r[5]["v"]) for r in rows] == [
             ("authentik Embedded Outpost", "ok", 3), ("ldap", "ok", 1)]
         assert {i["label"]: i["value"] for i in d["sections"][0]["items"]}["workers"] == 1
+        # Ronde 12 nr. 1: de laatste mislukte logins, met de getypte naam en het IP.
+        failed = d["sections"][2]
+        assert failed["title"] == "laatste mislukte logins"
+        assert [(r[1]["v"], r[2]["v"]) for r in failed["rows"]] == [("jonas", "203.0.113.7"), ("?", "—")]
         assert await a.health() == {"version": "2025.10.1"}
     # Alleen lezen.
     assert {r.method for r in seen} == {"GET"}
@@ -115,3 +121,10 @@ async def test_drempel_mislukte_logins():
             await a.health()
         b = Authentik("https://auth.example", {"failed_err": "x"}, {"token": "tok"}, c)
         assert b.failed_limit() == 25 and await b.health() == {"version": "2025.10.1"}
+
+
+def test_mislukte_login_rij():
+    from app.integrations.authentik import failed_row
+    assert [c["v"] for c in failed_row({"user": {"username": "bob"}})] == ["—", "bob", "—"]
+    assert failed_row({"context": {"username": {"username": "oud"}}})[1]["v"] == "oud"
+    assert failed_row({"context": "x", "user": None})[1]["v"] == "?"

@@ -25,6 +25,34 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    een compacte lijstweergave op de gsm (naam, status, ms op één regel, groepen inklapbaar), het zoekveld uit J1
    bovenaan, en snelkoppelingen in het app-icoon (Aandacht, Meldingen, Zoeken).
 
+## Ronde 12 (2026-12-01)
+
+Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er iets anders in de plaats.
+
+1. [x] (#196) **SSO: de laatste mislukte logins in Authentik.** In het mini dashboard van de Authentik-tegel een tabel met de
+   laatste 10 mislukte logins: wanneer, welke gebruikersnaam en van welk IP. Zo zie je meteen of de drempel van
+   ronde 11 een aanval is of iemand die zijn wachtwoord vergat.
+2. [ ] **SSO: certificaten in Authentik die verlopen.** Authentik bewaart certificaten (voor de outposts, SAML, OIDC).
+   Verloopt er een binnen 30 dagen, dan een veld op de tegel en een punt in Aandacht, zoals Tokenverval.
+3. [ ] **ClusterForge: een node die lang offline is.** Een node die al meer dan een dag offline is (en niet in
+   onderhoud), staat in Aandacht, met hoelang al. Een kort wegvallen blijft een melding, geen Aandacht.
+4. [ ] **SSO: de apps in Authentik.** In het mini dashboard een tabel met de applicaties in Authentik: naam, provider
+   (proxy, OIDC, SAML, LDAP) en de link. Zo zie je welke apps achter de login zitten.
+   (Eerst gepland: een DNS-check met een verwacht antwoord. Dat bestond al via `expect`.)
+5. [ ] **UX: een voorvertoning bij de Kuma-import.** Voor het bewaren: welke tegels erbij komen, met welke check, en
+   welke monitors overgeslagen worden en waarom.
+6. [ ] **Security: ruff S (bandit).** De security-regels van ruff aanzetten en nakijken: subprocess, tempfiles, hashes,
+   XML, ... Echte problemen oplossen, de rest met uitleg uitzetten.
+   (Eerst gepland: inlogpogingen per IP beperken. Dat bestond al.)
+7. [ ] **Performance: de outposts van Authentik tegelijk.** De Authentik-tegel vraagt de gezondheid van elke outpost
+   na elkaar op; tegelijk (met een grens) is sneller bij veel outposts.
+   (Eerst gepland: gzip in nginx. Dat stond al aan.)
+8. [ ] **Docs: de nieuwe checks.** `docs/checks.md` bijwerken met pakketverlies, de header-check en de CSV van de
+   geschiedenis.
+9. [ ] **Test: elk veld van een check staat in de docs.** Een test die eist dat elk veld van CheckIn in
+   `docs/checks.md` staat, zoals de test voor de integraties.
+10. [ ] **Test: e2e voor de Kuma-import.** Een Kuma-back-up importeren in de browser geeft de tegels met hun checks.
+
 ## Ronde 11 (2026-12-01)
 
 1. [x] (#185) **Overstap: een back-up van Uptime Kuma importeren.** Het JSON-bestand uit Kuma (Settings → Backup → Export)
