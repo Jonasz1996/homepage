@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 232,
+    datum: '2026-12-01',
+    titel: 'Toetsenbord en schermlezer',
+    items: ['Pijltjes in Ctrl+K (↓ naar de resultaten, Escape terug), een link "naar de inhoud" bij de eerste Tab, en een schermlezer hoort welke tegel down gaat of herstelt.'],
+    instellen: [],
+  },
+  {
+    nr: 231,
+    datum: '2026-12-01',
+    titel: 'Authentik is een toevoeging',
+    items: ['Forward-auth via NPM koppelt een naam van Authentik niet meer vanzelf aan een account met dezelfde naam: alleen wat jij koppelt. Een geweigerde naam koppel je in ⚿ → forward-auth met één knop. Je eigen wachtwoord met 2FA blijft altijd werken; op het loginscherm is het niet langer een noodweg.'],
+    instellen: ['Kwam je al via forward-auth binnen op dezelfde naam, dan is die koppeling bij de update vastgelegd. Kijk ⚿ → forward-auth na.'],
+  },
+  {
+    nr: 230,
+    datum: '2026-12-01',
+    titel: 'Certificaatdrempel per tegel',
+    items: ['Per check kies je hoeveel dagen voor het certificaat verloopt je een melding krijgt (4 tot 90, standaard 14).'],
+    instellen: [],
+  },
+  {
+    nr: 229,
+    datum: '2026-12-01',
+    titel: 'Nachtrust',
+    items: ['Bij ntfy kies je uren waarin alleen rood meteen komt (een storing en het herstel ervan); oranje wacht op de samenvatting. Meldingen op je gsm (Web Push) volgen dezelfde uren.'],
+    instellen: ['Instellingen → ntfy → nachtrust (standaard uit).'],
+  },
+  {
     nr: 228,
     datum: '2026-12-01',
     titel: 'ClusterForge en de statuspagina',

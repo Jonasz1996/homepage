@@ -10,30 +10,30 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 Authentik is een toevoeging, geen vervanging: lokale login (wachtwoord + 2FA) blijft altijd werken, en SSO maakt of
 koppelt nooit vanzelf een account.
 
-- [ ] **Forward-auth koppelt niet meer vanzelf op dezelfde naam.** Alleen de lijst naam=account of een groep; een
+- [x] **Forward-auth koppelt niet meer vanzelf op dezelfde naam.** Alleen de lijst naam=account of een groep; een
   geweigerde naam koppel je in ⚿ → forward-auth met één knop. Wie al op dezelfde naam binnenkwam, wordt bij de update een
   expliciete koppeling (migratie 0034), zodat niemand buitenvalt.
-- [ ] **Eigen login is een gewone keuze.** Het loginscherm noemt het niet meer "noodweg"; een test bewaakt dat
+- [x] **Eigen login is een gewone keuze.** Het loginscherm noemt het niet meer "noodweg"; een test bewaakt dat
   wachtwoord + 2FA werkt met OIDC en forward-auth aan, thuis en van buitenaf, in elke stand van aanmelden.
-- [ ] **Docs:** het principe in docs/authentik.md.
+- [x] **Docs:** het principe in docs/authentik.md. (alle drie #333)
 
 ## Ronde 26 (2026-12-01)
 
 Rust 's nachts, een eigen certificaatdrempel, en het dashboard bruikbaar met een schermlezer en het toetsenbord.
 
-1. [ ] **ntfy: nachtrust.** Tussen twee uren (bv. 23 tot 7) alleen rood meteen; oranje wacht op de samenvatting.
-2. [ ] **Web Push volgt de nachtrust.** Dezelfde uren ook voor meldingen op de gsm: 's nachts alleen rood.
-3. [ ] **Checks: certificaatdrempel per check.** Hoeveel dagen vooraf *Aandacht* waarschuwt (standaard 14), per tegel, zoals
+1. [x] **ntfy: nachtrust.** (#330) Tussen twee uren (bv. 23 tot 7) alleen rood meteen; oranje wacht op de samenvatting.
+2. [x] **Web Push volgt de nachtrust.** (#331) Dezelfde uren ook voor meldingen op de gsm: 's nachts alleen rood.
+3. [x] **Checks: certificaatdrempel per check.** (#332) Hoeveel dagen vooraf *Aandacht* waarschuwt (standaard 14), per tegel, zoals
    de drempel per monitor in Uptime Kuma.
-4. [ ] **Toegankelijkheid: storingen voorlezen.** Een tegel die down gaat of herstelt, wordt via een `aria-live`-regio
+4. [x] **Toegankelijkheid: storingen voorlezen.** (#334) Een tegel die down gaat of herstelt, wordt via een `aria-live`-regio
    gemeld aan een schermlezer.
-5. [ ] **Toegankelijkheid: de stand als tekst.** Ook *werkt* staat (onzichtbaar) op de tegel, zodat de stand niet alleen
+5. [x] **Toegankelijkheid: de stand als tekst.** (#335) Ook *werkt* staat (onzichtbaar) op de tegel, zodat de stand niet alleen
    een kleur is.
-6. [ ] **Toegankelijkheid: pijltjes in Ctrl+K.** ↓ vanuit het zoekveld naar de resultaten, ↑/↓ ertussen, Escape terug.
-7. [ ] **Security: nachtrust en drempel gevalideerd.** Foute uren of dagen geven 422; een kijker kan ze niet wijzigen (test).
-8. [ ] **Toegankelijkheid: "naar de inhoud".** Een link die bij Tab als eerste verschijnt en de kopbalk overslaat.
-9. [ ] **Tests: e2e.** Pijltjes in Ctrl+K, de link naar de inhoud en de nachtrust in het venster.
-10. [ ] **Docs, README en changelog.**
+6. [x] **Toegankelijkheid: pijltjes in Ctrl+K.** (#336) ↓ vanuit het zoekveld naar de resultaten, ↑/↓ ertussen, Escape terug.
+7. [x] **Security: nachtrust en drempel gevalideerd.** (#337) Foute uren of dagen geven 422; een kijker kan ze niet wijzigen (test).
+8. [x] **Toegankelijkheid: "naar de inhoud".** (#338) Een link die bij Tab als eerste verschijnt en de kopbalk overslaat.
+9. [x] **Tests: e2e.** (#339) Pijltjes in Ctrl+K en de link naar de inhoud.
+10. [x] **Docs, README en changelog.** (#340)
 
 ## Ronde 25 (2026-12-01)
 

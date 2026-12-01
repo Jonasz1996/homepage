@@ -147,8 +147,10 @@ venster staat in `frontend/src/lib/windows.js`, met de oude korte naam die je in
   uptime, de storingen van de week met een korte uitleg, badges (status, uptime, ping en certificaat, met een eigen
   label en periode, zoals Uptime Kuma) en een Atom-feed; nooit adressen of foutmeldingen,
   en standaard niet in zoekmachines. Zie [docs/statuspagina.md](docs/statuspagina.md)
-- meldingen in het meldingencentrum, met web push op je gsm en een dagelijkse samenvatting via ntfy. Zie
-  [docs/meldingen.md](docs/meldingen.md)
+- meldingen in het meldingencentrum, met web push op je gsm en een dagelijkse samenvatting via ntfy, en nachtrust
+  (dan alleen rood meteen). Zie [docs/meldingen.md](docs/meldingen.md)
+- toegankelijk met toetsenbord en schermlezer: pijltjes in Ctrl+K, *naar de inhoud* bij de eerste Tab, de stand van
+  een tegel ook als tekst, en storingen worden voorgelezen
 
 ### Integraties
 
@@ -940,7 +942,8 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
 - **forward-auth via NPM** (⚿ → authentik): staat Authentik als forward-auth voor het dashboard in NPM (proxy host →
   Advanced, het nginx-blok van Authentik), dan meldt het dashboard je meteen aan met je naam van Authentik. Het gelooft
   die naam alleen met het geheim dat NPM meestuurt (`X-Homepage-Forward-Secret`, de regels toont ⚿ na Opslaan); wie
-  NPM overslaat, logt gewoon in. Een naam bij Authentik kan naar een ander account wijzen (`akadmin=jonas`), en een
+  NPM overslaat, logt gewoon in. Een naam bij Authentik komt alleen binnen op een account waaraan jij hem koppelt
+  (`akadmin=jonas`, of `jonas=jonas`; nooit vanzelf op dezelfde naam, en er komt nooit een account bij), en een
   groep bij Authentik naar een account voor wie er geen eigen heeft (`homepage-kijkers=huisgenoot`: een kijker, zonder
   2FA; NPM geeft de groepen door met `X-authentik-groups`; bij OIDC kies je de claim met *Groepen uit claim*,
   standaard `groups`). Komt iemand voor het eerst via een groep binnen, dan krijg je een melding; ⚿ → authentik toont
