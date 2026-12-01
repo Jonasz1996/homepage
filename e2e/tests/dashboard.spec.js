@@ -2012,6 +2012,20 @@ test('nodes: worker-kolom; auditlog: bewaartermijn', async () => {
   await expect(sec).toHaveCount(0)
 })
 
+test('nodes: klok, schijf en load; Ctrl+K naar de nodes', async () => {
+  // Ronde 33 nr. 5: Ctrl+K opent Gezondheid op homepage zelf.
+  await page.keyboard.press('Control+k')
+  await page.keyboard.type('nodes van het dashboard')
+  await page.keyboard.press('Enter')
+  const health = page.getByRole('dialog', { name: 'Gezondheid' })
+  await expect(health.getByRole('tab', { name: /^homepage zelf/ })).toHaveAttribute('aria-selected', 'true')
+  const nodes = health.getByLabel('nodes van het dashboard')
+  // Ronde 33 nr. 1-2: klok, schijf vrij en load; de klok van de eigen node is gemeten.
+  for (const kol of ['klok', 'schijf vrij', 'load']) await expect(nodes.locator('th', { hasText: new RegExp(`^${kol}$`) })).toBeVisible()
+  await expect(nodes.locator('tbody tr').first().locator('td').nth(3)).toHaveText(/^[+-]?\d+(\.\d)? s$/)
+  await page.getByRole('button', { name: 'Gezondheid sluiten' }).click()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
