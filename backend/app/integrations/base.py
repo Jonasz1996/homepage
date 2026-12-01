@@ -6,6 +6,7 @@ Een integratie levert drie dingen:
 - action():  een actie zoals een VM herstarten; de API vraagt daarvoor eerst een recente 2FA-bevestiging
 """
 
+import logging
 import re
 import time
 from typing import Any, ClassVar
@@ -14,6 +15,21 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from ..schemas import without_frontend_headers
+
+log = logging.getLogger("homepage.integrations")
+_unexpected: set[tuple[str, str, str]] = set()
+
+
+def log_unexpected(where: str, e: BaseException) -> None:
+    """Ronde 14 nr. 1: een onverwachte fout (een bug, geen storing) die we opvangen zodat het dashboard blijft werken,
+    toch in de log, met de stacktrace. Eén keer per plek en soort fout, anders vult een check per minuut de log."""
+    key = (where, type(e).__name__, str(e)[:100])
+    if key in _unexpected:
+        return
+    if len(_unexpected) < 1000:
+        _unexpected.add(key)
+    log.warning("Onverwachte fout in %s: %s", where, type(e).__name__, exc_info=e)
+
 
 TIMEOUT = 8.0
 

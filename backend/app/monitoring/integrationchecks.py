@@ -18,6 +18,7 @@ from typing import Any, Awaitable, Callable
 
 from .. import integrations
 from ..integrations import REGISTRY, Integration, IntegrationError, calls
+from ..integrations.base import log_unexpected
 from ..integrations.jsonapi import JsonApi
 from ..integrations.portainer import Portainer
 from ..integrations.rest import RestApi
@@ -56,7 +57,8 @@ def _reason(e: Exception, secrets: dict | None) -> str:
     return _short(IntegrationError(_clean(str(e) or type(e).__name__, secrets)))
 
 
-def _internal(e: Exception) -> Outcome:
+def _internal(e: Exception, where: str = "check") -> Outcome:
+    log_unexpected(where, e)
     return Outcome(False, error=f"Interne fout in de check: {type(e).__name__}")
 
 
@@ -204,7 +206,7 @@ async def check_container(db, check: dict, http: HttpClients) -> Outcome:
             return await _check_container(db, check, http)
     except TimeoutError:
         return Outcome(False, error="Time-out")
-    except Exception as e:  # een check gooit nooit
+    except Exception as e:  # noqa: BLE001 - een check gooit nooit; de fout gaat naar de log
         return _internal(e)
 
 
@@ -346,7 +348,7 @@ async def check_api(db, svc: Service, check: dict, http: HttpClients) -> Outcome
             return await _check_api(db, svc, check, http, limit)
     except TimeoutError:
         return Outcome(False, error="Time-out")
-    except Exception as e:  # een check gooit nooit
+    except Exception as e:  # noqa: BLE001 - een check gooit nooit; de fout gaat naar de log
         return _internal(e)
 
 

@@ -114,7 +114,7 @@ async def collect(db: AsyncSession) -> tuple[list[dict], list[dict]]:
     for h in ready:
         try:
             logins[h.id] = await login_for(db, h, d)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - per host bewaard en straks als fout van die host getoond
             logins[h.id] = e
     # Alles gelezen: de transactie afsluiten, zodat de verbinding terug naar de pool gaat tijdens de SSH-ronde (tot
     # SCAN_TIMEOUT). De hosts blijven bruikbaar (expire_on_commit=False); opslaan gebeurt in een nieuwe transactie.

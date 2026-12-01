@@ -13,6 +13,7 @@ from .. import outside
 from ..db import get_db
 from ..deps import audit, current_user, notify, recent_auth
 from ..integrations import REGISTRY, Integration, IntegrationError, build, calls
+from ..integrations.base import log_unexpected
 from ..integrations.clusterforge import ClusterForge
 from ..integrations.rest import RestApi
 from ..integrations.npm import NginxProxyManager, host_url
@@ -56,7 +57,8 @@ async def _cached(s: Service, kind: str, ttl: int, fn) -> dict:
         result = await fn(_integration(s))
     except IntegrationError as e:
         result = {"error": str(e)}
-    except Exception as e:  # een kapotte API mag het dashboard niet breken
+    except Exception as e:  # noqa: BLE001 - een kapotte API mag het dashboard niet breken; de fout gaat naar de log
+        log_unexpected(f"{s.type} {kind}", e)
         result = {"error": f"Onverwacht antwoord ({type(e).__name__})"}
     if begin >= _since.get(key, float("-inf")):
         # Fouten korter bewaren, zodat een herstelde service snel weer verschijnt.

@@ -4,7 +4,7 @@ import re
 
 import httpx
 
-from .base import Integration, IntegrationError, cell, field
+from .base import Integration, IntegrationError, cell, field, log_unexpected
 
 # "none" betekent bij OPNsense: geen probleem.
 GW_OK = {"none", "online", ""}
@@ -128,8 +128,10 @@ class OPNsense(Integration):
             fw = await self.firmware()
             if fw["count"]:
                 out.append(field("updates", fw["count"], "warn"))
-        except Exception:  # firmware-API is optioneel (rechten)
+        except IntegrationError:  # firmware-API is optioneel (rechten)
             pass
+        except Exception as e:  # noqa: BLE001 - een raar antwoord van de firmware-API breekt de tegel niet
+            log_unexpected("opnsense firmware", e)
         return out
 
     async def detail(self) -> dict:
@@ -147,6 +149,8 @@ class OPNsense(Integration):
                 field("updates", fw["count"], "warn" if fw["count"] else "ok"),
                 field("status", fw["message"] or fw["status"] or "—"),
             ]})
-        except Exception:
+        except IntegrationError:  # firmware-API is optioneel (rechten)
             pass
+        except Exception as e:  # noqa: BLE001 - een raar antwoord van de firmware-API breekt het mini dashboard niet
+            log_unexpected("opnsense firmware", e)
         return {"sections": sections}

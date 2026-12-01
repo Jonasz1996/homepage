@@ -72,7 +72,7 @@ async def collect(db: AsyncSession) -> list[dict]:
     for h in todo:
         try:
             logins[h.id] = await login_for(db, h, d)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - per host bewaard en straks als fout van die host getoond
             logins[h.id] = e
     # Geen transactie open tijdens SSH: de verbinding gaat terug naar de pool (de hosts blijven bruikbaar).
     await db.commit()

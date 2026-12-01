@@ -7,6 +7,7 @@ import time
 from datetime import datetime, timezone
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from .. import logring
@@ -61,7 +62,7 @@ class Worker:
                 hyper = (await db.execute(text(
                     "SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = 'check_results'"
                 ))).scalar()
-            except Exception:
+            except SQLAlchemyError:  # geen TimescaleDB
                 hyper = None
         # TimescaleDB heeft een eigen bewaarbeleid; anders ruimen we zelf op.
         self.self_cleanup = not hyper
