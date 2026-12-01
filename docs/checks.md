@@ -225,6 +225,7 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `json_value` | http, api | de waarde die dat veld moet hebben |
 | `accept` | http | goede statuscodes, bv. `200-299,401` |
 | `follow_redirects` | http | doorverwijzingen volgen |
+| `cache_bust` | http | `true`: een willekeurige `?_cb=` achter het adres, zodat een cache (Cloudflare, een proxy) geen oude pagina geeft |
 | `same_host` | http | oud, niet meer nodig: een doorverwijzing naar een andere host is altijd down |
 | `redirect_ok` | http | `true` = een doorverwijzing naar een andere host is gezond |
 | `timeout` | alle | seconden voor de check opgeeft (1 tot 60) |

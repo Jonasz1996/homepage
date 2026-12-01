@@ -154,3 +154,27 @@ def test_kuma_wat_niet_meekomt():
         assert "geheim" not in json.dumps(row)
     tegels = {s["name"]: s for s in groups[0][1]}
     assert "geheim" not in json.dumps(tegels["basic"]["check"]) + json.dumps(tegels["hdr"]["check"])
+
+
+async def test_cache_buster(monkeypatch):
+    """Nr. 5: elke keer een andere ?_cb=, de rest van het adres blijft."""
+    import httpx
+
+    from app.monitoring import checks
+
+    assert "cache_bust" not in clean_check({"type": "tcp", "target": "h:1", "cache_bust": True})
+    seen = []
+
+    async def fake(target, check, client=None):
+        seen.append(httpx.URL(target))
+        return checks.Outcome(True)
+
+    monkeypatch.setattr(checks, "check_http", fake)
+    check = clean_check({"type": "http", "target": "https://app.example/health?x=1", "cache_bust": True})
+    for _ in range(2):
+        assert (await checks._run_check(check, None)).ok
+    assert all(u.params["x"] == "1" and u.path == "/health" for u in seen)
+    assert len({u.params["_cb"] for u in seen}) == 2
+    await checks._run_check(clean_check({"type": "http", "target": "https://app.example/"}), None)
+    assert "_cb" not in seen[-1].params
+    assert kuma_check({"type": "http", "url": "https://a.example", "cacheBust": True})["cache_bust"] is True

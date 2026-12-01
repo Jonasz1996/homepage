@@ -298,6 +298,8 @@ def _kuma_request(m: dict) -> dict:
         pass
     if str(m.get("maxredirects")) == "0":
         out["follow_redirects"] = False
+    if m.get("cacheBust"):
+        out["cache_bust"] = True
     return out
 
 

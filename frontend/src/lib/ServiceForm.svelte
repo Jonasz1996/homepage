@@ -96,6 +96,7 @@
   let certNotify = $state(c0.cert_notify !== false)
   let accept = $state(c0.accept || (c0.expect_status ? String(c0.expect_status) : ''))
   let followRedirects = $state(c0.follow_redirects !== false)
+  let cacheBust = $state(!!c0.cache_bust)
   // Standaard is een doorverwijzing naar een andere host (de loginpagina) down; dit zet dat uit.
   let redirectOk = $state(!!c0.redirect_ok)
   let checkTimeout = $state(c0.timeout || '')
@@ -226,6 +227,7 @@
         ...(headerName.trim() ? { header_name: headerName.trim(), header_value: headerValue.trim() || null } : {}),
         ...(accept.trim() ? { accept: accept.replace(/\s/g, '') } : {}),
         ...(!followRedirects ? { follow_redirects: false } : {}),
+        ...(cacheBust ? { cache_bust: true } : {}),
         ...(redirectOk ? { redirect_ok: true } : {}),
         ...(!certNotify ? { cert_notify: false } : {}),
         ...(method !== 'GET' ? { method } : {}),
@@ -496,6 +498,7 @@
         <label class="chk"><input type="checkbox" bind:checked={followRedirects} /> doorverwijzingen volgen</label>
         <label class="chk"><input type="checkbox" bind:checked={redirectOk} /> doorverwijzing naar een andere host is gezond (standaard down: dan zie je de loginpagina, niet de app)</label>
         <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt</label>
+        <label class="chk"><input type="checkbox" bind:checked={cacheBust} /> cache omzeilen (een willekeurige <code>?_cb=</code> achter het adres, tegen Cloudflare of een proxy die een oude pagina geeft)</label>
         <details class="req" bind:open={reqOpen}>
           <summary>verzoek: methode, body, headers</summary>
           <div class="grid">

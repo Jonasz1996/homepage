@@ -93,6 +93,8 @@ class CheckIn(BaseModel):
     json_value: str | None = Field(default=None, max_length=200)
     accept: str | None = Field(default=None, max_length=200)
     follow_redirects: bool | None = None
+    # Ronde 20 nr. 5: een willekeurige parameter achter het adres, tegen een cache (Kuma 2.0: cache buster).
+    cache_bust: bool | None = None
     # Down als de pagina naar een andere host doorverwijst (meestal de loginpagina van Authentik).
     same_host: bool | None = None  # oud: een doorverwijzing naar een andere host is nu altijd down
     redirect_ok: bool | None = None
@@ -253,6 +255,8 @@ class CheckIn(BaseModel):
             self.ping_count = self.loss_pct = None
         if self.type != "snmp":
             self.community = self.oid = self.snmp_version = None
+        if self.type != "http":
+            self.cache_bust = None
         if self.type != "http" or not self.header_name:
             self.header_name = self.header_value = None
         if self.retry_interval and self.retry_interval > self.interval:
