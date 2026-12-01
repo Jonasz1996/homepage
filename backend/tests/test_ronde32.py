@@ -119,3 +119,44 @@ async def test_mislukte_login_noemt_de_node(authed, provider):  # noqa: F811
         await agen.aclose()
     err = _target(await _login(authed, provider))[1]["login_error"]
     assert err.endswith(f"(op node {nodesleutel.node_name()})")
+
+
+# --- nr. 7: security ----------------------------------------------------------------------------------------------
+
+async def test_vergeten_en_bewaren_alleen_voor_een_beheerder(authed):
+    from .test_alleen_lezen import _kijker
+    from .test_ronde27 import _bare
+
+    calls = (("DELETE", "/api/health/nodes/hp-x", None), ("PUT", "/api/auth/audit/bewaren", {"dagen": 30}),
+             ("GET", "/api/auth/audit/bewaren", None))
+    tok = (await authed.post("/api/tokens", json={"name": "lees-r32"})).json()["token"]
+    async with _bare() as c:
+        for method, url, body in calls:
+            r = await c.request(method, url, json=body, headers={"Authorization": f"Bearer {tok}"})
+            assert r.status_code in (401, 403), (url, r.status_code)
+    kijker, _ = await _kijker(authed)
+    try:
+        for method, url, body in calls:
+            assert (await kijker.request(method, url, json=body)).status_code == 403, url
+    finally:
+        await kijker.aclose()
+    # Niets veranderd: nog altijd een jaar.
+    assert (await authed.get("/api/auth/audit/bewaren")).json()["dagen"] == 365
+
+
+async def test_rare_waarden_in_de_stand(authed):
+    """Een kapotte of gemanipuleerde stand in de database breekt Gezondheid en de bewaartermijn niet."""
+    agen, db = await _db()
+    try:
+        db.add(AppState(key=nodesleutel.WORKER_KEY, value={"hp": "geen datum"}))
+        db.add(AppState(key="audit_bewaren", value={"dagen": "veel"}))
+        await db.commit()
+    finally:
+        await agen.aclose()
+    assert (await authed.get("/api/health")).status_code == 200
+    assert (await authed.get("/api/auth/audit/bewaren")).json()["dagen"] == 365
+
+
+async def test_nodenaam_in_de_url_veilig(authed):
+    for name in ("..", "%2e%2e%2fapi", "a" * 500, "<script>"):
+        assert (await authed.delete(f"/api/health/nodes/{name}")).status_code in (404, 405)
