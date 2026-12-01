@@ -5,6 +5,22 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 30 (2026-12-01)
+
+Het auditlog beter doorzoekbaar en meeneembaar, Ctrl+K dat onthoudt, en een ClusterForge-sync die stilvalt.
+
+1. [ ] **Auditlog: filteren op IP en gebruiker.** Wat deed dat ene IP, en wat deed die kijker? Met een kolom *wie*.
+2. [ ] **Auditlog als CSV.** Om te bewaren of in een rekenblad te bekijken, met dezelfde filters.
+3. [ ] **Auditlog sneller.** Een index op de soort (migratie 0037): filteren blijft snel met een groot log.
+4. [ ] **Ctrl+K onthoudt je laatste zoekopdrachten.** Leeg zoekveld: de laatste vijf, om aan te klikken.
+5. [ ] **Tegeldetails: adres kopiëren.** Eén knop naast het adres.
+6. [ ] **Aandacht: de ClusterForge-sync loopt niet meer.** Als de laatste poging al twee uur oud is (worker stil),
+   niet alleen als ze mislukt.
+7. [ ] **`/api/healthz` met de versie.** Zabbix ziet zo ook welke versie draait.
+8. [ ] **Security: tests.** CSV zonder formules (geen `=`-injectie), alleen voor een beheerder; filters begrensd.
+9. [ ] **e2e.** Auditlog filteren en CSV; recente zoekopdrachten in Ctrl+K.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 29 (2026-12-01)
 
 Ontkoppelen dat echt ontkoppelt, en API-tokens die je kunt beperken, vernieuwen en afremmen.
