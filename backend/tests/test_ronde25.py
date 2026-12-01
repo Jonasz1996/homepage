@@ -140,3 +140,24 @@ async def test_clusterforge_herstart_tag(authed, cfn):  # noqa: F811 (fixture)
     await db.refresh(await db.get(Service, db1_id))
     assert not {"herstart", "updates"} & set((await db.get(Service, db1_id)).tags)
     await db.close()
+
+
+async def test_security_dashy_export_en_import_links(authed):
+    """Ronde 25 nr. 7: de Dashy-export lekt geen webhook, SNMP-community of notities; geen javascript:-links via een
+    import van homepage.dev (services en bladwijzers)."""
+    pid = (await authed.post("/api/pages", json={"name": "P"})).json()["id"]
+    gid = (await authed.post("/api/groups", json={"page_id": pid, "name": "G"})).json()["id"]
+    for body in ({"name": "Hook", "url": "https://a", "notes": "notitie-geheim",
+                  "check": {"type": "http", "webhook": "https://discord.com/api/webhooks/1/geheimhook"}},
+                 {"name": "Switch", "check": {"type": "snmp", "target": "10.0.0.2", "community": "geheimcommunity",
+                                              "oid": "1.3.6.1.2.1.1.3.0"}}):
+        r = await authed.post("/api/services", json={"group_id": gid, **body})
+        assert r.status_code == 201, r.text
+    text = (await authed.get("/api/export?format=dashy")).text
+    for secret in ("geheimhook", "geheimcommunity", "notitie-geheim", "webhooks"):
+        assert secret not in text
+    bad = "- G:\n    - Svc:\n        href: javascript:alert(1)\n        icon: javascript:alert(2)\n"
+    assert (await authed.post("/api/import", json={"yaml": bad})).status_code == 200
+    lay = (await authed.get("/api/layout")).json()
+    svc = next(s for p in lay["pages"] for g in p["groups"] for s in g["services"] if s["name"] == "Svc")
+    assert not str(svc.get("url") or "").startswith("javascript") and "javascript" not in str(svc.get("icon") or "")
