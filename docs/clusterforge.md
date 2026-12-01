@@ -86,6 +86,22 @@ Wat de sync doet:
 - **Nodes van een cluster**: het mini dashboard van de clustertegel toont ook een tabel met de nodes van dat cluster
   (online, status, rol, updates, herstart), met een link naar de node in ClusterForge.
 
+### Alles wat ClusterForge in ! Aandacht zet
+
+Op een rij (ronde 20). Alles komt uit de laatste sync van het beheer: Aandacht stuurt zelf geen extra vragen naar
+ClusterForge. Loopt de sync mis, dan staat alleen dat erin, geen oude gegevens.
+
+| Punt | Sleutel | Wanneer | Kleur | Een klik opent |
+|------|---------|---------|-------|----------------|
+| Sync lukt niet | `cf-sync` | de sync van de beheerde tegels lukt al een uur niet | oranje | de ClusterForge-tegel |
+| Updates en herstart | `cf-nodes` | nodes van een cluster met beveiligingsupdates of *reboot nodig* (niet in onderhoud) | oranje | de clustertegel |
+| VIP blijft wisselen | `cf-flap` | 3 failovers of meer van één cluster in 24 uur | oranje | de clustertegel |
+| Beveiliging | `cf-soc` | het SOC staat op *verhoogd* (oranje) of *kritiek* (rood) | oranje of rood | de ClusterForge-tegel |
+| Onbeschermde nodes | `cf-unprotected` | het SOC meldt nodes zonder CrowdSec of firewall | oranje | de ClusterForge-tegel |
+| Open incidenten | `cf-incident` | een cluster met een open incident van niveau *hoog* of *kritiek* | rood | de clustertegel |
+
+Elk punt kun je in Aandacht *negeren*; verandert het (een ander aantal, een ander niveau), dan komt het terug.
+
 Een tegel per cluster of per node kan ook met de hand: soort *ClusterForge* met `cluster` = slug, naam of id, of
 `node` = id of hostname. De check wordt rood als het cluster niet gezond is of de node offline (nooit in onderhoud).
 `soc` = true toont het beveiligingsoverzicht.
