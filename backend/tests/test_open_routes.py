@@ -24,6 +24,7 @@ OPEN = {
     "GET /api/openbaar/status", "GET /api/openbaar/status.atom", "GET /api/openbaar/badge/{service_id}.svg",
     "GET /api/openbaar/badge/{service_id}/uptime.svg",
     "GET /api/openbaar/badge/{service_id}/ping.svg",
+    "GET /api/openbaar/badge/{service_id}/certificaat.svg",
     # Websockets controleren de sessie zelf bij het openen.
     "WS /api/ssh/ws/{host_id}", "WS /api/cron/ws/run/{job_id}", "WS /api/cron/ws/tail/{target}",
 }

@@ -67,7 +67,7 @@
     7 dagen. Geen adressen, fouten of notities. Staat Authentik als forward-auth voor het dashboard in NPM, zet daar dan
     een uitzondering voor <code>/status</code>, <code>/api/openbaar/</code> en <code>/assets/</code> als het ook zonder
     login moet (zie de handleiding <code>docs/statuspagina.md</code>). Per tegel
-    op de pagina kan je een sectie geven (een kop, zoals de groepen bij Uptime Kuma). Per tegel is er ook een badge (status en uptime) voor een README of wiki, en de storingen staan ook in een feed:
+    op de pagina kan je een sectie geven (een kop, zoals de groepen bij Uptime Kuma). Per tegel zijn er ook badges (status, uptime, ping en certificaat) voor een README of wiki, en de storingen staan ook in een feed:
     <code>/api/openbaar/status.atom</code>.</p>
   {#if error}<p class="e">{error}</p>{/if}
   {#if cfg}
@@ -102,8 +102,9 @@
             {/if}
             {#if badgeFor === s.id}
               <div class="badge">
-                <img src="/api/openbaar/badge/{s.id}.svg" alt="status" /> <img src="/api/openbaar/badge/{s.id}/uptime.svg" alt="uptime" /> <img src="/api/openbaar/badge/{s.id}/ping.svg" alt="ping" />
-                <CopyCmd cmd={`![status](${origin}/api/openbaar/badge/${s.id}.svg) ![uptime](${origin}/api/openbaar/badge/${s.id}/uptime.svg) ![ping](${origin}/api/openbaar/badge/${s.id}/ping.svg)`} />
+                <img src="/api/openbaar/badge/{s.id}.svg" alt="status" /> <img src="/api/openbaar/badge/{s.id}/uptime.svg" alt="uptime" /> <img src="/api/openbaar/badge/{s.id}/ping.svg" alt="ping" /> <img src="/api/openbaar/badge/{s.id}/certificaat.svg" alt="certificaat" />
+                <CopyCmd cmd={`![status](${origin}/api/openbaar/badge/${s.id}.svg) ![uptime](${origin}/api/openbaar/badge/${s.id}/uptime.svg) ![ping](${origin}/api/openbaar/badge/${s.id}/ping.svg) ![certificaat](${origin}/api/openbaar/badge/${s.id}/certificaat.svg)`} />
+                <p class="help">Met <code>?label=</code> een eigen tekst links; uptime ook over <code>?dagen=7</code> of <code>30</code>, ping over <code>?uur=24</code>.</p>
               </div>
             {/if}
           </li>

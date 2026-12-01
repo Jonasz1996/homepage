@@ -78,13 +78,22 @@ Een test (`test_statuspagina.py`) controleert dat bij elke wijziging.
 
 ## Badges
 
-Per tegel op de pagina zijn er drie badges (SVG), bv. voor een README of wiki:
+Per tegel op de pagina zijn er vier badges (SVG), zoals in Uptime Kuma, bv. voor een README of wiki:
 
 | Badge | Adres | Kleur |
 |---|---|---|
 | status | `/api/openbaar/badge/<id>.svg` | groen up, rood down, oranje onderhoud, grijs `?` |
 | uptime (24 uur) | `/api/openbaar/badge/<id>/uptime.svg` | groen vanaf 99%, oranje vanaf 95%, anders rood |
 | ping (gemiddelde, laatste uur) | `/api/openbaar/badge/<id>/ping.svg` | groen onder 500 ms, oranje onder 2 s, anders rood |
+| certificaat (dagen geldig) | `/api/openbaar/badge/<id>/certificaat.svg` | groen vanaf 14 dagen, oranje vanaf 3, anders rood; grijs `—` zonder certificaat |
+
+Parameters (ronde 19):
+
+- `?label=Mijn tekst`: een eigen tekst links op de badge (hoogstens 40 tekens), in plaats van de naam van de tegel.
+- `uptime.svg?dagen=7` of `?dagen=30`: de uptime over 7 of 30 dagen (standaard 24 uur).
+- `ping.svg?uur=24`: de gemiddelde responstijd over 24 uur (standaard het laatste uur).
+
+De certificaatbadge toont wat de check zag: een HTTPS-check, of een TCP- of protocolcheck met TLS.
 
 De markdown vind je in het venster: zet een vinkje bij de tegel, *Opslaan*, en klik dan op **badge** naast de tegel.
 Op de badge staat de naam die je voor de pagina koos.

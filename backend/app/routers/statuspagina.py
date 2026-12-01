@@ -17,7 +17,7 @@ from collections import deque
 from html import escape
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -390,7 +390,13 @@ async def _badge_data(db: AsyncSession, service_id: int) -> dict:
     # Gemiddelde responstijd van het laatste uur, voor de ping-badge (ronde 3 nr. 2). Alleen voor de badges: de
     # statuspagina zelf toont geen milliseconden.
     hour = await rollup.totals(db, datetime.now(timezone.utc) - timedelta(hours=1), service_id=service_id, hourly=False)
-    data = {**found[0][1], "ms_1h": hour[(service_id, 0)].avg if (service_id, 0) in hour else None}
+    # Ronde 19 nr. 2: ook over 24 uur (Kuma: duration), en (nr. 1) tot wanneer het certificaat geldt.
+    day = await rollup.totals(db, datetime.now(timezone.utc) - timedelta(hours=24), service_id=service_id,
+                              hourly=False)
+    state = (await db.execute(select(ServiceState).where(ServiceState.service_id == service_id))).scalar_one_or_none()
+    data = {**found[0][1], "ms_1h": hour[(service_id, 0)].avg if (service_id, 0) in hour else None,
+            "ms_24h_badge": day[(service_id, 0)].avg if (service_id, 0) in day else None,
+            "cert_expires": _utc(state.cert_expires_at) if state is not None else None}
     if len(_badge_cache) > 500:
         _badge_cache.clear()
     _badge_cache[key] = (time.monotonic() + CACHE_S, data)
@@ -402,19 +408,36 @@ def _svg(body: str) -> Response:
                     headers={"Cache-Control": f"public, max-age={CACHE_S}", "X-Content-Type-Options": "nosniff"})
 
 
+def _label(label: str | None, default: str) -> str:
+    """Ronde 19 nr. 3 (Kuma: label): een eigen tekst links op de badge, anders de naam van de tegel."""
+    text = " ".join((label or "").split())[:40]
+    return text or default
+
+
+Label = Query(default=None, max_length=200)
+
+
 @router.get("/api/openbaar/badge/{service_id}.svg", dependencies=[Depends(public_rate)])
-async def badge_status(service_id: int, db: AsyncSession = Depends(get_db)):
+async def badge_status(service_id: int, label: str | None = Label, db: AsyncSession = Depends(get_db)):
     x = await _badge_data(db, service_id)
-    label = {"up": "up", "down": "down", "onderhoud": "onderhoud", "onbekend": "?"}[x["status"]]
-    return _svg(badge_svg(x["name"], label, _COLORS[x["status"]]))
+    value = {"up": "up", "down": "down", "onderhoud": "onderhoud", "onbekend": "?"}[x["status"]]
+    return _svg(badge_svg(_label(label, x["name"]), value, _COLORS[x["status"]]))
+
+
+# Ronde 19 nr. 2: de periode van de uptime-badge (Kuma: duration), in dagen.
+UPTIME_DAYS = {1: ("uptime_24h", "24 u"), 7: ("uptime_7d", "7 d"), 30: ("uptime_30d", "30 d")}
 
 
 @router.get("/api/openbaar/badge/{service_id}/uptime.svg", dependencies=[Depends(public_rate)])
-async def badge_uptime(service_id: int, db: AsyncSession = Depends(get_db)):
+async def badge_uptime(service_id: int, dagen: int = 1, label: str | None = Label, db: AsyncSession = Depends(get_db)):
+    if dagen not in UPTIME_DAYS:
+        raise HTTPException(422, "dagen is 1, 7 of 30")
     x = await _badge_data(db, service_id)
-    up = x.get("uptime_24h")
+    key, period = UPTIME_DAYS[dagen]
+    up = x.get(key)
     color = "#8b949e" if up is None else "#3fb950" if up >= 0.99 else "#d29922" if up >= 0.95 else "#e5534b"
-    return _svg(badge_svg(f"{x['name']} 24 u", "—" if up is None else f"{up * 100:.2f}%".replace(".00%", "%"), color))
+    return _svg(badge_svg(_label(label, f"{x['name']} {period}"),
+                          "—" if up is None else f"{up * 100:.2f}%".replace(".00%", "%"), color))
 
 
 PING_WARN_MS = 500
@@ -422,9 +445,30 @@ PING_ERR_MS = 2000
 
 
 @router.get("/api/openbaar/badge/{service_id}/ping.svg", dependencies=[Depends(public_rate)])
-async def badge_ping(service_id: int, db: AsyncSession = Depends(get_db)):
+async def badge_ping(service_id: int, uur: int = 1, label: str | None = Label, db: AsyncSession = Depends(get_db)):
+    if uur not in (1, 24):
+        raise HTTPException(422, "uur is 1 of 24")
     x = await _badge_data(db, service_id)
-    ms = x.get("ms_1h")
+    ms = x.get("ms_1h" if uur == 1 else "ms_24h_badge")
     color = ("#8b949e" if ms is None else "#3fb950" if ms < PING_WARN_MS else "#d29922" if ms < PING_ERR_MS
              else "#e5534b")
-    return _svg(badge_svg(f"{x['name']} ping", "—" if ms is None else f"{ms:.0f} ms", color))
+    name = f"{x['name']} ping" + (" 24 u" if uur == 24 else "")
+    return _svg(badge_svg(_label(label, name), "—" if ms is None else f"{ms:.0f} ms", color))
+
+
+CERT_WARN_DAYS = 14
+CERT_ERR_DAYS = 3
+
+
+@router.get("/api/openbaar/badge/{service_id}/certificaat.svg", dependencies=[Depends(public_rate)])
+async def badge_cert(service_id: int, label: str | None = Label, db: AsyncSession = Depends(get_db)):
+    """Ronde 19 nr. 1 (Kuma: cert-exp): hoeveel dagen het certificaat van de tegel nog geldt."""
+    x = await _badge_data(db, service_id)
+    until = x.get("cert_expires")
+    name = _label(label, f"{x['name']} certificaat")
+    if until is None:
+        return _svg(badge_svg(name, "—", "#8b949e"))
+    days = int((until - datetime.now(timezone.utc)).total_seconds() // 86400)
+    color = "#3fb950" if days >= CERT_WARN_DAYS else "#d29922" if days >= CERT_ERR_DAYS else "#e5534b"
+    value = "verlopen" if days < 0 else "1 dag" if days == 1 else f"{days} dagen"
+    return _svg(badge_svg(name, value, color))
