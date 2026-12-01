@@ -70,3 +70,31 @@ async def test_cf_sync_stil(authed):
     await agen.aclose()
     (it,) = keys(await authed.get("/api/attention"))  # alleen "stil", niet ook de oude fout
     assert it["key"] == "cf-sync-stil" and it["level"] == "warn" and "worker" in it["text"]
+
+
+# --- nr. 8: security ------------------------------------------------------------------------------------------------
+
+async def test_audit_csv_zonder_formules(authed):
+    await _log(("=HYPERLINK(\"http://x\")", "+31", "jonas"), ("@SUM(1)", "-1", None))
+    text = (await authed.get("/api/auth/audit.csv?action=")).text
+    for line in text.split("\r\n")[1:]:
+        for cel in line.split(","):
+            assert not cel.lstrip('"').startswith(("=", "+", "-", "@")), line
+    assert "'=HYPERLINK" in text and "'+31" in text and "'@SUM(1)" in text
+
+
+async def test_audit_csv_niet_voor_kijker_of_token(authed):
+    from .test_ronde27 import _bare
+    tok = (await authed.post("/api/tokens", json={"name": "lees"})).json()["token"]
+    async with _bare() as c:
+        r = await c.get("/api/auth/audit.csv", headers={"Authorization": f"Bearer {tok}"})
+        assert r.status_code == 403
+        r = await c.get("/api/auth/audit", headers={"Authorization": f"Bearer {tok}"})
+        assert r.status_code == 403
+
+
+async def test_audit_filters_begrensd(authed):
+    lang = "x" * 5000
+    for q in (f"ip={lang}", f"wie={lang}", f"action={lang}"):
+        assert (await authed.get(f"/api/auth/audit?{q}")).status_code == 200
+        assert (await authed.get(f"/api/auth/audit.csv?{q}")).status_code == 200
