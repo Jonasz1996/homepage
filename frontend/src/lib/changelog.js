@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 228,
+    datum: '2026-12-01',
+    titel: 'ClusterForge en de statuspagina',
+    items: ['Nodetegels van ClusterForge krijgen #herstart of #updates als ClusterForge dat meldt. Bij een storing staat die ook in de titel van het tabblad van /status.'],
+    instellen: [],
+  },
+  {
+    nr: 227,
+    datum: '2026-12-01',
+    titel: 'Authentik: tokens die nooit verlopen',
+    items: ['Het mini dashboard van Authentik toont API-tokens en app-wachtwoorden zonder vervaldatum.'],
+    instellen: ['Het token heeft het recht view_token nodig.'],
+  },
+  {
+    nr: 226,
+    datum: '2026-12-01',
+    titel: 'homepage.dev-bladwijzers en Dashy-export',
+    items: ['Importeren kent nu ook de bookmarks.yaml van homepage.dev. In de bewerkmodus exporteer je alles als conf.yml van Dashy.'],
+    instellen: [],
+  },
+  {
+    nr: 225,
+    datum: '2026-12-01',
+    titel: 'Zoeken op de stand',
+    items: ['In Ctrl+K vind je met is:down, is:up, is:onderhoud, is:pauze en is:zondercheck de tegels in die stand, ook samen met #tag. Typ help voor alle zoektips.'],
+    instellen: [],
+  },
+  {
     nr: 224,
     datum: '2026-12-01',
     titel: 'ClusterForge-rol en de statuspagina',
