@@ -566,6 +566,76 @@ def parse_dashy(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     return [(str(title or "Dashy")[:80], groups)]
 
 
+# --- Homarr (ronde 22 nr. 5) ---------------------------------------------------------------------------------------
+# De config van een bord in Homarr 0.x (data/configs/<naam>.json): {"categories": [{"id", "name"}], "apps": [{"name",
+# "url", "behaviour": {"externalUrl"}, "network": {"enabledStatusChecker", "statusCodes"}, "appearance": {"iconUrl"},
+# "area": {"type": "category", "properties": {"id"}}}]}. url is het adres binnen (de statuscheck), externalUrl wat je
+# aanklikt.
+HOMARR = "Homarr"
+_HOMARR_ICON = re.compile(r"dashboard-icons(?:@[^/]+)?/(?:png|svg|webp)/([a-z0-9._-]+?)\.(?:png|svg|webp)$", re.I)
+
+
+def is_homarr(data) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("apps"), list) and (
+        "categories" in data or "wrappers" in data or "schemaVersion" in data)
+
+
+def _homarr_icon(v) -> str | None:
+    """Een icoon van dashboard-icons wordt zijn naam (zoals hier); een ander http(s)-adres blijft, een pad op de
+    Homarr-server niet."""
+    v = str(v or "").strip()
+    if m := _HOMARR_ICON.search(v):
+        return m.group(1).lower()
+    return v[:500] if v.lower().startswith(("http://", "https://")) else None
+
+
+def _homarr_service(app: dict) -> dict | None:
+    name = str(app.get("name") or "").strip()
+    if not name:
+        return None
+    behaviour = app.get("behaviour") if isinstance(app.get("behaviour"), dict) else {}
+    network = app.get("network") if isinstance(app.get("network"), dict) else {}
+    appearance = app.get("appearance") if isinstance(app.get("appearance"), dict) else {}
+    inner = _clean_url(app.get("url"))
+    url = _clean_url(behaviour.get("externalUrl")) or inner
+    svc = {"name": name[:80], "url": url, "icon": _homarr_icon(appearance.get("iconUrl")), "type": "link",
+           "check": {}, "config": {}, "secrets": {}}
+    if network.get("enabledStatusChecker") and inner:
+        check = {"type": "http", "target": inner, "interval": 60}
+        codes = [str(c) for c in network.get("statusCodes") or [] if str(c).isdigit() and str(c) != "200"]
+        if codes:
+            check["accept"] = ",".join(codes[:20])
+        svc["check"] = check
+    return svc
+
+
+def parse_homarr(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
+    cats = {c.get("id"): str(c.get("name") or HOMARR)[:80] for c in data.get("categories") or []
+            if isinstance(c, dict)}
+    order = [c.get("id") for c in sorted((c for c in data.get("categories") or [] if isinstance(c, dict)),
+                                         key=lambda c: _kuma_int(c.get("position"), 0, 0, 10**6))]
+    apps = data.get("apps") or []
+    if len(apps) > IMPORT_MAX_SERVICES:
+        raise _too_big(len(apps), IMPORT_MAX_SERVICES, "tegels")
+    groups: dict[str, list[dict]] = {}
+    for a in apps:
+        if not isinstance(a, dict):
+            continue
+        area = a.get("area") if isinstance(a.get("area"), dict) else {}
+        props = area.get("properties") if isinstance(area.get("properties"), dict) else {}
+        group = cats.get(props.get("id"), HOMARR) if area.get("type") == "category" else HOMARR
+        if svc := _homarr_service(a):
+            groups.setdefault(group, []).append(svc)
+    if not groups:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Geen apps in deze config van Homarr")
+    if len(groups) > IMPORT_MAX_GROUPS:
+        raise _too_big(len(groups), IMPORT_MAX_GROUPS, "groepen")
+    rank = {cats[i]: n for n, i in enumerate(order) if i in cats}
+    named = sorted(groups.items(), key=lambda kv: (kv[0] != HOMARR, rank.get(kv[0], 10**6)))
+    cfg = data.get("configProperties") if isinstance(data.get("configProperties"), dict) else {}
+    return [(str(cfg.get("name") or HOMARR)[:80], named)]
+
+
 # --- Bladwijzers (ronde 15 nr. 1) ---------------------------------------------------------------------------------
 # Het HTML-bestand dat Firefox, Chrome en Edge exporteren (Netscape-formaat): <DT><H3>map</H3><DL> ... <DT><A HREF>.
 # Elke map (met zijn pad) wordt een groep; bladwijzers buiten een map komen in "Bladwijzers". Alleen http(s).
@@ -652,6 +722,8 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         return parse_kuma(data)
     if isinstance(data, dict) and "sections" in data:
         return parse_dashy(data)
+    if is_homarr(data):
+        return parse_homarr(data)
     if isinstance(data, dict) and "pages" in data:
         pages = []
         raw = data.get("pages") or []
@@ -684,7 +756,7 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         groups: list = []
         _walk_homepage(data, "", groups)
         return [("", groups)]
-    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma, Dashy of bladwijzers (HTML)")
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma, Dashy, Homarr of bladwijzers (HTML)")
 
 
 PREVIEW_MAX = 500
