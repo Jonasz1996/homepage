@@ -68,3 +68,49 @@ async def test_clusterforge_nodetags(authed, cfn):  # noqa: F811 (fixture)
     await db.refresh(await db.get(Service, db1_id))
     assert (await db.get(Service, db1_id)).tags == ["clusterforge", "databasecluster", "prod"]
     await db.close()
+
+
+HOMARR_CFG = {
+    "schemaVersion": 2, "configProperties": {"name": "thuis"},
+    "categories": [{"id": "c2", "name": "Infra", "position": 2}, {"id": "c1", "name": "Media", "position": 1}],
+    "wrappers": [{"id": "default", "position": 0}],
+    "apps": [
+        {"id": "a1", "name": "Plex", "url": "http://192.168.0.50:32400", "behaviour": {"externalUrl": "https://plex.example"},
+         "network": {"enabledStatusChecker": True, "statusCodes": ["200", "401"]},
+         "appearance": {"iconUrl": "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/plex.png"},
+         "area": {"type": "category", "properties": {"id": "c1"}}},
+        {"id": "a2", "name": "PVE", "url": "https://pve.example:8006", "behaviour": {"externalUrl": ""},
+         "network": {"enabledStatusChecker": False}, "appearance": {"iconUrl": "/icons/pve.png"},
+         "area": {"type": "category", "properties": {"id": "c2"}}},
+        {"id": "a3", "name": "Los", "url": "javascript:alert(1)", "area": {"type": "wrapper", "properties": {"id": "default"}},
+         "appearance": {"iconUrl": "https://example.com/x.svg"}},
+        {"id": "a4", "name": ""},
+    ],
+    "widgets": [],
+}
+
+
+def test_homarr_parse():
+    from app.routers.importexport import _homarr_icon, is_homarr, parse_homarr
+
+    assert is_homarr(HOMARR_CFG) and not is_homarr({"apps": []}) and not is_homarr([])
+    assert _homarr_icon("https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons@main/svg/Home-Assistant.svg") == "home-assistant"
+    assert _homarr_icon("/icons/x.png") is None and _homarr_icon("data:image/png;base64,AA") is None
+    [(page, groups)] = parse_homarr(HOMARR_CFG)
+    assert page == "thuis" and [g for g, _ in groups] == ["Homarr", "Media", "Infra"]
+    by = {s["name"]: s for _, ss in groups for s in ss}
+    assert by["Plex"]["url"] == "https://plex.example" and by["Plex"]["icon"] == "plex"
+    assert by["Plex"]["check"] == {"type": "http", "target": "http://192.168.0.50:32400", "interval": 60, "accept": "401"}
+    assert by["PVE"]["url"] == "https://pve.example:8006" and by["PVE"]["check"] == {} and by["PVE"]["icon"] is None
+    assert by["Los"]["url"] is None and by["Los"]["icon"] == "https://example.com/x.svg"
+
+
+async def test_homarr_import(authed):
+    import json
+
+    r = (await authed.post("/api/import/preview", json={"yaml": json.dumps(HOMARR_CFG)})).json()
+    assert r["services"] == 3 and r["checks"] == 1
+    assert (await authed.post("/api/import", json={"yaml": json.dumps(HOMARR_CFG)})).status_code == 200
+    layout = (await authed.get("/api/layout")).json()
+    page = next(p for p in layout["pages"] if p["name"] == "thuis")
+    assert [g["name"] for g in page["groups"]] == ["Homarr", "Media", "Infra"]
