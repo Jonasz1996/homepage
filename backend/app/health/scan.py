@@ -34,7 +34,7 @@ async def settings(db: AsyncSession) -> dict:
 
 
 def _fp(h: SshHost) -> str:
-    return hashlib.sha1((h.host_key or f"{h.host}:{h.port}").encode()).hexdigest()[:12]
+    return hashlib.sha1((h.host_key or f"{h.host}:{h.port}").encode(), usedforsecurity=False).hexdigest()[:12]
 
 
 async def probe_host(h: SshHost, login) -> dict:

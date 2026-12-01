@@ -78,7 +78,8 @@ _OP_SESSIE = {
     "buiten": lambda request, user, db: outside.state(request=request, user=user, db=db),
     "aandacht": lambda request, user, db: attention.overview(user=user, db=db),
 }
-assert set(_OP_SESSIE) | {"widgets"} == set(DELEN)
+if set(_OP_SESSIE) | {"widgets"} != set(DELEN):  # ook met python -O: elk deel moet een bron hebben
+    raise RuntimeError("overzicht: DELEN en _OP_SESSIE lopen uiteen")
 
 # Hoe lang elk deel duurde, in ms, de laatste METINGEN keer (ronde 4 nr. 9, zoals Aandacht in ronde 3 nr. 9). De
 # diagnose toont het, traagste eerst; trager dan TRAAG_MS komt in de log. Voor de tegels: de hele berekening (ook als

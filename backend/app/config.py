@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     # Eén tijdzone voor alles (gepland onderhoud, het noodplan, meldingen, rapporten), los van die van de container.
     timezone: str = "Europe/Brussels"
     # Syslog-ontvanger (fase 6).
-    syslog_bind: str = "0.0.0.0"
+    syslog_bind: str = "0.0.0.0"  # noqa: S104 (syslog van alle hosts op het LAN; nginx en de firewall staan ervoor)
     syslog_port: int = 514
     # Alleen berichten van deze netwerken aannemen (komma-gescheiden).
     syslog_allow: str = "192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,127.0.0.0/8"

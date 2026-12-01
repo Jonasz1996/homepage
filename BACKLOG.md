@@ -43,7 +43,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    (Eerst gepland: een DNS-check met een verwacht antwoord. Dat bestond al via `expect`.)
 5. [x] (#200) **UX: een voorvertoning bij de Kuma-import.** Voor het bewaren: welke tegels erbij komen, met welke check, en
    welke monitors overgeslagen worden en waarom.
-6. [ ] **Security: ruff S (bandit).** De security-regels van ruff aanzetten en nakijken: subprocess, tempfiles, hashes,
+6. [x] (#201) **Security: ruff S (bandit).** De security-regels van ruff aanzetten en nakijken: subprocess, tempfiles, hashes,
    XML, ... Echte problemen oplossen, de rest met uitleg uitzetten.
    (Eerst gepland: inlogpogingen per IP beperken. Dat bestond al.)
 7. [ ] **Performance: de outposts van Authentik tegelijk.** De Authentik-tegel vraagt de gezondheid van elke outpost

@@ -105,7 +105,8 @@ async def create_viewer(data: ViewerIn, request: Request, user: User = Depends(r
     n = (await db.execute(select(func.count()).select_from(User).where(User.role == viewer.KIJKER))).scalar_one()
     if n >= MAX_VIEWERS:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Hoogstens {MAX_VIEWERS} alleen-lezen accounts")
-    u = User(username=name, password_hash="!", role=viewer.KIJKER)
+    # "!" is geen geldige hash: zo kan niemand inloggen tot _temp_password er een echt wachtwoord zet.
+    u = User(username=name, password_hash="!", role=viewer.KIJKER)  # noqa: S106
     pw = await _temp_password(u)
     db.add(u)
     await db.flush()

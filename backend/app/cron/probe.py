@@ -122,11 +122,11 @@ def _blocks(text: str) -> list[tuple[str, str, list[str]]]:
 
 
 def h(*parts: str) -> str:
-    return hashlib.sha1("\x1f".join(parts).encode()).hexdigest()[:16]
+    return hashlib.sha1("\x1f".join(parts).encode(), usedforsecurity=False).hexdigest()[:16]
 
 
 def wid_for(key: str) -> str:
-    return hashlib.sha1(key.encode()).hexdigest()[:10]
+    return hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:10]
 
 
 # --- Cronregels -------------------------------------------------------------------

@@ -18,7 +18,7 @@ from ..models import ApiConnection, AppState, AuditLog, Service, Session, SshHos
 from ..ssh_pin import STATE_KEY as PIN_KEY
 from .selfcheck import KEY_STALE, STATE_KEY as SELF_KEY
 
-SECRET_SAVED = "secret_key_saved"
+SECRET_SAVED = "secret_key_saved"  # noqa: S105 (naam van een instelling, geen wachtwoord)
 # Rechten waarmee een Proxmox-token iets kan veranderen. Een leestoken hoort er geen te hebben.
 WRITE_PRIVS = {
     "VM.PowerMgmt", "VM.Snapshot", "VM.Snapshot.Rollback", "VM.Allocate", "VM.Clone", "VM.Migrate", "VM.Backup",

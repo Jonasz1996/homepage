@@ -594,7 +594,7 @@ async def endpoint_hosts(db: AsyncSession) -> list[tuple[str, str]]:
     for s in (await db.execute(select(PushSubscription))).scalars():
         try:
             host = urlsplit(decrypt_json(s.data).get("endpoint") or "").hostname
-        except Exception:  # sleutel gewisseld of kapotte rij: dan niet in de lijst
+        except Exception:  # noqa: S112 (sleutel gewisseld of kapotte rij: dan niet in de lijst)
             continue
         if host:
             out.append((host, s.label))

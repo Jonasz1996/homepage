@@ -258,7 +258,7 @@ def lan_only(acl: dict) -> tuple[bool, str]:
         return False, "laat niemand toe"
     for c in allow:
         addr = str(c.get("address") or "").strip()
-        if addr in ("all", "0.0.0.0/0", "::/0", "0.0.0.0", "::"):
+        if addr in ("all", "0.0.0.0/0", "::/0", "0.0.0.0", "::"):  # noqa: S104 (een ACL lezen, niet binden)
             return False, f"laat {addr} toe"
         if not _home_net(addr):
             return False, f"laat {addr} toe (geen LAN- of VPN-adres)"

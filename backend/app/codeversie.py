@@ -18,7 +18,7 @@ def fingerprint() -> str:
     except OSError:
         return "?"
     raw = f"{len(files)}:{max((s.st_mtime_ns for s in files), default=0)}:{sum(s.st_size for s in files)}"
-    return hashlib.sha1(raw.encode()).hexdigest()[:12]
+    return hashlib.sha1(raw.encode(), usedforsecurity=False).hexdigest()[:12]
 
 
 STARTED = fingerprint()
