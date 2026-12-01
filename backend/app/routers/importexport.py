@@ -267,7 +267,7 @@ def kuma_check(m: dict) -> dict | None:
         check.update(type="http", target=_clean_url(m.get("url")))
         if m.get("ignoreTls"):
             check["insecure"] = True
-        if str(m.get("method") or "").upper() in HTTP_METHODS[1:]:
+        if str(m.get("method") or "").upper() in HTTP_METHODS:
             check["method"] = str(m["method"]).upper()
         codes = [str(c) for c in (m.get("accepted_statuscodes") or []) if str(c) != "200-299"]
         if codes:

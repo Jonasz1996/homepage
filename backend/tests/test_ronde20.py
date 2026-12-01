@@ -70,5 +70,5 @@ async def test_methodes(method):
 def test_kuma_methodes():
     for m in ("put", "PATCH", "DELETE", "OPTIONS", "HEAD"):
         assert kuma_check({"type": "http", "url": "https://a.example", "method": m})["method"] == m.upper()
-    assert "method" not in kuma_check({"type": "http", "url": "https://a.example", "method": "GET"})
+    assert kuma_check({"type": "http", "url": "https://a.example", "method": "GET"})["method"] == "GET"
     assert "method" not in kuma_check({"type": "http", "url": "https://a.example", "method": "TRACE"})
