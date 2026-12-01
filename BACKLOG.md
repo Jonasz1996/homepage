@@ -33,7 +33,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    authenticator (TOTP, WebAuthn, ...) hebben.
 3. [ ] **ClusterForge: open incidenten in Aandacht.** Een cluster met een open incident van niveau hoog of kritiek
    staat in Aandacht, met het cluster en het aantal.
-4. [ ] **Ontbrekende feature: exporteren naar homepage.dev.** De pagina's als `services.yaml` van homepage.dev, om
+4. [x] **Ontbrekende feature: exporteren naar homepage.dev.** De pagina's als `services.yaml` van homepage.dev, om
    tegels te delen met wie dat gebruikt.
 5. [ ] **UX: zoeken in de voorvertoning.** Een zoekveld boven een lange voorvertoning (bv. honderden bladwijzers).
 6. [ ] **Security: export in de auditlog.** Elke export (alles, een pagina of homepage.dev) komt in de auditlog.
