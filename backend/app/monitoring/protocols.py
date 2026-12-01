@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import os
+import ssl
 import struct
 import time
 from collections.abc import Awaitable, Callable
@@ -330,6 +331,11 @@ async def check_websocket(target: str, check: dict) -> Outcome:
         return Outcome(False, error=str(e))
     except (asyncio.TimeoutError, TimeoutError):
         return Outcome(False, error="Time-out")
+    except ssl.SSLCertVerificationError as e:
+        return Outcome(False, error=f"Certificaat niet vertrouwd ({e.verify_message}): vul de naam op het certificaat "
+                                    "in, of kies certificaatfouten negeren"[:300])
+    except ssl.SSLError as e:
+        return Outcome(False, error=f"TLS mislukt ({e.reason or e}): spreekt deze poort wel TLS?"[:300])
     except OSError as e:
         return Outcome(False, error=_short(e))
     finally:
@@ -368,6 +374,11 @@ async def check_protocol(kind: str, target: str, check: dict) -> Outcome:
         return Outcome(False, error=str(e)[:300])
     except (asyncio.TimeoutError, TimeoutError):
         return Outcome(False, error="Time-out")
+    except ssl.SSLCertVerificationError as e:
+        return Outcome(False, error=f"Certificaat niet vertrouwd ({e.verify_message}): vul de naam op het certificaat "
+                                    "in, of kies certificaatfouten negeren"[:300])
+    except ssl.SSLError as e:
+        return Outcome(False, error=f"TLS mislukt ({e.reason or e}): spreekt deze poort wel TLS?"[:300])
     except OSError as e:
         return Outcome(False, error=_short(e))
     finally:
