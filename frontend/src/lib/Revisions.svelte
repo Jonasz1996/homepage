@@ -15,7 +15,12 @@
   }
 
   async function restore(r) {
-    if (!(await ask(`Layout terugzetten naar "${r.summary}" (${fmt(r.created_at)})?`, { ok: 'Terugzetten', danger: true }))) return
+    // Ronde 23 nr. 2: wat het terugzetten t.o.v. nu verandert, in de vraag zelf.
+    let lines = []
+    try { lines = (await api(`/revisions/${r.id}/diff?tegen=nu`)).changes } catch { /* dan zonder lijst */ }
+    const text = `Layout terugzetten naar "${r.summary}" (${fmt(r.created_at)})?` +
+      (lines.length ? ' Dit verandert er t.o.v. nu:' : ' Er verandert niets t.o.v. nu.')
+    if (!(await ask(text, { ok: 'Terugzetten', danger: true, lines }))) return
     try {
       // Zet de oude versie checks stil (gepauzeerd, verwijderd, meldingen uit), dan vraagt dat een recente 2FA.
       await withReauth(() => api(`/revisions/${r.id}/restore`, { method: 'POST' }))

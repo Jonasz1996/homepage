@@ -14,7 +14,7 @@ function open(d) {
 
 /**
  * Vraagt een bevestiging; geeft true (OK) of false (Annuleren, Escape, terug).
- * opts: title, ok (tekst van de knop), danger (rode knop).
+ * opts: title, ok (tekst van de knop), danger (rode knop), lines (een lijst onder de vraag, bv. wat er verandert).
  */
 export const ask = (text, opts = {}) => open({ kind: 'ask', text, ...opts })
 
