@@ -33,3 +33,70 @@ async def test_terugzetten_toont_wat_verandert(authed):
     cur = (await authed.get("/api/revisions")).json()[0]["id"]
     assert (await authed.get(f"/api/revisions/{cur}/diff?tegen=nu")).json()["changes"] == []
     assert (await authed.get(f"/api/revisions/{cur}/diff?tegen=x")).status_code == 422
+
+
+GLANCE = """
+server:
+  port: 8080
+pages:
+  - name: Home
+    columns:
+      - size: small
+        widgets:
+          - type: calendar
+          - type: bookmarks
+            groups:
+              - title: Werk
+                links:
+                  - title: Mail
+                    url: https://mail.example
+                    icon: si:gmail
+              - links:
+                  - title: Kaal
+                    url: https://kaal.example
+      - size: full
+        widgets:
+          - type: group
+            widgets:
+              - type: monitor
+                title: Diensten
+                sites:
+                  - title: Jellyfin
+                    url: https://jelly.example
+                    check-url: http://192.168.0.5:8096
+                    icon: di:jellyfin
+                    allow-insecure: true
+                    alt-status-codes: [403]
+                  - title: Raar
+                    url: javascript:alert(1)
+                    icon: auto-invert mdi:server
+  - name: Leeg
+    columns: []
+"""
+
+
+def test_glance_parse():
+    import yaml
+
+    from app.routers.importexport import _glance_icon, is_glance, parse_glance
+
+    data = yaml.safe_load(GLANCE)
+    assert is_glance(data) and not is_glance({"pages": [{"name": "x", "groups": []}]})
+    assert _glance_icon("sh:proxmox") == "sh-proxmox" and _glance_icon("/assets/x.png") is None
+    [(page, groups)] = parse_glance(data)
+    assert page == "Home" and [g for g, _ in groups] == ["Werk", "Bladwijzers", "Diensten"]
+    by = {s["name"]: s for _, ss in groups for s in ss}
+    assert by["Mail"]["icon"] == "si-gmail" and by["Mail"]["check"] == {}
+    assert by["Jellyfin"]["icon"] == "jellyfin"
+    assert by["Jellyfin"]["check"] == {"type": "http", "target": "http://192.168.0.5:8096", "interval": 60,
+                                       "insecure": True, "accept": "403"}
+    assert by["Raar"]["url"] is None and by["Raar"]["check"] == {} and by["Raar"]["icon"] == "mdi-server"
+
+
+async def test_glance_import(authed):
+    r = (await authed.post("/api/import/preview", json={"yaml": GLANCE})).json()
+    assert r["services"] == 4 and r["checks"] == 1
+    assert (await authed.post("/api/import", json={"yaml": GLANCE})).status_code == 200
+    layout = (await authed.get("/api/layout")).json()
+    page = next(p for p in layout["pages"] if p["name"] == "Home")
+    assert [g["name"] for g in page["groups"]] == ["Werk", "Bladwijzers", "Diensten"]

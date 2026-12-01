@@ -638,6 +638,89 @@ def parse_homarr(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     return [(str(cfg.get("name") or HOMARR)[:80], named)]
 
 
+# --- Glance (ronde 23 nr. 4) ---------------------------------------------------------------------------------------
+# glance.yml: pages: [{name, columns: [{widgets: [...]}]}]. Een widget *monitor* heeft sites (title, url, check-url,
+# icon, allow-insecure, alt-status-codes) en wordt een groep met checks; *bookmarks* heeft groups met links (title,
+# url, icon). Widgets *group* en *split-column* bevatten zelf widgets.
+GLANCE_ICON = {"si:": "si-", "mdi:": "mdi-", "sh:": "sh-", "di:": ""}
+
+
+def is_glance(data) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("pages"), list) and any(
+        isinstance(p, dict) and isinstance(p.get("columns"), list) for p in data["pages"])
+
+
+def _glance_icon(v) -> str | None:
+    v = str(v or "").strip().removeprefix("auto-invert ").strip()
+    for pre, ours in GLANCE_ICON.items():
+        if v.lower().startswith(pre):
+            return (ours + v[len(pre):].strip())[:500] or None
+    return v[:500] if v.lower().startswith(("http://", "https://")) else None
+
+
+def _glance_widgets(widgets, depth: int = 0):
+    """Alle widgets, ook die in een group of split-column (hoogstens een paar niveaus diep)."""
+    for w in widgets if isinstance(widgets, list) else []:
+        if not isinstance(w, dict):
+            continue
+        yield w
+        if depth < 3 and isinstance(w.get("widgets"), list):
+            yield from _glance_widgets(w["widgets"], depth + 1)
+
+
+def _glance_site(site: dict, monitor: bool) -> dict | None:
+    name = str(site.get("title") or "").strip()
+    url = _clean_url(site.get("url"))
+    if not name:
+        return None
+    svc = {"name": name[:80], "url": url, "icon": _glance_icon(site.get("icon")), "type": "link", "check": {},
+           "config": {}, "secrets": {}}
+    target = _clean_url(site.get("check-url")) or url
+    if monitor and target and not site.get("error-url"):
+        check = {"type": "http", "target": target, "interval": 60}
+        if site.get("allow-insecure"):
+            check["insecure"] = True
+        codes = [str(c) for c in site.get("alt-status-codes") or [] if str(c).isdigit()]
+        if codes:
+            check["accept"] = ",".join(codes[:20])
+        svc["check"] = check
+    return svc
+
+
+def parse_glance(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
+    pages, n, n_groups = [], 0, 0
+    for p in data["pages"][:IMPORT_MAX_PAGES]:
+        if not isinstance(p, dict):
+            continue
+        groups: list[tuple[str, list[dict]]] = []
+        widgets = [w for c in p.get("columns") or [] if isinstance(c, dict) for w in _glance_widgets(c.get("widgets"))]
+        for w in widgets:
+            kind = str(w.get("type") or "")
+            if kind == "monitor":
+                sets = [(str(w.get("title") or "Monitor"), w.get("sites"), True)]
+            elif kind == "bookmarks":
+                sets = [(str(g.get("title") or w.get("title") or "Bladwijzers"), g.get("links"), False)
+                        for g in w.get("groups") or [] if isinstance(g, dict)]
+            else:
+                continue
+            for title, items, monitor in sets:
+                svcs = [x for x in (_glance_site(i, monitor) for i in items or [] if isinstance(i, dict)) if x]
+                if not svcs:
+                    continue
+                n += len(svcs)
+                n_groups += 1
+                if n > IMPORT_MAX_SERVICES:
+                    raise _too_big(n, IMPORT_MAX_SERVICES, "tegels")
+                if n_groups > IMPORT_MAX_GROUPS:
+                    raise _too_big(n_groups, IMPORT_MAX_GROUPS, "groepen")
+                groups.append((title[:80], svcs))
+        if groups:
+            pages.append((str(p.get("name") or "Glance")[:80], groups))
+    if not pages:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Geen monitor- of bookmarks-widgets in deze glance.yml")
+    return pages
+
+
 # --- Bladwijzers (ronde 15 nr. 1) ---------------------------------------------------------------------------------
 # Het HTML-bestand dat Firefox, Chrome en Edge exporteren (Netscape-formaat): <DT><H3>map</H3><DL> ... <DT><A HREF>.
 # Elke map (met zijn pad) wordt een groep; bladwijzers buiten een map komen in "Bladwijzers". Alleen http(s).
@@ -726,6 +809,8 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         return parse_dashy(data)
     if is_homarr(data):
         return parse_homarr(data)
+    if is_glance(data):
+        return parse_glance(data)
     if isinstance(data, dict) and "pages" in data:
         pages = []
         raw = data.get("pages") or []
@@ -758,7 +843,7 @@ def _parse_import(text: str) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         groups: list = []
         _walk_homepage(data, "", groups)
         return [("", groups)]
-    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma, Dashy, Homarr of bladwijzers (HTML)")
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Onbekend formaat: verwacht homepage.dev services.yaml, een eigen export, Uptime Kuma, Dashy, Homarr, Glance of bladwijzers (HTML)")
 
 
 PREVIEW_MAX = 500
