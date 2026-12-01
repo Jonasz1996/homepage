@@ -228,8 +228,8 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `same_host` | http | oud, niet meer nodig: een doorverwijzing naar een andere host is altijd down |
 | `redirect_ok` | http | `true` = een doorverwijzing naar een andere host is gezond |
 | `timeout` | alle | seconden voor de check opgeeft (1 tot 60) |
-| `method` | http | `GET`, `HEAD` of `POST` |
-| `body` | http | wat er met POST meegaat |
+| `method` | http | `GET` (standaard), `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` of `OPTIONS` |
+| `body` | http | wat er met POST, PUT, PATCH of DELETE meegaat |
 | `body_type` | http | `json`, `form` of `text` |
 | `headers` | http | extra headers, zonder wachtwoorden |
 | `header_name` | http | een header in het antwoord die er moet zijn |

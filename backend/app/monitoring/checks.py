@@ -18,7 +18,7 @@ import dns.reversename
 import httpx
 from cryptography import x509
 
-from ..schemas import without_frontend_headers
+from ..schemas import BODY_METHODS, HTTP_METHODS, without_frontend_headers
 
 TIMEOUT = 10.0
 # Bovengrens voor één check in zijn geheel (DNS, verbinden, trage body): een hangende check blokkeert anders
@@ -239,12 +239,12 @@ def _verdict(check: dict, code: int, start_host: str, end_host: str, data: bytes
 
 def _request_parts(check: dict) -> tuple[bool, str, bool, float, dict, str | None]:
     need_body = bool((check.get("keyword") or "").strip() or (check.get("json_path") or "").strip())
-    method = check.get("method") if check.get("method") in ("GET", "HEAD", "POST") else "GET"
+    method = check.get("method") if check.get("method") in HTTP_METHODS else "GET"
     follow = check.get("follow_redirects") is not False
     timeout = _seconds(check.get("timeout"), TIMEOUT)
     own = without_frontend_headers({str(k): str(v) for k, v in (check.get("headers") or {}).items()})
     headers = {"User-Agent": "homepage-monitor/1.0", **own}
-    body = check.get("body") if method == "POST" else None
+    body = check.get("body") if method in BODY_METHODS else None
     if body is not None:
         headers.setdefault("Content-Type", BODY_TYPES.get(check.get("body_type") or "", "application/json"))
     return need_body, method, follow, timeout, headers, body

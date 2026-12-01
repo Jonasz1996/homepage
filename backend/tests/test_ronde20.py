@@ -42,3 +42,33 @@ def test_kuma_json_query():
     assert c["json_path"] == "$.count" and "json_value" not in c
     for path in ("$count(items)", "$", "", None):
         assert "json_path" not in clean_check(_kuma(jsonPath=path, expectedValue="x"))
+
+
+@pytest.mark.parametrize("method", ["PUT", "PATCH", "DELETE", "OPTIONS"])
+async def test_methodes(method):
+    """Nr. 2: elke methode gaat zo naar de app, met een body bij PUT, PATCH en DELETE."""
+    import httpx
+
+    from app.monitoring.checks import check_http
+
+    seen = {}
+
+    def handler(req: httpx.Request):
+        seen.update(method=req.method, body=req.content, ctype=req.headers.get("content-type"))
+        return httpx.Response(204)
+
+    check = clean_check({"type": "http", "target": "http://x/", "method": method, "body": '{"a": 1}'})
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        assert (await check_http("http://x/", check, c)).ok
+    assert seen["method"] == method
+    if method == "OPTIONS":
+        assert seen["body"] == b""
+    else:
+        assert (seen["body"], seen["ctype"]) == (b'{"a": 1}', "application/json")
+
+
+def test_kuma_methodes():
+    for m in ("put", "PATCH", "DELETE", "OPTIONS", "HEAD"):
+        assert kuma_check({"type": "http", "url": "https://a.example", "method": m})["method"] == m.upper()
+    assert kuma_check({"type": "http", "url": "https://a.example", "method": "GET"})["method"] == "GET"
+    assert "method" not in kuma_check({"type": "http", "url": "https://a.example", "method": "TRACE"})
