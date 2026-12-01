@@ -35,3 +35,39 @@ export function serviceMatches(service, query, extra = []) {
   return [service.name, service.description, service.url, service.notes, ...(service.tags || [])]
     .some((v) => v && String(v).toLowerCase().includes(text))
 }
+
+/** Alle tags met hun aantal tegels, meest gebruikt eerst (ronde 22 nr. 2). Hoofdletters tellen niet. */
+export function allTags(services) {
+  const count = new Map()
+  for (const s of services || []) {
+    for (const t of s?.tags || []) {
+      const k = String(t).toLowerCase()
+      const cur = count.get(k)
+      count.set(k, { tag: cur?.tag || String(t), n: (cur?.n || 0) + 1 })
+    }
+  }
+  return [...count.values()].sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag))
+}
+
+/**
+ * Tags om aan te vullen: begint het laatste woord met #, dan de tags die zo beginnen (alleen # = allemaal), zonder
+ * wat al gekozen is. Leeg als het laatste woord geen # heeft of de zoekterm met een spatie eindigt.
+ */
+export function tagSuggestions(services, query, max = 40) {
+  const q = String(query || '')
+  if (!q.trim() || /\s$/.test(q)) return []
+  const words = q.trim().toLowerCase().split(/\s+/)
+  const last = words.pop()
+  if (!last.startsWith('#')) return []
+  const prefix = last.slice(1)
+  const chosen = new Set(words.filter((w) => w.startsWith('#')).map((w) => w.slice(1)))
+  return allTags(services).filter((t) => t.tag.toLowerCase().startsWith(prefix) && !chosen.has(t.tag.toLowerCase()))
+    .slice(0, max)
+}
+
+/** De zoekterm met het laatste woord vervangen door #tag (en een spatie, zodat de lijst sluit). */
+export function pickTag(query, tag) {
+  const words = String(query || '').trim().split(/\s+/).filter(Boolean)
+  words.pop()
+  return [...words, `#${tag}`].join(' ') + ' '
+}

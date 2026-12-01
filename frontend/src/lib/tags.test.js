@@ -41,3 +41,17 @@ test('gewone tekst zoekt ook in de tags, en ids van de server tellen mee', () =>
   assert.equal(serviceMatches(kaal, '#x', [3]), false)
   assert.equal(serviceMatches(kaal, ''), false)
 })
+
+test('alle tags met hun aantal, en aanvullen na #', async () => {
+  const { allTags, pickTag, tagSuggestions } = await import('./tags.js')
+  const svcs = [plex, nas, kaal, { id: 4, name: 'Jelly', tags: ['Media'] }]
+  assert.deepEqual(allTags(svcs), [{ tag: 'media', n: 2 }, { tag: 'Film', n: 1 }, { tag: 'opslag', n: 1 }])
+  assert.deepEqual(tagSuggestions(svcs, '#').map((t) => t.tag), ['media', 'Film', 'opslag'])
+  assert.deepEqual(tagSuggestions(svcs, '#o').map((t) => t.tag), ['opslag'])
+  assert.deepEqual(tagSuggestions(svcs, '#media #').map((t) => t.tag), ['Film', 'opslag'])
+  assert.deepEqual(tagSuggestions(svcs, '#media '), [])
+  assert.deepEqual(tagSuggestions(svcs, 'plex'), [])
+  assert.deepEqual(tagSuggestions(svcs, ''), [])
+  assert.equal(pickTag('#', 'media'), '#media ')
+  assert.equal(pickTag('plex #fi', 'Film'), 'plex #Film ')
+})
