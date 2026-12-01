@@ -19,7 +19,7 @@ from ..models import AppState, CheckResult, Group, Service, ServiceState, Sessio
 from ..monitoring import buitencheck, checks, coverage, rollup, routes
 from ..monitoring.engine import active, down_after, reset_state
 from ..monitoring.rollup import NOT_MAINT
-from ..schemas import CheckIn, clean_check
+from ..schemas import CheckIn, clean_check, clean_tags
 
 router = APIRouter(prefix="/api", tags=["monitoring"])
 
@@ -402,15 +402,24 @@ async def group_maintenance(group_id: int, data: MaintenanceIn, request: Request
     return {"maintenance_until": until}
 
 
+def tag_key(t) -> str:
+    """Een tag zoals in het zoekveld: kleine letters, een spatie wordt _ (ronde 23 nr. 7)."""
+    return "_".join(str(t).lower().split())
+
+
+async def tagged(db: AsyncSession, tag: str) -> tuple[str, list[Service]]:
+    """(sleutel, tegels met die tag); hoofdletters en spatie/_ tellen niet, een # ervoor mag."""
+    want = tag_key(tag.strip().lstrip("#"))
+    rows = [s for s in (await db.execute(select(Service))).scalars() if any(tag_key(t) == want for t in (s.tags or []))]
+    return want, rows
+
+
 @router.post("/tags/{tag}/maintenance")
 async def tag_maintenance(tag: str, data: MaintenanceIn, request: Request,
                           sess: Session = Depends(current_session), user: User = Depends(current_user),
                           db: AsyncSession = Depends(get_db)):
     """Ronde 23 nr. 1: alle tegels met deze tag (hoofdletters tellen niet) in onderhoud, zoals per groep."""
-    def key(t) -> str:  # zoals in het zoekveld: kleine letters, een spatie wordt _ (ronde 23 nr. 7)
-        return "_".join(str(t).lower().split())
-    want = key(tag.strip().lstrip("#"))
-    rows = [s for s in (await db.execute(select(Service))).scalars() if any(key(t) == want for t in (s.tags or []))]
+    want, rows = await tagged(db, tag)
     if not want or not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen tegels met die tag")
     until = _until(data.minutes)
@@ -426,6 +435,42 @@ async def tag_maintenance(tag: str, data: MaintenanceIn, request: Request,
         s.maintenance_until = until
     await db.commit()
     return {"maintenance_until": until, "services": len(rows)}
+
+
+class TagRenameIn(BaseModel):
+    naar: str = Field(default="", max_length=40)
+
+
+@router.post("/tags/{tag}/rename")
+async def tag_rename(tag: str, data: TagRenameIn, request: Request, user: User = Depends(current_user),
+                     db: AsyncSession = Depends(get_db)):
+    """Ronde 24 nr. 1: een tag hernoemen (of met naar="" weghalen) bij alle tegels in één keer. Een tag die
+    ClusterForge zette, blijft: de volgende sync zou hem toch terugzetten."""
+    from ..clusterforge_sync import CF_TAGS
+    try:
+        new = clean_tags([data.naar], strict=True) if data.naar.strip() else []
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    want, rows = await tagged(db, tag)
+    if not want or not rows:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen tegels met die tag")
+    done = skipped = 0
+    for s in rows:
+        if any(tag_key(t) == want for t in (s.config or {}).get(CF_TAGS) or []):
+            skipped += 1
+            continue
+        out: list[str] = []
+        for t in s.tags or []:
+            out.extend(new if tag_key(t) == want else [t])
+        seen: set[str] = set()  # "Media server" en "media_server" zijn in het zoekveld dezelfde tag: één houden
+        s.tags = clean_tags([t for t in out if not (tag_key(t) in seen or seen.add(tag_key(t)))])
+        done += 1
+    if done:
+        what = f"hernoemd naar #{new[0]}" if new else "weggehaald"
+        await audit(db, request, user, "tag_renamed", tag=want, naar=new[0] if new else "", services=done)
+        await record_revision(db, user, f"Tag #{want} {what} bij {done} tegel{'s' if done != 1 else ''}")
+        await db.commit()
+    return {"services": done, "overgeslagen": skipped, "naar": new[0] if new else None}
 
 
 # --- Pauzeren ---------------------------------------------------------------------------------------------------
