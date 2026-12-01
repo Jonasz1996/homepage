@@ -23,6 +23,7 @@ from ..schemas import BODY_METHODS, HTTP_METHODS, PING_SIZE_MAX, CheckIn, Import
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
+CF_PREFIX = "cf_"  # sleutels die de ClusterForge-sync zelf zet (clusterforge_sync.MARK, CF_TAGS, ...)
 
 # Velden in een homepage.dev-widget die geheim zijn en dus versleuteld bewaard worden.
 SECRET_FIELDS = {"key", "password", "token", "apikey", "api_key", "secret", "tokensecret", "username"}
@@ -850,6 +851,15 @@ def without(parsed: list, skip: list[str]) -> list:
     return out
 
 
+def import_config(raw) -> dict:
+    """Ronde 22 nr. 8: de instellingen van een geïmporteerde tegel, zonder de merken van ClusterForge (cf_beheer,
+    cf_tags, cf_key, cf_api, managed_by, ...). Die maakten een tegel uit een oude export stil "beheerd": dubbel met de echte, of weggehaald bij de
+    volgende sync. Zonder merk neemt de sync zo'n tegel netjes over op naam. Geen dict: leeg."""
+    if not isinstance(raw, dict):
+        return {}
+    return {k: v for k, v in raw.items() if not str(k).startswith(CF_PREFIX) and k != "managed_by"}
+
+
 @router.post("/import")
 async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(current_session),
                       user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
@@ -892,7 +902,7 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
                 db.add(Service(
                     group_id=group.id, position=pos, name=str(s["name"])[:80],
                     description=s.get("description"), url=_clean_url(s.get("url")), icon=_clean_icon(s.get("icon")),
-                    type=s.get("type") or "link", check=check, config=s.get("config") or {},
+                    type=s.get("type") or "link", check=check, config=import_config(s.get("config")),
                     notes=str(s["notes"])[:20000] if s.get("notes") else None,
                     tags=clean_tags(s.get("tags") or []),
                     secrets=encrypt_json(s.get("secrets") or {}),
