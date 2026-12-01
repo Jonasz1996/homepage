@@ -148,3 +148,39 @@ async def test_auditlog_van_en_tot(authed):
     assert csv.status_code == 200 and csv.text.count("r31_") == 1 and "r31_oud" in csv.text
     assert (await authed.get("/api/auth/audit", params={"van": "gisteren"})).status_code == 422
     assert (await authed.get("/api/auth/audit", params={"van": "2026-13-45"})).status_code == 422
+
+
+# --- nr. 8: security ----------------------------------------------------------------------------------------------
+
+async def test_nodes_en_testknop_niet_voor_kijker_of_token(authed):
+    from .test_alleen_lezen import _kijker
+    from .test_ronde27 import _bare
+
+    tok = (await authed.post("/api/tokens", json={"name": "lees-r31"})).json()["token"]
+    async with _bare() as c:
+        for method, url in (("GET", "/api/health"), ("GET", "/api/diagnose"), ("POST", "/api/auth/oidc/test"),
+                            ("GET", "/api/auth/audit?van=2026-01-01")):
+            r = await c.request(method, url, headers={"Authorization": f"Bearer {tok}"})
+            assert r.status_code in (401, 403), (url, r.status_code)
+    kijker, _ = await _kijker(authed)
+    try:
+        for method, url in (("GET", "/api/health"), ("GET", "/api/diagnose"), ("POST", "/api/auth/oidc/test")):
+            assert (await kijker.request(method, url)).status_code == 403, url
+    finally:
+        await kijker.aclose()
+
+
+async def test_datumfilter_begrensd(authed):
+    for q in ("van=0001-01-01&tot=9999-12-31", "van=2026-02-01&tot=2026-01-01", "tot=0001-01-01"):
+        assert (await authed.get(f"/api/auth/audit?{q}")).status_code == 200, q
+        assert (await authed.get(f"/api/auth/audit.csv?{q}")).status_code == 200, q
+    assert (await authed.get("/api/auth/audit?van=" + "9" * 5000)).status_code == 422
+
+
+def test_nodes_lekken_geen_vreemde_velden():
+    """Een node-record met extra velden (een oudere of gemanipuleerde stand) geeft alleen de bekende velden door."""
+    now = datetime.now(timezone.utc)
+    nodes = {"hp1": {**_n("c1", now), "geheim": "s3cret", "key": "aaa"}}
+    out = nodesleutel.overzicht(nodes, now, {})
+    assert "s3cret" not in str(out) and set(out["nodes"][0]) == {
+        "name", "deze", "code", "started", "key", "oidc", "at", "stale", "levend"}
