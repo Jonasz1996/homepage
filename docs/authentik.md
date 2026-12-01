@@ -176,6 +176,26 @@ Het mini dashboard toont ook de applicaties in Authentik: naam (met de link om z
 OIDC, SAML, LDAP) en de naam ervan. Een applicatie zonder provider staat in het oranje: die laat niemand binnen. Daarvoor
 heeft het token het recht `view_application` nodig.
 
+### Welke rechten het token nodig heeft
+
+Het eenvoudigst: een eigen account (bv. `homepage`, type *service account*) met een rol die de rechten hieronder heeft,
+en daarvan een API-token. Een beheerder (superuser) kan alles. Mist het token een recht, dan valt alleen dat deel
+weg; de rest van de tegel blijft werken.
+
+| Recht in Authentik (RBAC) | Wat de tegel ermee toont |
+|---|---|
+| geen (elk geldig token) | versie, en of de API antwoordt (check *API van de tegel*) |
+| `authentik_core.view_user` | aantal actieve gebruikers |
+| `authentik_events.view_event` | (mislukte) logins van 24 uur, de laatste logins, mislukte logins per IP, rood bij een aanval |
+| `authentik_outposts.view_outpost` | outposts en of ze verbonden zijn, rood als er een wegvalt |
+| `authentik_crypto.view_certificatekeypair` | certificaten in het mini dashboard en in Tokenverval |
+| `authentik_core.view_application` | de tabel met applicaties |
+| `authentik_core.view_token` | het verval van het eigen API-token in Tokenverval |
+| superuser (systeeminfo) | het aantal workers |
+
+Rechten geef je in Authentik bij Directory → Roles → je rol → *Assigned global permissions*. Zet de rol daarna op een
+groep waar het service account in zit.
+
 ## Wat het dashboard controleert
 
 - OIDC: handtekening van het ID-token (JWKS), issuer, audience, nonce, PKCE en (standaard) `amr` met een tweede factor.

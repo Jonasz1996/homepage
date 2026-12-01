@@ -45,7 +45,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    *bestand kiezen*.
 7. [x] (#212) **Security: een grens op importeren.** Een import van tienduizenden tegels kan het dashboard traag maken: een
    grens op het aantal tegels per import, met een duidelijke fout.
-8. [ ] **Docs: de rechten van het Authentik-token.** In `docs/authentik.md` een tabel: welk recht, en wat de tegel
+8. [x] (#213) **Docs: de rechten van het Authentik-token.** In `docs/authentik.md` een tabel: welk recht, en wat de tegel
    ermee toont. Zonder een recht valt alleen dat deel weg.
 9. [ ] **Test: alle soorten monitors van Kuma.** Een test die elke soort van Uptime Kuma door de import haalt: welke een
    check worden en welke wegvallen, zodat er niets onverwacht verdwijnt.
