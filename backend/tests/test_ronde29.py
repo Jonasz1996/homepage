@@ -179,3 +179,58 @@ async def test_tokennaam_uniek(authed):
     r = await authed.post("/api/tokens", json={"name": " firefox "})
     assert r.status_code == 409 and "vernieuw" in r.json()["detail"]
     assert (await authed.post("/api/tokens", json={"name": "firefox-2"})).status_code == 201
+
+
+# --- nr. 9: security ---------------------------------------------------------------------------------------------------
+
+async def _token_voor(user_id: int, name: str, paginas=None) -> str:
+    from app.apitokens import new_token
+    from app.models import ApiToken
+    from app.security import token_id
+    agen, db = await _db()
+    plain = new_token()
+    db.add(ApiToken(user_id=user_id, name=name, token_hash=token_id(plain), prefix=plain[:10], paginas=paginas))
+    await db.commit()
+    await agen.aclose()
+    return plain
+
+
+async def test_token_ziet_nooit_meer_dan_de_kijker(authed):
+    """Een kijker die alleen pagina A ziet, met een token voor pagina B: dat token ziet niets (niet ineens B)."""
+    from .test_ronde27 import _bare
+    pa, _sa, pb, _sb = await _twee_paginas(authed)
+    uid = (await authed.post("/api/users", json={"username": "lezer"})).json()["id"]
+    assert (await authed.put(f"/api/users/{uid}/paginas", json={"paginas": [pa]})).status_code == 200
+    alleen_b = await _token_voor(uid, "b", [pb])
+    beide = await _token_voor(uid, "ab", [pa, pb])
+    async with _bare() as c:
+        r = await c.get("/api/layout", headers={"Authorization": f"Bearer {alleen_b}"})
+        assert r.status_code == 200 and r.json()["pages"] == []
+        r = await c.get("/api/layout", headers={"Authorization": f"Bearer {beide}"})
+        assert [p["id"] for p in r.json()["pages"]] == [pa]
+
+
+async def test_favorieten_volgen_de_beperking(authed):
+    from .test_ronde27 import _bare
+    pa, sa, pb, sb = await _twee_paginas(authed)
+    assert (await authed.put("/api/favorieten", json={"ids": [sa, sb]})).status_code == 200
+    agen, db = await _db()
+    jonas = (await db.execute(select(User.id).where(User.username == "jonas"))).scalar_one()
+    await agen.aclose()
+    tok = await _token_voor(jonas, "fav", [pa])
+    async with _bare() as c:
+        r = await c.get("/api/favorieten", headers={"Authorization": f"Bearer {tok}"})
+        assert r.status_code == 200 and r.json()["ids"] == [sa]
+
+
+async def test_vernieuwen_niet_van_een_ander(authed):
+    uid = (await authed.post("/api/users", json={"username": "lezer"})).json()["id"]
+    await _token_voor(uid, "van-lezer")
+    other = next(t for t in (await authed.get("/api/tokens?alle=1")).json() if t["name"] == "van-lezer")
+    # Intrekken mag een beheerder (ronde 28), vernieuwen niet: dan kreeg hij het geheim van een ander in handen.
+    assert (await authed.post(f"/api/tokens/{other['id']}/vernieuwen")).status_code == 404
+
+
+async def test_paginas_gevalideerd(authed):
+    assert (await authed.post("/api/tokens", json={"name": "x", "paginas": ["a"]})).status_code == 422
+    assert (await authed.post("/api/tokens", json={"name": "y", "paginas": list(range(1, 102))})).status_code == 422
