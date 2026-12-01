@@ -503,12 +503,37 @@ async def clusters(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
 CF_SYNC_AFTER = timedelta(hours=1)
 
 
+CF_SYNC_STIL = timedelta(hours=2)
+
+
+def _cf_stil(v: dict, now: datetime) -> dict | None:
+    """Ronde 30 nr. 6: de sync loopt om de 5 minuten. Is de laatste poging (gelukt of niet) al twee uur oud, dan draait
+    ze niet meer (worker stil of vastgelopen), en zegt de fout van toen niets meer."""
+    at = (v.get("last") or {}).get("at")
+    if not (v.get("service_id") and at):
+        return None
+    try:
+        last = _aware(datetime.fromisoformat(at))
+    except (TypeError, ValueError):
+        return None
+    if now - last < CF_SYNC_STIL:
+        return None
+    return item("cf-sync-stil", "warn", "integraties", f"ClusterForge-tegels: al {ago(now - last)} niet meer gesynchroniseerd",
+                "De sync van het ClusterForge-beheer loopt normaal om de 5 minuten, maar de laatste poging is van "
+                f"{ago(now - last)} geleden. Draait de worker (Gezondheid → homepage)? Op de container: "
+                "systemctl status homepage-worker (of cf-homepage-worker op de cluster van ClusterForge).",
+                {"window": "health", "tab": "homepage"}, sig=at, since=last)
+
+
 async def clusterforge_sync(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     """De ClusterForge-tegels (beheer) lukken al een uur niet: met de laatste fout en wanneer het laatst lukte."""
     from .clusterforge_sync import STATE_KEY
 
     v = await _state(db, STATE_KEY)
     err, since = (v.get("last") or {}).get("error"), v.get("failing_since")
+    stil = _cf_stil(v, now)
+    if stil:
+        return [stil]
     if not (v.get("service_id") and err and since):
         return []
     try:
