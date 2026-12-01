@@ -38,8 +38,9 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
 4. [x] (#209) **Bugs: ruff DTZ.** Datums zonder tijdzone opsporen (now() zonder tz, strptime zonder %z) en rechtzetten waar
    het een verkeerde tijd kan geven. (Gevonden: geen echte fout. Lokale tijd bewust in cron, ZFS-scrub, ics; nu expliciet
    met astimezone() of een noqa met reden. DTZ staat aan in CI.)
-5. [ ] **Bugs: ruff PLW.** Een variabele die zichzelf toekent, een lusvariabele die overschreven wordt: nakijken en
-   oplossen wat echt fout kan gaan.
+5. [x] (#210) **Bugs: ruff PLW.** Een variabele die zichzelf toekent, een lusvariabele die overschreven wordt: nakijken en
+   oplossen wat echt fout kan gaan. (Gevonden: geen echte fout; twee overbodige lambda's en een dubbele toekenning opgeruimd. PLW staat aan,
+   behalve global voor caches en het normaliseren van een lusvariabele.)
 6. [ ] **UX: een bestand in het importvenster slepen.** Een bestand op het tekstvak laten vallen, in plaats van eerst
    *bestand kiezen*.
 7. [ ] **Security: een grens op importeren.** Een import van tienduizenden tegels kan het dashboard traag maken: een

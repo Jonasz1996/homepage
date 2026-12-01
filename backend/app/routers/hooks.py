@@ -73,7 +73,7 @@ def parse(kind: str, raw: bytes, content_type: str) -> tuple[str, str | None, st
     sev = next((str(data[k]).lower() for k in ("severity", "level", "priority", "status", "state") if data.get(k)), "")
     level = LEVELS.get(sev, "info")
     if not title:
-        title, body = (body or "melding").split("\n", 1)[0], body
+        title = (body or "melding").split("\n", 1)[0]
     return title[:200], body, level
 
 

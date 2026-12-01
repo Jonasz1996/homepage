@@ -118,7 +118,7 @@ async def _summary_within(s: Service, sem: asyncio.Semaphore) -> dict:
     if task is None or task.done():
         async def run() -> dict:
             async with sem:
-                return await _cached(s, "summary", SUMMARY_TTL, lambda i: _fields(i))
+                return await _cached(s, "summary", SUMMARY_TTL, _fields)
         task = _running[key] = asyncio.create_task(run())
         task.add_done_callback(lambda t, k=key: _running.pop(k, None) if _running.get(k) is t else None)
     try:
@@ -238,7 +238,7 @@ async def quick_actions(user: User = Depends(current_user), db: AsyncSession = D
 
     async def one(s: Service):
         async with sem:
-            data = await _cached(s, "actions", ACTIONS_TTL, lambda i: _actions(i))
+            data = await _cached(s, "actions", ACTIONS_TTL, _actions)
             return [{**a, "service_id": s.id, "service": s.name} for a in data.get("items", [])]
 
     out = [a for chunk in await asyncio.gather(*(one(s) for s in services)) for a in chunk]
