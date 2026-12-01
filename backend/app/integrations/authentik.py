@@ -29,6 +29,9 @@ MAX_OUTPOSTS = 50
 OUTPOST_PARALLEL = 5
 # Zoveel mislukte logins toont het mini dashboard (ronde 12 nr. 1).
 FAILED_ROWS = 10
+# Mislukte logins per IP (ronde 13 nr. 2): de grootste zoveel, en oranje vanaf zoveel van hetzelfde IP.
+TOP_IPS = 5
+IP_WARN = 5
 MAX_CERTS = 100
 MAX_APPS = 200
 # Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
@@ -95,6 +98,24 @@ def app_row(a: dict) -> list[dict]:
     return [cell(str(a.get("name") or a.get("slug") or "?")[:100], None, href),
             cell(kind or ("geen provider" if not prov else "—"), None if prov else "warn"),
             cell(str(prov.get("name") or "—")[:100])]
+
+
+def by_ip(events: list[dict], top: int = TOP_IPS) -> list[list[dict]]:
+    """Ronde 13 nr. 2: mislukte logins per IP (de grootste eerst), met de namen die er vanaf dat IP geprobeerd werden."""
+    count: dict[str, int] = {}
+    names: dict[str, set[str]] = {}
+    for e in events:
+        ip = str(e.get("client_ip") or "—")[:64]
+        count[ip] = count.get(ip, 0) + 1
+        name = login_row(e)[1]["v"]
+        if name != "?":
+            names.setdefault(ip, set()).add(name)
+    rows = []
+    for ip, n in sorted(count.items(), key=lambda x: (-x[1], x[0]))[:top]:
+        tried = sorted(names.get(ip) or [])
+        rows.append([cell(ip), cell(n, "warn" if n >= IP_WARN else None),
+                     cell(", ".join(tried[:5]) + (" …" if len(tried) > 5 else "") or "—")])
+    return rows
 
 
 def version_field(v: dict) -> dict:
@@ -176,16 +197,27 @@ class Authentik(Integration):
             return len(w)
         return _n(w.get("count")) if isinstance(w, dict) else None
 
+    async def day_events(self, action: str) -> list[dict] | None:
+        """Gebeurtenissen van deze soort in de laatste 24 uur (nieuwste eerst, tot 500), of None als het token ze niet
+        mag zien. Per tegel één keer opgevraagd: de tegel en het mini dashboard gebruiken dezelfde lijst."""
+        cache = self.__dict__.setdefault("_day_events", {})
+        if action not in cache:
+            try:
+                data = await self.get("/events/events/", action=action, ordering="-created", page_size=500)
+            except IntegrationError:
+                data = None
+            if not isinstance(data, dict):
+                cache[action] = None
+            else:
+                since = datetime.now(timezone.utc) - timedelta(days=1)
+                cache[action] = [e for e in data.get("results") or []
+                                 if isinstance(e, dict) and (_when(e.get("created")) or since) > since]
+        return cache[action]
+
     async def logins(self, action: str) -> int | None:
-        """Gebeurtenissen van deze soort in de laatste 24 uur (nieuwste eerst, tot 500)."""
-        try:
-            data = await self.get("/events/events/", action=action, ordering="-created", page_size=500)
-        except IntegrationError:
-            return None
-        if not isinstance(data, dict):
-            return None
-        since = datetime.now(timezone.utc) - timedelta(days=1)
-        return sum(1 for e in data.get("results") or [] if (_when(e.get("created")) or since) > since)
+        """Het aantal gebeurtenissen van deze soort in de laatste 24 uur."""
+        events = await self.day_events(action)
+        return None if events is None else len(events)
 
     async def recent_events(self, action: str) -> list[dict] | None:
         """De laatste FAILED_ROWS gebeurtenissen van deze soort, nieuwste eerst, of None als het token de events niet
@@ -322,6 +354,10 @@ class Authentik(Integration):
             # Ronde 13 nr. 1: wie er laatst binnenkwam, wanneer en van waar.
             sections.append({"kind": "table", "title": "laatste logins", "columns": ["wanneer", "wie", "IP"],
                              "empty": "Geen logins.", "rows": [login_row(e) for e in logins]})
+        day_failed = await self.day_events("login_failed")
+        if day_failed:
+            sections.append({"kind": "table", "title": "mislukte logins per IP (24 uur)",
+                             "columns": ["IP", "aantal", "geprobeerde namen"], "rows": by_ip(day_failed)})
         failed = await self.failed_events()
         if failed is not None:
             sections.append({"kind": "table", "title": "laatste mislukte logins", "columns": ["wanneer", "naam", "IP"],

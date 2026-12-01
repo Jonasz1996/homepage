@@ -161,6 +161,9 @@ mogelijke aanval. Die drempel zet je met de instelling `failed_err` bij de API. 
 mislukte logins: wanneer, welke naam er getypt werd en van welk IP, en daarboven de laatste 10 geslaagde logins. Zo
 zie je of het een aanval is of iemand die zijn wachtwoord vergat.
 
+*Mislukte logins per IP* telt de mislukte logins van de laatste 24 uur per adres (de 5 grootste), met de namen die er
+vanaf dat adres geprobeerd werden. Vijf of meer van hetzelfde adres staat in het oranje.
+
 Verloopt het API-token, dan staat het 30 dagen vooraf in Aandacht (Tokenverval). Vul daarvoor bij de API de instelling
 `token_identifier` in: de *Identifier* van het token in Directory → Tokens and App passwords. Leeg werkt ook, zolang het
 account maar één API-token ziet (een admin ziet ze allemaal, dan wordt er niet geraden).

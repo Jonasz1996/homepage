@@ -31,7 +31,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
 
 1. [x] (#206) **SSO: de laatste geslaagde logins in Authentik.** In het mini dashboard de laatste 10 logins: wie, wanneer en
    van welk IP. Zo zie je een login op een vreemd uur of van een vreemd adres.
-2. [ ] **SSO: waar de mislukte logins vandaan komen.** Per IP het aantal mislukte logins van de laatste 24 uur (de 5
+2. [x] (#207) **SSO: waar de mislukte logins vandaan komen.** Per IP het aantal mislukte logins van de laatste 24 uur (de 5
    grootste), zodat je ziet of het één adres is dat blijft proberen.
 3. [ ] **ClusterForge: een verhoogd beveiligingsniveau in Aandacht.** Staat het beveiligingsoverzicht (SOC) van
    ClusterForge op verhoogd of kritiek, dan een punt in Aandacht, met de reden.
