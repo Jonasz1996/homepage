@@ -2,6 +2,7 @@
 van het dashboard zelf."""
 
 import asyncio
+import re
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -78,9 +79,8 @@ def test_check_wordt_gecontroleerd():
                      ({"type": "http", "method": "HEAD", "keyword": "Jellyfin"}, "HEAD"),
                      ({"type": "http", "method": "HEAD", "json_path": "ok"}, "HEAD"),
                      ({"type": "push", "interval": 30}, "60 s")):
-        with pytest.raises(ValueError) as e:
+        with pytest.raises(ValueError, match=re.escape(msg)):
             clean_check(bad)
-        assert msg in str(e.value), (bad, str(e.value))
 
 
 async def test_foute_check_geweigerd_en_import_slaat_hem_over(authed):

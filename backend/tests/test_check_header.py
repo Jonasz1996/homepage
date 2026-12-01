@@ -31,5 +31,5 @@ def test_schema():
     assert (c.header_name, c.header_value) == ("Server", "nginx")
     c = CheckIn(type="tcp", target="x:22", header_name="Server", header_value="nginx")
     assert c.header_name is None and c.header_value is None
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="header_name"):
         CheckIn(type="http", target="https://x.test", header_name="Bad Header")

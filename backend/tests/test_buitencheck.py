@@ -683,7 +683,7 @@ async def test_worker_kapot_zonder_internet(authed, world):
     assert (await _value(bc.STATE_KEY))["worker"]["fail"] == 8
 
 
-@pytest.mark.parametrize("month,hour", [(1, "01:00"), (7, "02:00")])
+@pytest.mark.parametrize(("month", "hour"), [(1, "01:00"), (7, "02:00")])
 async def test_limiet_van_de_dag(month, hour):
     async def handler(req):
         return httpx.Response(429, text="error code: 1027")
@@ -692,7 +692,7 @@ async def test_limiet_van_de_dag(month, hour):
     assert r.data is None and r.code == 429 and f"om {hour} werkt het weer" in r.err
 
 
-@pytest.mark.parametrize("status,text,want", [
+@pytest.mark.parametrize(("status", "text", "want"), [
     (500, "error code: 1102", "CPU-limiet"), (500, "error code: 1101", "liep vast (1101)"),
     (429, "slow down", "te veel verzoeken (1015)"), (503, "", "Worker gaf HTTP 503"),
     (200, "<html>", "Onverwacht antwoord van de Worker"), (200, '{"results": 1}', "Onverwacht antwoord")])
@@ -1118,12 +1118,8 @@ async def test_workers_token_niet_naar_een_ander_adres(authed, world):
     await agen.aclose()
     for call in (integ.token_id(), integ.worker_scripts(), integ.workers_subdomain(),
                  integ.run_worker_calls(bc.worker_calls(ACCOUNT, NAME, ["jbogaert.be"]), SECRET_A, bc.SCRIPT)):
-        try:
-            res = await call
-        except IntegrationError as e:
-            assert str(e) == f"Zet het adres van deze API op {API}"
-        else:
-            raise AssertionError(res)
+        with pytest.raises(IntegrationError, match=f"^Zet het adres van deze API op {re.escape(API)}$"):
+            await call
     # Ook niet zonder gecontroleerd certificaat (zelfondertekend toestaan).
     bad = await _api()
     agen, db = await _db()

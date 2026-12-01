@@ -68,10 +68,12 @@ async def test_job_lock_on_postgres(client):
         assert ok
 
     # Ook na een fout gaat het slot vrij.
-    with pytest.raises(RuntimeError):
+    async def mislukt():
         async with job_lock(s1, "proef") as ok:
             assert ok
             raise RuntimeError("mislukt")
+    with pytest.raises(RuntimeError, match="mislukt"):
+        await mislukt()
     async with job_lock(s2, "proef") as ok:
         assert ok
 
@@ -292,7 +294,7 @@ async def test_databasefout_in_de_logs_zonder_de_waarden():
     e = make_engine(TEST_DB)
     try:
         async with e.connect() as c:
-            with pytest.raises(Exception) as err:
+            with pytest.raises(Exception) as err:  # noqa: PT011 - de soort fout hangt af van de databasedriver
                 await c.execute(text("SELECT :pw FROM bestaat_niet"), {"pw": "geheim-in-een-cronregel"})
     finally:
         await e.dispose()
@@ -316,11 +318,11 @@ async def test_statement_timeout_on_app_connections(monkeypatch):
             assert (await c.execute(text("SHOW statement_timeout"))).scalar() == "1s"
             assert (await c.execute(text("SHOW idle_in_transaction_session_timeout"))).scalar() == "0"
             # Een te trage query wordt afgebroken, en timed_out herkent dat.
-            with pytest.raises(Exception) as err:
+            with pytest.raises(Exception) as err:  # noqa: PT011 - de soort fout hangt af van de databasedriver
                 await c.execute(text("SELECT pg_sleep(3)"))
             assert timed_out(err.value)
             await c.rollback()
-            with pytest.raises(Exception) as err:
+            with pytest.raises(Exception) as err:  # noqa: PT011 - de soort fout hangt af van de databasedriver
                 await c.execute(text("SELECT 1/0"))
             assert not timed_out(err.value)
     finally:

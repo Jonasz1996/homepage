@@ -225,7 +225,7 @@ def test_digest_text():
     assert "Back-up gelukt" in text
 
 
-@pytest.mark.parametrize("token,expect", [("tk_abc", "Bearer tk_abc"), ("jonas:pw", "Basic ")])
+@pytest.mark.parametrize(("token", "expect"), [("tk_abc", "Bearer tk_abc"), ("jonas:pw", "Basic ")])
 async def test_auth_header(token, expect):
     from app.security import encrypt
     fake = FakeNtfy()

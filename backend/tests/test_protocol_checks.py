@@ -205,7 +205,7 @@ def test_schema():
     assert "tls" not in clean_check({"type": "postgres", "tls": True})
     for bad in ({"type": "redis", "target": "redis://x"}, {"type": "websocket", "target": "https://x"},
                 {"type": "http", "webhook": "ftp://x"}, {"type": "http", "webhook": "https://u:p@x"}):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Doel|Webhook"):
             clean_check(bad)
     assert "invert" not in clean_check({"type": "push", "interval": 300, "invert": True})
     assert clean_check({"type": "ping", "invert": True, "slow_ms": 10})["invert"] is True
@@ -347,7 +347,7 @@ async def test_omgekeerd_instelfout_blijft_fout():
 def test_webhook_geen_link_local():
     for bad in ("http://169.254.169.254/latest/meta-data", "http://127.0.0.1:8000/x", "http://localhost/x",
                 "http://[::1]/x", "http://0.0.0.0/x", "http://[fe80::1]/x", "http://[::ffff:169.254.1.1]/x"):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="link-local"):
             clean_check({"type": "ping", "webhook": bad})
     assert clean_check({"type": "ping", "webhook": "http://192.168.0.50:8123/api/webhook/x"})["webhook"]
 
@@ -594,7 +594,7 @@ def test_snmp_community_geheim():
     c = clean_check({"type": "snmp", "community": " geheim ", "oid": "1.3.6.1.2.1.1.5.0"})
     assert c["community"] == "geheim" and c["oid"] == "1.3.6.1.2.1.1.5.0"
     assert "community" not in clean_check({"type": "tcp", "target": "a:1", "community": "x"})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="check oid"):
         clean_check({"type": "snmp", "oid": "iso.3.6"})
     from app.routers.importexport import _export_check
     assert "community" not in _export_check(c)

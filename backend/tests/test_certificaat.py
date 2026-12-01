@@ -211,7 +211,7 @@ def test_tweede_keer_niets_nieuws(tmp_path):
     assert (v["TLS_OK"], v["TLS_NIEUW"]) == ("1", "") and _bestanden(tmp_path / "ssl") == voor
 
 
-@pytest.mark.parametrize("naam, ips, reden", [
+@pytest.mark.parametrize(("naam", "ips", "reden"), [
     (NAAM, IPS + "192.168.20.5", "192.168.20.5 niet in het vorige stond"),
     ("nieuwenaam", IPS, "nieuwenaam niet in het vorige stond"),
 ])
@@ -394,7 +394,7 @@ def _ss(tmp: Path, wie: str) -> Path:
     return b
 
 
-@pytest.mark.parametrize("ok, rc, nieuw, vorig, ipv6, op443", [
+@pytest.mark.parametrize(("ok", "rc", "nieuw", "vorig", "ipv6", "op443"), [
     ("1", 0, "", "1", True, ""), ("1", 0, "1", "1", False, "nginx"), ("1", 0, "1", "", True, ""),
     ("1", 1, "", "1", True, ""), ("", 1, "", "", True, ""), ("1", 0, "", "1", True, "caddy"),
 ])
@@ -446,7 +446,7 @@ def test_stap_nginx(tmp_path, ok, rc, nieuw, vorig, ipv6, op443):
 EIGEN = 'LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=8,fd=6),("nginx",pid=7,fd=6))'
 
 
-@pytest.mark.parametrize("uitvoer, master, want", [
+@pytest.mark.parametrize(("uitvoer", "master", "want"), [
     ("", "7", ""),
     (EIGEN, "7", ""),
     # Een andere nginx (of openresty), of geen master om mee te vergelijken: een ander programma.
@@ -545,7 +545,7 @@ def _proto(https, tls: bool, source: str, sent: str | None) -> str | None:
     return json.loads(body)["headers"].get("x-forwarded-proto")
 
 
-@pytest.mark.parametrize("tls, source, sent, want", [
+@pytest.mark.parametrize(("tls", "source", "sent", "want"), [
     # Van NPM: wat NPM doorgeeft (https bij een host met SSL, http zonder), ook als NPM zelf via http of https naar
     # de container gaat; zonder (of met iets anders): hoe het binnenkwam.
     (False, NPM, "https", "https"),
@@ -574,7 +574,7 @@ def test_ca_downloaden(https, tls):
 
 
 @pytest.mark.parametrize("tls", [False, True])
-@pytest.mark.parametrize("source, headers, status", [
+@pytest.mark.parametrize(("source", "headers", "status"), [
     (NPM, {"X-Forwarded-For": "192.168.1.5"}, 200),
     (NPM, {"X-Forwarded-For": "10.8.0.2"}, 200),
     # Een netwerk dat install.sh ook als LAN invult (HOMEPAGE_LAN_NETS, het IPv6-netwerk van de container).

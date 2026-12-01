@@ -28,5 +28,5 @@ async def test_via_run_check(monkeypatch):
 def test_instelling():
     assert clean_check({"type": "http", "slow_ms": 500})["slow_ms"] == 500
     assert "slow_ms" not in clean_check({"type": "push", "slow_ms": 500})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="slow_ms"):
         clean_check({"type": "http", "slow_ms": 0})

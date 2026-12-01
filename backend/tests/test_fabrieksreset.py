@@ -182,7 +182,7 @@ async def test_achtergrond_van_adres(authed, monkeypatch):
     assert len(seen) == 2
 
 
-@pytest.mark.parametrize("data,mime", [(PNG, "image/png"), (JPG, "image/jpeg"), (b"GIF89a....", "image/gif"),
+@pytest.mark.parametrize(("data", "mime"), [(PNG, "image/png"), (JPG, "image/jpeg"), (b"GIF89a....", "image/gif"),
                                        (b"RIFF\0\0\0\0WEBPVP8 ", "image/webp"),
                                        (b"\0\0\0\x1cftypavif\0\0", "image/avif"), (b"<svg/>", None)])
 def test_sniff(data, mime):
