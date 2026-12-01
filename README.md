@@ -88,12 +88,14 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
 - import van je homepage.dev `services.yaml` (widget-wachtwoorden en API-sleutels worden versleuteld bewaard) of van
   een back-up van Uptime Kuma (monitors worden tegels met checks), de `conf.yml` van Dashy, een bord van Homarr of de
   bladwijzers van je browser (HTML); hoogstens 2000 tegels per import
-- export naar YAML (alles of één pagina), en een versiegeschiedenis van de layout waarmee je elke wijziging terugzet
+- export naar YAML (alles of één pagina), en een versiegeschiedenis van de layout waarmee je elke wijziging terugzet;
+  *wat?* bij een versie toont wat er veranderde (tegels erbij, weg, hernoemd, verplaatst, URL, check, tags)
 - eigen meldingencentrum in de titelbalk (bv. login vanaf een nieuw IP). *Wis gelezen* laat meldingen staan die nog
   niet naar je gsm gestuurd zijn
 - zoeken met `Ctrl+K` of `/`, Enter opent het eerste resultaat. Begin je met `?` (`?proxmox backup`), dan zoekt
   Enter op het web, met de zoekmachine uit Instellingen → Weergave (DuckDuckGo, Google, Startpage of je eigen SearXNG).
-  Met `#media` vind je de tegels met die **tag** (meer tags: allemaal; `#media plex` zoekt ook op tekst)
+  Met `#media` vind je de tegels met die **tag** (meer tags: allemaal; `#media plex` zoekt ook op tekst); alleen `#`
+  toont alle tags met hun aantal, en een tag in de details aanklikken zoekt erop
 - **tags** op tegels (in het formulier, met komma's): ze komen mee bij dupliceren, export, import (ook uit Uptime Kuma
   en Dashy) en in de versies. Tegels van ClusterForge krijgen `clusterforge` en de slug van hun cluster. Tags blijven
   binnen: niet op de statuspagina, de badges of de feed; een kijker ziet ze alleen op zijn eigen pagina's
