@@ -493,3 +493,23 @@ async def test_sqlserver():
     assert not out.ok and "SQL Server" in out.error
     assert protocols.tds_prelogin()[0] == 0x12
     assert target_for({"type": "sqlserver"}, "http://sql.lan") == "sql.lan:1433"
+
+
+# --- Kafka (ronde 18 nr. 4) ----------------------------------------------------------------------------------
+
+def _kafka_reply(error=0, correlation=protocols.KAFKA_CORRELATION) -> bytes:
+    body = struct.pack("!ihi", correlation, error, 1) + struct.pack("!hhh", 18, 0, 3)
+    return struct.pack("!i", len(body)) + body
+
+
+async def test_kafka():
+    n = len(protocols.kafka_request())
+    out = await _check("kafka", _reply(_kafka_reply(), n))
+    assert out.ok and out.note is None
+    out = await _check("kafka", _reply(_kafka_reply(35), n))
+    assert out.ok and "niet ondersteund" in out.note
+    out = await _check("kafka", _reply(_kafka_reply(correlation=7), n))
+    assert not out.ok and "Kafka" in out.error
+    out = await _check("kafka", _reply(b"HTTP/1.1 400 Bad Request\r\n\r\n", n))
+    assert not out.ok and "Kafka" in out.error
+    assert target_for({"type": "kafka"}, "http://kafka.lan") == "kafka.lan:9092"

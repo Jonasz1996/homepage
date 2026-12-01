@@ -13,7 +13,7 @@ Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
 2. [x] **RabbitMQ-check.** AMQP 0-9-1: de server antwoordt op de protocolkop met Connection.Start (bereikbaar, met de
    versie als notitie). Poort 5672.
 3. [x] **SQL Server-check.** TDS PRELOGIN: de server antwoordt met zijn versie. Poort 1433.
-4. [ ] **Kafka-check.** ApiVersions: een broker die antwoordt, is bereikbaar. Poort 9092.
+4. [x] **Kafka-check.** ApiVersions: een broker die antwoordt, is bereikbaar. Poort 9092.
 5. [ ] **Gameserver-check (Steam/Source).** A2S_INFO over UDP, met de challenge; notitie met spelers en map. Poort 27015.
 6. [ ] **SNMP-check.** v2c GET van sysUpTime (of een eigen OID), met community; de community gaat niet mee in een
    export en is niet zichtbaar voor kijkers.

@@ -17,13 +17,13 @@ from .checks import Outcome, _seconds, _short, _ssl_expiry, endpoint_of, tls_con
 
 # De standaardpoort per soort: het doel mag dan alleen een host zijn.
 PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565, "mongodb": 27017,
-         "rabbitmq": 5672, "sqlserver": 1433}
+         "rabbitmq": 5672, "sqlserver": 1433, "kafka": 9092}
 # Met tls (Redis met TLS, MQTTS op 8883): een andere standaardpoort.
 TLS_PORTS = {"redis": 6379, "mqtt": 8883}
 WEBSOCKET = "websocket"
 KINDS = (*PORTS, WEBSOCKET)
 NAMES = {"redis": "Redis", "postgres": "PostgreSQL", "mysql": "MySQL/MariaDB", "mqtt": "MQTT",
-         "minecraft": "Minecraft", "mongodb": "MongoDB", "rabbitmq": "RabbitMQ", "sqlserver": "SQL Server", WEBSOCKET: "websocket"}
+         "minecraft": "Minecraft", "mongodb": "MongoDB", "rabbitmq": "RabbitMQ", "sqlserver": "SQL Server", "kafka": "Kafka", WEBSOCKET: "websocket"}
 # Zoveel van een antwoord lezen, hoogstens (de statuspagina van Minecraft heeft een icoon in base64).
 MAX_REPLY = 256_000
 LOGIN = "vraagt een login (draait wel)"
@@ -362,6 +362,34 @@ async def sqlserver(reader, writer, _host: str, _port: int) -> str | None:
     return tds_version(await _read(reader, size - 8))
 
 
+# --- Kafka (ronde 18 nr. 4): ApiVersions ----------------------------------------------------------------------------
+
+KAFKA_CLIENT = b"homepage"
+KAFKA_CORRELATION = 0x484F4D45  # "HOME"
+
+
+def kafka_request() -> bytes:
+    body = struct.pack("!hhih", 18, 0, KAFKA_CORRELATION, len(KAFKA_CLIENT)) + KAFKA_CLIENT
+    return struct.pack("!i", len(body)) + body
+
+
+async def kafka(reader, writer, _host: str, _port: int) -> str | None:
+    writer.write(kafka_request())
+    await writer.drain()
+    (size,) = struct.unpack("!i", await _read(reader, 4))
+    if not 6 <= size <= MAX_REPLY:
+        raise ProtocolError("Geen Kafka-antwoord")
+    reply = await _read(reader, size)
+    correlation, error = struct.unpack("!ih", reply[:6])
+    if correlation != KAFKA_CORRELATION:
+        raise ProtocolError("Geen Kafka-antwoord")
+    if error == 35:  # UNSUPPORTED_VERSION: een broker die v0 niet meer wil, draait wel
+        return "antwoordt (ApiVersions v0 niet ondersteund)"
+    if error:
+        raise ProtocolError(f"Kafka-fout {error}")
+    return None
+
+
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -438,7 +466,7 @@ async def check_websocket(target: str, check: dict) -> Outcome:
 Talk = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str, int], Awaitable[str | None]]
 TALK: dict[str, Talk] = {"redis": redis, "postgres": postgres, "mysql": mysql, "mqtt": mqtt, "minecraft": minecraft,
                          "mongodb": mongodb, "rabbitmq": rabbitmq,
-                         "sqlserver": sqlserver}
+                         "sqlserver": sqlserver, "kafka": kafka}
 
 
 async def check_protocol(kind: str, target: str, check: dict) -> Outcome:
