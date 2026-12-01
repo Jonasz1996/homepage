@@ -79,6 +79,8 @@ Wat de sync doet:
   *kritiek*, dan staat dat in **! Aandacht** met de reden. *Waakzaam* niet. Een token voor enkele clusters ziet het SOC
   niet; dan komt er ook niets. Verandert het niveau (omhoog of terug), dan krijg je ook een melding; bij *kritiek*, en
   als het weer zakt uit *kritiek*, ook op je gsm.
+- **Nodes zonder bescherming**: meldt het SOC nodes zonder CrowdSec of firewall, dan staat dat in **! Aandacht**, met
+  hoeveel er beschermd zijn.
 - **Nodes van een cluster**: het mini dashboard van de clustertegel toont ook een tabel met de nodes van dat cluster
   (online, status, rol, updates, herstart), met een link naar de node in ClusterForge.
 

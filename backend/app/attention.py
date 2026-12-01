@@ -842,6 +842,20 @@ async def token_expiry(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]
 CF_SOC = {"verhoogd": "warn", "kritiek": "err"}
 
 
+async def clusterforge_unprotected(db, now, ctx):
+    """Ronde 15 nr. 6: nodes zonder bescherming (CrowdSec of firewall) volgens het SOC van ClusterForge."""
+    from .clusterforge_sync import STATE_KEY
+    v = await _state(db, STATE_KEY); soc = v.get("soc") or {}
+    n = int(soc.get("unprotected") or 0)
+    if not v.get("service_id") or (v.get("last") or {}).get("error") or n <= 0: return []
+    beschermd = f" (beschermd: {soc['protected']})" if soc.get("protected") else ""
+    return [item("cf-unprotected", "warn", "beveiliging",
+                 f"{n} node{'s' if n != 1 else ''} zonder bescherming in ClusterForge",
+                 f"Volgens het beveiligingsoverzicht van ClusterForge{beschermd} draait op {'die nodes' if n != 1 else 'die node'} "
+                 "geen CrowdSec of firewall. Kijk in ClusterForge bij het SOC welke en zet de bescherming aan.",
+                 {"window": "detail", "service_id": v["service_id"]}, sig=str(n))]
+
+
 async def clusterforge_soc(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     """Het beveiligingsoverzicht van ClusterForge staat op verhoogd of kritiek (uit de laatste sync van het beheer)."""
     from .clusterforge_sync import STATE_KEY
@@ -903,7 +917,7 @@ async def clusterforge_failovers(db: AsyncSession, now: datetime, ctx: dict) -> 
 
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
-           clusterforge_nodes, clusterforge_failovers, clusterforge_soc)
+           clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected)
 
 
 log = logging.getLogger("homepage.aandacht")

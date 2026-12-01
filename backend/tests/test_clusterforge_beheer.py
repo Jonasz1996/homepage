@@ -584,3 +584,27 @@ async def test_soc_melding_bij_wijziging(authed, cfn):
                    ("ClusterForge: beveiliging terug naar Waakzaam", "ok", True, "err")]
     assert all(n.service_id == src for n in await soc_meldingen())
     await agen.aclose()
+
+
+async def test_onbeschermde_nodes_in_aandacht(authed, cfn):
+    """Ronde 15 nr. 6: nodes zonder bescherming (SOC: nodes_unprotected) staan in Aandacht."""
+    from datetime import datetime, timezone
+
+    from app import attention
+
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    await authed.put("/api/clusterforge/beheer", json={"service_id": src})
+    agen, db = await _db()
+    now = datetime.now(timezone.utc)
+    await cfs.sync(db, http)  # FakeCF: 1 node onbeschermd, 5/6 beschermd
+    await db.commit()
+    [it] = await attention.clusterforge_unprotected(db, now, {})
+    assert it["title"] == "1 node zonder bescherming in ClusterForge" and "5/6" in it["text"]
+    assert it["level"] == "warn" and it["fix"] == {"window": "detail", "service_id": src}
+    fake.soc.update(nodes_unprotected=0, protected="6/6")
+    await cfs.sync(db, http)
+    await db.commit()
+    assert await attention.clusterforge_unprotected(db, now, {}) == []
+    await agen.aclose()
