@@ -40,7 +40,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 7. [x] (#222) **ClusterForge: een melding als het beveiligingsniveau verandert.** Naast Aandacht: een melding (en push bij
    kritiek) als het SOC-niveau stijgt of weer daalt.
 8. [x] (#223) **Tests: e2e voor de importgrens.** Een te groot bestand geeft de fout in het importvenster, en er komt niets.
-9. [ ] **Docs: importeren.** `docs/importeren.md`: alle formaten (homepage.dev, eigen export, Kuma, Dashy), de grenzen
+9. [x] (#224) **Docs: importeren.** `docs/importeren.md`: alle formaten (homepage.dev, eigen export, Kuma, Dashy), de grenzen
    en het uitvinken in de voorvertoning.
 10. [ ] **UX: een hele groep uitvinken in de voorvertoning.** Een vinkje bij de groep zet al zijn tegels aan of uit.
 
