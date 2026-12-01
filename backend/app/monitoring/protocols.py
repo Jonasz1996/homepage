@@ -233,7 +233,7 @@ async def check_websocket(target: str, check: dict) -> Outcome:
     try:
         port = parts.port or (443 if secure else 80)
     except ValueError:
-        return Outcome(False, error="Poort klopt niet")
+        return Outcome(False, error="Doel: de poort klopt niet")
     path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
     key = base64.b64encode(os.urandom(16)).decode()
     host_header = parts.netloc.rpartition("@")[2]
@@ -305,8 +305,15 @@ async def check_protocol(kind: str, target: str, check: dict) -> Outcome:
 INVERTED = "Bereikbaar, maar deze check is omgekeerd: hij verwacht dat het niet lukt"
 
 
+# Ronde 17 nr. 1: een instelfout (geen of een fout doel) blijft een fout, ook omgekeerd: anders is een vergeten doel
+# groen.
+SETUP_ERRORS = ("Doel", "Geen doel", "Onbekend check-type", "Interne fout")
+
+
 def inverted(out: Outcome) -> Outcome:
-    """Omgekeerd (Kuma: upside down): gezond als het niet lukt, down als het wel lukt."""
+    """Omgekeerd (Kuma: upside down): gezond als het niet lukt, down als het wel lukt. Een instelfout niet."""
+    if not out.ok and (out.error or "").startswith(SETUP_ERRORS):
+        return out
     if out.ok:
         return Outcome(False, out.latency_ms, out.status_code, INVERTED)
     return Outcome(True, out.latency_ms, out.status_code)

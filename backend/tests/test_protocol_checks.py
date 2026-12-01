@@ -328,3 +328,15 @@ async def test_responstijd_per_periode(authed):
     h = (await authed.get(f"/api/services/{sid}/history?range=24h")).json()
     assert h["latency_all"]["24h"] == 20.0 and h["uptime_all"]["24h"] == 1.0
     assert set(h["latency_all"]) == {"24h", "7d", "30d", "1y"}
+
+
+async def test_omgekeerd_instelfout_blijft_fout():
+    """Ronde 17 nr. 1: zonder doel, of met een fout doel, is een omgekeerde check niet groen."""
+    out = await run_check({"type": "tcp", "invert": True}, None)
+    assert not out.ok and out.error == "Geen doel ingesteld"
+    out = await run_check({"type": "tcp", "target": "geen-poort", "invert": True}, None)
+    assert not out.ok and out.error.startswith("Doel")
+    out = await run_check({"type": "websocket", "target": "http://x", "invert": True}, None)
+    assert not out.ok and out.error.startswith("Doel")
+    out = await run_check({"type": "redis", "target": "host:abc", "invert": True}, None)
+    assert not out.ok and out.error.startswith("Doel")

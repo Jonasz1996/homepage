@@ -84,7 +84,7 @@ kanttekening (*vraagt een login (draait wel)*). Het doel is een host, of host:po
 
 Met *omgekeerd* is de check gezond als hij **niet** lukt: een poort die dicht moet blijven (telnet, een oude
 beheerpoort), of een server die uit moet staan. Lukt hij wel, dan gaat de tegel down met *Bereikbaar, maar deze check
-is omgekeerd*. Kan bij HTTP, TCP, ping, DNS en de protocollen.
+is omgekeerd*. Kan bij HTTP, TCP, ping, DNS en de protocollen. Een instelfout (geen doel, een fout doel) blijft rood, ook omgekeerd.
 
 ---
 
