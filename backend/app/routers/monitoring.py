@@ -19,7 +19,7 @@ from ..models import AppState, CheckResult, Group, Service, ServiceState, Sessio
 from ..monitoring import buitencheck, checks, coverage, rollup, routes
 from ..monitoring.engine import active, down_after, reset_state
 from ..monitoring.rollup import NOT_MAINT
-from ..schemas import CheckIn, clean_check, clean_tags
+from ..schemas import TAG, CheckIn, clean_check, clean_tags
 
 router = APIRouter(prefix="/api", tags=["monitoring"])
 
@@ -410,6 +410,9 @@ def tag_key(t) -> str:
 async def tagged(db: AsyncSession, tag: str) -> tuple[str, list[Service]]:
     """(sleutel, tegels met die tag); hoofdletters en spatie/_ tellen niet, een # ervoor mag."""
     want = tag_key(tag.strip().lstrip("#"))
+    # Ronde 24 nr. 7: een tag die geen tag kan zijn (te lang, vreemde tekens) is een fout, geen "niets gevonden".
+    if want and not TAG.match(want):
+        raise HTTPException(422, "Geen geldige tag: letters, cijfers en . : / + - _, hoogstens 32 tekens")
     rows = [s for s in (await db.execute(select(Service))).scalars() if any(tag_key(t) == want for t in (s.tags or []))]
     return want, rows
 

@@ -20,7 +20,7 @@ from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
 from ..models import Group, Page, Service, Session, User
 from ..monitoring.checks import PING_COUNT, PING_SIZE, endpoint_of
-from ..schemas import BODY_METHODS, HTTP_METHODS, PING_SIZE_MAX, CheckIn, ImportIn, clean_check, clean_tags
+from ..schemas import BODY_METHODS, HTTP_METHODS, PING_SIZE_MAX, TAG, CheckIn, ImportIn, clean_check, clean_tags
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
@@ -1117,6 +1117,8 @@ async def export_yaml(request: Request, page_id: int | None = None, format: Lite
         slug = re.sub(r"[^a-z0-9]+", "-", pages[0].name.lower()).strip("-")[:40]
         name = f"homepage-{slug or 'pagina'}"
     if tag:
+        if not TAG.match("_".join(tag.strip().lstrip("#").lower().split()) or "?"):  # ronde 24 nr. 7
+            raise HTTPException(422, "Geen geldige tag: letters, cijfers en . : / + - _, hoogstens 32 tekens")
         pages = only_tag(pages, tag)
         if not pages:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Geen tegels met die tag")
