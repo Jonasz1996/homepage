@@ -30,6 +30,8 @@ Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
 - **Goede statuscodes**: standaard alles onder 400; bv. `200-299,401` als een 401 normaal is.
 - **Woord op de pagina**: down als het woord ontbreekt, of met *mag er juist niet staan* als het er staat.
 - **JSON-veld**: bv. `status.health` = `ok`.
+- **Header**: een header in het antwoord die een waarde moet bevatten, bv. `server` bevat `nginx` (hoofdletters tellen
+  niet). Zonder waarde moet de header er gewoon zijn.
 - **Doorverwijzing naar een andere host** (meestal de loginpagina van Authentik) is **down**: de check ziet dan de
   login, niet de app. Vink *doorverwijzing naar een andere host is gezond* aan als dat zo hoort, of gebruik de check
   *API van de tegel*.

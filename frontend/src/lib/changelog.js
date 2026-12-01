@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 152,
+    datum: '2026-12-01',
+    titel: 'Check: een verwachte header',
+    items: ['Een HTTP-check kan nu ook nakijken dat een header in het antwoord een waarde bevat, bijvoorbeeld server bevat nginx. Zonder waarde moet de header er gewoon zijn. Je vindt het bij bewerken → Monitoring.'],
+    instellen: [],
+  },
+  {
     nr: 151,
     datum: '2026-12-01',
     titel: 'Permissions-Policy',

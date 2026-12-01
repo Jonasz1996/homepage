@@ -158,7 +158,8 @@ async def check_http(target: str, check: dict, client: httpx.AsyncClient | None 
         end_host = (r.url.host or "").lower()
         if not follow and r.is_redirect:
             end_host = (urlsplit(str(r.url.join(r.headers.get("location", "")))).hostname or "").lower()
-        ok, error, moved = _verdict(check, r.status_code, start_host, end_host, data, need_body and method != "HEAD")
+        ok, error, moved = _verdict(check, r.status_code, start_host, end_host, data, need_body and method != "HEAD",
+                                    r.headers)
         return Outcome(ok, round(ms, 1), r.status_code, error, cert, moved)
     except httpx.TimeoutException:
         return Outcome(False, error="Time-out")
@@ -173,8 +174,23 @@ def _bare(host: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
-def _verdict(check: dict, code: int, start_host: str, end_host: str, data: bytes, content: bool
-             ) -> tuple[bool, str | None, str | None]:
+def header_error(check: dict, headers) -> str | None:
+    """Ronde 11 nr. 3: een header die een waarde moet bevatten (hoofdletters tellen niet), zoals de header-conditie
+    van Gatus. Zonder waarde: de header moet er gewoon zijn."""
+    name = str(check.get("header_name") or "").strip()
+    if not name or headers is None:
+        return None
+    got = headers.get(name)
+    if got is None:
+        return f"Header {name} ontbreekt"
+    want = str(check.get("header_value") or "").strip()
+    if want and want.lower() not in str(got).lower():
+        return f"Header {name} is '{str(got)[:80]}', verwacht '{want}'"[:300]
+    return None
+
+
+def _verdict(check: dict, code: int, start_host: str, end_host: str, data: bytes, content: bool,
+             headers=None) -> tuple[bool, str | None, str | None]:
     """(ok, fout, doorverwezen naar) voor een antwoord."""
     # Doorverwezen naar een andere host: meestal de loginpagina van Authentik of Cloudflare Access. Die antwoordt
     # 200, ook als de app erachter dood is, dus dat is niet gezond. www.x en x tellen als dezelfde host.
@@ -191,6 +207,9 @@ def _verdict(check: dict, code: int, start_host: str, end_host: str, data: bytes
         ok, error = False, f"Doorverwezen naar {moved} (loginpagina?)"
     if ok and content:
         error = _content_error(check, data)
+        ok = error is None
+    if ok:
+        error = header_error(check, headers)
         ok = error is None
     return ok, error, moved
 
@@ -339,7 +358,7 @@ async def check_http_direct(logical: httpx.URL, check: dict, clients: "HttpClien
                         if r.is_redirect:
                             end_host = (logical.join(r.headers.get("location", "")).host or "").lower()
                         ok, error, moved = _verdict(check, r.status_code, start_host, end_host, data,
-                                                    need_body and method != "HEAD")
+                                                    need_body and method != "HEAD", r.headers)
                         return Outcome(ok, round(ms, 1), r.status_code, error, cert, moved)
             except (httpx.ConnectError, httpx.ConnectTimeout) as e:
                 # De server niet te bereiken: misschien is hij verhuisd en is de route nog van voor de wijziging in
@@ -388,7 +407,7 @@ async def _rest_by_name(url: httpx.URL, check: dict, clients, client_for, method
     except httpx.HTTPError as e:
         return Outcome(False, error=_short(e))
     ok, error, moved = _verdict(check, r.status_code, start_host, (r.url.host or "").lower(), data,
-                                need_body and method != "HEAD")
+                                need_body and method != "HEAD", r.headers)
     return Outcome(ok, round(ms, 1), r.status_code, error, cert, moved)
 
 

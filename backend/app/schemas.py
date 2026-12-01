@@ -69,6 +69,9 @@ class CheckIn(BaseModel):
     body: str | None = Field(default=None, max_length=4000)
     body_type: Literal["json", "form", "text"] | None = None
     headers: dict[str, str] | None = None
+    # Een header in het antwoord die een waarde moet bevatten (ronde 11 nr. 3).
+    header_name: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9-]{1,64}$")
+    header_value: str | None = Field(default=None, max_length=200)
     # dns
     dns_server: str | None = Field(default=None, max_length=64)
     dns_port: int | None = Field(default=None, ge=1, le=65535)
@@ -101,7 +104,7 @@ class CheckIn(BaseModel):
         return data
 
     @field_validator("target", "keyword", "json_path", "json_value", "body", "expect", "dns_server", "container",
-                     "path", "accept")
+                     "path", "accept", "header_value")
     @classmethod
     def _strip(cls, v: str | None) -> str | None:
         return (v.strip() or None) if isinstance(v, str) else v
@@ -182,6 +185,8 @@ class CheckIn(BaseModel):
             self.slow_ms = None
         if self.type != "ping":
             self.ping_count = self.loss_pct = None
+        if self.type != "http" or not self.header_name:
+            self.header_name = self.header_value = None
         if self.retry_interval and self.retry_interval > self.interval:
             self.retry_interval = None
         return self

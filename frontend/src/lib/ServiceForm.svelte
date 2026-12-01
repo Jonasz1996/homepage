@@ -24,6 +24,8 @@
   let checkInsecure = $state(!!c0.insecure)
   let keyword = $state(c0.keyword || '')
   let keywordAbsent = $state(!!c0.keyword_absent)
+  let headerName = $state(c0.header_name || '')
+  let headerValue = $state(c0.header_value || '')
   let jsonPath = $state(c0.json_path || '')
   let jsonValue = $state(c0.json_value ?? '')
   let dnsServer = $state(c0.dns_server || '')
@@ -161,6 +163,7 @@
       Object.assign(c, {
         ...(checkInsecure ? { insecure: true } : {}),
         ...(keyword.trim() ? { keyword: keyword.trim(), keyword_absent: keywordAbsent } : {}),
+        ...(headerName.trim() ? { header_name: headerName.trim(), header_value: headerValue.trim() || null } : {}),
         ...(accept.trim() ? { accept: accept.replace(/\s/g, '') } : {}),
         ...(!followRedirects ? { follow_redirects: false } : {}),
         ...(redirectOk ? { redirect_ok: true } : {}),
@@ -364,6 +367,13 @@
             <div class="row nowrap">
               <input id="sf-jp" bind:value={jsonPath} placeholder="status.health" />
               <input bind:value={jsonValue} placeholder="= ok" aria-label="Verwachte waarde" disabled={!jsonPath.trim()} />
+            </div>
+          </div>
+          <div>
+            <label class="lbl" for="sf-hn">Header in het antwoord (optioneel)</label>
+            <div class="row nowrap">
+              <input id="sf-hn" bind:value={headerName} placeholder="server" />
+              <input id="sf-hv" bind:value={headerValue} placeholder="bevat, bv. nginx" aria-label="Header bevat" disabled={!headerName.trim()} />
             </div>
           </div>
           <div>
