@@ -219,7 +219,7 @@ def test_kuma():
     assert pg["target"] == "db.lan" and "p@" not in json.dumps(pg)
     assert kuma_check({"type": "mqtt", "hostname": "broker", "port": 1883})["target"] == "broker:1883"
     assert kuma_check({"type": "gamedig", "game": "minecraft", "hostname": "mc", "port": "25565"})["type"] == "minecraft"
-    assert kuma_check({"type": "gamedig", "game": "csgo", "hostname": "x"}) is None
+    assert kuma_check({"type": "gamedig", "game": "fivem", "hostname": "x"}) is None  # ronde 19: csgo wordt steam
     ws = kuma_check({"type": "websocket-upgrade", "url": "wss://ha/api/websocket", "ignoreTls": True})
     assert ws["type"] == "websocket" and ws["insecure"] is True
     assert kuma_check({"type": "port", "hostname": "x", "port": 23, "upsideDown": True})["invert"] is True
