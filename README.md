@@ -342,8 +342,8 @@ Knop `logs` in de titelbalk.
 
 
 - **beveiliging** (⚿ in de titelbalk): alle apparaten waar je ingelogd bent, met IP, land (van Cloudflare),
-  browser en laatst actief; één of alle andere afmelden (vraagt 2FA). Plus de auditlog met filter op soort, IP en
-  gebruiker (klik op een IP of naam om erop te filteren) en een CSV-download met dezelfde filters, en
+  browser en laatst actief; één of alle andere afmelden (vraagt 2FA). Plus de auditlog met filter op soort, IP,
+  gebruiker (klik op een IP of naam om erop te filteren) en datum (van, tot) en een CSV-download met dezelfde filters, en
   je wachtwoord wijzigen (vraagt je 2FA-code, meldt andere apparaten af en geeft een melding)
 - **notities** per service in Markdown (mini dashboard → Notities): hoe herstellen, waar de config staat, ...
   Zoeken met `Ctrl+K` doorzoekt ook de notities

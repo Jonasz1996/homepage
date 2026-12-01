@@ -131,6 +131,10 @@ Draait het dashboard als cluster (template `homepage`), dan:
   sleutel (nooit de sleutel zelf) en of hij het client secret kan lezen. ⚿ → authentik → *Authentik nu testen* toont
   die nodes; heeft een node een andere sleutel, dan staat dat rood in **!** Aandacht. Zet dan op elke node dezelfde
   `secret.key` (via ClusterForge) en herstart de API daar.
+- **Elke node dezelfde versie**: de API van elke node meldt zich ook elk uur, met een vingerafdruk van de inhoud van
+  zijn code. **Gezondheid → homepage zelf** toont de nodes (code, gestart, secret.key, client secret, laatst gemeld).
+  Werd een node na een update niet herstart, of draait hij andere code, dan staat dat oranje in **!** Aandacht. Het
+  diagnosebestand bevat dezelfde tabel.
 - **Niet meer binnen**: als root op een node `bash <map van de homepage>/deploy/beheer.sh 2fa-reset`, `… wachtwoord`
   of `… herstel <code>`. Zie ook [Authentik](authentik.md#jezelf-buitengesloten).
 

@@ -49,7 +49,7 @@ Deze adressen werken zonder sessie omdat ze er een maken (of afsluiten). Mislukt
 ## Auditlog (alleen een beheerder, met een sessie)
 
 `/api/auth/audit` en `/api/auth/audit.csv` (GET) nemen dezelfde filters: `action` (soort), `ip` (begin van het
-adres, bv. `192.168.0.`) en `wie` (gebruikersnaam). De CSV heeft de kolommen `tijd,wie,wat,ip,details`, hoogstens
+adres, bv. `192.168.0.`), `wie` (gebruikersnaam), en `van` en `tot` (`JJJJ-MM-DD`, allebei inbegrepen). De CSV heeft de kolommen `tijd,wie,wat,ip,details`, hoogstens
 10 000 regels, en cellen die met `=`, `+`, `-` of `@` beginnen krijgen een `'` ervoor (geen formules in een rekenblad).
 Een API-token krijgt 403: het auditlog is niet alleen lezen voor iedereen. Elke download staat zelf in het auditlog.
 
