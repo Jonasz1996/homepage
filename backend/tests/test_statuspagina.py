@@ -323,3 +323,20 @@ async def test_gepland_onderhoud(authed):
     for word in ("kernel", "pve3", "groep", "geheim", "Geheim"):
         assert word not in r.text
     await anon.aclose()
+
+
+async def test_responstijd(authed):
+    """Ronde 17 nr. 8: de gemiddelde responstijd van 24 uur, alleen als je dat aanzet."""
+    statuspagina._cache.clear()
+    agen, db = await _db()
+    plex, _ = await _fill(db)
+    await agen.aclose()
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    await authed.put("/api/statuspagina", json={"enabled": True, "tiles": [{"id": plex, "name": "Films"}]})
+    assert "ms_24h" not in (await anon.get("/api/openbaar/status")).json()["services"][0]
+    r = await authed.put("/api/statuspagina", json={"enabled": True, "responstijd": True,
+                                                     "tiles": [{"id": plex, "name": "Films"}]})
+    assert r.json()["responstijd"] is True
+    statuspagina._cache.clear()
+    assert (await anon.get("/api/openbaar/status")).json()["services"][0]["ms_24h"] == 5
+    await anon.aclose()

@@ -71,6 +71,8 @@ async def settings(db: AsyncSession) -> dict:
             "bericht": v.get("bericht") or "", "bericht_niveau": v.get("bericht_niveau") or "info",
             # Mag /status in zoekmachines (ronde 5 nr. 7)? Standaard niet.
             "indexeren": bool(v.get("indexeren")),
+            # Ronde 17 nr. 8: de gemiddelde responstijd van 24 uur tonen? Standaard niet.
+            "responstijd": bool(v.get("responstijd")),
             # Uitleg bij een storing (ronde 6 nr. 4): {"<tegel>|<begin>": tekst}.
             "uitleg": dict(v.get("uitleg") or {})}
 
@@ -186,6 +188,8 @@ async def entries(db: AsyncSession, cfg: dict, now: datetime, only: int | None =
         out.append((sid, {"name": (t.get("name") or s.name)[:80], "sectie": str(t.get("sectie") or "")[:60],
                           "status": state,
                     "uptime_24h": day[(sid, 0)].uptime if (sid, 0) in day else None,
+                    **({"ms_24h": round(day[(sid, 0)].avg) if (sid, 0) in day and day[(sid, 0)].avg is not None
+                        else None} if cfg.get("responstijd") else {}),
                     "uptime_7d": week[(sid, 0)].uptime if (sid, 0) in week else None,
                     "uptime_30d": month[(sid, 0)].uptime if (sid, 0) in month else None,
                     "days": [per_day[(sid, d)].uptime if (sid, d) in per_day else None
@@ -317,6 +321,7 @@ class SettingsIn(BaseModel):
     bericht: str = Field(default="", max_length=500)
     bericht_niveau: str = Field(default="info", pattern="^(info|onderhoud|storing)$")
     indexeren: bool = False
+    responstijd: bool = False
 
 
 @router.put("/api/statuspagina")
@@ -328,7 +333,7 @@ async def write(data: SettingsIn, request: Request, user: User = Depends(current
              for t in data.tiles if t.id in known]
     value = {"enabled": data.enabled, "title": data.title.strip() or "Status", "intro": data.intro.strip(),
              "tiles": tiles, "bericht": data.bericht.strip(), "bericht_niveau": data.bericht_niveau,
-             "indexeren": data.indexeren}
+             "indexeren": data.indexeren, "responstijd": data.responstijd}
     old = await db.get(AppState, KEY)
     if old is not None and (old.value or {}).get("uitleg"):
         value["uitleg"] = old.value["uitleg"]  # de uitleg bij storingen blijft
