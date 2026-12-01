@@ -60,10 +60,16 @@ In de bewerkmodus:
 - **export**: alle pagina's als YAML (`homepage-export.yaml`).
 - **export pagina**: alleen de pagina die open staat (`homepage-<pagina>.yaml`). Handig om een pagina te delen of naar
   een ander dashboard te verhuizen.
+- **export homepage.dev**: alle pagina's als `services.yaml` van [homepage.dev](https://gethomepage.dev), om tegels te
+  delen met wie dat gebruikt. Met meer dan één pagina heet elke groep *Pagina / Groep*. Een HTTP-check wordt
+  `siteMonitor`, een ping-check `ping`; integraties en geheimen gaan niet mee. Hier terug importeren kan ook.
 
 Een export bevat geen geheimen (wachtwoorden, API-sleutels, tokens): die blijven versleuteld in de database. Importeer
 je een export op een ander dashboard, vul ze daar dan opnieuw in. Voor een volledige kopie, met geheimen, gebruik je
 een back-up ([Back-ups](backups.md)).
+
+Elke export (alles, één pagina of homepage.dev) staat in de **auditlog** (⚿ → auditlog, filter *exports*): wie, wanneer
+en van welk IP. Zo zie je of iemand je hele indeling ophaalde.
 
 Na een import staat het dashboard op de pagina waar de tegels kwamen.
 

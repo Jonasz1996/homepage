@@ -29,18 +29,18 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 
 1. [x] **Bugs: ruff LOG, PIE en RSE.** Vooral `log.exception` buiten een except (dan staat er een lege stacktrace in de
    log); de rest is opruimen.
-2. [ ] **SSO: accounts zonder tweede factor in Authentik.** Het mini dashboard toont welke actieve accounts geen
+2. [x] **SSO: accounts zonder tweede factor in Authentik.** Het mini dashboard toont welke actieve accounts geen
    authenticator (TOTP, WebAuthn, ...) hebben.
-3. [ ] **ClusterForge: open incidenten in Aandacht.** Een cluster met een open incident van niveau hoog of kritiek
+3. [x] **ClusterForge: open incidenten in Aandacht.** Een cluster met een open incident van niveau hoog of kritiek
    staat in Aandacht, met het cluster en het aantal.
-4. [ ] **Ontbrekende feature: exporteren naar homepage.dev.** De pagina's als `services.yaml` van homepage.dev, om
+4. [x] **Ontbrekende feature: exporteren naar homepage.dev.** De pagina's als `services.yaml` van homepage.dev, om
    tegels te delen met wie dat gebruikt.
 5. [x] **UX: zoeken in de voorvertoning.** Een zoekveld boven een lange voorvertoning (bv. honderden bladwijzers).
-6. [ ] **Security: export in de auditlog.** Elke export (alles, een pagina of homepage.dev) komt in de auditlog.
-7. [ ] **Tests: iconen.** Unit tests voor `icons.js`: mdi-, si-, sh-, dashboard-icons en adressen.
+6. [x] **Security: export in de auditlog.** Elke export (alles, een pagina of homepage.dev) komt in de auditlog.
+7. [x] **Tests: iconen.** Unit tests voor `icons.js`: mdi-, si-, sh-, dashboard-icons en adressen.
 8. [ ] **UX: het icoon in de voorvertoning.** Elke tegel in de voorvertoning toont zijn icoon, zodat je ziet of het
    klopt.
-9. [ ] **Performance: de check van de Authentik-tegel tegelijk.** De check (elke minuut) doet vier vragen na elkaar;
+9. [x] **Performance: de check van de Authentik-tegel tegelijk.** De check (elke minuut) doet vier vragen na elkaar;
    nu tegelijk.
 10. [ ] **Docs: importeren en exporteren bijwerken.** Export naar homepage.dev, zoeken en iconen in de voorvertoning.
 

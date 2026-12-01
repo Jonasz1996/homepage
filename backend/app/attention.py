@@ -856,6 +856,33 @@ async def clusterforge_unprotected(db, now, ctx):
                  {"window": "detail", "service_id": v["service_id"]}, sig=str(n))]
 
 
+CF_WORST = {"critical": "kritiek", "high": "hoog"}
+
+
+async def clusterforge_incidents(db, now, ctx):
+    """Ronde 16 nr. 3: clusters met een open incident van niveau hoog of kritiek (uit de laatste sync van het beheer)."""
+    from .clusterforge_sync import MARK, STATE_KEY
+    v = await _state(db, STATE_KEY)
+    if not v.get("service_id") or (v.get("last") or {}).get("error"):
+        return []
+    tiles = {}
+    for s in (await db.execute(select(Service).where(Service.type == "clusterforge"))).scalars():
+        key = str((s.config or {}).get(MARK) or "")
+        if key.startswith("cluster:"):
+            tiles[key[8:]] = s.id
+    out = []
+    for c in v.get("incidenten") or []:
+        n = int(c.get("open") or 0)
+        worst = CF_WORST.get(c.get("worst"), c.get("worst"))
+        out.append(item(f"cf-incident:{c.get('cluster')}", "err", "beveiliging",
+                        f"{c.get('name')}: {n} open incident{'en' if n != 1 else ''} ({worst})",
+                        "ClusterForge heeft een open incident van niveau hoog of kritiek op dit cluster. Bekijk en sluit "
+                        "het in ClusterForge bij Incidenten.",
+                        {"window": "detail", "service_id": tiles.get(c.get("cluster"), v["service_id"])},
+                        sig=f"{n}|{c.get('worst')}"))
+    return out
+
+
 async def clusterforge_soc(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     """Het beveiligingsoverzicht van ClusterForge staat op verhoogd of kritiek (uit de laatste sync van het beheer)."""
     from .clusterforge_sync import STATE_KEY
@@ -917,7 +944,8 @@ async def clusterforge_failovers(db: AsyncSession, now: datetime, ctx: dict) -> 
 
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
-           clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected)
+           clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
+           clusterforge_incidents)
 
 
 log = logging.getLogger("homepage.aandacht")
