@@ -35,7 +35,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    staat in Aandacht, met het cluster en het aantal.
 4. [x] **Ontbrekende feature: exporteren naar homepage.dev.** De pagina's als `services.yaml` van homepage.dev, om
    tegels te delen met wie dat gebruikt.
-5. [ ] **UX: zoeken in de voorvertoning.** Een zoekveld boven een lange voorvertoning (bv. honderden bladwijzers).
+5. [x] **UX: zoeken in de voorvertoning.** Een zoekveld boven een lange voorvertoning (bv. honderden bladwijzers).
 6. [x] **Security: export in de auditlog.** Elke export (alles, een pagina of homepage.dev) komt in de auditlog.
 7. [x] **Tests: iconen.** Unit tests voor `icons.js`: mdi-, si-, sh-, dashboard-icons en adressen.
 8. [ ] **UX: het icoon in de voorvertoning.** Elke tegel in de voorvertoning toont zijn icoon, zodat je ziet of het

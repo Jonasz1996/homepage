@@ -23,11 +23,20 @@
     off = { ...off, ...Object.fromEntries(ks.map((k) => [k, allOn])) }
   }
 
+  // Ronde 16 nr. 5: zoeken in een lange voorvertoning (honderden bladwijzers). Op naam, check of groep; de vinkjes
+  // van wat je niet ziet blijven zoals ze staan.
+  let zoek = $state('')
+  const q = $derived(zoek.trim().toLowerCase())
+  const hit = (g, s) => !q || [s.name, s.check, s.skip, g.name].some((x) => (x || '').toLowerCase().includes(q))
+  const nHits = $derived(preview && q ? preview.pages.reduce((n, p) => n + p.groups.reduce((m, g) =>
+    m + g.services.filter((s) => hit(g, s)).length, 0), 0) : 0)
+
   async function look() {
     busy = true
     error = ''
     try {
       preview = await api('/import/preview', { method: 'POST', body: { yaml: text } })
+      zoek = ''
       // Ronde 15 nr. 2: wat al op het dashboard staat (zelfde adres of checkdoel) staat standaard uit.
       off = {}
       preview.pages.forEach((p, pi) => p.groups.forEach((g, gi) => g.services.forEach((s, si) => {
@@ -122,9 +131,14 @@
       <div class="preview" aria-label="voorvertoning">
         <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}{#if preview.existing}, {preview.existing} staan er al (uitgevinkt){/if}.{#if preview.truncated} De lijst is ingekort.{/if}
           Vink uit wat je niet wilt{#if nOff}: <b>{nOff} komen niet mee</b>{/if}.</p>
+        {#if preview.services > 15}
+          <div class="zoek"><input type="search" bind:value={zoek} placeholder="zoeken op naam, check of groep" aria-label="zoeken in de voorvertoning" />
+            {#if q}<span class="hint" role="status">{nHits} gevonden</span>{/if}</div>
+        {/if}
         {#each preview.pages as p, pi (pi)}
-          {#if p.name}<div class="pg">{p.name}</div>{/if}
+          {#if p.name && (!q || p.groups.some((g) => g.services.some((s) => hit(g, s))))}<div class="pg">{p.name}</div>{/if}
           {#each p.groups as g, gi (gi)}
+            {#if !q || g.services.some((s) => hit(g, s))}
             {@const ks = keys(pi, gi, g)}
             {@const nGroupOff = ks.filter((k) => off[k]).length}
             <div class="grp">{#if ks.length}<label><input type="checkbox" checked={nGroupOff === 0}
@@ -133,12 +147,15 @@
             <ul>
               {#each g.services as s, si (si)}
                 {@const k = `${pi}.${gi}.${si}`}
+                {#if hit(g, s)}
                 <li class:skip={s.skip} class:off={off[k]}><label class="nm"><input type="checkbox" checked={!off[k]}
                   onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} /> {s.name}</label>
                   {#if s.exists}<span class="tag">bestaat al</span>{/if}
                   {#if s.check}<code>{s.check}</code>{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
+                {/if}
               {/each}
             </ul>
+            {/if}
           {/each}
         {/each}
       </div>
@@ -161,6 +178,8 @@
   }
   .two > div { flex: 1; min-width: 200px }
   .preview { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 6px 0 }
+  .preview .zoek { display: flex; gap: 8px; align-items: center; margin: 4px 0 6px }
+  .preview .zoek input { flex: 1; min-width: 0 }
   .preview ul { list-style: none; margin: 0 0 6px; padding: 0 }
   .preview li { display: flex; gap: 8px; flex-wrap: wrap; padding: 1px 0 }
   .preview .pg { font-weight: 600; margin-top: 4px }

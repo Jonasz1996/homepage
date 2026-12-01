@@ -37,6 +37,9 @@ Kuma die hier niet bestaat, een ongeldige check). Er wordt dan nog niets bewaard
 Wat je in de voorvertoning **uitvinkt**, komt niet mee. Een groep die daardoor leeg wordt ook niet. Het vinkje bij een
 groep zet al zijn tegels in één keer uit of aan.
 
+Bij meer dan 15 tegels staat er een **zoekveld** boven de voorvertoning: op naam, check of groep. Wat je uitvinkt
+blijft uit als je de zoekterm wist.
+
 Staat een tegel al op het dashboard (hetzelfde adres of hetzelfde checkdoel), dan staat hij in de voorvertoning met
 *bestaat al* en is hij al uitgevinkt. Zo maakt een tweede import geen dubbels; vink hem aan als je hem toch wilt. Verander je de
 tekst, dan verdwijnen de voorvertoning en de vinkjes: klik dan opnieuw op Voorvertoning.

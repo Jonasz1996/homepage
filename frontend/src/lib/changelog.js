@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 185,
+    datum: '2026-12-01',
+    titel: 'Zoeken in de voorvertoning van een import',
+    items: ['Bij een import met meer dan 15 tegels staat er een zoekveld boven de voorvertoning (op naam, check of groep). Wat je uitvinkt, blijft uit als je de zoekterm wist.'],
+    instellen: [],
+  },
+  {
     nr: 184,
     datum: '2026-12-01',
     titel: 'Elke export in de auditlog',

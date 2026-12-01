@@ -1615,6 +1615,33 @@ test('importeren uit Dashy, één pagina exporteren en zonder dubbels terugzette
   await page.getByRole('button', { name: '✓ klaar' }).click()
 })
 
+test('importeren: zoeken in een lange voorvertoning', async () => {
+  // Ronde 16 nr. 5: 20 bladwijzers, zoeken, één uitvinken, en de vinkjes blijven na het zoeken.
+  const links = Array.from({ length: 19 }, (_, i) => `<DT><A HREF="https://bm-${i}.example/">Bm-${i}</A>`)
+  const html = ['<!DOCTYPE NETSCAPE-Bookmark-file-1>', '<DL><p>', '<DT><H3>Zoeklijst</H3>', '<DL><p>', ...links,
+    '<DT><A HREF="https://zoekmij.example/">Zoekmij</A>', '</DL><p>', '</DL><p>'].join('\n')
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'import', exact: true }).click()
+  const win = page.getByRole('dialog', { name: 'importeren' })
+  await win.locator('#imp-text').fill(html)
+  await win.getByRole('button', { name: 'Voorvertoning' }).click()
+  const pv = win.getByLabel('voorvertoning', { exact: true })
+  await expect(pv).toContainText('20 tegels')
+  await pv.getByRole('searchbox', { name: 'zoeken in de voorvertoning' }).fill('ZOEKMIJ')
+  await expect(pv.getByRole('status')).toHaveText('1 gevonden')
+  await expect(pv.locator('li')).toHaveCount(1)
+  await pv.getByRole('checkbox', { name: 'Zoekmij' }).uncheck()
+  await pv.getByRole('searchbox', { name: 'zoeken in de voorvertoning' }).fill('')
+  await expect(pv.locator('li')).toHaveCount(20)
+  await expect(pv.getByRole('checkbox', { name: 'Zoekmij' })).not.toBeChecked()
+  await expect(pv).toContainText('1 komen niet mee')
+  await win.locator('#imp-name').fill('Zoekpagina')
+  await win.getByRole('button', { name: 'Importeren' }).click()
+  await expect(win.getByText('Geïmporteerd: 1 groepen, 19 services.')).toBeVisible()
+  await win.getByRole('button', { name: 'Sluiten' }).last().click()
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
