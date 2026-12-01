@@ -2,6 +2,7 @@
   import { api } from './api.js'
   import CopyCmd from './CopyCmd.svelte'
   import Modal from './Modal.svelte'
+  import { allTags, serviceMatches } from './tags.js'
 
   // ⚙ → Openbare statuspagina: welke tegels op /status staan, zonder login (BACKLOG ronde 1 nr. 2).
   let { services = [], onclose } = $props()
@@ -29,7 +30,19 @@
   }
   load()
 
-  const shown = $derived(services.filter((s) => !filter || s.name.toLowerCase().includes(filter.toLowerCase())))
+  const shown = $derived(services.filter((s) => !filter.trim() || serviceMatches(s, filter)))
+  // Ronde 23 nr. 3: alle tegels met een tag in één keer kiezen.
+  const tagList = $derived(allTags(services))
+  let addTag = $state('')
+  function pickTag() {
+    const t = addTag.toLowerCase()
+    if (!t) return
+    const s = new Set(picked)
+    let n = 0
+    for (const x of services) if ((x.tags || []).some((y) => y.toLowerCase() === t) && !s.has(x.id)) { s.add(x.id); n++ }
+    picked = s
+    msg = `${n} tegels met #${addTag} erbij gekozen (nog niet opgeslagen).`
+  }
   function toggle(id) {
     const s = new Set(picked)
     s.has(id) ? s.delete(id) : s.add(id)
@@ -84,8 +97,15 @@
         <label class="lbl">soort <select bind:value={cfg.bericht_niveau}><option value="info">info</option><option value="onderhoud">onderhoud</option><option value="storing">storing</option></select></label>
       </div>
       <div class="row">
-        <input type="search" placeholder="tegels filteren" bind:value={filter} aria-label="Tegels filteren" />
+        <input type="search" placeholder="tegels filteren (ook #tag)" bind:value={filter} aria-label="Tegels filteren" />
         <span class="hint">{picked.size} gekozen</span>
+        {#if tagList.length}
+          <select bind:value={addTag} aria-label="Tag om te kiezen">
+            <option value="">tag…</option>
+            {#each tagList as t (t.tag)}<option value={t.tag}>#{t.tag} ({t.n})</option>{/each}
+          </select>
+          <button type="button" class="mini" disabled={!addTag} onclick={pickTag}>alle met die tag kiezen</button>
+        {/if}
       </div>
       <ul class="list">
         {#each shown as s (s.id)}
