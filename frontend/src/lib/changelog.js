@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 216,
+    datum: '2026-12-01',
+    titel: 'Woord met hoofdletters, Authentik-blueprints',
+    items: ['Een HTTP-check met een woord kan nu hoofdletters laten tellen (zoals Uptime Kuma; de Kuma-import zet het aan). Het mini dashboard van Authentik toont blueprints met een fout.'],
+    instellen: [],
+  },
+  {
+    nr: 215,
+    datum: '2026-12-01',
+    titel: 'Overstappen van Homarr',
+    items: ['Importeren kent nu ook de config van een bord in Homarr (JSON): elke categorie wordt een groep, met link, icoon en statuscheck. Een tegel uit een oude export wordt niet meer stil beheerd door ClusterForge.'],
+    instellen: [],
+  },
+  {
+    nr: 214,
+    datum: '2026-12-01',
+    titel: 'Alle tags in één oogopslag',
+    items: ['Typ alleen # in het zoekveld: alle tags met hun aantal tegels; klik er een aan om erop te zoeken. Een tag in de details aanklikken zoekt er ook meteen op. Tegels van ClusterForge krijgen ook de tags die hun node in ClusterForge heeft.'],
+    instellen: [],
+  },
+  {
+    nr: 213,
+    datum: '2026-12-01',
+    titel: 'Wat veranderde er?',
+    items: ['In Versies (bewerkmodus) toont wat? bij elke versie wat er veranderde t.o.v. de vorige: tegels erbij, weg, hernoemd of verplaatst, een andere URL, check of tags.'],
+    instellen: [],
+  },
+  {
     nr: 212,
     datum: '2026-12-01',
     titel: 'Authentik: inloggen als een ander',
