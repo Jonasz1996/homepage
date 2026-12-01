@@ -95,3 +95,21 @@ def test_cron_bij_zomertijd():
     # Een gewoon uur verandert niet.
     assert occurrences(parse_cron("0 4 * * *"), _bxl(2027, 3, 28, 0, 0), _bxl(2027, 3, 29, 0, 0), tz) == [
         datetime(2027, 3, 28, 2, 0, tzinfo=utc)]
+
+
+async def test_kapotte_bron_maakt_aandacht_niet_leeg(client, monkeypatch, caplog):
+    """Ronde 34 nr. 6: een bron die een fout gooit, wordt één punt; de andere bronnen tellen nog mee."""
+    async def kapot(db, now, ctx):
+        raise KeyError("geheim-token-123")
+
+    async def goed(db, now, ctx):
+        return [attention.item("goed", "info", "homepage", "Goed punt")]
+    monkeypatch.setattr(attention, "SOURCES", [kapot, goed])
+    agen, db = await _db()
+    try:
+        data = await attention.collect(db)
+    finally:
+        await agen.aclose()
+    by = {i["key"]: i for i in data["items"]}
+    assert "goed" in by and by["bron-fout:kapot"]["area"] == "homepage"
+    assert "KeyError" in by["bron-fout:kapot"]["text"] and "geheim-token-123" not in str(data)
