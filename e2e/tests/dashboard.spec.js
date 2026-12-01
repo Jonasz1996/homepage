@@ -1982,7 +1982,7 @@ test('nodes in Gezondheid, auditlog op datum, recente zoekopdrachten wissen', as
   await box.focus()
   const rij = page.getByRole('group', { name: 'recente zoekopdrachten' })
   await expect(rij.getByRole('button', { name: 'zzwisdit' })).toBeVisible()
-  await rij.getByRole('button', { name: 'wis' }).click()
+  await rij.getByRole('button', { name: 'wis', exact: true }).click()
   await expect(rij).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('hp-recent-zoek'))).toBeNull()
   await box.blur()
