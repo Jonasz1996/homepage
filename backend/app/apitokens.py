@@ -8,12 +8,14 @@ geen browser en geen 2FA-app hebben. Daarvoor maakt een beheerder (met een verse
 - Het token staat nergens in de database: alleen de sha256 en de eerste tekens om het te herkennen. Het komt één keer
   terug bij het maken.
 - Een fout token telt als mislukte poging per IP (zoals een fout wachtwoord); te veel geeft 429.
-- Laatst gebruikt (tijd en IP) wordt bijgehouden, hoogstens om de 5 minuten.
+- Laatst gebruikt (tijd en IP) wordt bijgehouden, hoogstens om de 5 minuten; een ander IP meteen, met een melding
+  (ronde 28 nr. 4), zoals een login vanaf een nieuw IP.
 
 Gebruik: ``Authorization: Bearer hp_...``.
 """
 
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request, status
@@ -27,6 +29,9 @@ PREFIX = "hp_"
 MAX_PER_USER = 10
 SEEN_EVERY = timedelta(minutes=5)
 METHOD = "token"
+# Een token dat tussen twee IP's wisselt (gsm thuis en onderweg), meldt hetzelfde IP hoogstens eens per dag.
+NEW_IP_QUIET = 24 * 3600.0
+_gemeld: dict[tuple[int, str], float] = {}
 
 
 def new_token() -> str:
@@ -44,6 +49,20 @@ def bearer(request: Request) -> str | None:
 
 def _aware(dt: datetime | None) -> datetime | None:
     return dt.replace(tzinfo=dt.tzinfo or timezone.utc) if dt else None
+
+
+async def _new_ip(db: AsyncSession, request: Request, user: User, row, ip: str) -> None:
+    from .deps import audit, client_country, notify
+
+    await audit(db, request, user, "api_token_nieuw_ip", naam=row.name, prefix=row.prefix, vorig=row.last_ip)
+    mono = time.monotonic()
+    if _gemeld.get((row.id, ip), 0.0) > mono:
+        return
+    _gemeld[(row.id, ip)] = mono + NEW_IP_QUIET
+    cc = client_country(request)
+    notify(db, "API-token vanaf nieuw IP",
+           f"Het token {row.name} ({row.prefix}…) van {user.username} werd gebruikt vanaf {ip}{f' ({cc})' if cc else ''}, "
+           f"eerder vanaf {row.last_ip}. Niet jij? Trek het in onder ⚿ → API-tokens.", level="warn", source="auth")
 
 
 def _reader(user: User) -> User:
@@ -73,10 +92,14 @@ async def session_for(request: Request, db: AsyncSession) -> Session | None:
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Ongeldig of verlopen API-token")
     seen = _aware(row.last_used_at)
-    if seen is None or now - seen > SEEN_EVERY:
+    ip = client_ip(request)
+    nieuw_ip = bool(ip and row.last_ip and ip != row.last_ip)
+    if seen is None or now - seen > SEEN_EVERY or nieuw_ip:
         tok = await db.get(ApiToken, row.id)
         tok.last_used_at = now
-        tok.last_ip = client_ip(request) or tok.last_ip
+        tok.last_ip = ip or tok.last_ip
+        if nieuw_ip:
+            await _new_ip(db, request, user, row, ip)
         await db.commit()
     s = Session(id=f"token:{row.id}", user_id=user.id, mfa_ok=True, created_at=now, auth_at=now - timedelta(days=1),
                 expires_at=now + timedelta(minutes=1), ip=client_ip(request), user_agent=None, country=None,

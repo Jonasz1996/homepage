@@ -148,3 +148,42 @@ async def test_aandacht_token_vervalt(authed):
     assert "verlopen" in it["title"]
     await _token_vervalt("ext", timedelta(days=-9))  # na een week weg
     assert toks(await authed.get("/api/attention")) == []
+
+
+# --- nr. 4: melding als een token vanaf een nieuw IP komt ------------------------------------------------------------
+
+async def test_token_nieuw_ip_melding(authed, monkeypatch):
+    from app import apitokens
+    from app.models import AuditLog, Notification
+
+    from .test_zonder_login import LAN, _client
+    monkeypatch.setattr(apitokens, "_gemeld", {})
+    tok = (await authed.post("/api/tokens", json={"name": "gsm"})).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+
+    async def gebruik(ip):
+        async with _client(ip, headers=h) as c:
+            assert (await c.get("/api/layout")).status_code == 200
+
+    async def meldingen():
+        agen, db = await _db()
+        try:
+            return [n.body for n in (await db.execute(select(Notification).where(
+                Notification.title == "API-token vanaf nieuw IP"))).scalars()]
+        finally:
+            await agen.aclose()
+    await gebruik(LAN)
+    await gebruik(LAN)
+    assert await meldingen() == []  # eerste gebruik en hetzelfde IP: niets
+    await gebruik("192.168.0.77")
+    (body,) = await meldingen()
+    assert "gsm" in body and "192.168.0.77" in body and LAN in body
+    assert (await authed.get("/api/tokens")).json()[0]["last_ip"] == "192.168.0.77"  # meteen, niet na 5 minuten
+    # Heen en weer tussen twee IP's: in de audit telkens, als melding hoogstens eens per dag per IP.
+    await gebruik(LAN)
+    await gebruik("192.168.0.77")
+    assert len(await meldingen()) == 2
+    agen, db = await _db()
+    n = len(list((await db.execute(select(AuditLog).where(AuditLog.action == "api_token_nieuw_ip"))).scalars()))
+    await agen.aclose()
+    assert n == 3
