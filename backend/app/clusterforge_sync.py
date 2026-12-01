@@ -181,8 +181,13 @@ def soc_state(s: dict | None, integ: ClusterForge) -> dict | None:
     """Wat Aandacht van het SOC-overzicht nodig heeft: niveau, label, reden en de link."""
     if not isinstance(s, dict) or not s.get("level"):
         return None
+    try:  # ronde 15 nr. 6: nodes zonder bescherming (CrowdSec of firewall)
+        unprot = max(0, int(s.get("nodes_unprotected") or 0))
+    except (TypeError, ValueError):
+        unprot = 0
     return {"level": str(s.get("level"))[:20], "label": str(s.get("level_label") or s.get("level"))[:40],
-            "reason": str(s.get("reason") or "")[:300], "url": integ.link(s.get("url"))}
+            "reason": str(s.get("reason") or "")[:300], "url": integ.link(s.get("url")),
+            "unprotected": unprot, "protected": str(s.get("protected") or "")[:20]}
 
 
 def failovers(prev: dict, clusters: list[dict]) -> tuple[dict, list[dict]]:

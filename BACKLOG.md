@@ -36,7 +36,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    accounts al 90 dagen niet inlogden.
 5. [x] (#230) **Performance: het mini dashboard van Authentik tegelijk ophalen.** Een tiental vragen na elkaar wordt
    tegelijk (met een grens), zodat het venster sneller opent.
-6. [ ] **ClusterForge: onbeschermde nodes in Aandacht.** Meldt het SOC nodes zonder bescherming (CrowdSec of
+6. [x] (#231) **ClusterForge: onbeschermde nodes in Aandacht.** Meldt het SOC nodes zonder bescherming (CrowdSec of
    firewall), dan een punt in Aandacht.
 7. [ ] **Bugs: ruff PERF en TRY400.** Kleine prestatiefouten en `log.error` in een except die de stacktrace verliest.
 8. [ ] **Tests: e2e voor Dashy en export pagina.** Een conf.yml van Dashy importeren, en een pagina exporteren en weer
