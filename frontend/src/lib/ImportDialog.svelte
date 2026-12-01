@@ -15,6 +15,13 @@
   // Ronde 13 nr. 10: wat je in de voorvertoning uitvinkt ("pagina.groep.tegel") komt niet mee.
   let off = $state({})
   const nOff = $derived(Object.values(off).filter(Boolean).length)
+  // Ronde 14 nr. 10: een vinkje bij de groep zet al zijn tegels aan of uit (staat er een uit, dan eerst alles aan).
+  const keys = (pi, gi, g) => g.services.map((_, si) => `${pi}.${gi}.${si}`)
+  function toggleGroup(pi, gi, g) {
+    const ks = keys(pi, gi, g)
+    const allOn = ks.every((k) => !off[k])
+    off = { ...off, ...Object.fromEntries(ks.map((k) => [k, allOn])) }
+  }
 
   async function look() {
     busy = true
@@ -113,7 +120,11 @@
         {#each preview.pages as p, pi (pi)}
           {#if p.name}<div class="pg">{p.name}</div>{/if}
           {#each p.groups as g, gi (gi)}
-            <div class="grp">{g.name}</div>
+            {@const ks = keys(pi, gi, g)}
+            {@const nGroupOff = ks.filter((k) => off[k]).length}
+            <div class="grp">{#if ks.length}<label><input type="checkbox" checked={nGroupOff === 0}
+              indeterminate={nGroupOff > 0 && nGroupOff < ks.length} onchange={() => toggleGroup(pi, gi, g)}
+              aria-label={`groep ${g.name}`} /> {g.name}</label>{:else}{g.name}{/if}</div>
             <ul>
               {#each g.services as s, si (si)}
                 {@const k = `${pi}.${gi}.${si}`}
@@ -151,6 +162,7 @@
   .preview .nm { min-width: 10em }
   .preview .why { opacity: .7 }
   .preview li.off { opacity: .45; text-decoration: line-through }
+  .preview .grp label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
   .preview label.nm { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
   .preview li.skip .nm { color: var(--mid) }
 </style>

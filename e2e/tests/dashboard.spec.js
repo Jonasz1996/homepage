@@ -1509,6 +1509,16 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   // Ronde 13 nr. 10: Kuma-spel (zonder check) uitvinken; die komt niet mee.
   await pv.getByRole('checkbox', { name: 'Kuma-spel' }).uncheck()
   await expect(pv).toContainText('1 komen niet mee')
+  // Ronde 14 nr. 10: het vinkje van een groep zet al zijn tegels uit, en weer aan.
+  const groep = pv.getByRole('checkbox', { name: 'groep Kuma-groep' })
+  await groep.uncheck()
+  await expect(pv.getByRole('checkbox', { name: 'Kuma-web' })).not.toBeChecked()
+  await expect(pv).toContainText('2 komen niet mee')
+  await groep.check()
+  await expect(pv.getByRole('checkbox', { name: 'Kuma-web' })).toBeChecked()
+  await expect(pv).toContainText('1 komen niet mee')
+  // Een groep met één tegel uit staat half: een klik zet dan alles aan.
+  await expect(pv.getByRole('checkbox', { name: 'groep Uptime Kuma' })).toHaveJSProperty('indeterminate', true)
   await win.getByRole('button', { name: 'Importeren' }).click()
   await expect(win.getByText('Geïmporteerd: 2 groepen, 2 services.')).toBeVisible()
   await expect(win.getByText(/checks overgeslagen/)).toHaveCount(0)

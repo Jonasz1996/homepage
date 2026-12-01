@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 173,
+    datum: '2026-12-01',
+    titel: 'Importeren: een hele groep uitvinken',
+    items: ['In de voorvertoning van het importvenster staat ook een vinkje bij elke groep: dat zet al zijn tegels in één keer uit of aan. Staat er maar een deel aan, dan zie je dat aan het vinkje.'],
+    instellen: [],
+  },
+  {
     nr: 172,
     datum: '2026-12-01',
     titel: 'ClusterForge: melding als de beveiliging verandert',

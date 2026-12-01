@@ -29,7 +29,8 @@ Extra pagina's van Dashy (`pages:` met een `path`) staan in andere bestanden: im
 **Voorvertoning** toont welke tegels er komen, met welke check, en welke zonder check meekomen en waarom (een soort uit
 Kuma die hier niet bestaat, een ongeldige check). Er wordt dan nog niets bewaard.
 
-Wat je in de voorvertoning **uitvinkt**, komt niet mee. Een groep die daardoor leeg wordt ook niet. Verander je de
+Wat je in de voorvertoning **uitvinkt**, komt niet mee. Een groep die daardoor leeg wordt ook niet. Het vinkje bij een
+groep zet al zijn tegels in één keer uit of aan. Verander je de
 tekst, dan verdwijnen de voorvertoning en de vinkjes: klik dan opnieuw op Voorvertoning.
 
 ## Grenzen
