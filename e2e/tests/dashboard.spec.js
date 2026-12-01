@@ -727,9 +727,9 @@ test('API-token: maken, lezen met het token, intrekken', async ({ browser }) => 
   await expect(sec.locator('tr', { hasText: 'e2e-script' })).toBeVisible()
   // Ronde 28 nr. 5: ook de tokens van andere accounts, met de eigenaar.
   await sec.getByLabel('ook de tokens van andere accounts').check()
-  await expect(sec.getByRole('columnheader', { name: 'van' })).toBeVisible()
+  await expect(sec.locator('th', { hasText: /^van$/ })).toBeVisible()
   await sec.getByLabel('ook de tokens van andere accounts').uncheck()
-  await expect(sec.getByRole('columnheader', { name: 'van' })).toHaveCount(0)
+  await expect(sec.locator('th', { hasText: /^van$/ })).toHaveCount(0)
   const ctx = await browser.newContext()
   try {
     const ok = await ctx.request.get('/api/layout', { headers: { Authorization: `Bearer ${token}` } })
