@@ -117,6 +117,9 @@ def _walk_homepage(entries, prefix: str, groups: list[tuple[str, list[dict]]], d
 KUMA_PAGE = "Uptime Kuma"
 KUMA_GROUP = "Uptime Kuma"
 KUMA_DNS = ("A", "AAAA", "CNAME", "MX", "TXT", "NS")
+# Ronde 13 nr. 9: json-query (de JSON-voorwaarde komt niet mee) en real-browser (laadt de pagina) worden een gewone
+# HTTP-check op hetzelfde adres: beter dan geen check.
+KUMA_HTTP = ("http", "keyword", "json-query", "real-browser")
 
 
 def _kuma_int(v, default: int, lo: int, hi: int) -> int:
@@ -133,7 +136,7 @@ def kuma_check(m: dict) -> dict | None:
                    "down_after": _kuma_int(m.get("maxretries"), 0, 0, 9) + 1}
     if m.get("active") is False or m.get("active") == 0:
         check["paused"] = True
-    if kind in ("http", "keyword"):
+    if kind in KUMA_HTTP:
         check.update(type="http", target=_clean_url(m.get("url")))
         if m.get("ignoreTls"):
             check["insecure"] = True
@@ -179,7 +182,7 @@ def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
             continue
         check = kuma_check(m)
         svc = {"name": str(m["name"])[:80], "description": (str(m.get("description") or "")[:255] or None),
-               "url": _clean_url(m.get("url")) if m.get("type") in ("http", "keyword") else None, "secrets": {}}
+               "url": _clean_url(m.get("url")) if m.get("type") in KUMA_HTTP else None, "secrets": {}}
         if check is not None:
             svc["check"] = check
         else:

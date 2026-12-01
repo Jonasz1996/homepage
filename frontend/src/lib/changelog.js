@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 167,
+    datum: '2026-12-01',
+    titel: 'Uptime Kuma: ook JSON-query en browser',
+    items: ['Monitors van Uptime Kuma van het soort HTTP(s) - Json Query of Browser Engine worden bij het importeren een gewone HTTP-check op hetzelfde adres, in plaats van een tegel zonder check. Een test haalt nu elke soort van Kuma door de import.'],
+    instellen: [],
+  },
+  {
     nr: 166,
     datum: '2026-12-01',
     titel: 'Authentik: welke rechten het token nodig heeft',
