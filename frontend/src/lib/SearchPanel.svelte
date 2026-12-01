@@ -6,7 +6,7 @@
   import { WINDOWS } from './windows.js'
   import Card from './Card.svelte'
   import ServiceTile from './ServiceTile.svelte'
-  import { onlyTags, pickTag, serviceMatches, tagSuggestions } from './tags.js'
+  import { allTags, onlyTags, parseQuery, pickTag, serviceMatches, tagSuggestions } from './tags.js'
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
@@ -45,6 +45,25 @@
     query = pickTag(query, tag)
     queueMicrotask(() => document.querySelector('input.search')?.focus())
   }
+
+  // Ronde 23 nr. 1: precies één bestaande #tag: onderhoud voor al die tegels in één keer.
+  let maintTag = $derived.by(() => {
+    if (web || !onlyTags(query)) return null
+    const { tags } = parseQuery(query)
+    if (tags.length !== 1) return null
+    return allTags(dash.services).find((t) => t.tag.toLowerCase() === tags[0]) || null
+  })
+  let maintMsg = $state('')
+  async function tagMaintenance(minutes) {
+    const t = maintTag
+    if (!t) return
+    try {
+      const r = await withReauth(() => api(`/tags/${encodeURIComponent(t.tag)}/maintenance`, { method: 'POST', body: { minutes } }))
+      maintMsg = minutes ? `✓ ${r.services} tegels in onderhoud` : `✓ onderhoud gestopt voor ${r.services} tegels`
+      dash.refresh(['status'])
+    } catch (e) { maintMsg = `✕ ${e.message}` }
+  }
+  $effect(() => { if (!maintTag) maintMsg = '' })
 
   const NONE = { groups: [], service_ids: [] }
   let found = $state.raw(NONE)
@@ -180,6 +199,15 @@
 </Card>
 {:else}
 <Card title={`grep -i "${query.trim()}"`} class="results">
+  {#if maintTag}
+    <div class="acts" role="group" aria-label="onderhoud voor #{maintTag.tag}">
+      <span class="src">onderhoud voor #{maintTag.tag} ({maintTag.n})</span>
+      {#each [[30, '30 min'], [60, '1 u'], [240, '4 u'], [1440, '1 dag'], [0, 'stoppen']] as [m, l] (m)}
+        <button class="act" onclick={() => tagMaintenance(m)}>{l}</button>
+      {/each}
+      {#if maintMsg}<span class="qmsg" class:bad={maintMsg.startsWith('✕')}>{maintMsg}</span>{/if}
+    </div>
+  {/if}
   {#if tagHits.length}
     <div class="acts tagrow" role="group" aria-label="tags">
       {#each tagHits as t (t.tag)}

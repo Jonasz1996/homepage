@@ -5,6 +5,27 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 23 (2026-12-01)
+
+Tags aan het werk zetten (onderhoud, statuspagina), Glance als bron, en wat bij terugzetten terugkomt.
+
+1. [ ] **Onderhoud per tag.** Zoek op `#tag` en zet alle tegels met die tag in één keer in onderhoud (zoals per groep),
+   met dezelfde 2FA-vraag als het stillegging is.
+2. [ ] **Versies: wat terugzetten doet.** Vóór het terugzetten toont de vraag wat er verandert t.o.v. nu (tegels die
+   terugkomen, verdwijnen, ...).
+3. [ ] **Statuspagina: tegels per tag.** In de instellingen van de statuspagina alle tegels met een tag in één keer
+   toevoegen.
+4. [ ] **Import uit Glance.** `glance.yml`: de widgets *monitor* (sites met checks) en *bookmarks* (links), per pagina.
+5. [ ] **ClusterForge: omgeving als tag.** De omgeving van een cluster (prod, test, ...) als tag op de cluster- en
+   nodetegels.
+6. [ ] **SSO: providers zonder app in Authentik.** Een provider die aan geen applicatie hangt (vergeten of half
+   opgeruimd) in het mini dashboard.
+7. [ ] **Bug: tags met een spatie.** `#media server` zoekt nu op tag *media* en tekst *server*; een tag met een spatie
+   is te vinden als `#media_server` (en zo vult de lijst hem ook in).
+8. [ ] **Performance: een ClusterForge-sync zonder wijziging schrijft niets.** Test die de UPDATE's telt.
+9. [ ] **Tests: e2e.** Onderhoud voor een tag, en de vraag bij terugzetten met de wijzigingen.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 22 (2026-12-01)
 
 Verder met tags, versies die tonen wat er veranderde, en Homarr als bron om over te stappen.
