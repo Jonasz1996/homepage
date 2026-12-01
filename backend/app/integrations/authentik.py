@@ -6,11 +6,11 @@ zonder verbonden instantie betekent dat de apps erachter (forward-auth via NPM) 
 
 Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/ (ook verdachte verzoeken
 en fouten, ronde 20) en /outposts/instances/,
-plus /crypto/certificatekeypairs/ (de vervaldatum van de certificaten) en /core/applications/ (de apps achter de
-login); zonder die rechten vallen die twee gewoon weg.
+plus /crypto/certificatekeypairs/ (de vervaldatum van de certificaten), /core/applications/ (de apps achter de
+login) en /policies/bindings/ (welke apps voor iedereen open staan, ronde 24); zonder die rechten vallen die gewoon weg.
 Het token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een (service)account dat
 die dingen mag zien (bv. een eigen groep met de rechten view_user, view_event, view_outpost, view_certificatekeypair
-en view_application, of een beheerder).
+en view_application (en view_policybinding), of een beheerder).
 """
 
 import asyncio
@@ -62,6 +62,7 @@ ALARMS = {"suspicious_request": "verdacht verzoek", "configuration_error": "conf
           "property_mapping_exception": "fout in property mapping"}
 ALARM_ROWS = 15
 MAX_BLUEPRINTS = 200
+MAX_BINDINGS = 1000
 
 
 def _n(v: Any) -> int:
@@ -153,6 +154,12 @@ def app_row(a: dict) -> list[dict]:
     return [cell(str(a.get("name") or a.get("slug") or "?")[:100], None, href),
             cell(kind or ("geen provider" if not prov else "—"), None if prov else "warn"),
             cell(str(prov.get("name") or "—")[:100])]
+
+
+def open_apps(apps: list[dict], bound: set[str]) -> list[dict]:
+    """Applicaties met een provider maar zonder binding: in Authentik mag dan elke gebruiker erin (een policy, groep of
+    gebruiker eraan beperkt dat). Soms zo bedoeld, vaak vergeten."""
+    return [a for a in apps if (a.get("provider") or a.get("provider_obj")) and str(a.get("pk")) not in bound]
 
 
 def by_ip(events: list[dict], top: int = TOP_IPS) -> list[list[dict]]:
@@ -378,6 +385,17 @@ class Authentik(Integration):
         return [p for p in rows if isinstance(p, dict) and not p.get("assigned_application_name")
                 and not p.get("assigned_backchannel_application_name")]
 
+    async def bound_targets(self) -> set[str] | None:
+        """Ronde 24 nr. 4: de pk's waar een ingeschakelde binding (policy, groep of gebruiker) aan hangt, of None als het
+        token ze niet mag zien (recht view_policybinding)."""
+        try:
+            data = await self.get("/policies/bindings/", page_size=MAX_BINDINGS)
+        except IntegrationError:
+            return None
+        rows = data.get("results") if isinstance(data, dict) else data
+        return {str(b.get("target")) for b in (rows or []) if isinstance(b, dict) and b.get("enabled", True)
+                and b.get("target")}
+
     async def users(self) -> list[dict] | None:
         """De actieve accounts (ronde 15 nr. 4), of None als het token ze niet mag zien (recht view_user)."""
         try:
@@ -515,10 +533,10 @@ class Authentik(Integration):
         # Eerst de velden (die vullen ook de cache van de logins van 24 uur), dan de rest tegelijk.
         v, fields = await self._fields()
         (workers, outposts, certs, tasks, users, apps, logins, failed,
-         day_failed, owners, blueprints, orphans, *alarm_lists) = await self._all(
+         day_failed, owners, blueprints, orphans, bound, *alarm_lists) = await self._all(
             self.workers(), self.outposts(), self.certificates(), self.failed_tasks(), self.users(),
             self.applications(), self.recent_events("login"), self.failed_events(), self.day_events("login_failed"),
-            self.mfa_owners(), self.broken_blueprints(), self.orphan_providers(),
+            self.mfa_owners(), self.broken_blueprints(), self.orphan_providers(), self.bound_targets(),
             *(self.day_events(a) for a in ALARMS))
         alarm = alarms(alarm_lists)
         now = datetime.now(timezone.utc)
@@ -541,6 +559,10 @@ class Authentik(Integration):
             extra.append(field("blueprints met fout", len(blueprints), "warn" if blueprints else "ok"))
         if orphans is not None:
             extra.append(field("providers zonder app", len(orphans), "warn" if orphans else "ok"))
+        # Ronde 24 nr. 4: een app (met provider) zonder enige binding laat elke gebruiker van Authentik binnen.
+        unbound = open_apps(apps, bound) if apps is not None and bound is not None else None
+        if unbound is not None:
+            extra.append(field("open voor iedereen", len(unbound), "warn" if unbound else "ok"))
         info = fields + extra + [
             field("workers", workers if workers is not None else "—",
                   "err" if workers == 0 else "ok" if workers else None),
@@ -586,6 +608,10 @@ class Authentik(Integration):
                              "rows": [[cell(str(p.get("name") or "?")[:80], "warn"),
                                        cell(str(p.get("verbose_name") or p.get("component") or "—")[:60])]
                                       for p in orphans]})
+        if unbound:
+            sections.append({"kind": "table", "title": "apps zonder beleid (open voor elke gebruiker)",
+                             "columns": ["naam", "provider", "naam provider"], "filter": len(unbound) > 10,
+                             "rows": [app_row(a) for a in unbound]})
         if tasks:
             sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
                              "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})
