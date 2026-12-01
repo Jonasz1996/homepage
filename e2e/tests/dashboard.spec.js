@@ -1625,7 +1625,7 @@ test('importeren: zoeken in een lange voorvertoning', async () => {
   const win = page.getByRole('dialog', { name: 'importeren' })
   await win.locator('#imp-text').fill(html)
   await win.getByRole('button', { name: 'Voorvertoning' }).click()
-  const pv = win.getByLabel('voorvertoning')
+  const pv = win.getByLabel('voorvertoning', { exact: true })
   await expect(pv).toContainText('20 tegels')
   await pv.getByRole('searchbox', { name: 'zoeken in de voorvertoning' }).fill('ZOEKMIJ')
   await expect(pv.getByRole('status')).toHaveText('1 gevonden')
