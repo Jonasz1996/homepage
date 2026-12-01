@@ -180,6 +180,11 @@ Mislukte systeemtaken (bv. een LDAP-sync, het versturen van een outpost-update o
 dashboard als *mislukte taken* in het oranje, met een tabel: welke taak, wanneer en het laatste bericht. Dat werkt met
 nieuwe (2025.8+) en oudere versies van Authentik. Mag het token de taken niet zien, dan valt het weg.
 
+**Verdacht en fouten (24 uur)**: verzoeken die Authentik verdacht vindt (`suspicious_request`, bv. een ongeldig of
+vervalst token), configuratiefouten (`configuration_error`, bv. een app zonder flow) en uitzonderingen
+(`system_exception`). Het veld *verdacht 24u* is oranje zodra er één is, met een tabel: wanneer, welke soort, wie, van
+welk IP en het bericht. Daarvoor volstaat het recht `view_event`.
+
 Het mini dashboard toont ook wie **beheerder** (superuser) is, met de laatste login, en welke actieve accounts al
 **90 dagen niet inlogden** (of nooit). Een vergeten account met een wachtwoord is een risico: zet het uit in Authentik
 (Directory → Users → Deactivate). Serviceaccounts tellen niet mee.
@@ -203,7 +208,7 @@ weg; de rest van de tegel blijft werken.
 | geen (elk geldig token) | versie, en of de API antwoordt (check *API van de tegel*) |
 | `authentik_core.view_user` | aantal actieve gebruikers, de beheerders en de accounts die 90 dagen niet inlogden |
 | `authentik_stages_authenticator_totp.view_totpdevice` en `authentik_stages_authenticator_webauthn.view_webauthndevice` (en voor Duo, sms en e-mail hetzelfde) | de accounts zonder tweede factor |
-| `authentik_events.view_event` | (mislukte) logins van 24 uur, de laatste logins, mislukte logins per IP, rood bij een aanval |
+| `authentik_events.view_event` | (mislukte) logins van 24 uur, de laatste logins, mislukte logins per IP, rood bij een aanval, verdachte verzoeken en fouten |
 | `authentik_outposts.view_outpost` | outposts en of ze verbonden zijn, rood als er een wegvalt |
 | `authentik_crypto.view_certificatekeypair` | certificaten in het mini dashboard en in Tokenverval |
 | `authentik_core.view_application` | de tabel met applicaties |
