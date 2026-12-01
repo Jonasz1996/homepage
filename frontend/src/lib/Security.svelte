@@ -1,4 +1,5 @@
 <script>
+  import ApiTokens from './ApiTokens.svelte'
   import ForwardAuth from './ForwardAuth.svelte'
   import GroepLogins from './GroepLogins.svelte'
   import { untrack } from 'svelte'
@@ -20,6 +21,7 @@
     { key: 'sso', label: 'authentik' },
     { key: 'outside', label: 'van buitenaf' },
     { key: 'users', label: 'gebruikers' },
+    { key: 'tokens', label: 'API-tokens' },
   ]
   let sessions = $state([])
   let audit = $state([])
@@ -273,6 +275,7 @@
   }
 
   const LABELS = {
+    api_token_aangemaakt: 'API-token gemaakt', api_token_ingetrokken: 'API-token ingetrokken',
     login: 'ingelogd', login_failed: 'login mislukt', login_failed_totp: 'login mislukt (2FA)', logout: 'uitgelogd',
     setup: 'account aangemaakt', totp_enabled: '2FA ingeschakeld', reauth_failed: 'bevestiging mislukt',
     password_changed: 'wachtwoord gewijzigd', session_revoked: 'sessie afgemeld', sessions_revoked: 'andere sessies afgemeld',
@@ -442,6 +445,8 @@
     {/if}
     <ForwardAuth />
     <GroepLogins />
+  {:else if tab === 'tokens'}
+    <ApiTokens />
   {:else if tab === 'users'}
     {#each users as u (u.id)}
       <div class="sess">
