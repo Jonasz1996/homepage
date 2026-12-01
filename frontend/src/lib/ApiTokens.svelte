@@ -62,7 +62,7 @@
   <input aria-label="Naam van het token" placeholder="naam, bv. firefox-extensie" maxlength="64" bind:value={name} required />
   <input class="days" type="number" min="1" max="3650" aria-label="Geldig voor zoveel dagen" placeholder="dagen (leeg = altijd)" bind:value={dagen} />
   <button class="btn" disabled={!name.trim()}>Token maken</button>
-  {#if pages.length > 1}
+  {#if pages.length}
     <fieldset class="pag">
       <legend>Alleen deze pagina's (niets aangevinkt = alles)</legend>
       {#each pages as p (p.id)}
