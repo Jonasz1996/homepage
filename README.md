@@ -97,9 +97,11 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
   Enter op het web, met de zoekmachine uit Instellingen → Weergave (DuckDuckGo, Google, Startpage of je eigen SearXNG).
   Met `#media` vind je de tegels met die **tag** (meer tags: allemaal; `#media plex` zoekt ook op tekst); alleen `#`
   toont alle tags met hun aantal, en een tag in de details aanklikken zoekt erop. Bij precies één `#tag` zet je al
-  die tegels in één keer in onderhoud. Een tag met een spatie typ je met _ (`#media_server`)
+  die tegels in één keer in onderhoud, hernoem of verwijder je de tag bij allemaal, of exporteer je alleen die tegels.
+  `-#test` sluit een tag uit (`#media -#test`). Een tag met een spatie typ je met _ (`#media_server`)
 - **tags** op tegels (in het formulier, met komma's): ze komen mee bij dupliceren, export, import (ook uit Uptime Kuma
-  en Dashy) en in de versies. Tegels van ClusterForge krijgen `clusterforge` en de slug van hun cluster. Tags blijven
+  en Dashy) en in de versies. Tegels van ClusterForge krijgen `clusterforge`, de slug en de omgeving van hun cluster en
+  (nodes) hun rol. Tags blijven
   binnen: niet op de statuspagina, de badges of de feed; een kijker ziet ze alleen op zijn eigen pagina's
 - dagelijkse back-up van de database, zonder de logregels (`/var/backups/homepage`, de 5 nieuwste blijven)
 
