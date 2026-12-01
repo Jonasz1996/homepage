@@ -38,7 +38,7 @@
   // Van buitenaf (voorkeur) is Authentik de gewone weg: het loginscherm stuurt je er meteen heen, en je eigen
   // wachtwoord met 2FA is de noodweg (backend/app/zonderlogin.py). Niet na een fout, niet na afmelden, niet met
   // ?lokaal, en niet twee keer binnen 2 minuten (zo blijft niemand rondgestuurd worden als Authentik hapert).
-  let sso = $state({ enabled: false, label: 'Authentik', buiten: false, voorkeur: false })
+  let sso = $state({ enabled: false, label: 'Authentik', buiten: false, voorkeur: false, plat: false })
   let lokaal = $state(false)
   let naarSso = $state(false)
   const params = new URLSearchParams(location.search)
@@ -252,6 +252,10 @@
       {:else}
         <h1>Inloggen</h1>
         <p class="hint">homepage<span class="cur"></span></p>
+        {#if sso.plat && !needCode}
+          <!-- Ronde 28 nr. 1: Authentik antwoordt niet, dus geen doorsturen; je eigen login werkt altijd. -->
+          <p class="warn" role="status">{sso.label} reageert niet: meld je hier aan met je eigen wachtwoord en 2FA.</p>
+        {/if}
         {#if sso.voorkeur && !needCode}
           {#if naarSso}
             <p class="hint">Je gaat naar {sso.label}...</p>
@@ -308,6 +312,7 @@
 <style>
   .wrap { max-width: 460px; margin: min(12vh, 120px) auto 40px; padding: 0 14px }
   .qr { display: flex; justify-content: center; margin: 6px 0 4px }
+  .warn { color: var(--mid); font-size: 12.5px; margin: 6px 0 10px }
   .qr :global(svg) { width: 220px; height: 220px }
   form .btn { margin-top: 4px }
   .or { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 11.5px; margin: 16px 0 10px }

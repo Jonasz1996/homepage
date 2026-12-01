@@ -98,6 +98,18 @@ def verse_status(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def authentik_bereikbaar(monkeypatch):
+    """Het loginscherm vraagt na of Authentik antwoordt (ronde 28 nr. 1). In de tests is er geen Authentik op het net:
+    standaard "bereikbaar"; tests/test_ronde28.py test het echte gedrag."""
+    from app.routers import oidc
+
+    async def ja(cfg):
+        return True
+    monkeypatch.setattr(oidc, "bereikbaar", ja)
+    monkeypatch.setattr(oidc, "_plat", {})
+
+
+@pytest.fixture(autouse=True)
 def met_login(monkeypatch):
     """De tests melden zich aan zoals vroeger: zonder keuze in ⚿ → van buitenaf geldt hier "altijd aanmelden met 2FA".
     tests/test_zonder_login.py test de stand zonder login."""

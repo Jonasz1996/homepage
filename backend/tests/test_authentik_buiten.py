@@ -52,7 +52,7 @@ async def test_standaard_buiten_vraagt_login(authed, monkeypatch):
 async def test_loginscherm_kiest_authentik_van_buitenaf(authed, monkeypatch):
     monkeypatch.setattr(zonderlogin, "DEFAULT", "thuis")
     r = (await authed.get("/api/auth/oidc")).json()
-    assert r == {"enabled": False, "label": "Authentik", "buiten": False, "voorkeur": False, "forward": False}
+    assert r == {"enabled": False, "label": "Authentik", "buiten": False, "voorkeur": False, "plat": False, "forward": False}
     await _oidc()
     assert (await authed.get("/api/auth/oidc")).json()["voorkeur"] is False  # thuis: gewoon de knop
     r = (await authed.get("/api/auth/oidc", headers=CF)).json()
