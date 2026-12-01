@@ -4,7 +4,8 @@ Zoals de Authentik-widget van homepage.dev: gebruikers, logins en mislukte login
 homepage.dev niet toont: de versie (en of er een nieuwere is), de workers en of elke outpost verbonden is. Een outpost
 zonder verbonden instantie betekent dat de apps erachter (forward-auth via NPM) niet meer binnenlaten.
 
-Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/ en /outposts/instances/,
+Alleen lezen: GET op /api/v3/admin/version/, /admin/workers/, /core/users/, /events/events/ (ook verdachte verzoeken
+en fouten, ronde 20) en /outposts/instances/,
 plus /crypto/certificatekeypairs/ (de vervaldatum van de certificaten) en /core/applications/ (de apps achter de
 login); zonder die rechten vallen die twee gewoon weg.
 Het token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een (service)account dat
@@ -53,6 +54,10 @@ MFA_PATHS = ("/authenticators/admin/totp/", "/authenticators/admin/webauthn/", "
 MAX_DEVICES = 1000
 # Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
 CERT_WARN_DAYS = 30
+# Ronde 20 nr. 6: events die op een aanval of een kapotte instelling wijzen, uit de laatste 24 uur.
+ALARMS = {"suspicious_request": "verdacht verzoek", "configuration_error": "configuratiefout",
+          "system_exception": "uitzondering"}
+ALARM_ROWS = 15
 
 
 def _n(v: Any) -> int:
@@ -91,6 +96,27 @@ def login_row(e: dict) -> list[dict]:
 
 
 failed_row = login_row
+
+
+def alarm_row(e: dict) -> list[dict]:
+    """Eén verdacht verzoek of fout: wanneer, welke soort, wie, van waar en het bericht."""
+    ctx = e.get("context") if isinstance(e.get("context"), dict) else {}
+    user = e.get("user") if isinstance(e.get("user"), dict) else {}
+    when = _when(e.get("created"))
+    msg = ctx.get("message") or ctx.get("path") or ctx.get("exception") or "—"
+    return [cell({"age": ago(when.timestamp())} if when else "—"),
+            cell(ALARMS.get(str(e.get("action")), str(e.get("action") or "?")), "warn"),
+            cell(str(user.get("username") or "—")[:80]), cell(str(e.get("client_ip") or "—")[:64]),
+            cell(str(msg)[:200])]
+
+
+def alarms(per_action: list[list[dict] | None]) -> list[dict] | None:
+    """Alle soorten samen, nieuwste eerst; None als het token geen events mag zien."""
+    if all(x is None for x in per_action):
+        return None
+    rows = [e for x in per_action if x for e in x]
+    return sorted(rows, key=lambda e: _when(e.get("created")) or datetime.min.replace(tzinfo=timezone.utc),
+                  reverse=True)
 
 
 def cert_field(certs: list[dict], now: datetime) -> dict | None:
@@ -456,10 +482,11 @@ class Authentik(Integration):
         # Eerst de velden (die vullen ook de cache van de logins van 24 uur), dan de rest tegelijk.
         v, fields = await self._fields()
         (workers, outposts, certs, tasks, users, apps, logins, failed,
-         day_failed, owners) = await self._all(self.workers(), self.outposts(), self.certificates(),
-                                               self.failed_tasks(), self.users(), self.applications(),
-                                               self.recent_events("login"), self.failed_events(),
-                                               self.day_events("login_failed"), self.mfa_owners())
+         day_failed, owners, *alarm_lists) = await self._all(
+            self.workers(), self.outposts(), self.certificates(), self.failed_tasks(), self.users(),
+            self.applications(), self.recent_events("login"), self.failed_events(), self.day_events("login_failed"),
+            self.mfa_owners(), *(self.day_events(a) for a in ALARMS))
+        alarm = alarms(alarm_lists)
         now = datetime.now(timezone.utc)
         rows = []
         for o, h in outposts:
@@ -471,8 +498,12 @@ class Authentik(Integration):
                          cell({"age": ago(last.timestamp())} if last else "—"),
                          cell(len(o.get("providers") or []))])
         cert = cert_field(certs, now) if certs else None
-        task = field("mislukte taken", len(tasks), "warn" if tasks else "ok") if tasks is not None else None
-        info = fields + ([cert] if cert else []) + ([task] if task else []) + [
+        extra = [cert] if cert else []
+        if tasks is not None:
+            extra.append(field("mislukte taken", len(tasks), "warn" if tasks else "ok"))
+        if alarm is not None:
+            extra.append(field("verdacht 24u", len(alarm), "warn" if alarm else "ok"))
+        info = fields + extra + [
             field("workers", workers if workers is not None else "—",
                   "err" if workers == 0 else "ok" if workers else None),
             field("nieuwste versie", v.get("version_latest") or "—"),
@@ -503,6 +534,10 @@ class Authentik(Integration):
                 sections.append({"kind": "table", "title": f"actief, maar {IDLE_DAYS} dagen niet ingelogd",
                                  "columns": ["account", "laatste login"], "filter": len(idle) > 10,
                                  "rows": [user_row(u, now, True) for u in idle]})
+        if alarm:
+            sections.append({"kind": "table", "title": "verdacht en fouten (24 uur)",
+                             "columns": ["wanneer", "soort", "wie", "IP", "bericht"], "filter": len(alarm) > 10,
+                             "rows": [alarm_row(e) for e in alarm[:ALARM_ROWS]]})
         if tasks:
             sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
                              "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})
