@@ -323,7 +323,15 @@ async def unlink(request: Request, user: User = Depends(recent_auth), sess: Sess
                  db: AsyncSession = Depends(get_db)):
     await zonderlogin.need_login_outside(request, db, sess)
     if user.oidc_sub:
-        await audit(db, request, user, "oidc_unlinked", name=user.oidc_name, sub=user.oidc_sub[:64])
+        # Ronde 29 nr. 1: wie ontkoppelt, verwacht dat een login via dat Authentik-account meteen ophoudt. De sessies
+        # die via de koppeling binnenkwamen (methode authentik, geen groep) gaan weg; deze sessie blijft altijd.
+        rows = (await db.execute(select(Session).where(Session.user_id == user.id, Session.method == "authentik",
+                                                       Session.via_group.is_(None), Session.id != sess.id))).scalars()
+        weg = 0
+        for s in rows:
+            await db.delete(s)
+            weg += 1
+        await audit(db, request, user, "oidc_unlinked", name=user.oidc_name, sub=user.oidc_sub[:64], afgemeld=weg)
         user.oidc_issuer = user.oidc_sub = user.oidc_name = None
         await db.commit()
     return await read_settings(request, user, db)
