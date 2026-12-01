@@ -1,0 +1,37 @@
+"""Ronde 33: de nodes nog beter in beeld (klok, schijf, VIP) en 2FA dat mislukt door een verkeerde klok."""
+
+from datetime import datetime, timedelta, timezone
+
+from app import attention, nodesleutel
+from app.models import AppState
+
+from .test_buitenaf import _db
+
+
+def _n(at, **kw):
+    return {"key": "k", "code": "c", "at": at.isoformat(), **kw}
+
+
+async def test_klok_van_de_node(authed):
+    """Nr. 1: elke melding meet hoeveel de klok afwijkt van de database; Aandacht boven 30 s."""
+    agen, db = await _db()
+    try:
+        now = datetime.now(timezone.utc)
+        nodes = await nodesleutel.report(db, now)
+        me = nodes[nodesleutel.node_name()]
+        assert isinstance(me["skew"], float) and abs(me["skew"]) < 5
+        assert await attention.node_klok(db, now, {}) == []
+        st = await db.get(AppState, nodesleutel.KEY)
+        st.value = {**st.value, "hp-scheef": _n(now, skew=-95.0),
+                    "hp-oud": _n(now - timedelta(hours=5), skew=500.0)}  # te lang stil: telt niet
+        await db.flush()
+        items = await attention.node_klok(db, now, {})
+        assert len(items) == 1 and "hp-scheef (-95 s)" in items[0]["text"] and "hp-oud" not in items[0]["text"]
+    finally:
+        await agen.aclose()
+
+
+def test_klok_problemen_grens():
+    now = datetime.now(timezone.utc)
+    assert nodesleutel.klok_problemen({"a": _n(now, skew=30.0), "b": _n(now, skew=None), "c": _n(now)}, now) == []
+    assert "+31 s" in nodesleutel.klok_problemen({"a": _n(now, skew=31.0)}, now)[0]

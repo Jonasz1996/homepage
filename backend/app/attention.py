@@ -1124,10 +1124,21 @@ async def oidc_redirect_http(db: AsyncSession, now: datetime, ctx: dict) -> list
                  sig=v["uri"], since=v.get("at"))]
 
 
+async def node_klok(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 33 nr. 1: een node waarvan de klok afwijkt (2FA-codes en tokens mislukken daar)."""
+    from . import nodesleutel
+
+    probs = nodesleutel.klok_problemen(await _state(db, nodesleutel.KEY), now)
+    if not probs:
+        return []
+    return [item("node-klok", "warn", "dashboard", "De klok van een node van het dashboard loopt verkeerd",
+                 " ".join(probs), {"window": "health", "tab": "homepage"}, sig="klok")]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, node_klok)
 
 
 log = logging.getLogger("homepage.aandacht")

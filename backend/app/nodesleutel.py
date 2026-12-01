@@ -63,6 +63,8 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
           "at": now.replace(microsecond=0).isoformat(),
           # Ronde 31 nr. 1: welke code draait de API hier, en staat er nieuwere op schijf (nog niet herstart)?
           "code": cv.CONTENT, "started": cv.STARTED_AT, "stale": cv.api_stale()}
+    # Ronde 33 nr. 1: hoeveel de klok van deze node afwijkt van die van de database (seconden, + = voor).
+    me["skew"] = await clock_skew(db)
     st = await db.get(AppState, KEY)
     nodes = {h: v for h, v in (dict(st.value) if st else {}).items()
              if isinstance(v, dict) and _recent(v.get("at"), now)}
@@ -72,6 +74,38 @@ async def report(db: AsyncSession, now: datetime | None = None) -> dict:
     else:
         db.add(AppState(key=KEY, value=nodes))
     return nodes
+
+
+async def clock_skew(db: AsyncSession) -> float | None:
+    """De klok van deze node min die van de database (één vraag, de helft van de rondreis eraf). Loopt een node
+    verkeerd, dan mislukken 2FA-codes en tokens daar (en klopt de tijd in het log niet)."""
+    from sqlalchemy import func, select
+
+    try:
+        t0 = datetime.now(timezone.utc)
+        db_now = (await db.execute(select(func.now()))).scalar()
+        t1 = datetime.now(timezone.utc)
+    except Exception:  # noqa: BLE001 - een melding mag nooit mislukken op de klok
+        return None
+    if not isinstance(db_now, datetime):
+        return None
+    db_now = db_now if db_now.tzinfo else db_now.replace(tzinfo=timezone.utc)
+    return round(((t0 + (t1 - t0) / 2) - db_now).total_seconds(), 1)
+
+
+KLOK_MAX = 30  # seconden; TOTP aanvaardt één stap (30 s) ernaast
+
+
+def klok_problemen(nodes: dict, now: datetime) -> list[str]:
+    """Ronde 33 nr. 1: nodes waarvan de klok meer dan KLOK_MAX seconden afwijkt van de database."""
+    bad = sorted((h, v["skew"]) for h, v in nodes.items() if isinstance(v, dict)
+                 and isinstance(v.get("skew"), (int, float)) and abs(v["skew"]) > KLOK_MAX
+                 and _recent(v.get("at"), now, LEVEND))
+    if not bad:
+        return []
+    return ["De klok van " + ", ".join(f"{h} ({'+' if d > 0 else ''}{d:.0f} s)" for h, d in bad)
+            + " wijkt af van de database: 2FA-codes kunnen daar mislukken. Zet NTP (chrony of systemd-timesyncd) aan "
+            "op die node."]
 
 
 def _recent(at: str | None, now: datetime, within: timedelta = VERGETEN) -> bool:
@@ -132,11 +166,12 @@ def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None
     me = node_name()
     rows = [{"name": h, "deze": h == me, "code": v.get("code"), "started": v.get("started"), "key": v.get("key"),
              "oidc": v.get("oidc"), "at": v.get("at"), "stale": bool(v.get("stale")),
-             "levend": _recent(v.get("at"), now, LEVEND),
+             "levend": _recent(v.get("at"), now, LEVEND), "skew": v.get("skew"),
              # Ronde 32 nr. 1: wanneer de worker van deze node zich laatst meldde (None: nog nooit of geen worker).
              "worker": (workers or {}).get(h)}
             for h, v in sorted(nodes.items()) if isinstance(v, dict) and _recent(v.get("at"), now)]
-    return {"nodes": rows, "problemen": problems(nodes, now, cfg) + versie_problemen(nodes, now)}
+    return {"nodes": rows, "problemen": problems(nodes, now, cfg) + versie_problemen(nodes, now)
+            + klok_problemen(nodes, now)}
 
 
 WORKER_KEY = "worker_nodes"
