@@ -24,6 +24,7 @@ meekomen en waarom. Er wordt dan nog niets bewaard.
 |---|---|
 | HTTP(s) | HTTP-check, met *ignore TLS* (eigen certificaat), methode en extra statuscodes |
 | HTTP(s) - Keyword | HTTP-check met woord (ook *invert keyword*: het woord mag er niet staan) |
+| HTTP(s) - Json Query, HTTP(s) - Browser Engine | gewone HTTP-check op hetzelfde adres (de JSON-voorwaarde komt niet mee) |
 | TCP Port | TCP-check `host:poort` |
 | Ping | ping-check (3 pakketten, met pakketverlies) |
 | DNS | DNS-check met het soort record (A, AAAA, CNAME, MX, TXT, NS) en de eerste DNS-server |
@@ -33,7 +34,7 @@ meekomen en waarom. Er wordt dan nog niets bewaard.
 Ook: het interval (minstens 15 s), *retries* (wordt *down na* retries + 1 mislukte checks) en of de monitor actief
 was (anders een gepauzeerde check).
 
-Niet mee: andere soorten (Docker container, game server, MQTT, gRPC, ...): die worden gewone links en staan na het
+Niet mee: andere soorten (Docker container, game server, MQTT, gRPC, databases, Redis, RADIUS, SNMP, ...): die worden gewone links en staan na het
 importeren in de lijst *zonder check*. Een Docker-container check je hier via je Portainer-tegel (soort *container*).
 Meldingskanalen en de statuspagina van Kuma komen ook niet mee: meldingen gaan hier via het meldingencentrum, web
 push en ntfy ([Meldingen](meldingen.md)), de statuspagina stel je opnieuw in ([Statuspagina](statuspagina.md)).
