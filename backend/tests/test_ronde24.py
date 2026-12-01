@@ -57,3 +57,54 @@ async def test_export_per_tag(authed):
     audit = (await authed.get("/api/auth/audit")).json()
     audit = audit if isinstance(audit, list) else audit.get("items") or audit
     assert any(e.get("action") == "export" and "media" in str(e) for e in audit)
+
+
+HOMER_YML = """
+title: "Thuis"
+subtitle: "Homer"
+services:
+  - name: "Media"
+    icon: "fas fa-film"
+    items:
+      - name: "Plex"
+        logo: "https://cdn.example/plex.png"
+        subtitle: "films"
+        tag: "media"
+        url: "https://plex.example"
+        type: "Ping"
+      - name: "Jelly"
+        logo: "assets/tools/jelly.png"
+        icon: "fas fa-play"
+        url: "https://jelly.example"
+        type: "Ping"
+        endpoint: "http://10.0.0.5:8096/health"
+      - subtitle: "zonder naam"
+  - name: "Leeg"
+    items: []
+  - name: "Links"
+    items:
+      - name: "Wiki"
+        url: "https://wiki.example"
+"""
+
+
+def test_homer_parse():
+    from app.routers.importexport import _parse_import
+    pages = _parse_import(HOMER_YML)
+    assert [(p, [g for g, _ in gs]) for p, gs in pages] == [("Thuis", ["Media", "Links"])]
+    plex, jelly = pages[0][1][0][1]
+    assert plex["icon"] == "https://cdn.example/plex.png" and plex["description"] == "films"
+    assert plex["tags"] == ["media"]
+    assert plex["check"] == {"type": "http", "target": "https://plex.example", "interval": 60}
+    assert jelly["icon"] is None and jelly["check"]["target"] == "http://10.0.0.5:8096/health"
+    assert pages[0][1][1][1][0]["check"] == {}
+
+
+async def test_homer_import(authed):
+    r = await authed.post("/api/import/preview", json={"yaml": HOMER_YML})
+    assert r.status_code == 200, r.text
+    r = await authed.post("/api/import", json={"yaml": HOMER_YML})
+    assert r.status_code == 200, r.text
+    lay = (await authed.get("/api/layout")).json()
+    names = {s["name"] for p in lay["pages"] for g in p["groups"] for s in g["services"]}
+    assert {"Plex", "Jelly", "Wiki"} <= names

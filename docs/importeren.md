@@ -20,6 +20,7 @@ pagina's heeft (een eigen export, Uptime Kuma, Dashy) maakt altijd nieuwe pagina
 | bladwijzers (HTML) | `<!DOCTYPE NETSCAPE-Bookmark-file-1>` | elke map (met zijn pad, bv. *Bladwijzerbalk / Homelab*) een groep, elke bladwijzer een tegel; alleen http(s), zonder check |
 | Homarr (0.x, config van een bord, JSON) | `apps` met `categories` | een pagina met de naam van het bord, elke categorie een groep (apps daarbuiten in *Homarr*); de link is `externalUrl` (anders `url`), de statuscheck wordt een HTTP-check op `url` met de andere statuscodes |
 | Glance `glance.yml` | `pages:` met `columns:` | elke pagina een pagina; een widget *monitor* wordt een groep met HTTP-checks (`check-url`, `allow-insecure`, `alt-status-codes`), elke groep van een widget *bookmarks* een groep met links; ook in een widget *group* of *split-column* |
+| Homer `config.yml` | `services:` met `items:` | één pagina (de `title`); elke groep onder `services` een groep; `subtitle` wordt de beschrijving, `tag` een tag, een item met `type: Ping` een HTTP-check (op `endpoint` of de URL) |
 | Dashy `conf.yml` | `sections:` | een pagina met de titel van Dashy, elke section een groep, elk item (en subItem) een tegel; `statusCheck` wordt een HTTP-check (met `statusCheckUrl`, `statusCheckAllowInsecure`, `statusCheckAcceptCodes`) |
 
 Een tegel uit een eigen export houdt zijn instellingen, behalve de merken van ClusterForge (`cf_beheer`, `cf_tags`,
@@ -28,7 +29,8 @@ Een tegel uit een eigen export houdt zijn instellingen, behalve de merken van Cl
 Iconen: `mdi-`, `si-`, `sh-`, namen uit dashboard-icons (`plex`, `plex.svg`) en adressen komen mee. Bij Dashy wordt
 `hl-plex` gewoon `plex`; `favicon`, Font Awesome en emoji niet. Bij Homarr wordt een icoon van dashboard-icons
 (`…/dashboard-icons/png/plex.png`) gewoon `plex`; een pad op de Homarr-server zelf niet. Bij Glance wordt `si:x`
-`si-x`, `mdi:x` `mdi-x`, `sh:x` `sh-x` en `di:x` gewoon `x`.
+`si-x`, `mdi:x` `mdi-x`, `sh:x` `sh-x` en `di:x` gewoon `x`. Bij Homer komt een `logo` mee als het een
+adres is (`https://...`); een pad in Homer (`assets/...`) en `icon` (Font Awesome) niet.
 
 De config van Homarr 0.x staat op de server in `data/configs/<bord>.json` (in Docker het volume van `/app/data/configs`).
 

@@ -104,7 +104,7 @@
     Plak je <code>services.yaml</code> van homepage.dev, een export van dit dashboard, of de back-up van Uptime Kuma
     (Settings → Backup → Export, JSON): die monitors worden tegels met checks op een pagina "Uptime Kuma". Ook de
     <code>conf.yml</code> van Dashy (elke section wordt een groep), de config van een bord in Homarr (JSON: elke categorie
-    wordt een groep), de <code>glance.yml</code> van Glance (monitor- en bookmarks-widgets) en de bladwijzers die je browser exporteert (HTML: elke map wordt een groep).
+    wordt een groep), de <code>glance.yml</code> van Glance (monitor- en bookmarks-widgets), de <code>config.yml</code> van Homer en de bladwijzers die je browser exporteert (HTML: elke map wordt een groep).
     Widget-wachtwoorden en API-sleutels worden versleuteld bewaard.
   </p>
   <form onsubmit={go}>
