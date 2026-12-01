@@ -6,6 +6,7 @@
   import { WINDOWS } from './windows.js'
   import Card from './Card.svelte'
   import ServiceTile from './ServiceTile.svelte'
+  import { onlyTags, serviceMatches } from './tags.js'
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
@@ -33,11 +34,9 @@
   }
 
   let results = $derived.by(() => {
-    const q = query.trim().toLowerCase()
-    if (!q || web) return []
-    return dash.services
-      .filter((s) => found.service_ids.includes(s.id) || [s.name, s.description, s.url, s.notes].some((v) => v && v.toLowerCase().includes(q)))
-      .slice(0, 40)
+    if (!query.trim() || web) return []
+    // #media: tegels met die tag (ronde 21), de rest van de tekst zoekt zoals altijd, ook in de tags.
+    return dash.services.filter((s) => serviceMatches(s, query, found.service_ids)).slice(0, 40)
   })
 
   const NONE = { groups: [], service_ids: [] }
@@ -48,7 +47,8 @@
     const q = query.trim()
     clearTimeout(searchTimer)
     const my = ++searchGen
-    if (q.length < 2 || web) { found = NONE; return }
+    // Alleen #tags: dat weet het dashboard zelf, de server hoeft niets te zoeken.
+    if (q.length < 2 || web || onlyTags(q)) { found = NONE; return }
     searchTimer = setTimeout(async () => {
       try {
         const r = await api(`/search?q=${encodeURIComponent(q)}`)

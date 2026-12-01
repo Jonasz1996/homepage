@@ -8,6 +8,7 @@
     ['Ctrl+K of /', 'naar het zoekveld (tegels, vensters en acties van alle pagina’s)'],
     ['Enter', 'in het zoekveld: het eerste resultaat openen'],
     ['?vraag', 'in het zoekveld: op het web zoeken, met Enter'],
+    ['#tag', 'in het zoekveld: de tegels met die tag (meer tags: allemaal)'],
     ['Esc', 'het zoekveld leegmaken, of het bovenste venster sluiten'],
     ['Ctrl+Shift+← / →', 'in de terminal: naar de vorige of volgende sessie'],
     ['?', 'dit overzicht'],
