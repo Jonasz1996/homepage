@@ -164,7 +164,7 @@ async def test_dns_check_andere_records(dns_server):
     assert await ok("www.jbogaert.be", "CNAME", "jbogaert.be.") == (True, None)
     assert await ok("jellyfin.jbogaert.be", "MX") == (False, "Geen MX-record voor jellyfin.jbogaert.be")
     assert clean_check({"type": "dns", "record": "TXT"})["record"] == "TXT"
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="check record"):
         clean_check({"type": "dns", "record": "ANY"})
 
 

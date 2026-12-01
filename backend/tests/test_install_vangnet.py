@@ -325,8 +325,8 @@ def _uit(script: str, naam: str) -> str:
     return "\n".join(lines[start:lines.index("}", start) + 1])
 
 
-@pytest.mark.parametrize("script, vooraf", [("install.sh", ""), ("terugzetten.sh", 'pg() { runuser -u postgres -- "$@"; }')])
-@pytest.mark.parametrize("fouten, ok, keer", [
+@pytest.mark.parametrize(("script", "vooraf"), [("install.sh", ""), ("terugzetten.sh", 'pg() { runuser -u postgres -- "$@"; }')])
+@pytest.mark.parametrize(("fouten", "ok", "keer"), [
     ([VERDWENEN], True, 2),
     ([VERDWENEN] * 3, False, 3),
     (["pg_dump: error: schijf vol"], False, 1),

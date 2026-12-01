@@ -321,7 +321,7 @@ async def test_oidc_naam_uit_claim_sub(authed, provider):
     assert "oidc_error" not in _target(r)[1]
     assert (await authed.get("/api/auth/oidc/settings")).json()["linked"] is True
 
-@pytest.mark.parametrize("case,expect", [
+@pytest.mark.parametrize(("case", "expect"), [
     ("no_mfa", "geen 2FA"), ("unknown", "nog niet gekoppeld"), ("bad_sig", "Handtekening"), ("expired", "verlopen"),
     ("aud", "niet voor dit dashboard"), ("state", "verlopen of ongeldig"), ("none_alg", "niet toegelaten"),
     ("no_sub", "zonder sub"), ("empty_sub", "zonder sub"), ("not_json", "geen JSON"),

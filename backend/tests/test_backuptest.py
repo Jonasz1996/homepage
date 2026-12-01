@@ -122,7 +122,7 @@ echo dump > "$f"
     return d
 
 
-@pytest.mark.parametrize("fouten, ok, keer", [
+@pytest.mark.parametrize(("fouten", "ok", "keer"), [
     ([VERDWENEN, VERDWENEN], True, 3),
     ([VERDWENEN] * 3, False, 3),
     (["pg_dump: error: could not write to output file: No space left on device"], False, 1),

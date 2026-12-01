@@ -363,7 +363,7 @@ def test_npm_bouwstenen():
     with pytest.raises(IntegrationError, match="NPM-versie onbekend"):
         npm_mod.cert_create_request("x.jbogaert.be", None, "a@b.be")
     assert npm_mod.host_delete_request("57") == ("DELETE", "/nginx/proxy-hosts/57", None)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="invalid literal"):
         npm_mod.host_get_request("../1")
     assert npm_mod.nginx_failed({"meta": {"nginx_online": True}}) is None
     assert npm_mod.nginx_failed({"meta": {}}) is None

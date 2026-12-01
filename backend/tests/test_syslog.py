@@ -171,7 +171,7 @@ async def test_cooldown_only_after_the_batch_is_stored(receiver):
     first = await rx.prepare([line])
     assert [n["title"] for n in first.notes] == ["pve50: OOM"]
     rx.maker = flaky = Flaky(real, 1)
-    with pytest.raises(Exception):  # noqa: B017 - welke fout een dode database geeft, hangt af van de driver
+    with pytest.raises(Exception):  # noqa: B017, PT011 - welke fout een dode database geeft, hangt af van de driver
         await rx.store(first)
     await flaky.engine.dispose()
     # Mislukt: geen cooldown, de melding is niet verloren en wordt ook niet onderdrukt.

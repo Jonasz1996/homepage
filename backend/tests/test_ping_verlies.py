@@ -57,7 +57,7 @@ def test_schema_alleen_voor_ping():
     assert (c.ping_count, c.loss_pct) == (5, 20)
     c = CheckIn(type="tcp", target="10.0.0.1:22", ping_count=5, loss_pct=20)
     assert c.ping_count is None and c.loss_pct is None
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="ping_count"):
         CheckIn(type="ping", target="10.0.0.1", ping_count=11)
 
 

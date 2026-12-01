@@ -625,7 +625,7 @@ async def test_terminal_sluit_als_je_niet_meer_thuis_bent(authed, sshd, monkeypa
     await ws.close()
 
 
-@pytest.mark.parametrize("raw,name", [("Test:80", "test"), ("[::1]:8080", "::1"), ("[]", None), ("[::1", None),
+@pytest.mark.parametrize(("raw", "name"), [("Test:80", "test"), ("[::1]:8080", "::1"), ("[]", None), ("[::1", None),
                                       ("a.b.", "a.b"), ("", None), ("fd00::1", "fd00::1")])
 def test_host_of(raw, name):
     class C:
