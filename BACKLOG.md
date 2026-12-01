@@ -5,6 +5,26 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 19 (2026-12-01)
+
+Badges en de laatste stukjes van Uptime Kuma.
+
+1. [ ] **Badge: certificaat.** Zoals Kuma (cert-exp): hoeveel dagen het certificaat van de tegel nog geldt, groen,
+   oranje onder 14 dagen, rood onder 3.
+2. [ ] **Badge: periode.** Uptime over `?dagen=1`, `7` of `30` en responstijd over `?uur=1` of `24` (Kuma: duration).
+3. [ ] **Badge: eigen label.** `?label=` vervangt de naam van de tegel op de badge (Kuma: label).
+4. [ ] **SNMP v1.** Naast v2c: oude printers en UPS'en spreken alleen v1.
+5. [ ] **Kuma-import: GameDig-servers.** Een GameDig-monitor voor een Source-spel (Counter-Strike, TF2, Garry's Mod,
+   Rust, ARK, ...) wordt een gameserver-check, niet langer een link zonder check.
+6. [ ] **Formulier: soorten in groepen.** De lijst is lang geworden: web, netwerk, databases, berichten, spellen en
+   toestellen, overig.
+7. [ ] **Tests: nu testen voor elk soort.** De knop *nu testen* geeft voor elk soort check een nette fout tegen een
+   dichte poort, nooit een 500.
+8. [ ] **Docs: badges.** docs/statuspagina.md en docs/api.md met de nieuwe badge en de parameters.
+9. [ ] **Statuspagina-instellingen: alle badges.** De lijst met badge-adressen om te kopiëren toont ook de
+   certificaatbadge.
+10. [ ] **README en changelog.**
+
 ## Ronde 18 (2026-12-01)
 
 Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
