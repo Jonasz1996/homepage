@@ -24,7 +24,8 @@ koppelen).
 1. **Authentik → Applications → Providers → Create → OAuth2/OpenID Provider**
    - Client type: *Confidential*. Kies een *Signing key* (anders zijn de tokens niet ondertekend).
    - Redirect URI: `https://homepage.jbogaert.be/api/auth/oidc/callback` (het dashboard toont het exacte adres onder ⚿
-     → authentik).
+     → authentik). Achter NPM is dat https: het dashboard neemt het schema over uit X-Forwarded-Proto (van NPM, via
+     de nginx in de container). Staat er toch http, dan zegt *Authentik nu testen* het; vul dan de basis-URL in.
    - **Subject mode: Based on the User's hashed ID.** Met username of e-mail weigert het dashboard te koppelen: een
      naam kan later van iemand anders zijn.
    - Wil je dat Authentik zegt dat je een tweede factor gebruikte (de standaard in het dashboard), zet dan een
