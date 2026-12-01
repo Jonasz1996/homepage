@@ -206,7 +206,15 @@ async def read_settings(request: Request, user: User = Depends(current_user), db
             "groups": cfg.get("groups") or {}, "groups_claim": cfg.get("groups_claim") or "groups", "last": cfg.get("last"), "redirect_uri": _redirect_uri(request, cfg),
             # Het gekoppelde Authentik-account van deze gebruiker (de sub zelf gaat niet naar de browser).
             "linked": bool(user.oidc_sub) and not stale, "link_stale": stale, "linked_name": user.oidc_name or "",
-            "linked_issuer": user.oidc_issuer or ""}
+            "linked_issuer": user.oidc_issuer or "",
+            # Ronde 32 nr. 4: de laatste dagelijkse controle van het client secret (de worker), of None.
+            "secret_check": await _last_check(db)}
+
+
+async def _last_check(db: AsyncSession) -> dict | None:
+    st = await db.get(AppState, CHECK_STATE_KEY)
+    v = st.value if st else None
+    return {k: v.get(k) for k in ("at", "secret", "error")} if isinstance(v, dict) else None
 
 
 @router.put("/settings")

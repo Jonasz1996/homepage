@@ -7,6 +7,7 @@ from app.health import selfcheck
 from app.models import AppState
 
 from .test_buitenaf import _db
+from .test_later_oidc import SETTINGS, provider  # noqa: F401
 
 
 async def test_worker_meldt_zich_per_node(authed):
@@ -55,3 +56,18 @@ async def test_node_vergeten(authed):
     assert (await authed.delete(f"/api/health/nodes/{nodesleutel.node_name()}")).status_code == 409
     r = (await authed.get("/api/auth/audit", params={"action": "node_vergeten"})).json()["items"]
     assert r[0]["detail"] == {"node": "hp-weg"}
+
+
+async def test_authentik_toont_de_laatste_controle(authed, provider):  # noqa: F811
+    """Nr. 4: ⚿ → authentik toont wanneer en met welk resultaat de worker het secret laatst naging."""
+    from app.routers import oidc as oidc_router
+
+    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
+    assert (await authed.get("/api/auth/oidc/settings")).json()["secret_check"] is None
+    agen, db = await _db()
+    try:
+        await oidc_router.daily_secret_check(db)
+    finally:
+        await agen.aclose()
+    got = (await authed.get("/api/auth/oidc/settings")).json()["secret_check"]
+    assert got["secret"] == "ok" and got["at"] and got["error"] is None
