@@ -59,14 +59,14 @@ async def test_clusterforge_nodetags(authed, cfn):  # noqa: F811 (fixture)
     _agen, db = await _db()
     _, tiles = await _state(db)
     db1 = next(t for t in tiles if t.name == "db1")
-    assert db1.tags == ["clusterforge", "databasecluster", "prod", "mariadb"]
+    assert db1.tags == ["clusterforge", "databasecluster", "prod", "db", "mariadb"]
     db1_id = db1.id
     # Een tag weg in ClusterForge: ook weg op de tegel.
     fake.nodes[0]["tags"] = ["prod"]
     await cfs.sync(db, http)
     await db.commit()
     await db.refresh(await db.get(Service, db1_id))
-    assert (await db.get(Service, db1_id)).tags == ["clusterforge", "databasecluster", "prod"]
+    assert (await db.get(Service, db1_id)).tags == ["clusterforge", "databasecluster", "prod", "db"]
     await db.close()
 
 

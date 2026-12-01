@@ -133,8 +133,10 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
                                     "config": {"node": str(n["id"])}, "icon": "mdi-server",
                                     "order": (1, str(n.get("hostname") or "").lower()),
                                     "onderhoud": bool(n.get("maintenance")),
-                                    # Ronde 22 nr. 4: ook de tags die de node in ClusterForge heeft.
-                                    "tags": clean_tags(cf_tags(slugs.get(cid), envs.get(cid)) + node_tags(n))}
+                                    # Ronde 22 nr. 4: ook de tags die de node in ClusterForge heeft; ronde 24
+                                    # nr. 6: en zijn rol (primary, replica, ...), die na een failover meeverhuist.
+                                    "tags": clean_tags(cf_tags(slugs.get(cid), envs.get(cid))
+                                                       + [str(n.get("role") or "").strip()] + node_tags(n))}
     return groups, tiles
 
 
