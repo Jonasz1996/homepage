@@ -4,6 +4,20 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 260,
+    datum: '2026-12-01',
+    titel: '2FA-code geweigerd door de klok',
+    items: ['Een geweigerde 2FA-code bij een node met een verkeerde klok zegt nu dat het aan de klok kan liggen. Ctrl+K → nodes van het dashboard.'],
+    instellen: [],
+  },
+  {
+    nr: 259,
+    datum: '2026-12-01',
+    titel: 'Klok, schijf en VIP per node',
+    items: ['Gezondheid → homepage zelf → nodes toont per node hoeveel de klok afwijkt, de vrije schijf, de load en welke node de VIP heeft. Aandacht bij een klok die meer dan 30 s afwijkt of een bijna volle schijf.'],
+    instellen: ['Klok van een node verkeerd: NTP aanzetten (zie docs/clusterforge.md).'],
+  },
+  {
     nr: 258,
     datum: '2026-12-01',
     titel: 'Authentik: laatste controle en node',
