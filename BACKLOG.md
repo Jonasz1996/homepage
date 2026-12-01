@@ -10,19 +10,19 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 Je eigen login blijft het vangnet (SSO-principe), en API-tokens beter in beeld: wanneer ze vervallen, van waar ze komen
 en wie ze heeft.
 
-1. [ ] **Authentik plat: niet doorsturen.** Antwoordt Authentik niet, dan stuurt het loginscherm van buitenaf je er niet
+1. [x] **Authentik plat: niet doorsturen.** (#351) Antwoordt Authentik niet, dan stuurt het loginscherm van buitenaf je er niet
    heen maar zegt het dat en toont het meteen je eigen login (hoogstens één poging per 30 s).
-2. [ ] **Aandacht: niemand kan nog lokaal als beheerder aanmelden.** Met Authentik aan, maar geen beheerder met
+2. [x] **Aandacht: niemand kan nog lokaal als beheerder aanmelden.** (#352) Met Authentik aan, maar geen beheerder met
    wachtwoord en 2FA: valt Authentik weg, dan kan niemand nog iets beheren.
-3. [ ] **Aandacht: API-token vervalt binnenkort.** Een week vooraf, zodat een extensie niet ongemerkt stopt.
-4. [ ] **Melding: token vanaf een nieuw IP.** Zoals bij een login vanaf een nieuw IP.
-5. [ ] **Beheerder ziet alle tokens.** In ⚿ → API-tokens ook die van andere accounts, en kan ze intrekken.
-6. [ ] **Curl-voorbeeld bij een nieuw token.** Meteen te kopiëren, met het adres van dit dashboard.
-7. [ ] **Wat een token mag lezen, op één plek.** In docs/api.md, met een test die elk adres met een token probeert.
-8. [ ] **Security: tests.** Token van een verwijderd account, intrekken door een beheerder in de audit, de
+3. [x] **Aandacht: API-token vervalt binnenkort.** (#353) Een week vooraf, zodat een extensie niet ongemerkt stopt.
+4. [x] **Melding: token vanaf een nieuw IP.** (#354) Zoals bij een login vanaf een nieuw IP.
+5. [x] **Beheerder ziet alle tokens.** (#355) In ⚿ → API-tokens ook die van andere accounts, en kan ze intrekken.
+6. [x] **Curl-voorbeeld bij een nieuw token.** (#356) Meteen te kopiëren, met het adres van dit dashboard.
+7. [x] **Wat een token mag lezen, op één plek.** (#357) In docs/api.md, met een test die elk adres met een token probeert.
+8. [x] **Security: tests.** (#358) Token van een verwijderd account, intrekken door een beheerder in de audit, de
    Authentik-check volgt geen omleiding.
-9. [ ] **e2e.** Authentik plat op het loginscherm; curl-voorbeeld en tokens van iedereen.
-10. [ ] **Docs, README en changelog.**
+9. [x] **e2e.** (#359) Authentik plat op het loginscherm; curl-voorbeeld en tokens van iedereen.
+10. [x] **Docs, README en changelog.** (#360)
 
 ## Ronde 27 (2026-12-01)
 
