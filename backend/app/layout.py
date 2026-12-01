@@ -144,3 +144,58 @@ async def restore_snapshot(db: AsyncSession, snap: dict) -> list[str]:
     await db.execute(delete(Page).where(Page.id.not_in(page_ids or {-1})))
     await db.flush()
     return silenced
+
+
+DIFF_MAX = 60
+
+
+def _index(snap: dict | None) -> tuple[dict, dict, dict]:
+    """(pagina's, groepen, services) per id uit een snapshot; groepen en services met de naam van hun ouder."""
+    pages, groups, services = {}, {}, {}
+    for p in (snap or {}).get("pages") or []:
+        pages[p["id"]] = p
+        for g in p.get("groups") or []:
+            groups[g["id"]] = {**g, "page": p.get("name")}
+            for s in g.get("services") or []:
+                services[s["id"]] = {**s, "group": g.get("name"), "_gid": g["id"]}
+    return pages, groups, services
+
+
+def _check_text(c: dict | None) -> str:
+    if not c or not c.get("type"):
+        return "geen"
+    return f"{c['type']} {c.get('target') or ''}".strip() + (" (gepauzeerd)" if c.get("paused") else "")
+
+
+def layout_diff(old: dict | None, new: dict | None) -> list[str]:
+    """Ronde 22 nr. 1: wat er tussen twee versies veranderde, in gewone zinnen (hoogstens DIFF_MAX)."""
+    op, og, os_ = _index(old)
+    np, ng, ns = _index(new)
+    out: list[str] = []
+    for kind, a, b in (("pagina", op, np), ("groep", og, ng)):
+        out += [f"{kind} {b[i]['name']} erbij" for i in b if i not in a]
+        out += [f"{kind} {a[i]['name']} weg" for i in a if i not in b]
+        out += [f"{kind} {a[i]['name']} heet nu {b[i]['name']}" for i in b if i in a and a[i]["name"] != b[i]["name"]]
+    out += [f"tegel {ns[i]['name']} erbij in {ns[i]['group']}" for i in ns if i not in os_]
+    out += [f"tegel {os_[i]['name']} weg uit {os_[i]['group']}" for i in os_ if i not in ns]
+    for i in ns:
+        if i not in os_:
+            continue
+        a, b = os_[i], ns[i]
+        name = b["name"]
+        if a["name"] != b["name"]:
+            out.append(f"tegel {a['name']} heet nu {b['name']}")
+        if a["_gid"] != b["_gid"]:
+            out.append(f"{name} verplaatst van {a['group']} naar {b['group']}")
+        if (a.get("url") or "") != (b.get("url") or ""):
+            out.append(f"{name}: URL {b.get('url') or 'leeg'}")
+        if _check_text(a.get("check")) != _check_text(b.get("check")):
+            out.append(f"{name}: check {_check_text(b.get('check'))}")
+        ta, tb = a.get("tags") or [], b.get("tags") or []
+        if ta != tb:
+            plus = [t for t in tb if t not in ta]
+            minus = [t for t in ta if t not in tb]
+            out.append(f"{name}: tags" + "".join(f" +{t}" for t in plus) + "".join(f" -{t}" for t in minus))
+    if len(out) > DIFF_MAX:
+        out = [*out[:DIFF_MAX], f"... en nog {len(out) - DIFF_MAX}"]
+    return out

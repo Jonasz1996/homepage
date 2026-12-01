@@ -12,7 +12,7 @@ from .. import outside, tilestate, viewer
 from ..db import get_db
 from ..deps import audit, confirm_silence, current_session, current_user, notify, recent_auth
 from ..integrations import REGISTRY
-from ..layout import load_pages, pages_out, record_revision, restore_snapshot, service_out
+from ..layout import layout_diff, load_pages, pages_out, record_revision, restore_snapshot, service_out
 from ..models import ApiConnection, Group, Page, Revision, Service, Session, User
 from ..monitoring import buitencheck
 from ..monitoring.engine import active, group_silencing, identity, parent_silencing, reset_state, restarts, silencing
@@ -371,6 +371,16 @@ async def list_revisions(user: User = Depends(current_user), db: AsyncSession = 
         select(Revision.id, Revision.created_at, Revision.summary).order_by(Revision.id.desc()).limit(100)
     )).all()
     return [{"id": r.id, "created_at": r.created_at, "summary": r.summary} for r in rows]
+
+
+@router.get("/revisions/{revision_id}/diff")
+async def revision_diff(revision_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Ronde 22 nr. 1: wat deze versie veranderde t.o.v. de vorige (de oudste bewaarde: alles is nieuw)."""
+    rev = await _get(db, Revision, revision_id)
+    prev = (await db.execute(select(Revision).where(Revision.id < revision_id).order_by(Revision.id.desc())
+                             .limit(1))).scalar_one_or_none()
+    return {"id": rev.id, "previous": prev.id if prev else None,
+            "changes": layout_diff(prev.snapshot if prev else None, rev.snapshot)}
 
 
 @router.post("/revisions/{revision_id}/restore")

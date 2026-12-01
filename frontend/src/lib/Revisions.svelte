@@ -26,6 +26,16 @@
     }
   }
 
+  // Ronde 22 nr. 1: wat een versie veranderde t.o.v. de vorige, pas geladen als je erom vraagt.
+  let open = $state({})
+  async function toggle(r) {
+    if (open[r.id]) { open = { ...open, [r.id]: null }; return }
+    try {
+      const d = await api(`/revisions/${r.id}/diff`)
+      open = { ...open, [r.id]: d.changes.length ? d.changes : ['geen verschil met de vorige versie'] }
+    } catch (e) { error = e.message }
+  }
+
   onMount(load)
 </script>
 
@@ -37,8 +47,15 @@
       <div class="item">
         <span class="ts">{fmt(r.created_at)}</span>
         <span class="sum">{r.summary}</span>
+        <button class="mini" onclick={() => toggle(r)} aria-expanded={!!open[r.id]}
+                title="Wat deze versie veranderde t.o.v. de vorige">{open[r.id] ? 'minder' : 'wat?'}</button>
         {#if i > 0}<button class="mini" onclick={() => restore(r)}>Terugzetten</button>{:else}<span class="now">huidig</span>{/if}
       </div>
+      {#if open[r.id]}
+        <ul class="diff" aria-label="wijzigingen in {r.summary}">
+          {#each open[r.id] as line, j (j)}<li>{line}</li>{/each}
+        </ul>
+      {/if}
     {:else}
       <p class="hint">Nog geen versies.</p>
     {/each}
@@ -54,4 +71,6 @@
   .ts { color: var(--muted); flex: none }
   .sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .now { color: var(--ok); font-size: 11.5px }
+  .diff { margin: -2px 0 8px 14px; padding: 0 0 0 12px; font-size: 12px; color: var(--muted); border-left: 1px solid var(--line) }
+  .diff li { margin: 2px 0; list-style: '· ' }
 </style>
