@@ -134,7 +134,10 @@ Draait het dashboard als cluster (template `homepage`), dan:
 - **Elke node dezelfde versie**: de API van elke node meldt zich ook elk uur, met een vingerafdruk van de inhoud van
   zijn code. **Gezondheid → homepage zelf** toont de nodes (code, gestart, secret.key, client secret, laatst gemeld).
   Werd een node na een update niet herstart, of draait hij andere code, dan staat dat oranje in **!** Aandacht. Het
-  diagnosebestand bevat dezelfde tabel.
+  diagnosebestand bevat dezelfde tabel. De tabel toont ook wanneer de worker van elke node zich laatst meldde, en een
+  node die weg is uit het cluster haal je eruit met *vergeet*. Het auditlog onthoudt per regel welke node het verzoek
+  afhandelde, en een mislukte login via Authentik noemt de node. Een node toevoegen: zie de
+  [draaiboeken](../README.md#draaiboeken).
 - **Niet meer binnen**: als root op een node `bash <map van de homepage>/deploy/beheer.sh 2fa-reset`, `… wachtwoord`
   of `… herstel <code>`. Zie ook [Authentik](authentik.md#jezelf-buitengesloten).
 

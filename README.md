@@ -343,7 +343,8 @@ Knop `logs` in de titelbalk.
 
 - **beveiliging** (⚿ in de titelbalk): alle apparaten waar je ingelogd bent, met IP, land (van Cloudflare),
   browser en laatst actief; één of alle andere afmelden (vraagt 2FA). Plus de auditlog met filter op soort, IP,
-  gebruiker (klik op een IP of naam om erop te filteren) en datum (van, tot) en een CSV-download met dezelfde filters, en
+  gebruiker (klik op een IP of naam om erop te filteren) en datum (van, tot), een CSV-download met dezelfde filters,
+  de node die het verzoek afhandelde (bij een cluster) en hoe lang het log bewaard blijft (standaard een jaar), en
   je wachtwoord wijzigen (vraagt je 2FA-code, meldt andere apparaten af en geeft een melding)
 - **notities** per service in Markdown (mini dashboard → Notities): hoe herstellen, waar de config staat, ...
   Zoeken met `Ctrl+K` doorzoekt ook de notities
@@ -1415,6 +1416,15 @@ nieuwe nummers met wat je zelf moet instellen.
 diensten herstarten zoals hierboven. Databasemigraties gaan daarbij niet vanzelf terug. Voegde de nieuwe versie een
 migratie toe (`backend/alembic/versions`), zet dan liever een versie met de fix, of de database van voor de update
 terug (noodplan, *terugzetten*).
+
+**Een node toevoegen of vervangen.** Voeg de node in ClusterForge toe aan het homepage-cluster (of vervang hem daar)
+en zorg dat hij **dezelfde** `secret.key` krijgt als de andere nodes (in de map van de instellingen, bv.
+`/etc/cf-homepage/secret.key` of `/etc/homepage/secret.key`): de nodes delen één database, en daarin staan het client
+secret van Authentik en de API-sleutels versleuteld met die sleutel. Bouw dezelfde versie (Toepassen) en herstart op
+de nieuwe node `cf-homepage-api cf-homepage-worker`. Nakijken: Infrastructuur → **Gezondheid** → *homepage zelf* →
+tabel *nodes*: elke node met dezelfde code en dezelfde secret.key, client secret *leesbaar*, en een worker. ⚿ →
+authentik → *Authentik nu testen* zegt hetzelfde. Een vervangen node die weg is: *vergeet* in die tabel (anders gaat
+hij na 14 dagen vanzelf weg).
 
 **Niet meer binnen.** Als root op een node: `bash <map van de homepage>/deploy/beheer.sh 2fa-reset` (2FA-app kwijt),
 `… wachtwoord` (wachtwoord vergeten) of `… herstel <code>` (de code die de inlogpagina toont bij *Wachtwoord vergeten

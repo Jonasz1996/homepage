@@ -4,6 +4,27 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 258,
+    datum: '2026-12-01',
+    titel: 'Authentik: laatste controle en node',
+    items: ['⚿ → authentik toont de laatste dagelijkse controle van het client secret. Een mislukte login via Authentik noemt bij een cluster de node.'],
+    instellen: ['Een node toevoegen of vervangen: zie de draaiboeken in de README (dezelfde secret.key op elke node).'],
+  },
+  {
+    nr: 257,
+    datum: '2026-12-01',
+    titel: 'Auditlog: node en bewaartermijn',
+    items: ['Het auditlog onthoudt op welke node elk verzoek liep (kolom node bij een cluster, ook in de CSV), en je kiest hoe lang het bewaard blijft (30 dagen tot 10 jaar).'],
+    instellen: [],
+  },
+  {
+    nr: 256,
+    datum: '2026-12-01',
+    titel: 'Nodes: worker en vergeten',
+    items: ['Gezondheid → homepage zelf → nodes toont nu ook de worker van elke node, en een node die weg is uit het cluster haal je eruit met vergeet.'],
+    instellen: [],
+  },
+  {
     nr: 255,
     datum: '2026-12-01',
     titel: 'Recente zoekopdrachten wissen',
