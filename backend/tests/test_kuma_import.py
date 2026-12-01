@@ -41,7 +41,7 @@ def test_omzetten():
 
 
 def test_onbekend_soort():
-    assert kuma_check({"type": "mqtt", "hostname": "x"}) is None
+    assert kuma_check({"type": "radius", "hostname": "x"}) is None
 
 
 async def test_importeren(authed):

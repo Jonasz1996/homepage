@@ -1,0 +1,330 @@
+"""Ronde 17 (Jonas, zoals Uptime Kuma): checks die een protocol spreken, omgekeerd, en meldingen per check."""
+
+import asyncio
+import json
+import struct
+
+import httpx
+import pytest
+from app.deps import notify
+from app.models import AppState, Group, Page, Service
+from app.monitoring import checkhooks, ntfy, protocols
+from app.monitoring.checks import run_check, target_for
+from app.routers.importexport import kuma_check
+from app.schemas import CheckIn, clean_check
+
+from .test_capacity import _db
+
+
+async def _serve(handler):
+    async def wrap(reader, writer):
+        try:
+            await handler(reader, writer)
+            await writer.drain()
+        except (ConnectionError, asyncio.IncompleteReadError):
+            pass
+        finally:
+            writer.close()
+    server = await asyncio.start_server(wrap, "127.0.0.1", 0)
+    return server, f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
+
+
+async def _check(kind: str, handler, **extra):
+    server, where = await _serve(handler)
+    async with server:
+        return await run_check({"type": kind, "target": where, **extra}, None)
+
+
+def _reply(data: bytes, first: int = 0):
+    async def handler(reader, writer):
+        if first:
+            await reader.readexactly(first)
+        writer.write(data)
+    return handler
+
+
+# --- Redis -------------------------------------------------------------------------------------------------
+
+async def test_redis():
+    out = await _check("redis", _reply(b"+PONG\r\n", 6))
+    assert out.ok and out.latency_ms is not None and out.note is None
+    out = await _check("redis", _reply(b"-NOAUTH Authentication required.\r\n", 6))
+    assert out.ok and out.note == protocols.LOGIN
+    out = await _check("redis", _reply(b"-LOADING Redis is loading the dataset in memory\r\n", 6))
+    assert not out.ok and "bezig" in out.error
+    out = await _check("redis", _reply(b"HTTP/1.1 400 Bad Request\r\n", 6))
+    assert not out.ok and "Geen Redis-antwoord" in out.error
+
+
+# --- PostgreSQL --------------------------------------------------------------------------------------------
+
+async def test_postgres():
+    seen = []
+
+    async def handler(reader, writer):
+        seen.append(await reader.readexactly(8))
+        writer.write(b"N")
+    assert (await _check("postgres", handler)).ok
+    assert seen == [struct.pack("!ii", 8, 80877103)]
+    assert (await _check("postgres", _reply(b"S", 8))).ok
+    out = await _check("postgres", _reply(b"", 8))
+    assert not out.ok and "zonder antwoord" in out.error
+
+
+# --- MySQL -------------------------------------------------------------------------------------------------
+
+def _mysql_packet(body: bytes) -> bytes:
+    return len(body).to_bytes(3, "little") + b"\x00" + body
+
+
+async def test_mysql():
+    hello = _mysql_packet(b"\x0a10.11.6-MariaDB\x00" + b"\x01\x00\x00\x00" + b"x" * 20)
+    assert (await _check("mysql", _reply(hello))).ok
+    refused = _mysql_packet(b"\xff" + (1130).to_bytes(2, "little") + b"Host '10.0.0.5' is not allowed")
+    out = await _check("mysql", _reply(refused))
+    assert out.ok and "1130" in out.note
+    other = _mysql_packet(b"\xff" + (1040).to_bytes(2, "little") + b"Too many connections")
+    out = await _check("mysql", _reply(other))
+    assert not out.ok and out.error == "MySQL-fout 1040: Too many connections"
+    assert not (await _check("mysql", _reply(b"SSH-2.0-OpenSSH_9.6\r\n"))).ok
+
+
+# --- MQTT --------------------------------------------------------------------------------------------------
+
+def _mqtt(code: int):
+    async def handler(reader, writer):
+        head = await reader.readexactly(2)
+        assert head[0] == 0x10
+        body = await reader.readexactly(head[1])
+        assert body.startswith(b"\x00\x04MQTT\x04")
+        writer.write(bytes([0x20, 2, 0, code]))
+        await writer.drain()
+        await reader.read(2)
+    return handler
+
+
+async def test_mqtt():
+    assert (await _check("mqtt", _mqtt(0))).ok
+    out = await _check("mqtt", _mqtt(5))
+    assert out.ok and out.note == protocols.LOGIN
+    out = await _check("mqtt", _mqtt(3))
+    assert not out.ok and "server niet beschikbaar" in out.error
+
+
+# --- Minecraft ---------------------------------------------------------------------------------------------
+
+async def _minecraft(reader, writer):
+    size = await protocols._read_varint(reader)
+    await reader.readexactly(size)  # handshake
+    await reader.readexactly(2)  # de vraag
+    status = json.dumps({"version": {"name": "1.21.1", "protocol": 767},
+                         "players": {"max": 20, "online": 3}, "description": {"text": "hoi"}}).encode()
+    data = b"\x00" + protocols._varint(len(status)) + status
+    writer.write(protocols._varint(len(data)) + data)
+
+
+async def test_minecraft():
+    out = await _check("minecraft", _minecraft)
+    assert out.ok and out.note == "3/20 spelers, 1.21.1"
+    assert not (await _check("minecraft", _reply(b"\x05\x01garbage"))).ok
+    assert protocols.minecraft_note({"players": "x"}) is None
+
+
+# --- Websocket ---------------------------------------------------------------------------------------------
+
+def _ws(status: int = 101, accept: bool = True):
+    async def handler(reader, writer):
+        key = ""
+        while (line := await reader.readline()) not in (b"\r\n", b""):
+            name, _, value = line.decode().partition(":")
+            if name.lower() == "sec-websocket-key":
+                key = value.strip()
+        answer = protocols.ws_accept(key) if accept else "fout"
+        writer.write(f"HTTP/1.1 {status} X\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: {answer}\r\n\r\n".encode())
+    return handler
+
+
+async def test_websocket():
+    server, where = await _serve(_ws())
+    async with server:
+        out = await run_check({"type": "websocket", "target": f"ws://{where}/api/websocket"}, None)
+    assert out.ok and out.status_code == 101
+    server, where = await _serve(_ws(accept=False))
+    async with server:
+        out = await run_check({"type": "websocket", "target": f"ws://{where}/"}, None)
+    assert not out.ok and "Sec-WebSocket-Accept" in out.error
+    server, where = await _serve(_ws(status=200))
+    async with server:
+        out = await run_check({"type": "websocket", "target": f"ws://{where}/"}, None)
+    assert not out.ok and out.error == "Geen websocket: HTTP 200"
+    # Zonder doel: de URL van de tegel als ws://.
+    server, where = await _serve(_ws())
+    async with server:
+        assert (await run_check({"type": "websocket"}, f"http://{where}/socket")).ok
+
+
+# --- doel, poorten, fouten ---------------------------------------------------------------------------------
+
+def test_doel():
+    assert target_for({"type": "redis"}, "https://cache.jbogaert.be/x") == "cache.jbogaert.be:6379"
+    assert target_for({"type": "postgres"}, "http://[fd00::5]:8080") == "[fd00::5]:5432"
+    assert target_for({"type": "websocket"}, "https://ha.jbogaert.be") == "wss://ha.jbogaert.be/"
+    assert target_for({"type": "minecraft", "target": "mc:25566"}, None) == "mc:25566"
+    assert protocols.split_target("mqtt", "broker", tls=True) == ("broker", 8883)
+    assert protocols.split_target("mqtt", "[fd00::1]:1884") == ("fd00::1", 1884)
+    assert protocols.split_target("redis", "host:abc") is None
+
+
+async def test_dicht_en_timeout():
+    out = await run_check({"type": "redis", "target": "127.0.0.1:1"}, None)
+    assert not out.ok and "geweigerd" in out.error.lower()
+
+    async def silent(reader, writer):
+        await asyncio.sleep(5)
+    out = await _check("postgres", silent, timeout=1)
+    assert not out.ok and out.error == "Time-out"
+
+
+# --- omgekeerd ---------------------------------------------------------------------------------------------
+
+async def test_omgekeerd():
+    out = await run_check({"type": "tcp", "target": "127.0.0.1:1", "invert": True}, None)
+    assert out.ok and out.error is None
+    server, where = await _serve(_reply(b""))
+    async with server:
+        out = await run_check({"type": "tcp", "target": where, "invert": True}, None)
+    assert not out.ok and out.error == protocols.INVERTED
+
+
+# --- schema ------------------------------------------------------------------------------------------------
+
+def test_schema():
+    assert clean_check({"type": "redis", "target": "192.168.0.30", "tls": True, "starttls": "smtp"}) == {
+        "type": "redis", "target": "192.168.0.30", "tls": True, "interval": 60}
+    assert clean_check({"type": "mysql", "target": "[fd00::1]:3307"})["target"] == "[fd00::1]:3307"
+    assert "tls" not in clean_check({"type": "postgres", "tls": True})
+    for bad in ({"type": "redis", "target": "redis://x"}, {"type": "websocket", "target": "https://x"},
+                {"type": "http", "webhook": "ftp://x"}, {"type": "http", "webhook": "https://u:p@x"}):
+        with pytest.raises(ValueError):
+            clean_check(bad)
+    assert "invert" not in clean_check({"type": "push", "interval": 300, "invert": True})
+    assert clean_check({"type": "ping", "invert": True, "slow_ms": 10})["invert"] is True
+    assert CheckIn(type="http", notify="ntfy", webhook=" https://x/h ").webhook == "https://x/h"
+
+
+def test_kuma():
+    assert kuma_check({"type": "redis", "databaseConnectionString": "redis://:geheim@192.168.0.40:6380"}) == {
+        "interval": 60, "down_after": 1, "type": "redis", "target": "192.168.0.40:6380"}
+    pg = kuma_check({"type": "postgres", "databaseConnectionString": "postgres://u:p@db.lan/x"})
+    assert pg["target"] == "db.lan" and "p@" not in json.dumps(pg)
+    assert kuma_check({"type": "mqtt", "hostname": "broker", "port": 1883})["target"] == "broker:1883"
+    assert kuma_check({"type": "gamedig", "game": "minecraft", "hostname": "mc", "port": "25565"})["type"] == "minecraft"
+    assert kuma_check({"type": "gamedig", "game": "csgo", "hostname": "x"}) is None
+    ws = kuma_check({"type": "websocket-upgrade", "url": "wss://ha/api/websocket", "ignoreTls": True})
+    assert ws["type"] == "websocket" and ws["insecure"] is True
+    assert kuma_check({"type": "port", "hostname": "x", "port": 23, "upsideDown": True})["invert"] is True
+    assert kuma_check({"type": "radius", "hostname": "x"}) is None
+    for m in ({"type": "redis", "databaseConnectionString": "redis://:geheim@192.168.0.40:6380"},
+              {"type": "gamedig", "game": "minecraft", "hostname": "mc", "port": 25565}):
+        assert clean_check(kuma_check(m))
+
+
+# --- meldingen per check -----------------------------------------------------------------------------------
+
+async def _service(check: dict) -> int:
+    agen, db = await _db()
+    svc = Service(name="NAS", url="http://nas", check=check)
+    db.add(Page(name="p", groups=[Group(name="g", services=[svc])]))
+    await db.commit()
+    sid = svc.id
+    await agen.aclose()
+    return sid
+
+
+async def test_ntfy_per_check(authed):
+    sid = await _service({"type": "ping", "notify": "ntfy"})
+    other = await _service({"type": "ping"})
+    agen, db = await _db()
+    assert await ntfy.critical_ids(db) == {sid}
+    svc = await db.get(Service, sid)
+    assert ntfy.is_critical(svc) and not ntfy.is_critical(await db.get(Service, other))
+    await agen.aclose()
+
+
+async def _hooks(handler) -> int:
+    agen, db = await _db()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        n = await checkhooks.run_hooks(db, client)
+    await agen.aclose()
+    return n
+
+
+async def test_webhook(authed):
+    sent: list[tuple[str, dict]] = []
+
+    def ok(request: httpx.Request) -> httpx.Response:
+        sent.append((str(request.url), json.loads(request.content)))
+        return httpx.Response(204)
+    sid = await _service({"type": "ping", "webhook": "https://hooks.example/abc"})
+    plain = await _service({"type": "ping"})
+    assert await _hooks(ok) == 0  # de eerste keer: alleen de cursor, oude meldingen niet
+    agen, db = await _db()
+    notify(db, "NAS down", "Time-out", level="err", source="monitor", service_id=sid)
+    notify(db, "Plex down", None, level="err", source="monitor", service_id=plain)
+    await db.commit()
+    await agen.aclose()
+    assert await _hooks(ok) == 1
+    url, body = sent[0]
+    assert url == "https://hooks.example/abc"
+    assert body["status"] == "down" and body["content"] == "NAS down: Time-out" and body["service"]["id"] == sid
+    assert await _hooks(ok) == 0  # niet twee keer
+    # Lukt het niet, dan staat de fout bij de tegel en gaat de cursor toch verder.
+    agen, db = await _db()
+    notify(db, "NAS weer bereikbaar", None, level="ok", source="monitor", service_id=sid, recovers="err")
+    await db.commit()
+    await agen.aclose()
+    assert await _hooks(lambda r: httpx.Response(500)) == 0
+    agen, db = await _db()
+    st = await db.get(AppState, checkhooks.STATE_KEY)
+    assert st.value["fouten"][str(sid)]["fout"] == "HTTP 500"
+    await agen.aclose()
+    assert await _hooks(ok) == 0
+
+
+async def test_webhook_proef(authed, monkeypatch):
+    from app.routers import integrations
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(integrations.clients, "get", lambda insecure: client)
+    r = await authed.post("/api/checks/webhook-proef", json={"webhook": "https://hooks.example/x", "name": "NAS"})
+    assert r.json() == {"ok": True, "error": None}
+    assert sent[0]["status"] == "test" and "NAS" in sent[0]["content"]
+    r = await authed.post("/api/checks/webhook-proef", json={"webhook": "geen adres"})
+    assert r.status_code == 422
+    await client.aclose()
+
+
+async def test_export_zonder_webhook(authed):
+    await _service({"type": "ping", "webhook": "https://discord.com/api/webhooks/1/geheim", "notify": "ntfy"})
+    text = (await authed.get("/api/export")).text
+    assert "geheim" not in text and "notify: ntfy" in text
+
+
+async def test_responstijd_per_periode(authed):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import CheckResult
+    sid = await _service({"type": "ping"})
+    agen, db = await _db()
+    now = datetime.now(timezone.utc)
+    for i, ms in enumerate((10.0, 30.0)):
+        db.add(CheckResult(service_id=sid, ts=now - timedelta(minutes=5 + i), ok=True, latency_ms=ms))
+    await db.commit()
+    await agen.aclose()
+    h = (await authed.get(f"/api/services/{sid}/history?range=24h")).json()
+    assert h["latency_all"]["24h"] == 20.0 and h["uptime_all"]["24h"] == 1.0
+    assert set(h["latency_all"]) == {"24h", "7d", "30d", "1y"}

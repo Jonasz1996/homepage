@@ -272,7 +272,7 @@
         <div class="upall">
           <span class="lbl">uptime</span>
           {#each PERIODS as [k, l]}
-            <span class:bad={data.uptime_all[k] != null && data.uptime_all[k] < 0.99}><i>{l}</i> {pct(data.uptime_all[k])}</span>
+            <span class:bad={data.uptime_all[k] != null && data.uptime_all[k] < 0.99}><i>{l}</i> {pct(data.uptime_all[k])}{#if data.latency_all?.[k] != null}<small title="gemiddelde responstijd, buiten onderhoud"> · {Math.round(data.latency_all[k])} ms</small>{/if}</span>
           {/each}
         </div>
       {/if}
@@ -350,6 +350,7 @@
   .upall .lbl { margin: 0 }
   .upall i { font-style: normal; color: var(--muted); font-size: 11.5px; margin-right: 2px }
   .upall .bad { color: var(--err) }
+  .upall small { color: var(--muted); font-size: 11.5px }
   .hint.warn { color: var(--mid) }
   .route { margin: 8px 0 0; font-size: 12px; color: var(--muted) }
   .route.warn { color: var(--mid) }

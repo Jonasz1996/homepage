@@ -93,7 +93,7 @@ def silencing(old: dict | None, new: dict | None) -> str | None:
         return "check gepauzeerd" if new.get("type") else "check verwijderd"
     if old.get("type") and new.get("type") and new.get("notify") == "uit" and old.get("notify") != "uit":
         return "meldingen uitgezet"
-    if old.get("type") and new.get("type") and (old.get("notify") or "push") == "push" and new.get("notify") == "centrum":
+    if old.get("type") and new.get("type") and (old.get("notify") or "push") in ("push", "ntfy") and new.get("notify") == "centrum":
         return "meldingen niet meer op je gsm"
     # Leeg = aan (zie _cert_notes).
     if old.get("type") and new.get("type") and new.get("cert_notify") is False and old.get("cert_notify") is not False:
@@ -188,7 +188,8 @@ async def reset_state(db: AsyncSession, service_id: int) -> None:
 
 
 def notify_mode(service: Service) -> str:
-    """Melden, zoals ingesteld op de check: push (hier en op de gsm), centrum (alleen hier) of uit (alleen tijdlijn)."""
+    """Melden, zoals ingesteld op de check: push (hier en op de gsm), ntfy (ook meteen via ntfy), centrum (alleen hier)
+    of uit (alleen tijdlijn)."""
     return (service.check or {}).get("notify") or "push"
 
 

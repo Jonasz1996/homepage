@@ -16,6 +16,7 @@ from ..deps import audit, current_session, current_user
 from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
 from ..models import Group, Page, Service, Session, User
+from ..monitoring.checks import endpoint_of
 from ..schemas import ImportIn, clean_check
 from ..security import encrypt_json
 
@@ -131,6 +132,34 @@ def _kuma_int(v, default: int, lo: int, hi: int) -> int:
         return default
 
 
+# Ronde 17: de protocollen die hier nu ook bestaan. De verbindingsstring van Kuma heeft een wachtwoord: alleen host en
+# poort komen mee.
+KUMA_DB = {"redis": "redis", "postgres": "postgres", "mysql": "mysql"}
+
+
+def _kuma_where(host: str, port) -> str:
+    p = _kuma_int(port, 0, 0, 65535)
+    return endpoint_of(host, p) if p else host
+
+
+def _kuma_protocol(kind: str, m: dict, host: str) -> dict | None:
+    if kind in KUMA_DB:
+        try:
+            parts = urlsplit(str(m.get("databaseConnectionString") or ""))
+            where = endpoint_of(parts.hostname, parts.port) if parts.hostname and parts.port else parts.hostname
+        except ValueError:
+            where = None
+        return {"type": KUMA_DB[kind], "target": where} if where else None
+    if kind == "mqtt" and host:
+        return {"type": "mqtt", "target": _kuma_where(host, m.get("port"))}
+    if kind == "gamedig" and host and str(m.get("game") or "").lower() == "minecraft":
+        return {"type": "minecraft", "target": _kuma_where(host, m.get("port"))}
+    if kind == "websocket-upgrade" and str(m.get("url") or "").lower().startswith(("ws://", "wss://")):
+        return {"type": "websocket", "target": str(m["url"]).strip()[:500],
+                **({"insecure": True} if m.get("ignoreTls") else {})}
+    return None
+
+
 def kuma_check(m: dict) -> dict | None:
     """De check voor één Kuma-monitor, of None als dat soort hier niet bestaat (dan wordt het een gewone link)."""
     kind = str(m.get("type") or "")
@@ -138,6 +167,8 @@ def kuma_check(m: dict) -> dict | None:
                    "down_after": _kuma_int(m.get("maxretries"), 0, 0, 9) + 1}
     if m.get("active") is False or m.get("active") == 0:
         check["paused"] = True
+    if m.get("upsideDown") and kind != "push":
+        check["invert"] = True
     if kind in KUMA_HTTP:
         check.update(type="http", target=_clean_url(m.get("url")))
         if m.get("ignoreTls"):
@@ -165,6 +196,9 @@ def kuma_check(m: dict) -> dict | None:
         if server:
             check["dns_server"] = server
         return check
+    proto = _kuma_protocol(kind, m, host)
+    if proto:
+        return {**check, **proto}
     if kind == "push":
         # Een nieuw push-adres (de tokens van Kuma komen niet mee): zie de details van de tegel.
         check["down_after"] = 1
@@ -533,6 +567,11 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
     return out
 
 
+def _export_check(check: dict | None) -> dict | None:
+    """De check zonder het webhook-adres (Discord en Slack zetten de sleutel in het adres)."""
+    return {k: v for k, v in check.items() if k != "webhook"} if check else None
+
+
 @router.get("/export", response_class=PlainTextResponse)
 async def export_yaml(page_id: int | None = None, user: User = Depends(current_user),
                       db: AsyncSession = Depends(get_db)):
@@ -557,7 +596,7 @@ async def export_yaml(page_id: int | None = None, user: User = Depends(current_u
                         "services": [
                             {k: v for k, v in {
                                 "name": s.name, "url": s.url, "icon": s.icon, "description": s.description,
-                                "type": s.type, "check": s.check or None, "config": s.config or None,
+                                "type": s.type, "check": _export_check(s.check), "config": s.config or None,
                                 "notes": s.notes,
                             }.items() if v not in (None, "")}
                             for s in g.services
