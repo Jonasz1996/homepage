@@ -5,6 +5,22 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 34 (2026-12-01)
+
+Tijdbestendig en robuust. Een test met een vaste datum (1 december 2026) faalde vandaag; alle tests 400 dagen later
+draaien vond nog twee zulke tests en een echte bug: Aandacht crashte zodra er een punt over de nodes was.
+
+1. [x] **Aandacht crasht bij een punt over de nodes.** (#413) Gebied `dashboard` bestond niet; nu `homepage`, en een onbekend gebied crasht nooit meer.
+2. [x] **Tijdbommen in de tests.** (#414) Vaste datums relatief aan vandaag (Authentik-beheerders, domeinen).
+3. [x] **TIJDREIS_DAGEN.** (#415) De backendtests alsof het later is (time-machine); `@pytest.mark.echte_klok` voor tests die de database- of schijfklok vergelijken.
+4. [x] **npm run test:tijdreis.** (#416) Hetzelfde voor de frontendtests.
+5. [x] **Cron en zomertijd.** (#417) Het uur dat wegvalt (02:30 eind maart): cron draait meteen na de overgang, de verwachte tijd ook.
+6. [x] **Eén kapotte bron in Aandacht.** (#418) Wordt één punt "Een controle van Aandacht faalde"; de rest blijft werken.
+7. [x] **Eén kapot deel in de diagnose.** (#419) Wordt `{"fout": soort}`; de rest van het bestand komt er wel.
+8. [x] **Security: tests.** (#420) De tekst van een fout lekt niet via Aandacht of de diagnose.
+9. [x] **e2e.** (#421) De diagnose heeft geen kapot deel en geen bronfout.
+10. [x] **Docs, README en changelog.** (#422)
+
 ## Ronde 33 (2026-12-01)
 
 De nodes nog beter in beeld: klok, schijf, VIP, en 2FA dat mislukt door een verkeerde klok.
