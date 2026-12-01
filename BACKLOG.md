@@ -34,7 +34,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
    naast de CSP en de andere headers.
 3. [x] (#189) **Check: een verwachte header.** Een HTTP-check kan ook nakijken dat een header een waarde bevat (bv.
    `server` bevat `nginx`, of `x-authentik-...`), zoals de header-conditie van Gatus.
-4. [ ] **UX: de geschiedenis van een tegel als CSV.** In de details een link *CSV* met tijd, status, ms en fout van de
+4. [x] (#190) **UX: de geschiedenis van een tegel als CSV.** In de details een link *CSV* met tijd, status, ms en fout van de
    gekozen periode, om in een rekenblad te openen.
 5. [ ] **ClusterForge: een node in onderhoud.** Staat een node in ClusterForge op levensfase *onderhoud*, dan staat
    zijn tegel ook in onderhoud (geen meldingen), en weer gewoon als hij terug *actief* is.

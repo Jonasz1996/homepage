@@ -277,7 +277,9 @@
         </div>
       {/if}
 
-      <div class="rng"><Tabs items={RANGE_TABS} bind:value={range} label="Periode" /></div>
+      <div class="rng"><Tabs items={RANGE_TABS} bind:value={range} label="Periode" />
+        {#if !dash.viewer}<a class="mini csv" href="/api/services/{service.id}/history.csv?range={range === '1y' ? '30d' : range}" download
+           title="De losse checks van deze periode (hoogstens 30 dagen) als CSV, voor een rekenblad">CSV</a>{/if}</div>
       <span class="lbl">Latency (ms) en uptime</span>
       <LatencyChart points={data.points} bucketSeconds={data.bucket_seconds} />
 
@@ -360,4 +362,5 @@
   .o { color: var(--ok) }
   .e { color: var(--err) }
   .m { color: var(--muted) }
+  .csv { margin-left: .5rem; text-decoration: none }
 </style>

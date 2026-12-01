@@ -1,8 +1,10 @@
+import re
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select, update
 from sqlalchemy import event as sa_event
@@ -215,6 +217,57 @@ async def _series(db: AsyncSession, service_id: int, start: datetime, size: int)
                 outages.append({"start": t, "end": end, "worst": up})
     return {"uptime": total_ok / total if total else None, "checks": total, "points": points,
             "outages": outages[::-1][:50]}
+
+
+CSV_RANGES = {"1h": timedelta(hours=1), "24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30)}
+CSV_MAX = 200_000
+
+
+def csv_cell(v) -> str:
+    """Eén cel: tussen aanhalingstekens als het moet, en nooit een formule (een foutmelding die met = begint, zou een
+    rekenblad anders uitvoeren)."""
+    text = "" if v is None else str(v)
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        text = "'" + text
+    if any(c in text for c in ',"\n\r;'):
+        text = '"' + text.replace('"', '""') + '"'
+    return text
+
+
+def _csv_name(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-")[:60] or "tegel"
+
+
+@router.get("/services/{service_id}/history.csv")
+async def history_csv(service_id: int, range: str = Query("24h", pattern="^(1h|24h|7d|30d)$"),
+                      user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Ronde 11 nr. 4: de losse checks van een periode als CSV (tijd in de ingestelde tijdzone, status, ms, code,
+    onderhoud, fout), om in een rekenblad te openen."""
+    from ..config import tzinfo
+    svc = await db.get(Service, service_id)
+    if svc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Service niet gevonden")
+    since = datetime.now(timezone.utc) - CSV_RANGES[range]
+    rows = (await db.execute(
+        select(CheckResult.ts, CheckResult.ok, CheckResult.latency_ms, CheckResult.status_code,
+               CheckResult.maintenance, CheckResult.error)
+        .where(CheckResult.service_id == service_id, CheckResult.ts >= since)
+        .order_by(CheckResult.ts).limit(CSV_MAX)
+    )).all()
+    tz = tzinfo()
+
+    def lines():
+        yield "tijd,status,ms,http,onderhoud,fout\r\n"
+        for ts, ok, ms, code, maint, err in rows:
+            when = (_aware(ts) or ts).astimezone(tz).isoformat(timespec="seconds")
+            yield ",".join(csv_cell(v) for v in (when, "up" if ok else "down",
+                                                 "" if ms is None else round(ms, 1), code or "",
+                                                 "ja" if maint else "", err)) + "\r\n"
+
+    name = f"{_csv_name(svc.name)}-{range}.csv"
+    return StreamingResponse(lines(), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"',
+                                      "Cache-Control": "no-store"})
 
 
 @router.get("/services/{service_id}/history")
