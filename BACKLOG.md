@@ -30,7 +30,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 1. [x] (#185) **Overstap: een back-up van Uptime Kuma importeren.** Het JSON-bestand uit Kuma (Settings → Backup → Export)
    wordt tegels met checks: http, keyword, port, ping, dns en push (die krijgt een nieuw push-adres). Zo gaat Kuma
    uit zonder alles over te tikken.
-2. [ ] **Security: Permissions-Policy.** nginx stuurt ook `Permissions-Policy` (geen camera, microfoon, locatie, ...),
+2. [x] (#186) **Security: Permissions-Policy.** nginx stuurt ook `Permissions-Policy` (geen camera, microfoon, locatie, ...),
    naast de CSP en de andere headers.
 3. [ ] **Check: een verwachte header.** Een HTTP-check kan ook nakijken dat een header een waarde bevat (bv.
    `server` bevat `nginx`, of `x-authentik-...`), zoals de header-conditie van Gatus.
