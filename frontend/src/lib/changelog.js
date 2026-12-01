@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 250,
+    datum: '2026-12-01',
+    titel: 'Redirect-URI van Authentik altijd https achter NPM',
+    items: ['De redirect-URI volgt X-Forwarded-Proto van NPM, ook als de API zonder --proxy-headers draait (bv. op een node van ClusterForge). Is ze toch http, dan waarschuwt Authentik nu testen.'],
+    instellen: [],
+  },
+  {
     nr: 249,
     datum: '2026-12-01',
     titel: 'Authentik nu testen gaat het client secret na',

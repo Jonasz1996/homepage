@@ -17,6 +17,24 @@ def _req(headers: dict, client=("127.0.0.1", 5000), scheme="http") -> Request:
                     "headers": [(k.lower().encode(), v.encode()) for k, v in {"host": "dash.jbogaert.be", **headers}.items()]})
 
 
+def test_redirect_uri_volgt_x_forwarded_proto_van_de_lokale_nginx():
+    assert oidc_router._redirect_uri(_req({"X-Forwarded-Proto": "https"}), {}) == \
+        "https://dash.jbogaert.be/api/auth/oidc/callback"
+    # Een lijst (meer proxies): de eerste.
+    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https, http"})).startswith("https://")
+    # Zonder header: wat het verzoek zelf is.
+    assert oidc_router._base_url(_req({})).startswith("http://")
+    # Van een ander adres dan de lokale nginx geloven we de header niet.
+    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, client=("192.168.0.50", 1))).startswith("http://")
+    # Rommel telt niet.
+    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "javascript"})).startswith("http://")
+    # Een ingevulde basis-URL wint altijd.
+    assert oidc_router._redirect_uri(_req({}), {"redirect_base": "https://home.jbogaert.be/"}) == \
+        "https://home.jbogaert.be/api/auth/oidc/callback"
+    # uvicorn met --proxy-headers zette het schema al: niets te veranderen.
+    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, scheme="https")).startswith("https://")
+
+
 async def test_testknop_gaat_het_client_secret_na(authed, provider):  # noqa: F811
     assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
     r = (await authed.post("/api/auth/oidc/test")).json()
@@ -30,6 +48,7 @@ async def test_testknop_gaat_het_client_secret_na(authed, provider):  # noqa: F8
     assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "client_secret": ""})).status_code == 200
     r = (await authed.post("/api/auth/oidc/test")).json()
     assert r["ok"] is True and r["secret"] == "geen"
+    assert r["redirect_uri"].endswith("/api/auth/oidc/callback") and "redirect_https" in r
 
 
 @pytest.mark.parametrize(("status", "body", "expect"), [

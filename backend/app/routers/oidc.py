@@ -67,8 +67,26 @@ async def _seen_issuer(db: AsyncSession, iss: str) -> None:
         st.value = {**st.value, "iss": iss}
 
 
+# Van wie geloven we X-Forwarded-Proto: alleen van de nginx op dezelfde container (die zet het uit wat NPM meestuurt).
+_LOCAL_PROXY = {"127.0.0.1", "::1"}
+
+
+def _base_url(request: Request) -> str:
+    """Het adres van het dashboard zoals de browser het ziet. Achter NPM is dat https, ook als NPM en de nginx van de
+    container onderling http spreken: dan staat dat in X-Forwarded-Proto. Uvicorn neemt dat al over met
+    --proxy-headers; draait de API zonder (bv. een andere service-unit op een node van ClusterForge), dan komt het
+    verzoek van de lokale nginx en nemen we de header hier zelf over. Van een ander adres niet: dat zou een bezoeker
+    het schema laten kiezen."""
+    base = str(request.base_url)
+    proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    peer = request.client.host if request.client else ""
+    if proto in ("http", "https") and peer in _LOCAL_PROXY and not base.startswith(proto + "://"):
+        base = proto + base[base.index("://"):]
+    return base
+
+
 def _redirect_uri(request: Request, cfg: dict) -> str:
-    base = (cfg.get("redirect_base") or str(request.base_url)).rstrip("/")
+    base = (cfg.get("redirect_base") or _base_url(request)).rstrip("/")
     return base + "/api/auth/oidc/callback"
 
 
@@ -274,13 +292,14 @@ async def start(request: Request, db: AsyncSession = Depends(get_db)):
 @router.post("/test")
 async def test_provider(request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Controleert nu (zonder cache) of Authentik bereikbaar is: de discovery, de sleutels (JWKS), of er een
-    afmeldadres is (ronde 3 nr. 7) en of Authentik het client secret aanvaardt. Verandert niets."""
+    afmeldadres is (ronde 3 nr. 7), of Authentik het client secret aanvaardt en de redirect-URI. Verandert niets."""
     cfg = await _settings(db)
     await db.commit()  # geen transactie open terwijl de provider antwoordt
     if not cfg.get("issuer"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Vul eerst de issuer in")
+    redirect = _redirect_uri(request, cfg)
     out: dict = {"ok": False, "issuer": None, "keys": None, "end_session": False, "same_issuer": None, "error": None,
-                 "secret": None}
+                 "secret": None, "redirect_uri": redirect, "redirect_https": redirect.startswith("https://")}
     http = client(bool(cfg.get("insecure")))
     try:
         disc = await discovery(http, cfg["issuer"], fresh=True)
