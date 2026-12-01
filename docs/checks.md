@@ -90,6 +90,29 @@ kanttekening (*vraagt een login (draait wel)*). Het doel is een host, of host:po
 - **websocket**: gezond bij `101 Switching Protocols` met het juiste antwoord van de server. Leeg doel = de URL van de
   tegel als `ws://` of `wss://`.
 
+### Per protocol
+
+Wat het dashboard vraagt, en wanneer de tegel gezond is. Geen enkel protocol stuurt een wachtwoord (behalve de
+community bij SNMP, die je zelf invult).
+
+| Soort | Poort | Wat het vraagt | Gezond als | Op de tegel |
+|---|---|---|---|---|
+| `redis` | 6379 (TCP) | `PING` | `+PONG`, of een login-vraag | *vraagt een login* |
+| `postgres` | 5432 (TCP) | SSLRequest | `S` of `N` (TLS ja of nee) | |
+| `mysql` | 3306 (TCP) | niets: de server begint | de begroeting, of *host mag niet aanmelden* | *weigert dit dashboard (1130)* |
+| `mongodb` | 27017 (TCP) | `hello` (OP_MSG) | `ok: 1`, of een login-vraag | *rs0: primary* of *secondary* |
+| `rabbitmq` | 5672 (TCP) | de AMQP 0-9-1-kop | Connection.Start | *RabbitMQ 3.13.1* |
+| `sqlserver` | 1433 (TCP) | PRELOGIN (TDS) | het PRELOGIN-antwoord | *SQL Server 2022 (16.0.4135)* |
+| `kafka` | 9092 (TCP) | ApiVersions v0 | een antwoord zonder fout (ook *versie niet ondersteund*) | |
+| `mqtt` | 1883, met TLS 8883 (TCP) | CONNECT zonder gebruiker | CONNACK, ook met *niet toegelaten* | *vraagt een login* |
+| `minecraft` | 25565 (TCP) | Server List Ping | een status in JSON | *3/20 spelers, 1.21.1* |
+| `steam` | 27015 (UDP) | A2S_INFO (met de challenge) | een info-antwoord | *3/16 spelers, de_dust2* |
+| `snmp` | 161 (UDP) | v2c GET van sysUpTime of je OID | een antwoord zonder fout, met de verwachte waarde | *uptime 3 d 5 u* |
+| `websocket` | die van de URL (TCP) | een HTTP-upgrade | `101` met de juiste Sec-WebSocket-Accept | |
+
+Over UDP (gameserver, SNMP) is er geen verbinding: een server die niet antwoordt, is een time-out. Bij SNMP is dat
+meestal een verkeerde community: een agent zwijgt dan.
+
 ## Omgekeerd
 
 Met *omgekeerd* is de check gezond als hij **niet** lukt: een poort die dicht moet blijven (telnet, een oude

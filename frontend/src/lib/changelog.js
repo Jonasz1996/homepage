@@ -4,6 +4,55 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 199,
+    datum: '2026-12-01',
+    titel: 'Per protocol uitgelegd',
+    items: ['Onder het soort check staat nu per protocol wat het dashboard vraagt en wanneer de tegel gezond is. Ook in docs/checks.md, onder Per protocol.'],
+    instellen: [],
+  },
+  {
+    nr: 198,
+    datum: '2026-12-01',
+    titel: 'Kuma-import: meer soorten',
+    items: ['Uit een Kuma-back-up komen nu ook SQL Server, RabbitMQ, Kafka, SNMP (met community en OID), SMTP en Steam-gameservers mee als check.'],
+    instellen: [],
+  },
+  {
+    nr: 197,
+    datum: '2026-12-01',
+    titel: 'Gameserver en SNMP',
+    items: ['Twee checks over UDP: een Steam/Source-gameserver (spelers en map op de tegel) en SNMP v2c (de uptime, of een eigen OID met een verwachte waarde). De community van SNMP gaat niet mee in een export.'],
+    instellen: [],
+  },
+  {
+    nr: 196,
+    datum: '2026-12-01',
+    titel: 'Kafka-check',
+    items: ['Nieuw check-type kafka: de broker antwoordt op ApiVersions.'],
+    instellen: [],
+  },
+  {
+    nr: 195,
+    datum: '2026-12-01',
+    titel: 'SQL Server-check',
+    items: ['Nieuw check-type sqlserver: de server antwoordt op PRELOGIN, en de versie (bv. SQL Server 2022) staat op de tegel.'],
+    instellen: [],
+  },
+  {
+    nr: 194,
+    datum: '2026-12-01',
+    titel: 'RabbitMQ-check',
+    items: ['Nieuw check-type rabbitmq: de broker antwoordt op AMQP, en product en versie staan op de tegel.'],
+    instellen: [],
+  },
+  {
+    nr: 193,
+    datum: '2026-12-01',
+    titel: 'DNS: SRV, CAA, PTR en SOA',
+    items: ['De DNS-check kent nu ook SRV (bv. _sip._tcp), CAA (wie certificaten mag maken), PTR (een IP terug naar een naam) en SOA.'],
+    instellen: [],
+  },
+  {
     nr: 192,
     datum: '2026-12-01',
     titel: 'Responstijd op de statuspagina',
