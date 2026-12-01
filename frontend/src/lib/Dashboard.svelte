@@ -17,6 +17,7 @@
   import WindowHost from './WindowHost.svelte'
   import { loadWall } from './wall.js'
   import { loadThema } from './thema.js'
+  import { statusChanges } from './announce.js'
 
   // Het hoofdscherm. De onderdelen staan elk in een eigen bestand; de gedeelde toestand in dash.svelte.js en welke
   // vensters er zijn in windows.js.
@@ -44,6 +45,17 @@
   let now = $state(new Date())
   let searchEl = $state()
   let search = $state()
+
+  // Ronde 26 nr. 4: een tegel die down gaat of herstelt, hoort een schermlezer (aria-live hieronder).
+  let spoken = $state('')
+  let lastStatus = {}
+  $effect(() => {
+    const next = dash.status
+    const names = Object.fromEntries(dash.services.map((s) => [s.id, s.name]))
+    const text = statusChanges(lastStatus, next, names)
+    lastStatus = next
+    if (text) spoken = text
+  })
 
   let summary = $derived.by(() => {
     const all = Object.values(dash.status)
@@ -292,6 +304,7 @@
   {:else}
     <PageView part="groups" />
   {/if}
+  <div class="sr-only" role="status" aria-live="polite">{spoken}</div>
 </main>
 
 {#if keysOpen}<Sneltoetsen onclose={() => (keysOpen = false)} />{/if}
