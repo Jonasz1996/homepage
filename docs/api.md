@@ -57,3 +57,24 @@ Geen sessie in de route zelf, wel een eigen sleutel of een controle binnenin.
 | `WS /api/ssh/ws/{host_id}` | De terminal: de websocket kijkt de sessie, de Origin en (van buitenaf) een verse 2FA na voor hij opent. |
 | `WS /api/cron/ws/run/{job_id}` | Een cronjob nu uitvoeren: dezelfde controle als de terminal. |
 | `WS /api/cron/ws/tail/{target}` | Het log van een cronjob volgen: sessie en Origin, zonder verse 2FA (alleen lezen). |
+
+## Met een API-token (alleen lezen)
+
+Een script of browserextensie zonder Authentik en zonder 2FA-app stuurt `Authorization: Bearer hp_…` mee (maken in
+**⚿ → API-tokens**, zie [Authentik](authentik.md)). Een token ziet wat een kijker ziet, ook dat van een beheerder, en
+alleen met GET. `tests/test_ronde28.py` probeert elk adres hieronder met een token, en faalt als een kijker iets mag lezen
+dat hier niet staat.
+
+| Adres (GET) | Wat |
+|---|---|
+| `/api/layout` | Pagina's, groepen en tegels die de kijker mag zien (naam, adres, icoon, tags). |
+| `/api/overzicht?delen=status` | De stand van elke tegel: status, sinds wanneer, responstijd, uptime van 24 uur. |
+| `/api/services/{id}/history` | De checks van één tegel (`?hours=24`). |
+| `/api/version` | De versie van het dashboard. |
+| `/api/favorieten` | De favorieten van het account van het token. |
+| `/api/thema` | Het thema (kleuren) van cssthema, als dat aan staat. |
+| `/api/achtergrond` | De achtergrond van het dashboard. |
+| `/api/klokweer` | Klok en weer bovenaan, als dat aan staat. |
+
+Een fout of verlopen token geeft 401 en telt als mislukte poging per IP (te veel: 429). Alles wat schrijft, of niet in
+deze lijst staat, geeft 403.

@@ -68,8 +68,10 @@ async def _new_ip(db: AsyncSession, request: Request, user: User, row, ip: str) 
 def _reader(user: User) -> User:
     """Een kopie van de gebruiker als kijker, alleen voor dit verzoek (nooit in de database): zo past elke filter van
     viewer.py, ook op het token van een beheerder."""
-    u = User(id=user.id, username=user.username, password_hash="!", role="kijker", totp_enabled=True)  # noqa: S106
-    return u
+    # Alle gewone velden (created_at, ... : /api/version las anders None), maar zonder geheimen.
+    geheim = {"password_hash", "totp_secret", "totp_last_step", "role", "totp_enabled"}
+    velden = {c.key: getattr(user, c.key) for c in User.__table__.columns if c.key not in geheim}
+    return User(**velden, password_hash="!", role="kijker", totp_enabled=True)  # noqa: S106
 
 
 async def session_for(request: Request, db: AsyncSession) -> Session | None:

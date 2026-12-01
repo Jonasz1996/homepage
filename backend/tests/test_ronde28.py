@@ -216,3 +216,39 @@ async def test_beheerder_ziet_alle_tokens(authed):
     n = (await db.execute(select(Notification).where(Notification.title == "API-token ingetrokken"))).scalar_one()
     await agen.aclose()
     assert a.detail["eigenaar"] == "lezer" and "lezer" in n.body
+
+
+# --- nr. 7: wat een token mag lezen, op één plek (docs/api.md) -------------------------------------------------------
+
+def _token_docs() -> list[str]:
+    import re
+    from pathlib import Path
+
+    text = (Path(__file__).parents[2] / "docs/api.md").read_text(encoding="utf-8")
+    part = text.split("## Met een API-token", 1)[1].split("\n## ", 1)[0]
+    return re.findall(r"^\| `(/api/[^`]+)` \|", part, flags=re.M)
+
+
+def test_docs_dekken_alles_wat_een_kijker_leest():
+    """Elk GET-adres van een kijker (buiten /api/auth/, dat een token nooit mag) staat in de lijst, en omgekeerd."""
+    from app import viewer
+    docs = [p.split("?")[0].replace("{id}", "1") for p in _token_docs()]
+    for method, rx in viewer.ALLOWED:
+        if method != "GET" or rx.pattern.startswith("^/api/auth/"):
+            continue
+        assert any(rx.fullmatch(p) for p in docs), f"{rx.pattern} staat niet in docs/api.md (Met een API-token)"
+    for p in docs:
+        assert viewer.allowed("GET", p), f"docs/api.md noemt {p}, maar dat mag een kijker niet"
+
+
+async def test_elk_gedocumenteerd_adres_werkt_met_een_token(authed):
+    from .test_aandacht import _tiles
+    from .test_ronde27 import _bare
+    sid = (await _tiles(authed, ("nas", "link", {})))["nas"]
+    tok = (await authed.post("/api/tokens", json={"name": "lijst"})).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    async with _bare() as c:
+        for p in _token_docs():
+            r = await c.get(p.replace("{id}", str(sid)), headers=h)
+            assert r.status_code == 200, f"{p}: {r.status_code} {r.text[:200]}"
+        assert (await c.get("/api/tokens", headers=h)).status_code == 403  # staat er niet: 403
