@@ -504,7 +504,7 @@ async def test_oidc_unlink(authed, provider):
     user = await _jonas()
     assert (user.oidc_sub, user.oidc_issuer, user.oidc_name) == (None, None, None)
     unlinked = await _audit("oidc_unlinked")
-    assert len(unlinked) == 1 and unlinked[0].detail == {"name": "Jonas", "sub": SUB}
+    assert len(unlinked) == 1 and unlinked[0].detail == {"name": "Jonas", "sub": SUB, "afgemeld": 0}
     titles = [i["title"] for i in (await authed.get("/api/timeline")).json()["items"]]
     assert "Authentik-account ontkoppeld" in titles
 
