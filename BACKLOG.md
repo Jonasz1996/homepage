@@ -53,7 +53,7 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    geschiedenis. (Pakketverlies en de header-check stonden er al; erbij: de CSV en een tabel met alle velden.)
 9. [x] (#204) **Test: elk veld van een check staat in de docs.** Een test die eist dat elk veld van CheckIn in
    `docs/checks.md` staat, zoals de test voor de integraties.
-10. [ ] **Test: e2e voor de Kuma-import.** Een Kuma-back-up importeren in de browser geeft de tegels met hun checks.
+10. [x] (#205) **Test: e2e voor de Kuma-import.** Een Kuma-back-up importeren in de browser geeft de tegels met hun checks.
 
 ## Ronde 11 (2026-12-01)
 

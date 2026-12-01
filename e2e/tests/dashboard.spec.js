@@ -1460,6 +1460,39 @@ test('gsm: compacte lijst, groepen inklappen en het zoekveld', async ({ browser 
   }
 })
 
+test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async () => {
+  // Ronde 12 nr. 10 (ronde 11 nr. 1 en ronde 12 nr. 5). Vlak voor de fabrieksreset: de nieuwe pagina stoort zo niemand.
+  const backup = JSON.stringify({ version: '1.23.16', monitorList: [
+    { id: 1, name: 'Kuma-groep', type: 'group' },
+    { id: 2, name: 'Kuma-web', type: 'http', url: 'https://kuma-web.example', interval: 60, maxretries: 2, parent: 1 },
+    { id: 3, name: 'Kuma-ssh', type: 'port', hostname: '192.168.0.20', port: 22, interval: 120 },
+    { id: 4, name: 'Kuma-spel', type: 'gamedig', hostname: 'mc' },
+  ] })
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'import', exact: true }).click()
+  const win = page.getByRole('dialog', { name: 'importeren' })
+  await win.locator('#imp-text').fill(backup)
+  await win.getByRole('button', { name: 'Voorvertoning' }).click()
+  const pv = win.getByLabel('voorvertoning')
+  await expect(pv).toContainText('3 tegels, 2 met een check, 1 zonder check')
+  await expect(pv.locator('li', { hasText: 'Kuma-ssh' })).toContainText('tcp 192.168.0.20:22')
+  await expect(pv.locator('li', { hasText: 'Kuma-spel' })).toContainText('gamedig')
+  // De voorvertoning bewaart niets.
+  expect((await (await page.request.get('/api/layout')).json()).pages.map((p) => p.name)).not.toContain('Uptime Kuma')
+  await win.getByRole('button', { name: 'Importeren' }).click()
+  await expect(win.getByText('Geïmporteerd: 2 groepen, 3 services.')).toBeVisible()
+  await expect(win.getByText(/1 checks overgeslagen \(ongeldig\): Kuma-spel/)).toBeVisible()
+  const layout = await (await page.request.get('/api/layout')).json()
+  const kuma = layout.pages.find((p) => p.name === 'Uptime Kuma')
+  const checks = Object.fromEntries(kuma.groups.flatMap((g) => g.services).map((s) => [s.name, s.check]))
+  expect(checks['Kuma-web'].type).toBe('http')
+  expect(checks['Kuma-ssh']).toMatchObject({ type: 'tcp', target: '192.168.0.20:22' })
+  // De knop Sluiten onderaan sluit meteen (de import is gebeurd); ✕ of Escape zou eerst vragen.
+  await win.getByRole('button', { name: 'Sluiten' }).last().click()
+  await expect(win).toHaveCount(0)
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
