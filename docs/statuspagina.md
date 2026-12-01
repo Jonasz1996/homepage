@@ -39,6 +39,8 @@ dashboard.
 - **Gepland onderhoud**: wat de komende 7 dagen begint, uit **Beheer → Gepland onderhoud**, voor de tegels op de
   pagina (een venster op een groep telt voor de gekozen tegels in die groep). Er staat van wanneer tot wanneer en de
   namen op de pagina, niet de naam van het venster. Hoogstens 20.
+- **Tegels per tag**: het filter boven de lijst kent ook `#tag`, en *alle met die tag kiezen* vinkt in één keer alle
+  tegels met een tag aan (daarna nog Opslaan). De tags zelf komen nooit op de pagina.
 - **Bericht bovenaan** (optioneel): bv. "Zaterdag 9:00-10:00 gepland onderhoud aan de NAS". Je kiest de soort *info*,
   *onderhoud* of *storing*, en daar hangt de kleur van af. Laat je het leeg, dan staat er geen bericht.
 

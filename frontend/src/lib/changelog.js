@@ -4,6 +4,34 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 220,
+    datum: '2026-12-01',
+    titel: 'ClusterForge-omgeving en Authentik-providers',
+    items: ['Tegels van ClusterForge krijgen ook de omgeving van hun cluster als tag (bv. #prod). Het mini dashboard van Authentik toont providers die aan geen applicatie hangen.'],
+    instellen: [],
+  },
+  {
+    nr: 219,
+    datum: '2026-12-01',
+    titel: 'Glance en de statuspagina per tag',
+    items: ['Importeren kent nu ook de glance.yml van Glance (monitor- en bookmarks-widgets). In de instellingen van de statuspagina kies je alle tegels met een tag in één keer.'],
+    instellen: [],
+  },
+  {
+    nr: 218,
+    datum: '2026-12-01',
+    titel: 'Terugzetten met overzicht',
+    items: ['De vraag bij het terugzetten van een versie toont nu wat er t.o.v. nu verandert: tegels die terugkomen, verdwijnen of anders heten.'],
+    instellen: [],
+  },
+  {
+    nr: 217,
+    datum: '2026-12-01',
+    titel: 'Onderhoud per tag',
+    items: ['Zoek op precies één #tag en zet al die tegels in één keer in onderhoud (30 min tot 1 dag, of stoppen). Een tag met een spatie typ je als #media_server.'],
+    instellen: [],
+  },
+  {
     nr: 216,
     datum: '2026-12-01',
     titel: 'Woord met hoofdletters, Authentik-blueprints',
