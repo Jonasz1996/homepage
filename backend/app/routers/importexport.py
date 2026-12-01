@@ -76,6 +76,20 @@ def _homepage_service(name: str, item: dict) -> dict:
     return svc
 
 
+def is_hd_bookmark(body) -> bool:
+    """Ronde 25 nr. 2: in bookmarks.yaml van homepage.dev is een bladwijzer {Naam: [{abbr, href, icon, description}]}:
+    een lijst met één dict met href, waar een subgroep een lijst met {Naam: ...} is."""
+    return isinstance(body, list) and len(body) == 1 and isinstance(body[0], dict) and "href" in body[0]
+
+
+def _hd_bookmark(name: str, item: dict) -> dict:
+    """Een bladwijzer wordt een gewone tegel zonder check. Alleen een http(s)-adres (geen javascript: of file:)."""
+    icon = _clean_icon(item.get("icon"))
+    return {"name": str(name)[:80], "url": _clean_url(item.get("href")), "icon": icon,
+            "description": str(item.get("description") or "").strip()[:255] or None, "type": "link", "check": {},
+            "config": {}, "secrets": {}}
+
+
 def _too_big(n: int, most: int, what: str) -> HTTPException:
     return HTTPException(413,
                          f"Te groot voor één import: {n if n <= most else f'meer dan {most}'} {what}, hoogstens {most}."
@@ -109,7 +123,12 @@ def _walk_homepage(entries, prefix: str, groups: list[tuple[str, list[dict]]], d
                 if not isinstance(it, dict):
                     continue
                 for name, body in it.items():
-                    if isinstance(body, list):
+                    if is_hd_bookmark(body):
+                        services.append(_hd_bookmark(name, body[0]))
+                        count[0] += 1
+                        if count[0] > IMPORT_MAX_SERVICES:
+                            raise _too_big(count[0], IMPORT_MAX_SERVICES, "tegels")
+                    elif isinstance(body, list):
                         _walk_homepage([{name: body}], full, groups, depth + 1, count)
                     else:
                         services.append(_homepage_service(name, body))
