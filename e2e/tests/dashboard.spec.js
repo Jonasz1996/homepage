@@ -640,6 +640,33 @@ test('tags: -#tag sluit uit, hernoemen en weghalen', async () => {
   await page.reload()
 })
 
+test('zoeken: is:-filters en help', async () => {
+  // Ronde 25 nr. 1 en 8.
+  const H = { 'X-Requested-With': 'homepage' }
+  const group = (await (await page.request.get('/api/layout', { headers: H })).json()).pages[0].groups[0].id
+  const a = await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name: 'E2E Kaal', tags: ['e2efilter'] } })).json()
+  const b = await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name: 'E2E Bewaakt', tags: ['e2efilter'], check: { type: 'http', target: 'http://127.0.0.1:9/' } } })).json()
+  await page.reload()
+  const box = page.getByLabel('Zoeken')
+  const card = page.locator('.results')
+  await box.fill('#e2efilter is:z')
+  await page.getByRole('group', { name: 'filters' }).getByRole('button', { name: 'is:zondercheck' }).click()
+  await expect(box).toHaveValue('#e2efilter is:zondercheck ')
+  await expect(card.getByText('E2E Kaal')).toBeVisible()
+  await expect(card.getByText('E2E Bewaakt')).toHaveCount(0)
+  // Met een filter erbij geen knoppen voor de hele tag.
+  await expect(page.getByRole('group', { name: /onderhoud voor #/ })).toHaveCount(0)
+  await box.fill('help')
+  const tips = page.getByRole('group', { name: 'zoektips' })
+  await expect(tips).toContainText('is:onderhoud')
+  await tips.getByRole('button', { name: '#media -#test' }).click()
+  await expect(box).toHaveValue('#media -#test ')
+  await box.fill('')
+  await page.request.delete(`/api/services/${a.id}`, { headers: H })
+  await page.request.delete(`/api/services/${b.id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
