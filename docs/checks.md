@@ -216,6 +216,7 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `slow_ms` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket, mongodb, rabbitmq, sqlserver, kafka, steam, snmp | het label *traag* boven zoveel ms |
 | `ping_count` | ping | pakketten per ping (1 tot 10, standaard 3) |
 | `loss_pct` | ping | het label *verlies* vanaf zoveel % (standaard 50) |
+| `ping_size` | ping | bytes data per pakket, zoals `ping -s` (1 tot 65500, standaard 56): groter om een MTU-probleem te zien |
 | `notify` | alle | `push` (hier en gsm), `ntfy` (ook meteen via ntfy), `centrum` (alleen hier) of `uit` |
 | `webhook` | alle | een adres dat elke melding als JSON krijgt (niet in een export) |
 | `invert` | http, tcp, ping, dns, redis, postgres, mysql, mqtt, minecraft, websocket, mongodb, rabbitmq, sqlserver, kafka, steam, snmp | `true` = gezond als de check niet lukt |
