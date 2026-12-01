@@ -452,7 +452,8 @@ async def housekeeping(db: AsyncSession) -> None:
     """Verlopen sessies, oude auditlog, oude tijdlijn, oude meldingen en oude update-runs opruimen."""
     now = datetime.now(timezone.utc)
     await db.execute(delete(Session).where(Session.expires_at < now))
-    await db.execute(delete(AuditLog).where(AuditLog.ts < now - timedelta(days=365)))
+    from ..routers.auth import audit_keep_days
+    await db.execute(delete(AuditLog).where(AuditLog.ts < now - timedelta(days=await audit_keep_days(db))))
     await db.execute(delete(Event).where(Event.ts < now - timedelta(days=365)))
     await db.execute(delete(Notification).where(Notification.read_at.is_not(None),
                                                 Notification.ts < now - timedelta(days=30)))
