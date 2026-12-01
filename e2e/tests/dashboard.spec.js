@@ -537,6 +537,44 @@ test('tags: in het formulier zetten en met #tag vinden', async () => {
   await page.reload()
 })
 
+test('tags: # toont ze, aanklikken in de details, en wat een versie veranderde', async () => {
+  // Ronde 22 nr. 1-3.
+  const H = { 'X-Requested-With': 'homepage' }
+  const group = (await (await page.request.get('/api/layout', { headers: H })).json()).pages[0].groups[0].id
+  const a = await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name: 'E2E Alfa', tags: ['e2ealfa'] } })).json()
+  const b = await (await page.request.post('/api/services', { headers: H, data: { group_id: group, name: 'E2E Beta', tags: ['e2ebeta', 'e2ealfa'] } })).json()
+  await page.reload()
+  const box = page.getByLabel('Zoeken')
+  await box.fill('#e2e')
+  const tags = page.getByRole('group', { name: 'tags' })
+  await expect(tags.getByRole('button', { name: /#e2ealfa/ })).toContainText('2')
+  await tags.getByRole('button', { name: /#e2ebeta/ }).click()
+  await expect(box).toHaveValue('#e2ebeta ')
+  const card = page.locator('.results')
+  await expect(card.getByText('E2E Beta')).toBeVisible()
+  await expect(card.getByText('E2E Alfa')).toHaveCount(0)
+  await box.fill('')
+  await page.locator('.tile', { hasText: 'E2E Alfa' }).hover()
+  await page.getByRole('button', { name: 'Details van E2E Alfa' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '#e2ealfa' }).click()
+  await expect(box).toHaveValue('#e2ealfa ')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(card.getByText('E2E Beta')).toBeVisible()
+  await expect(card.getByText('E2E Alfa')).toBeVisible()
+  await box.fill('')
+  // Versies: wat de laatste wijziging deed.
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'versies' }).first().click()
+  const win = page.getByRole('dialog', { name: 'git log --layout' })
+  await win.getByRole('button', { name: 'wat?' }).first().click()
+  await expect(win.getByRole('list').first()).toContainText('tegel E2E Beta erbij')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+  await page.request.delete(`/api/services/${a.id}`, { headers: H })
+  await page.request.delete(`/api/services/${b.id}`, { headers: H })
+  await page.reload()
+})
+
 test('gsm: knoppen achter het menu', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   const knop = page.getByRole('button', { name: 'Menu' })
