@@ -18,6 +18,7 @@ import httpx
 from .base import Integration, IntegrationError, ago, cell, field
 
 API = "/api/v3"
+FAILED_ERR = 25
 # Een instantie van een outpost meldt zich om de paar seconden; langer stil = niet verbonden.
 OUTPOST_STALE = 5 * 60
 MAX_OUTPOSTS = 50
@@ -72,6 +73,7 @@ class Authentik(Integration):
     config_help = {
         "url": "https://auth.jbogaert.be (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)",
         "insecure": "true bij https met een zelfondertekend certificaat (bv. https://<IP>:9443)",
+        "failed_err": "rood vanaf zoveel mislukte logins in 24 uur (standaard 25; een mogelijke aanval)",
         "token_identifier": "de Identifier van het API-token in Authentik (voor Tokenverval; leeg = het enige API-token "
                             "dat dit account ziet)",
     }
@@ -147,8 +149,16 @@ class Authentik(Integration):
 
     # --- check van de tegel --------------------------------------------------------
 
+    def failed_limit(self) -> int:
+        try:
+            n = int(self.config.get("failed_err") or FAILED_ERR)
+        except (TypeError, ValueError):
+            n = FAILED_ERR
+        return max(n, 1)
+
     async def health(self) -> dict:
-        """Rood als het token niet werkt, er geen worker loopt of een outpost niet verbonden is."""
+        """Rood als het token niet werkt, er geen worker loopt, een outpost niet verbonden is of er (ronde 11 nr. 6)
+        failed_err of meer mislukte logins waren in 24 uur."""
         v = await self.version()
         if await self.workers() == 0:
             raise IntegrationError("Geen worker van Authentik actief (e-mails, outposts en taken blijven liggen)")
@@ -156,6 +166,10 @@ class Authentik(Integration):
         bad = [str(o.get("name") or "?") for o, h in await self.outposts() if outpost_state(o, h, now)[1] == "err"]
         if bad:
             raise IntegrationError(f"Outpost niet verbonden: {', '.join(bad)}"[:200])
+        failed = await self.logins("login_failed")
+        if failed is not None and failed >= self.failed_limit():
+            raise IntegrationError(f"{failed} mislukte logins in 24 uur (rood vanaf {self.failed_limit()}): "
+                                   "kijk in Authentik bij Events van wie en van waar")
         return {"version": v.get("version_current")}
 
     # --- tegel ---------------------------------------------------------------------
@@ -170,7 +184,8 @@ class Authentik(Integration):
         if ok is not None:
             out.append(field("logins 24u", ok))
         if failed is not None:
-            out.append(field("mislukt 24u", failed, "warn" if failed else "ok"))
+            out.append(field("mislukt 24u", failed,
+                             "err" if failed >= self.failed_limit() else "warn" if failed else "ok"))
         return v, out
 
     async def summary(self) -> list[dict]:

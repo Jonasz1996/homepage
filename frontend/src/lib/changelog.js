@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 155,
+    datum: '2026-12-01',
+    titel: 'Authentik: drempel voor mislukte logins',
+    items: ['De Authentik-tegel wordt rood vanaf 25 mislukte logins in 24 uur, want dat kan een aanval zijn. Ook de check (API van de tegel) wordt dan rood, dus je krijgt een melding. Daaronder blijft hij oranje. De drempel stel je in met failed_err bij de API.'],
+    instellen: [],
+  },
+  {
     nr: 154,
     datum: '2026-12-01',
     titel: 'ClusterForge: een VIP die blijft wisselen',
