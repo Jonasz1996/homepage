@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 183,
+    datum: '2026-12-01',
+    titel: 'Exporteren voor homepage.dev',
+    items: ['In de bewerkmodus zet export homepage.dev alle pagina\'s om naar een services.yaml van homepage.dev, om tegels te delen. Een HTTP-check wordt siteMonitor, een ping-check ping; integraties en geheimen gaan niet mee.'],
+    instellen: [],
+  },
+  {
     nr: 182,
     datum: '2026-12-01',
     titel: 'ClusterForge: open incidenten in Aandacht',
