@@ -416,8 +416,11 @@ async def login(data: LoginIn, request: Request, response: Response, db: AsyncSe
             await audit(db, request, user, "login_failed_totp")
             if not dev:
                 _closed_notice(db, user, user_key, user_limit)
+            from .. import nodesleutel
+
+            hint = await nodesleutel.klok_hint(db)
             await db.commit()
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "2FA-code klopt niet")
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "2FA-code klopt niet." + hint if hint else "2FA-code klopt niet")
     # Op een bekend toestel blijft de teller per gebruikersnaam staan: die geldt hier niet, en wissen zou ze weer
     # openzetten voor wie ze vulde.
     limiter.reset(ip_key, name_key, totp_key)

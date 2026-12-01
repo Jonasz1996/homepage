@@ -254,3 +254,15 @@ def schijf_problemen(res: dict, now: datetime) -> list[str]:
         return []
     return ["Bijna geen schijfruimte meer op " + ", ".join(bad) + ": de database, logs en back-ups lopen daar vast. "
             "Ruim op (journalctl --vacuum-time=14d, oude back-ups) of maak de schijf groter."]
+
+
+async def klok_hint(db: AsyncSession) -> str:
+    """Ronde 33 nr. 6: na een foute 2FA-code (wachtwoord klopte al): loopt de klok van deze node verkeerd volgens de
+    laatste melding? Dan een zin erbij, anders leeg."""
+    st = await db.get(AppState, KEY)
+    me = (st.value or {}).get(node_name()) if st and isinstance(st.value, dict) else None
+    skew = me.get("skew") if isinstance(me, dict) else None
+    if not isinstance(skew, (int, float)) or isinstance(skew, bool) or abs(skew) <= KLOK_MAX:
+        return ""
+    return (f" De klok van deze server ({node_name()}) loopt {abs(skew):.0f} s {'voor' if skew > 0 else 'achter'}: "
+            "daardoor kan een juiste code geweigerd worden. Zet NTP aan op die node.")
