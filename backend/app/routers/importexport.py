@@ -439,6 +439,19 @@ def kuma_alerts(m: dict, notifs: dict) -> dict:
     return out
 
 
+def kuma_tags(m: dict) -> list[str]:
+    """Ronde 21 nr. 3: de tags van een Kuma-monitor, als naam of naam:waarde. Wat hier geen geldige tag is, valt weg."""
+    raw = m.get("tags") if isinstance(m.get("tags"), list) else []
+    out = []
+    for t in raw:
+        if isinstance(t, dict):
+            name, value = str(t.get("name") or "").strip(), str(t.get("value") or "").strip()
+            out.append(f"{name}:{value}" if name and value else name)
+        elif isinstance(t, str):
+            out.append(t)
+    return clean_tags(out)
+
+
 def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     raw = data.get("monitorList") or []
     if isinstance(raw, list) and len(raw) > IMPORT_MAX_SERVICES + IMPORT_MAX_GROUPS:
@@ -452,7 +465,8 @@ def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
             continue
         check = kuma_check(m)
         svc = {"name": str(m["name"])[:80], "description": (str(m.get("description") or "")[:255] or None),
-               "url": _clean_url(m.get("url")) if m.get("type") in KUMA_HTTP else None, "secrets": {}}
+               "url": _clean_url(m.get("url")) if m.get("type") in KUMA_HTTP else None, "secrets": {},
+               "tags": kuma_tags(m)}
         if check is not None:
             svc["check"] = {**check, **kuma_alerts(m, notifs)}
             if lost := kuma_lost(m):
@@ -500,7 +514,7 @@ def _dashy_service(item: dict, status_all: bool) -> dict | None:
     url = item.get("url")
     svc = {"name": name[:80], "url": url, "icon": _dashy_icon(item.get("icon")),
            "description": (str(item.get("description") or "")[:255] or None), "type": "link", "check": {},
-           "config": {}, "secrets": {}}
+           "config": {}, "secrets": {}, "tags": clean_tags(item.get("tags") or [])}
     on = item.get("statusCheck")
     target = item.get("statusCheckUrl") or url
     if (on if on is not None else status_all) and target:
@@ -675,6 +689,9 @@ def preview_service(s: dict) -> dict:
     # Ronde 16 nr. 8: het icoon zoals het bewaard zou worden, om te zien of het klopt.
     if icon := _clean_icon(s.get("icon")):
         out["icon"] = icon
+    # Ronde 21 nr. 3: de tags die meekomen (Kuma, Dashy, een eigen export).
+    if tags := clean_tags(s.get("tags") or []):
+        out["tags"] = tags
     if s.get("kuma_type"):
         out["skip"] = f"Kuma-soort {s['kuma_type']} kent het dashboard niet: alleen een tegel, zonder check"
         return out
