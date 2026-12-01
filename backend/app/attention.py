@@ -1135,10 +1135,21 @@ async def node_klok(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
                  " ".join(probs), {"window": "health", "tab": "homepage"}, sig="klok")]
 
 
+async def node_schijf(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Ronde 33 nr. 3: de schijf van een node van het dashboard is bijna vol."""
+    from . import nodesleutel
+
+    probs = nodesleutel.schijf_problemen(await _state(db, nodesleutel.RES_KEY), now)
+    if not probs:
+        return []
+    return [item("node-schijf", "err", "dashboard", "De schijf van een node van het dashboard is bijna vol",
+                 " ".join(probs), {"window": "health", "tab": "homepage"}, sig="schijf")]
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, node_klok)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, node_klok, node_schijf)
 
 
 log = logging.getLogger("homepage.aandacht")
