@@ -127,12 +127,30 @@ def versie_problemen(nodes: dict, now: datetime) -> list[str]:
     return out
 
 
-def overzicht(nodes: dict, now: datetime, cfg: dict) -> dict:
+def overzicht(nodes: dict, now: datetime, cfg: dict, workers: dict | None = None) -> dict:
     """Ronde 31 nr. 2: de nodes voor Gezondheid → homepage zelf en de diagnose. Nooit de sleutel zelf, alleen de
     vingerafdruk; het client secret alleen als leesbaar of niet."""
     me = node_name()
     rows = [{"name": h, "deze": h == me, "code": v.get("code"), "started": v.get("started"), "key": v.get("key"),
              "oidc": v.get("oidc"), "at": v.get("at"), "stale": bool(v.get("stale")),
-             "levend": _recent(v.get("at"), now, LEVEND)}
+             "levend": _recent(v.get("at"), now, LEVEND),
+             # Ronde 32 nr. 1: wanneer de worker van deze node zich laatst meldde (None: nog nooit of geen worker).
+             "worker": (workers or {}).get(h)}
             for h, v in sorted(nodes.items()) if isinstance(v, dict) and _recent(v.get("at"), now)]
     return {"nodes": rows, "problemen": problems(nodes, now, cfg) + versie_problemen(nodes, now)}
+
+
+WORKER_KEY = "worker_nodes"
+
+
+async def worker_beat(db: AsyncSession, now: datetime | None = None) -> None:
+    """Ronde 32 nr. 1: de worker van deze node leeft (bij elke heartbeat). Een eigen sleutel naast "nodes": zo
+    overschrijven de API en de worker elkaars melding niet. De caller commit."""
+    now = now or datetime.now(timezone.utc)
+    st = await db.get(AppState, WORKER_KEY)
+    beats = {h: at for h, at in (dict(st.value) if st else {}).items() if _recent(at, now)}
+    beats[node_name()] = now.replace(microsecond=0).isoformat()
+    if st:
+        st.value = beats
+    else:
+        db.add(AppState(key=WORKER_KEY, value=beats))
