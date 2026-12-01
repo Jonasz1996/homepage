@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 158,
+    datum: '2026-12-01',
+    titel: 'ClusterForge: de nodes van een cluster',
+    items: ['Het mini dashboard van een clustertegel toont nu ook de nodes van dat cluster: online, status, rol, updates en of er een herstart nodig is, met een link naar de node in ClusterForge.'],
+    instellen: [],
+  },
+  {
     nr: 157,
     datum: '2026-12-01',
     titel: 'Authentik: certificaten die verlopen',

@@ -75,6 +75,8 @@ Wat de sync doet:
   de clustertegel zelf in het rood. Het mini dashboard van de clustertegel toont de laatste 10 failovers (wanneer, de
   VIP, van welke naar welke node). Wisselt de VIP van een cluster 3 keer of meer in 24 uur, dan staat dat ook in
   Aandacht: dan klopt er meestal iets niet met keepalived of het netwerk tussen de nodes.
+- **Nodes van een cluster**: het mini dashboard van de clustertegel toont ook een tabel met de nodes van dat cluster
+  (online, status, rol, updates, herstart), met een link naar de node in ClusterForge.
 
 Een tegel per cluster of per node kan ook met de hand: soort *ClusterForge* met `cluster` = slug, naam of id, of
 `node` = id of hostname. De check wordt rood als het cluster niet gezond is of de node offline (nooit in onderhoud).

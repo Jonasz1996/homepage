@@ -34,8 +34,10 @@ Eerst nakijken of het al bestaat; bestaat het, dan staat dat erbij en komt er ie
    ronde 11 een aanval is of iemand die zijn wachtwoord vergat.
 2. [x] (#197) **SSO: certificaten in Authentik die verlopen.** Authentik bewaart certificaten (voor de outposts, SAML, OIDC).
    Verloopt er een binnen 30 dagen, dan een veld op de tegel en een punt in Aandacht, zoals Tokenverval.
-3. [ ] **ClusterForge: een node die lang offline is.** Een node die al meer dan een dag offline is (en niet in
-   onderhoud), staat in Aandacht, met hoelang al. Een kort wegvallen blijft een melding, geen Aandacht.
+3. [x] (#198) **ClusterForge: de nodes in het mini dashboard van een cluster.** Een tabel met de nodes van het cluster:
+   online, status, rol, updates en herstart, met een link naar de node in ClusterForge.
+   (Eerst gepland: een node die lang offline is in Aandacht. Dat bestond al: de nodetegel is dan down, en een tegel
+   die down is staat in Aandacht met "al ...", behalve in onderhoud.)
 4. [ ] **SSO: de apps in Authentik.** In het mini dashboard een tabel met de applicaties in Authentik: naam, provider
    (proxy, OIDC, SAML, LDAP) en de link. Zo zie je welke apps achter de login zitten.
    (Eerst gepland: een DNS-check met een verwacht antwoord. Dat bestond al via `expect`.)
