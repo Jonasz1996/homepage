@@ -65,6 +65,9 @@ Een export bevat geen geheimen (wachtwoorden, API-sleutels, tokens): die blijven
 je een export op een ander dashboard, vul ze daar dan opnieuw in. Voor een volledige kopie, met geheimen, gebruik je
 een back-up ([Back-ups](backups.md)).
 
+Elke export (alles, één pagina of homepage.dev) staat in de **auditlog** (⚿ → auditlog, filter *exports*): wie, wanneer
+en van welk IP. Zo zie je of iemand je hele indeling ophaalde.
+
 Na een import staat het dashboard op de pagina waar de tegels kwamen.
 
 Elke import komt in **versies**: daar zet je het dashboard terug naar hoe het ervoor was.
