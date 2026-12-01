@@ -99,3 +99,44 @@ def test_ping_size():
     assert "dns_port" not in kuma_check({"type": "dns", "hostname": "x.be", "port": 53})
     assert CheckIn.model_validate({**kuma_check({"type": "ping", "hostname": "h", "packetSize": 9000}),
                                    "target": "h"}).ping_size == 9000
+
+
+async def test_tags_niet_naar_buiten_en_kijker_alleen_eigen_paginas(authed):
+    """Ronde 21 nr. 7: geen tags op de statuspagina, de badges of de feed; een kijker ziet ze alleen op zijn pagina's."""
+    import httpx
+
+    from app.main import app
+    from app.routers import statuspagina
+
+    from .test_alleen_lezen import _kijker
+
+    thuis = (await authed.post("/api/pages", json={"name": "Thuis"})).json()["id"]
+    lab = (await authed.post("/api/pages", json={"name": "Lab"})).json()["id"]
+    g1 = (await authed.post("/api/groups", json={"page_id": thuis, "name": "Media"})).json()["id"]
+    g2 = (await authed.post("/api/groups", json={"page_id": lab, "name": "Servers"})).json()["id"]
+    plex = (await authed.post("/api/services", json={"group_id": g1, "name": "Plex", "url": "https://plex.example",
+                                                     "check": {"type": "http"}, "tags": ["tagmedia"]})).json()["id"]
+    (await authed.post("/api/services", json={"group_id": g2, "name": "PVE", "tags": ["taggeheim"]})).json()
+    statuspagina._cache.clear()
+    statuspagina._badge_cache.clear()
+    r = await authed.put("/api/statuspagina", json={"enabled": True, "title": "Thuis", "intro": "",
+                                                     "tiles": [{"id": plex}]})
+    assert r.status_code == 200, r.text
+    anon = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    for path in ("/api/openbaar/status", "/api/openbaar/status.atom", f"/api/openbaar/badge/{plex}.svg",
+                 f"/api/openbaar/badge/{plex}/uptime.svg"):
+        resp = await anon.get(path)
+        assert resp.status_code == 200, (path, resp.text)
+        assert "tagmedia" not in resp.text, path
+    c, info = await _kijker(authed)
+    try:
+        layout = (await c.get("/api/layout")).json()
+        tags = {s["name"]: s["tags"] for p in layout["pages"] for g in p["groups"] for s in g["services"]}
+        assert tags == {"Plex": ["tagmedia"], "PVE": ["taggeheim"]}
+        assert (await authed.put(f"/api/users/{info['id']}/paginas", json={"paginas": [thuis]})).status_code == 200
+        text = (await c.get("/api/layout")).text
+        assert "tagmedia" in text and "taggeheim" not in text
+        assert "taggeheim" not in (await c.get("/api/overzicht?delen=status")).text
+    finally:
+        await c.aclose()
+        await anon.aclose()
