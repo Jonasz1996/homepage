@@ -47,6 +47,12 @@ async def create_token(data: TokenIn, request: Request, user: User = Depends(rec
     n = (await db.execute(select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id))).scalar_one()
     if n >= apitokens.MAX_PER_USER:
         raise HTTPException(409, f"Hoogstens {apitokens.MAX_PER_USER} tokens; trek er eerst een in")
+    # Ronde 29 nr. 7: twee tokens "firefox" zijn in de lijst, de audit en Aandacht niet uit elkaar te houden.
+    naam = data.name.strip()
+    dubbel = (await db.execute(select(ApiToken.id).where(ApiToken.user_id == user.id,
+                                                         func.lower(ApiToken.name) == naam.lower()))).first()
+    if dubbel:
+        raise HTTPException(409, f"Je hebt al een token {naam}: kies een andere naam, of vernieuw dat token")
     paginas = None
     if data.paginas:
         paginas = sorted(set(data.paginas))
