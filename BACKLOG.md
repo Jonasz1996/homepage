@@ -5,6 +5,17 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## SSO, van Jonas (2026-12-01)
+
+Uit de SSO-migratie. Niet zelf uitrollen: alles via ClusterForge.
+
+1. [x] **Authentik nu testen controleert ook het client secret.** (#382) Een token-uitwisseling met een ongeldige code:
+   *invalid_client* = fout secret, *invalid_grant* = in orde. Niet alleen de discovery-URL.
+2. [x] **Redirect-URI https achter NPM.** (#383) X-Forwarded-Proto van de lokale nginx respecteren, ook als uvicorn
+   zonder `--proxy-headers` draait; de testknop waarschuwt bij http.
+3. [x] **Client secret op alle nodes.** (#384) Elke node meldt zijn secret.key (vingerafdruk) en of hij het secret kan
+   lezen; de testknop toont de nodes, Aandacht meldt een verschil.
+
 ## Ronde 30 (2026-12-01)
 
 Het auditlog beter doorzoekbaar en meeneembaar, Ctrl+K dat onthoudt, en een ClusterForge-sync die stilvalt.

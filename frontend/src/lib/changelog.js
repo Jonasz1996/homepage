@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 249,
+    datum: '2026-12-01',
+    titel: 'Authentik nu testen gaat het client secret na',
+    items: ['⚿ → authentik → Authentik nu testen vraagt Authentik nu ook of de client-id en het client secret kloppen (zonder in te loggen), en zegt het als het secret fout is of op deze node niet te lezen.'],
+    instellen: [],
+  },
+  {
     nr: 248,
     datum: '2026-12-01',
     titel: 'Aandacht: ClusterForge-sync stil',

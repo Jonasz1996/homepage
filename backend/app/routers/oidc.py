@@ -14,6 +14,7 @@ from html import escape
 from urllib.parse import urlencode
 
 import httpx
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field, field_validator
@@ -271,15 +272,16 @@ async def start(request: Request, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/test")
-async def test_provider(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """Controleert nu (zonder cache) of Authentik bereikbaar is: de discovery, de sleutels (JWKS) en of er een
-    afmeldadres is (ronde 3 nr. 7). Verandert niets."""
+async def test_provider(request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Controleert nu (zonder cache) of Authentik bereikbaar is: de discovery, de sleutels (JWKS), of er een
+    afmeldadres is (ronde 3 nr. 7) en of Authentik het client secret aanvaardt. Verandert niets."""
     cfg = await _settings(db)
     await db.commit()  # geen transactie open terwijl de provider antwoordt
     if not cfg.get("issuer"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Vul eerst de issuer in")
+    out: dict = {"ok": False, "issuer": None, "keys": None, "end_session": False, "same_issuer": None, "error": None,
+                 "secret": None}
     http = client(bool(cfg.get("insecure")))
-    out: dict = {"ok": False, "issuer": None, "keys": None, "end_session": False, "same_issuer": None, "error": None}
     try:
         disc = await discovery(http, cfg["issuer"], fresh=True)
         out["issuer"] = disc.get("issuer")
@@ -290,10 +292,53 @@ async def test_provider(user: User = Depends(current_user), db: AsyncSession = D
         out["keys"] = len(await jwks(http, disc["jwks_uri"], fresh=True))
         if not out["keys"]:
             raise OidcError("Authentik geeft geen sleutels (JWKS): kies een signing key bij de provider")
+        out["secret"] = await _check_secret(http, disc, cfg, request)
+        if out["secret"] in ("fout", "niet_te_lezen"):
+            raise OidcError(SECRET_FOUT[out["secret"]])
         out["ok"] = True
     except OidcError as e:
         out["error"] = str(e)[:300]
     return out
+
+
+SECRET_FOUT = {
+    "fout": "Authentik weigert de client-id of het client secret (invalid_client): kopieer het client secret opnieuw "
+            "uit de provider in Authentik en sla op.",
+    "niet_te_lezen": "Het opgeslagen client secret is op deze node niet te ontsleutelen (een andere secret.key): "
+                     "vul het opnieuw in, of zet op elke node dezelfde secret.key.",
+}
+# Een code die nooit bestaat: Authentik controleert eerst de client (id en secret) en pas daarna de code.
+TEST_CODE = "homepage-test-geen-echte-code"
+
+
+async def _check_secret(http: httpx.AsyncClient, disc: dict, cfg: dict, request: Request) -> str:
+    """Het client secret echt nagaan bij Authentik, met een token-uitwisseling met een ongeldige code (ronde SSO nr. 1).
+    Klopt de client, dan zegt Authentik invalid_grant (de code); klopt de client-id of het secret niet, invalid_client.
+    Geeft "ok", "fout", "niet_te_lezen", "geen" (geen secret: een public client) of "onbekend" (een ander antwoord).
+    Er ontstaat zo geen sessie of token."""
+    if not cfg.get("client_secret"):
+        return "geen"
+    try:
+        secret = decrypt(cfg["client_secret"])
+    except (InvalidToken, ValueError):
+        return "niet_te_lezen"
+    if not disc.get("token_endpoint"):
+        raise OidcError("De discovery heeft geen token_endpoint")
+    form = {"grant_type": "authorization_code", "code": TEST_CODE, "redirect_uri": _redirect_uri(request, cfg),
+            "client_id": cfg["client_id"], "code_verifier": secrets.token_urlsafe(48)}
+    try:
+        r = await http.post(disc["token_endpoint"], data=form, auth=httpx.BasicAuth(cfg["client_id"], secret))
+    except httpx.HTTPError as e:
+        raise OidcError(f"Token-endpoint niet bereikbaar ({type(e).__name__})") from e
+    try:
+        err = (r.json() or {}).get("error") if r.status_code >= 400 else None
+    except (ValueError, AttributeError):
+        err = None
+    if err == "invalid_client" or r.status_code == 401:
+        return "fout"
+    if err in ("invalid_grant", "invalid_request"):
+        return "ok"
+    return "onbekend"
 
 
 @router.post("/link")
@@ -395,7 +440,11 @@ async def callback(request: Request, code: str | None = None, state: str | None 
     if not _enabled(cfg) or not code:
         return await _fail(db, request, saved, "Inloggen via Authentik staat uit")
     http = client(bool(cfg.get("insecure")))
-    secret = decrypt(cfg["client_secret"]) if cfg.get("client_secret") else None
+    try:
+        secret = decrypt(cfg["client_secret"]) if cfg.get("client_secret") else None
+    except (InvalidToken, ValueError):
+        # Een andere secret.key op deze node: zeggen wat er is, geen 500.
+        return await _fail(db, request, saved, SECRET_FOUT["niet_te_lezen"])
     try:
         disc = await discovery(http, cfg["issuer"])
         form = {"grant_type": "authorization_code", "code": code, "redirect_uri": _redirect_uri(request, cfg),

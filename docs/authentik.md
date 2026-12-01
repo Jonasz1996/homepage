@@ -36,7 +36,9 @@ koppelen).
    op het adres uit de redirect-URI. Het dashboard onthoudt je vaste ID bij Authentik, niet je naam.
 
 Met *Authentik nu testen* (onder Opslaan) ziet het dashboard meteen of de discovery en de sleutels van Authentik
-bereikbaar zijn. Daarna heeft het loginscherm een knop *Inloggen met Authentik*; onder ⚿ → authentik staat wie het
+bereikbaar zijn, en of Authentik de client-id en het client secret aanvaardt. Dat laatste gaat met een
+token-uitwisseling met een code die niet bestaat: Authentik controleert eerst de client (fout secret: *invalid_client*)
+en pas daarna de code (*invalid_grant*, dus het secret klopt). Er ontstaat zo geen sessie of token. Daarna heeft het loginscherm een knop *Inloggen met Authentik*; onder ⚿ → authentik staat wie het
 laatst zo binnenkwam. Van buitenaf stuurt het loginscherm je er meteen heen
 (⚿ → van buitenaf → aanmelden *thuis zonder*); thuis ook als aanmelden op *altijd met 2FA* staat.
 

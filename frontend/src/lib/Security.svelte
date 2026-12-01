@@ -217,6 +217,8 @@
   }
   // Authentik nu controleren: discovery, sleutels en afmeldadres (ronde 3 nr. 7).
   let ssoTest = $state(null)
+  const SECRET_TXT = { ok: 'Authentik aanvaardt het.', fout: 'Authentik weigert het.', niet_te_lezen: 'niet te lezen op deze node.',
+    geen: 'geen ingesteld (public client).', onbekend: 'onduidelijk antwoord van Authentik, probeer in te loggen.' }
   let ssoTesting = $state(false)
   async function testSso() {
     ssoTesting = true
@@ -453,6 +455,7 @@
         {#if ssoTest}
           {#if ssoTest.ok}<p class="ok">Authentik antwoordt: {ssoTest.keys} sleutel{ssoTest.keys === 1 ? '' : 's'}{ssoTest.end_session ? ', met afmeldadres' : ', zonder afmeldadres (afmelden gebeurt dan alleen hier)'}{ssoTest.same_issuer === false ? `. Let op: de issuer is nu ${ssoTest.issuer}; koppel je account opnieuw.` : '.'}</p>
           {:else}<p class="err">{ssoTest.error}</p>{/if}
+          {#if ssoTest.secret}<p class="hint">Client secret: {SECRET_TXT[ssoTest.secret] || ssoTest.secret}</p>{/if}
         {/if}
         {#if ssoMsg}<p class="ok">{ssoMsg}</p>{/if}
         <div class="row foot"><button type="button" class="mini" disabled={ssoTesting || !sso.issuer} onclick={testSso}>{ssoTesting ? 'testen...' : 'Authentik nu testen'}</button><button class="btn">Opslaan</button></div>

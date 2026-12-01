@@ -78,6 +78,12 @@ class Provider:
         if p.endswith("/jwks/"):
             return httpx.Response(200, json={"keys": [rsa_jwk(self.key)]})
         if p.endswith("/token/"):
+            form = parse_qs(req.content.decode())
+            if form.get("code") == [oidc_router.TEST_CODE]:
+                # Zoals Authentik: eerst de client nagaan, dan de code.
+                if req.headers.get("authorization") != "Basic " + base64.b64encode(b"homepage:geheim").decode():
+                    return httpx.Response(400, json={"error": "invalid_client"})
+                return httpx.Response(400, json={"error": "invalid_grant"})
             assert req.headers["authorization"] == "Basic " + base64.b64encode(b"homepage:geheim").decode()
             self.form = parse_qs(req.content.decode())
             if self.token_response is not None:
@@ -619,7 +625,8 @@ async def test_oidc_laatst_en_test(authed, provider):
     assert (await authed.post("/api/auth/oidc/test")).status_code == 400  # nog geen issuer
     assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
     r = (await authed.post("/api/auth/oidc/test")).json()
-    assert r == {"ok": True, "issuer": ISSUER, "keys": 1, "end_session": False, "same_issuer": True, "error": None}
+    assert {k: r[k] for k in ("ok", "issuer", "keys", "end_session", "same_issuer", "error", "secret")} == {
+        "ok": True, "issuer": ISSUER, "keys": 1, "end_session": False, "same_issuer": True, "error": None, "secret": "ok"}
 
     await _link(authed, provider)
     await authed.post("/api/auth/logout")
