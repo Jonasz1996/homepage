@@ -37,3 +37,23 @@ async def test_tag_hernoemen_foute_naam(authed):
     await _tiles(authed, ("Plex", ["media"]))
     assert (await authed.post("/api/tags/media/rename", json={"naar": "<script>"})).status_code == 422
     assert (await authed.post("/api/tags/media/rename", json={"naar": "x" * 41})).status_code == 422
+
+
+async def test_export_per_tag(authed):
+    import yaml
+    await _tiles(authed, ("Plex", ["Media"]), ("Jelly", ["media server"]), ("NAS", ["opslag"]))
+    r = await authed.get("/api/export?tag=%23media")
+    assert r.status_code == 200, r.text
+    assert "homepage-export-media" in r.headers["content-disposition"]
+    doc = yaml.safe_load(r.text)
+    names = [s["name"] for p in doc["pages"] for g in p["groups"] for s in g["services"]]
+    assert names == ["Plex"]
+    doc = yaml.safe_load((await authed.get("/api/export?tag=media_server&format=homepage")).text)
+    assert [list(s) for g in doc for v in g.values() for s in v] == [["Jelly"]]
+    assert (await authed.get("/api/export?tag=bestaatniet")).status_code == 404
+    # De rest blijft gewoon in de volledige export.
+    full = yaml.safe_load((await authed.get("/api/export")).text)
+    assert len([s for p in full["pages"] for g in p["groups"] for s in g["services"]]) == 3
+    audit = (await authed.get("/api/auth/audit")).json()
+    audit = audit if isinstance(audit, list) else audit.get("items") or audit
+    assert any(e.get("action") == "export" and "media" in str(e) for e in audit)
