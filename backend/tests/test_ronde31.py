@@ -101,3 +101,23 @@ async def test_dagelijkse_controle_van_het_client_secret(authed, provider):  # n
     # Authentik uit: niets na te gaan, het punt verdwijnt.
     assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "enabled": False})).status_code == 200
     assert await run() == (None, [])
+
+
+async def test_aandacht_bij_een_redirect_uri_over_http(authed, provider):  # noqa: F811
+    """Ronde 31 nr. 5: een login via Authentik met een http-redirect-URI staat in Aandacht; over https verdwijnt het."""
+    async def items():
+        agen, db = await _db()
+        try:
+            return await attention.oidc_redirect_http(db, datetime.now(timezone.utc), {})
+        finally:
+            await agen.aclose()
+
+    assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
+    assert await items() == []
+    assert (await authed.get("/api/auth/oidc/start")).status_code == 303  # de testclient: http://test
+    got = await items()
+    assert len(got) == 1 and "http://test/api/auth/oidc/callback" in got[0]["text"]
+    s = {**SETTINGS, "redirect_base": "https://homepage.jbogaert.be"}
+    assert (await authed.put("/api/auth/oidc/settings", json=s)).status_code == 200
+    assert (await authed.get("/api/auth/oidc/start")).status_code == 303
+    assert await items() == []
