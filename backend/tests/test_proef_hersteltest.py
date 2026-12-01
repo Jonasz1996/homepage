@@ -25,7 +25,7 @@ READ_SECRET = "LEESGEHEIM-1234567"
 ACT_SECRET = "ACTIEGEHEIM-7654321"
 SECRETS = {"username": "lees@pve!dash", "password": READ_SECRET,
            "action_username": "actie@pve!acties", "action_password": ACT_SECRET}
-ACT_PRIVS = {p: 1 for p in (*setupcheck.RESTORE_PRIVS, "VM.PowerMgmt", "VM.Snapshot", "Datastore.Audit")}
+ACT_PRIVS = dict.fromkeys((*setupcheck.RESTORE_PRIVS, "VM.PowerMgmt", "VM.Snapshot", "Datastore.Audit"), 1)
 
 
 def _perms(req: httpx.Request) -> httpx.Response:

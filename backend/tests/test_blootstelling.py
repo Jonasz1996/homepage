@@ -275,7 +275,7 @@ def pub(monkeypatch):
     npm_integration._tokens.clear()
 
     async def resolve(hosts):
-        return {h: None for h in hosts}  # "npm" is een Docker-naam: het dashboard kan hem niet opzoeken
+        return dict.fromkeys(hosts)  # "npm" is een Docker-naam: het dashboard kan hem niet opzoeken
 
     monkeypatch.setattr(ex, "resolve", resolve)
     monkeypatch.setattr(exposure_router, "_last_refresh", 0.0)
@@ -1070,7 +1070,7 @@ async def test_ip_geschiedenis(authed, pub):
     assert not any(r["why_key"] == "overname_ip" for r in rows.values())
     assert "pub:dash.jbogaert.be" in (await _get_state(ex.STATE_KEY))["alarm"]
     assert set(before) <= set((await _get_state(ex.STATE_KEY))["alarm"])
-    assert [x for x in await _notifications()][n:] == []
+    assert (await _notifications())[n:] == []
 
 
 async def test_gelijktijdige_rondes(authed, pub, monkeypatch):

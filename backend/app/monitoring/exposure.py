@@ -953,9 +953,8 @@ class _Analysis:
             notes.append(("dns_only", {}))
         zone_https = self.zones.get(self.zone_of(name) or "")
         r["https"] = bool(e["forced"] or (via_cf and zone_https))
-        if r["state"] != "dicht" and path != "thuis" and not e["forced"]:
-            if not via_cf or zone_https is False:
-                notes.append(("no_https", {}))
+        if r["state"] != "dicht" and path != "thuis" and not e["forced"] and (not via_cf or zone_https is False):
+            notes.append(("no_https", {}))
         if cfg["partial"] and npm_login:
             notes.append(("partial", {"what": ", ".join(cfg["partial"])}))
         if e["locations"]:

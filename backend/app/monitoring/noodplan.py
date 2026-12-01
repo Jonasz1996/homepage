@@ -184,9 +184,8 @@ def pick_config(cfg: dict, kind: str, node: str | None = None) -> dict:
         elif _DISK.match(k):
             if d := parse_disk(k, v, kind):
                 disks.append(d)
-        elif _BOUND.match(k):
-            if b := parse_bound(k, v, node):
-                bound.append(b)
+        elif _BOUND.match(k) and (b := parse_bound(k, v, node)):
+            bound.append(b)
     for n, c in ipc.items():
         if n in nets:
             nets[n].update({x: c[x] for x in ("ip", "gw") if c.get(x)})

@@ -311,17 +311,17 @@ async def test_herkent_het_dashboard_aan_wat_het_zelf_weet(authed, monkeypatch):
         await upgrade.mark_self(db, [p])
         return p.me
 
-    assert "192.168.10.156 is een adres van het dashboard" == await who(f"ssh:{ids['dash-ip']}")
-    assert "127.0.0.1:22 is het dashboard zelf" == await who(f"ssh:{ids['lokaal']}")
+    assert await who(f"ssh:{ids['dash-ip']}") == "192.168.10.156 is een adres van het dashboard"
+    assert await who(f"ssh:{ids['lokaal']}") == "127.0.0.1:22 is het dashboard zelf"
     assert await who(f"ssh:{ids['tunnel']}") is None  # een doorgestuurde poort naar een andere machine
-    assert "homepage.lan is de hostname van het dashboard" == await who(f"ssh:{ids['naam']}")
+    assert await who(f"ssh:{ids['naam']}") == "homepage.lan is de hostname van het dashboard"
     assert await who(f"ssh:{ids['nas']}") is None
     # Het noodplan: het MAC-adres uit de config in Proxmox, of het IP van een VM.
     node_id = ids["pve50"]
     assert "MAC-adres bc:24:11:00:01:05" in await who(f"ssh:{node_id}:ct:105", "iets")
     assert "qemu 110 heeft 192.168.10.156" in await who(f"ssh:{ids['vm-dash']}")
     # De SSH-host van de CT zelf heeft een adres van het dashboard.
-    assert "192.168.10.156 is een adres van het dashboard" == await who(f"ssh:{node_id}:ct:107", "ct107")
+    assert await who(f"ssh:{node_id}:ct:107", "ct107") == "192.168.10.156 is een adres van het dashboard"
     # Alleen de hostname uit de scan: telt, tenzij het noodplan de MAC-adressen van die CT kent en geen ervan klopt.
     assert "zoals de hostname van het dashboard" in await who(f"ssh:{node_id}:ct:120", "homepage")
     assert await who(f"ssh:{node_id}:ct:106", "homepage") is None

@@ -255,7 +255,7 @@ async def db_size(db: AsyncSession) -> dict:
     rows = (await db.execute(text(
         "SELECT c.relname, pg_total_relation_size(c.oid) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
         "WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')"))).all()
-    tables = {name: size for name, size in rows}
+    tables = dict(rows)
     try:
         async with db.begin_nested():
             tables.update((await db.execute(text(

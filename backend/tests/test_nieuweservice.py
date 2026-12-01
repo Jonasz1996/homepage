@@ -301,7 +301,7 @@ class Lab:
             return _pve(self.storages)
         if p == "/access/permissions":
             path = q.get("path")
-            return _pve({path: {priv: 1 for priv in self.acl.get(path, set())}})
+            return _pve({path: dict.fromkeys(self.acl.get(path, set()), 1)})
         if p == "/pools" and m == "PUT":
             pool, g = form["poolid"], self._guest(form["vms"])
             if not action or "Pool.Allocate" not in self.acl.get(f"/pool/{pool}", set()):
