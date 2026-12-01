@@ -608,3 +608,37 @@ async def test_onbeschermde_nodes_in_aandacht(authed, cfn):
     await db.commit()
     assert await attention.clusterforge_unprotected(db, now, {}) == []
     await agen.aclose()
+
+
+async def test_open_incidenten_in_aandacht(authed, cfn):
+    """Ronde 16 nr. 3: een cluster met een open incident van niveau hoog of kritiek staat in Aandacht."""
+    from datetime import datetime, timezone
+
+    from app import attention
+
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    await authed.put("/api/clusterforge/beheer", json={"service_id": src})
+    agen, db = await _db()
+    now = datetime.now(timezone.utc)
+    await cfs.sync(db, http)  # FakeCF: homepage heeft 1 open incident van niveau high
+    await db.commit()
+    [it] = await attention.clusterforge_incidents(db, now, {})
+    assert it["title"] == "Homepage: 1 open incident (hoog)" and it["level"] == "err"
+    tile = (await db.execute(select(Service).where(Service.name == "Homepage", Service.type == "clusterforge"))).scalars()
+    assert it["fix"]["service_id"] in {s.id for s in tile} | {src}
+    for c in fake.clusters:
+        c.update(incidents_open=2, incidents_worst="low")
+    await cfs.sync(db, http)
+    await db.commit()
+    assert await attention.clusterforge_incidents(db, now, {}) == []
+    await agen.aclose()
+
+
+def test_incident_attention():
+    rows = cfs.incident_attention([{"id": "a", "name": "B", "incidents_open": 3, "incidents_worst": "critical"},
+                                   {"id": "b", "name": "a", "incidents_open": 1, "incidents_worst": "high"},
+                                   {"id": "c", "name": "c", "incidents_open": "x", "incidents_worst": "critical"},
+                                   {"id": "d", "name": "d", "incidents_open": 0, "incidents_worst": "critical"}])
+    assert [(r["name"], r["open"], r["worst"]) for r in rows] == [("a", 1, "high"), ("B", 3, "critical")]

@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 182,
+    datum: '2026-12-01',
+    titel: 'ClusterForge: open incidenten in Aandacht',
+    items: ['Heeft een cluster in ClusterForge een open incident van niveau hoog of kritiek, dan staat dat in rood in ! Aandacht, met het aantal. Een klik opent de clustertegel.'],
+    instellen: [],
+  },
+  {
     nr: 181,
     datum: '2026-12-01',
     titel: 'Authentik: accounts zonder tweede factor',
