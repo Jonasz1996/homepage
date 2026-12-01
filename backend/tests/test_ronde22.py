@@ -114,3 +114,20 @@ async def test_homarr_import(authed):
     layout = (await authed.get("/api/layout")).json()
     page = next(p for p in layout["pages"] if p["name"] == "thuis")
     assert [g["name"] for g in page["groups"]] == ["Homarr", "Media", "Infra"]
+
+
+def test_woord_hoofdlettergevoelig():
+    from app.monitoring.checks import _content_error
+    from app.routers.importexport import kuma_check
+    from app.schemas import CheckIn
+
+    body = b"<h1>Jellyfin</h1>"
+    assert _content_error({"keyword": "jellyfin"}, body) is None
+    assert _content_error({"keyword": "jellyfin", "keyword_case": True}, body) == "'jellyfin' niet gevonden"
+    assert _content_error({"keyword": "Jellyfin", "keyword_case": True}, body) is None
+    assert _content_error({"keyword": "JELLYFIN", "keyword_case": True, "keyword_absent": True}, body) is None
+    assert CheckIn(type="http", target="http://x", keyword="a", keyword_case=True).keyword_case is True
+    assert CheckIn(type="http", target="http://x", keyword_case=True).keyword_case is None
+    assert CheckIn(type="tcp", target="x:1", keyword_case=True).keyword_case is None
+    c = kuma_check({"type": "keyword", "url": "http://x", "keyword": "OK"})
+    assert c["keyword"] == "OK" and c["keyword_case"] is True

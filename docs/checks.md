@@ -226,6 +226,7 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `insecure` | http, tcp met TLS, redis, mqtt, websocket | certificaatfouten negeren |
 | `keyword` | http | een woord dat op de pagina moet staan |
 | `keyword_absent` | http | `true` = het woord mag er juist niet staan |
+| `keyword_case` | http | `true` = hoofdletters tellen bij het woord (standaard niet; zoals Kuma) |
 | `json_path` | http, api | een JSON-veld, bv. `status.health` of `$.items[0].naam` |
 | `json_value` | http, api | de waarde die dat veld moet hebben |
 | `accept` | http | goede statuscodes, bv. `200-299,401` |

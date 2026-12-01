@@ -125,7 +125,8 @@ def _content_error(check: dict, body: bytes) -> str | None:
     """Woord- en JSON-controle op de inhoud. None = in orde."""
     keyword = (check.get("keyword") or "").strip()
     if keyword:
-        found = keyword.lower() in body.decode("utf-8", errors="replace").lower()
+        text = body.decode("utf-8", errors="replace")
+        found = keyword in text if check.get("keyword_case") else keyword.lower() in text.lower()
         if check.get("keyword_absent") and found:
             return f"'{keyword}' staat op de pagina"[:300]
         if not check.get("keyword_absent") and not found:
