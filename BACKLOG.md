@@ -41,8 +41,8 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 7. [x] (#232) **Bugs: ruff PERF en TRY400.** Kleine prestatiefouten en `log.error` in een except die de stacktrace verliest.
 8. [x] (#233) **Tests: e2e voor Dashy en export pagina.** Een conf.yml van Dashy importeren, en een pagina exporteren en weer
    importeren.
-9. [ ] **Docs: elke instelling van een integratie gedocumenteerd.** Een test dat elke `config_help`-sleutel in
-   `docs/integraties.md` staat, en de ontbrekende aanvullen.
+9. [x] (#234) **Docs: elke instelling van een integratie gedocumenteerd.** Een test dat elke `config_help`-sleutel in
+   `docs/integraties.md` staat, en de ontbrekende aanvullen. (Alles stond er al; nu bewaakt een test het.)
 10. [ ] **Docs: Authentik-rechten bijwerken.** De rechtentabel en de tegelsectie in `docs/authentik.md` volgen nr. 4 en 5.
 
 ## Ronde 14 (2026-12-01)
