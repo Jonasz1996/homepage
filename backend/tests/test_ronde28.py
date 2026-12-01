@@ -115,3 +115,36 @@ async def test_aandacht_kijker_telt_niet(authed):
     await _oidc()
     await _set_user("jonas", totp_enabled=False)
     assert [i["key"] for i in await _lokaal()] == ["lokale-beheerder"]
+
+
+# --- nr. 3: Aandacht als een API-token binnenkort vervalt -------------------------------------------------------------
+
+async def _token_vervalt(name: str, delta) -> None:
+    from datetime import datetime, timezone
+
+    from app.models import ApiToken
+    agen, db = await _db()
+    t = (await db.execute(select(ApiToken).where(ApiToken.name == name))).scalar_one()
+    t.expires_at = datetime.now(timezone.utc) + delta
+    await db.commit()
+    await agen.aclose()
+
+
+async def test_aandacht_token_vervalt(authed):
+    from datetime import timedelta
+
+    assert (await authed.post("/api/tokens", json={"name": "ext", "dagen": 30})).status_code == 201
+    assert (await authed.post("/api/tokens", json={"name": "altijd"})).status_code == 201
+
+    def toks(r):
+        return [i for i in r.json()["items"] if i["key"].startswith("apitoken:")]
+    assert toks(await authed.get("/api/attention")) == []  # 30 dagen: nog niets
+    await _token_vervalt("ext", timedelta(days=3))
+    (it,) = toks(await authed.get("/api/attention"))
+    assert it["level"] == "warn" and "ext" in it["title"] and "vervalt over 3 dagen" in it["title"]
+    assert it["fix"] == {"window": "security", "tab": "tokens"}
+    await _token_vervalt("ext", timedelta(days=-2))
+    (it,) = toks(await authed.get("/api/attention"))
+    assert "verlopen" in it["title"]
+    await _token_vervalt("ext", timedelta(days=-9))  # na een week weg
+    assert toks(await authed.get("/api/attention")) == []
