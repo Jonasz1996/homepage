@@ -32,6 +32,23 @@ METHOD = "token"
 # Een token dat tussen twee IP's wisselt (gsm thuis en onderweg), meldt hetzelfde IP hoogstens eens per dag.
 NEW_IP_QUIET = 24 * 3600.0
 _gemeld: dict[tuple[int, str], float] = {}
+# Ronde 29 nr. 4: een script in een lus mag het dashboard niet platleggen. Per token (niet per IP: een script achter
+# NAT deelt een IP met de rest van het huis) hoogstens zoveel verzoeken per minuut; daarna 429 met Retry-After.
+PER_MINUTE = 120
+_minuut: dict[int, tuple[int, int]] = {}
+
+
+def _afremmen(token_id_: int) -> None:
+    nu = int(time.monotonic() // 60)
+    venster, n = _minuut.get(token_id_, (nu, 0))
+    if venster != nu:
+        venster, n = nu, 0
+    n += 1
+    _minuut[token_id_] = (venster, n)
+    if n > PER_MINUTE:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            f"Te veel verzoeken met dit token (hoogstens {PER_MINUTE} per minuut)",
+                            headers={"Retry-After": str(60 - int(time.monotonic() % 60))})
 
 
 def new_token() -> str:
@@ -90,6 +107,7 @@ async def session_for(request: Request, db: AsyncSession) -> Session | None:
     if row is None or (row.expires_at and _aware(row.expires_at) < now):
         limiter.fail(key)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Ongeldig of verlopen API-token")
+    _afremmen(row.id)
     user = await db.get(User, row.user_id)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Ongeldig of verlopen API-token")
