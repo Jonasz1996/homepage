@@ -338,6 +338,28 @@
         <p class="small">{data?.worker?.ok ? `gestart ${ago(data.worker.started)}, laatste teken van leven ${ago(data.worker.at)}` : data?.worker?.why}</p>
         {#if !data?.worker?.ok}<p class="dim small">Op de container: <code>systemctl status homepage-worker</code></p>{/if}
       </div>
+      {#if data?.nodes?.nodes?.length}
+        <!-- Ronde 31 nr. 2: de nodes van het dashboard (een cluster van ClusterForge): versie, sleutel en client secret. -->
+        <div class="host nodes lv-{data.nodes.problemen.length ? 'warn' : 'ok'}" aria-label="nodes van het dashboard">
+          <div class="hh"><b>nodes</b><span class="right"><span class="pill lv-{data.nodes.problemen.length ? 'warn' : 'ok'}">{data.nodes.nodes.length} node{data.nodes.nodes.length === 1 ? '' : 's'}</span></span></div>
+          <table class="small">
+            <thead><tr><th>node</th><th>code</th><th>gestart</th><th>secret.key</th><th>client secret</th><th>gemeld</th></tr></thead>
+            <tbody>
+              {#each data.nodes.nodes as n (n.name)}
+                <tr class:dim={!n.levend}>
+                  <td>{n.name}{n.deze ? ' (deze)' : ''}</td>
+                  <td><code>{n.code || '?'}</code>{n.stale ? ' · herstart nodig' : ''}</td>
+                  <td>{n.started ? ago(n.started) : '?'}</td>
+                  <td><code>{n.key || '?'}</code></td>
+                  <td>{({ ok: 'leesbaar', fout: 'NIET leesbaar', geen: '–' })[n.oidc] || '?'}</td>
+                  <td>{ago(n.at)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          {#each data.nodes.problemen as p (p)}<p class="small w">{p}</p>{/each}
+        </div>
+      {/if}
       <div class="host lv-{!rx ? 'unknown' : !rx.ok || rx.loss || rx.down_since ? 'warn' : 'ok'}">
         <div class="hh"><b>syslog-ontvanger</b>
           {#if rx}<span class="right"><span class="pill lv-{rx.ok ? 'ok' : 'warn'}">{rx.ok ? 'draait' : 'draait niet'}</span></span>{/if}</div>
@@ -448,6 +470,11 @@
   .why.lv-err, .e { color: var(--err) }
   .why.lv-unknown, .dim { color: var(--dim) }
   .small { font-size: 12px; margin: 3px 0 }
+  .nodes { grid-column: 1 / -1 }
+  .nodes table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto }
+  .nodes th, .nodes td { text-align: left; padding: 3px 10px 3px 0; white-space: nowrap }
+  .nodes th { color: var(--dim); font-weight: 400 }
+  .nodes tr.dim { opacity: .55 }
   .block { display: block }
   .row2 { display: flex; justify-content: space-between; gap: 10px }
   .tbls summary { cursor: pointer }

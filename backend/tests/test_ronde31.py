@@ -45,3 +45,19 @@ async def test_node_versie_in_aandacht(authed):
         assert items[0]["fix"] == {"window": "health", "tab": "homepage"}
     finally:
         await agen.aclose()
+
+
+async def test_gezondheid_toont_de_nodes_zonder_sleutel(authed):
+    """Ronde 31 nr. 2: Gezondheid → homepage zelf heeft de nodes, met vingerafdrukken, nooit de sleutel zelf."""
+    agen, db = await _db()
+    try:
+        await nodesleutel.report(db)
+        await db.commit()
+    finally:
+        await agen.aclose()
+    r = (await authed.get("/api/health")).json()["nodes"]
+    me = [n for n in r["nodes"] if n["deze"]]
+    assert len(me) == 1 and me[0]["code"] == codeversie.CONTENT and me[0]["levend"] is True
+    assert r["problemen"] == []
+    from app.config import get_settings
+    assert get_settings().secret_key_file.read_bytes().strip().decode() not in str(r)
