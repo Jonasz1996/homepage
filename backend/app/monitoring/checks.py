@@ -1,4 +1,4 @@
-"""De checks zelf: HTTP(S), ping, TCP en DNS. Elke check geeft een Outcome terug en gooit nooit."""
+"""De checks zelf: HTTP(S), ping, TCP en DNS (en de protocollen in protocols.py). Elke check geeft een Outcome terug en gooit nooit."""
 
 import asyncio
 import ipaddress
@@ -32,6 +32,11 @@ MAX_REDIRECTS = 20
 DIRECT_CONNECT = 3.0
 
 
+# Soorten die een protocol spreken (monitoring/protocols.py, ronde 17): Redis, PostgreSQL, MySQL, MQTT, Minecraft en
+# een websocket.
+PROTOCOL_KINDS = ("redis", "postgres", "mysql", "mqtt", "minecraft", "websocket")
+
+
 def endpoint_of(host: str, port: int) -> str:
     return f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
 
@@ -58,6 +63,9 @@ def target_for(check: dict, url: str | None) -> str | None:
         return None
     if check.get("type") == "http":
         return url
+    if check.get("type") in PROTOCOL_KINDS:
+        from .protocols import target_from_url
+        return target_from_url(check["type"], url)
     parts = urlsplit(url)
     if check.get("type") == "dns":
         return parts.hostname
@@ -719,11 +727,15 @@ async def run_check(check: dict, url: str | None, clients: HttpClients | None = 
     """routes: de tabel uit monitoring/routes.py; dan gaat een check op een naam achter NPM rechtstreeks."""
     try:
         async with asyncio.timeout(max(CHECK_TIMEOUT, _seconds(check.get("timeout"), 0) + 5)):
-            return slow_note(check, await _run_check(check, url, clients, routes))
+            out = slow_note(check, await _run_check(check, url, clients, routes))
     except TimeoutError:
-        return Outcome(False, error="Time-out")
+        out = Outcome(False, error="Time-out")
     except Exception as e:  # noqa: BLE001 - een fout in een check is een mislukte check, geen bevroren tegel
         return Outcome(False, error=f"Interne fout in de check: {type(e).__name__}")
+    if check.get("invert"):
+        from .protocols import inverted
+        return inverted(out)
+    return out
 
 
 async def check_service(maker, sid: int, check: dict, url: str | None, clients: HttpClients) -> Outcome:
@@ -780,6 +792,9 @@ async def _run_check(check: dict, url: str | None, clients: HttpClients | None =
         return await check_ping(target, check)
     if kind == "dns":
         return await check_dns(target, check)
+    if kind in PROTOCOL_KINDS:
+        from .protocols import check_protocol
+        return await check_protocol(kind, target, check)
     return Outcome(False, error=f"Onbekend check-type {kind!r}")
 
 
@@ -821,6 +836,8 @@ _FRIENDLY = (
 
 def _short(e: Exception) -> str:
     text = str(e) or type(e).__name__
+    if isinstance(e, ConnectionRefusedError) and "refused" not in text:
+        return f"Verbinding geweigerd ({text})"[:300]  # asyncio zegt alleen "Connect call failed"
     for needle, label in _FRIENDLY:
         if needle in text:
             return f"{label} ({text})"[:300]

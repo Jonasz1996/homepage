@@ -1,4 +1,4 @@
-"""Ronde 13 nr. 9: elke soort monitor van Uptime Kuma (1.23 en 2.0) door de import. Welke een check worden, welke een
+"""Ronde 13 nr. 9 (en ronde 17): elke soort monitor van Uptime Kuma (1.23 en 2.0) door de import. Welke een check worden, welke een
 gewone tegel zonder check, en dat er geen enkele monitor verdwijnt."""
 import json
 
@@ -20,19 +20,21 @@ SOORTEN = {
     "push": ({"pushToken": "x"}, "push"),
     "docker": ({"docker_container": "web", "docker_host": 1}, None),
     "grpc-keyword": ({"grpcUrl": "10.0.0.5:50051", "keyword": "SERVING"}, None),
-    "gamedig": ({"hostname": "mc", "port": 25565, "game": "minecraft"}, None),
+    "gamedig": ({"hostname": "mc", "port": 25565, "game": "minecraft"}, "minecraft"),
     "steam": ({"hostname": "10.0.0.6", "port": 27015}, None),
-    "mqtt": ({"hostname": "10.0.0.7", "port": 1883, "mqttTopic": "t"}, None),
+    "mqtt": ({"hostname": "10.0.0.7", "port": 1883, "mqttTopic": "t"}, "mqtt"),
     "kafka-producer": ({"kafkaProducerTopic": "t"}, None),
     "sqlserver": ({"databaseConnectionString": "Server=x"}, None),
-    "postgres": ({"databaseConnectionString": "postgres://x"}, None),
-    "mysql": ({"databaseConnectionString": "mysql://x"}, None),
+    "postgres": ({"databaseConnectionString": "postgres://x"}, "postgres"),
+    "mysql": ({"databaseConnectionString": "mysql://x"}, "mysql"),
     "mongodb": ({"databaseConnectionString": "mongodb://x"}, None),
     "radius": ({"hostname": "10.0.0.8", "port": 1812}, None),
-    "redis": ({"databaseConnectionString": "redis://x"}, None),
+    "redis": ({"databaseConnectionString": "redis://x"}, "redis"),
     "tailscale-ping": ({"hostname": "node"}, None),
     "snmp": ({"hostname": "10.0.0.9", "port": 161}, None),
     "smtp": ({"hostname": "10.0.0.10", "port": 25}, None),
+    # Ronde 17: Kuma 2.0 kent ook een websocket-upgrade.
+    "websocket-upgrade": ({"url": "wss://ha.example/api/websocket"}, "websocket"),
     "rabbitmq": ({"rabbitmqNodes": ["http://10.0.0.11:15672"]}, None),
 }
 

@@ -391,6 +391,44 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   await page.reload()
 })
 
+test('checks zoals Kuma: Redis, omgekeerd, ntfy en webhook terugzien', async () => {
+  // Ronde 17 (Jonas): een protocol-check, omgekeerd, meteen via ntfy en een eigen webhook.
+  await menu('Beheer', 'Dashboard bewerken')
+  await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
+  await page.fill('#sf-name', 'Cache')
+  await page.locator('summary', { hasText: 'Monitoring' }).click()
+  await page.selectOption('#sf-ct', 'redis')
+  await expect(page.locator('#sf-target')).toHaveAttribute('placeholder', /6379/)
+  // De API van de e2e spreekt HTTP, geen Redis.
+  await page.fill('#sf-target', '127.0.0.1:8000')
+  await page.getByRole('button', { name: 'nu testen' }).click()
+  await expect(page.locator('.proef [role=status]')).toHaveText(/^✕ /)
+  await page.getByRole('checkbox', { name: /^omgekeerd/ }).check()
+  await page.selectOption('#sf-nm', 'ntfy')
+  await page.fill('#sf-hook', 'https://hooks.example/abc')
+  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(page.locator('#sf-name')).toHaveCount(0)
+  const H = { 'X-Requested-With': 'homepage' }
+  const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
+    .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Cache')
+  expect(svc.check).toMatchObject({ type: 'redis', target: '127.0.0.1:8000', invert: true, notify: 'ntfy',
+    webhook: 'https://hooks.example/abc' })
+  // Het webhook-adres gaat niet mee in een export.
+  expect(await (await page.request.get('/api/export', { headers: H })).text()).not.toContain('hooks.example')
+  await page.getByRole('button', { name: '✓ klaar' }).click()
+  await page.locator('.tile', { hasText: 'Cache' }).hover()
+  await page.getByRole('button', { name: 'Details van Cache' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '✎ bewerken' }).click()
+  if (!(await page.locator('#sf-hook').isVisible())) await page.locator('summary', { hasText: 'Monitoring' }).click()
+  await expect(page.locator('#sf-ct')).toHaveValue('redis')
+  await expect(page.getByRole('checkbox', { name: /^omgekeerd/ })).toBeChecked()
+  await expect(page.locator('#sf-nm')).toHaveValue('ntfy')
+  await expect(page.locator('#sf-hook')).toHaveValue('https://hooks.example/abc')
+  await page.reload()
+  await page.request.delete(`/api/services/${svc.id}`, { headers: H })
+  await page.reload()
+})
+
 test('DNS-check met TXT: opslaan en terugzien', async () => {
   // Ronde 10 nr. 9 (ronde 9 nr. 3): het soort record en de verwachte waarde komen terug, en de hint past zich aan.
   await menu('Beheer', 'Dashboard bewerken')

@@ -4,6 +4,19 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 180,
+    datum: '2026-12-01',
+    titel: 'Checks zoals Uptime Kuma: databases, MQTT, websocket, Minecraft',
+    items: [
+      'Nieuwe soorten checks: Redis, PostgreSQL, MySQL/MariaDB, MQTT, een websocket en een Minecraft-server (met het aantal spelers op de tegel). Zonder wachtwoord: een server die om een login vraagt, draait wel.',
+      'Omgekeerd: een check die gezond is als hij niet lukt, bv. een poort die dicht moet blijven.',
+      'Naast elk uptime-percentage in de details van een tegel staat nu ook de gemiddelde responstijd.',
+      'Meldingen per check: "ook meteen via ntfy", en een eigen webhook (Discord, Slack, Home Assistant) met een testknop.',
+      'Een back-up van Uptime Kuma neemt die soorten nu ook mee, en "upside down" wordt omgekeerd.',
+    ],
+    instellen: ['Een check op een database of broker op een ander VLAN: laat de container naar die poort in OPNsense (net → firewall toont de regel).'],
+  },
+  {
     nr: 179,
     datum: '2026-12-01',
     titel: 'ClusterForge: nodes zonder bescherming in Aandacht',

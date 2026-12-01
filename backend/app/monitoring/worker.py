@@ -165,6 +165,15 @@ class Worker:
         except Exception:
             log.exception("ntfy mislukt")
 
+    async def hooks_round(self) -> None:
+        """Elke tick: meldingen naar de webhook van hun check (ronde 17)."""
+        from . import checkhooks
+        try:
+            async with self.maker() as db:
+                await checkhooks.run_hooks(db, self.http.get(False))
+        except Exception:
+            log.exception("webhooks van checks mislukt")
+
     async def minute(self) -> None:
         """Elke minuut: massastoring voorbij, checks die niet meer lopen, antwoordt de API nog."""
         await self.step("massastoring", mass_check)
@@ -392,6 +401,7 @@ class Worker:
                 self.job("push", self.push_beats, quiet=True)
                 self.job("webpush", self.web_push, quiet=True)
                 self.job("ntfy", self.ntfy_round, quiet=True)
+                self.job("checkhooks", self.hooks_round, quiet=True)
                 if time.monotonic() - last_minute > 60:
                     last_minute = time.monotonic()
                     self.job("minute", self.minute)
