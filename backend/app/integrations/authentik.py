@@ -61,6 +61,7 @@ ALARMS = {"suspicious_request": "verdacht verzoek", "configuration_error": "conf
           "impersonation_started": "inloggen als ander", "policy_exception": "fout in policy",
           "property_mapping_exception": "fout in property mapping"}
 ALARM_ROWS = 15
+MAX_BLUEPRINTS = 200
 
 
 def _n(v: Any) -> int:
@@ -113,6 +114,12 @@ def alarm_row(e: dict) -> list[dict]:
             cell(ALARMS.get(str(e.get("action")), str(e.get("action") or "?")), "warn"),
             cell(str(user.get("username") or "—")[:80]), cell(str(e.get("client_ip") or "—")[:64]),
             cell(str(msg)[:200])]
+
+
+def blueprint_row(b: dict) -> list[dict]:
+    when = _when(b.get("last_applied"))
+    return [cell(str(b.get("name") or "?")[:80], "warn"), cell(str(b.get("path") or "—")[:120]),
+            cell({"age": ago(when.timestamp())} if when else "—")]
 
 
 def alarms(per_action: list[list[dict] | None]) -> list[dict] | None:
@@ -386,6 +393,16 @@ class Authentik(Integration):
             owners |= {device_owner(d) for d in (rows or []) if isinstance(d, dict)} - {None}
         return owners if seen else None
 
+    async def broken_blueprints(self) -> list[dict] | None:
+        """Ronde 22 nr. 7: ingeschakelde blueprints met status error, of None als het token ze niet mag zien."""
+        try:
+            data = await self.get("/managed/blueprints/", page_size=MAX_BLUEPRINTS)
+        except IntegrationError:
+            return None
+        rows = data.get("results") if isinstance(data, dict) else data
+        return [b for b in (rows or []) if isinstance(b, dict) and b.get("enabled", True)
+                and str(b.get("status") or "").lower() == "error"]
+
     async def failed_tasks(self) -> list[dict] | None:
         """De mislukte systeemtaken (ronde 14 nr. 6), nieuwste eerst, of None als het token ze niet mag zien of deze
         versie ze niet kent."""
@@ -487,10 +504,10 @@ class Authentik(Integration):
         # Eerst de velden (die vullen ook de cache van de logins van 24 uur), dan de rest tegelijk.
         v, fields = await self._fields()
         (workers, outposts, certs, tasks, users, apps, logins, failed,
-         day_failed, owners, *alarm_lists) = await self._all(
+         day_failed, owners, blueprints, *alarm_lists) = await self._all(
             self.workers(), self.outposts(), self.certificates(), self.failed_tasks(), self.users(),
             self.applications(), self.recent_events("login"), self.failed_events(), self.day_events("login_failed"),
-            self.mfa_owners(), *(self.day_events(a) for a in ALARMS))
+            self.mfa_owners(), self.broken_blueprints(), *(self.day_events(a) for a in ALARMS))
         alarm = alarms(alarm_lists)
         now = datetime.now(timezone.utc)
         rows = []
@@ -508,6 +525,8 @@ class Authentik(Integration):
             extra.append(field("mislukte taken", len(tasks), "warn" if tasks else "ok"))
         if alarm is not None:
             extra.append(field("verdacht 24u", len(alarm), "warn" if alarm else "ok"))
+        if blueprints is not None:
+            extra.append(field("blueprints met fout", len(blueprints), "warn" if blueprints else "ok"))
         info = fields + extra + [
             field("workers", workers if workers is not None else "—",
                   "err" if workers == 0 else "ok" if workers else None),
@@ -543,6 +562,10 @@ class Authentik(Integration):
             sections.append({"kind": "table", "title": "verdacht en fouten (24 uur)",
                              "columns": ["wanneer", "soort", "wie", "IP", "bericht"], "filter": len(alarm) > 10,
                              "rows": [alarm_row(e) for e in alarm[:ALARM_ROWS]]})
+        if blueprints:
+            sections.append({"kind": "table", "title": "blueprints met een fout",
+                             "columns": ["naam", "pad", "laatst toegepast"],
+                             "rows": [blueprint_row(b) for b in blueprints[:TASK_ROWS]]})
         if tasks:
             sections.append({"kind": "table", "title": "mislukte taken", "columns": ["taak", "wanneer", "bericht"],
                              "rows": [task_row(t) for t in tasks[:TASK_ROWS]]})

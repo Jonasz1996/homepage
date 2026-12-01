@@ -186,6 +186,10 @@ vervalst token), configuratiefouten (`configuration_error`, bv. een app zonder f
 (`policy_exception`, `property_mapping_exception`). Het veld *verdacht 24u* is oranje zodra er één is, met een tabel: wanneer, welke soort, wie, van
 welk IP en het bericht. Daarvoor volstaat het recht `view_event`.
 
+**Blueprints met een fout**: een ingeschakelde blueprint met status *error* (bv. een eigen flow die niet meer klopt na
+een update) staat als *blueprints met fout* in het oranje, met een tabel: naam, pad en wanneer hij laatst lukte.
+Daarvoor volstaat het recht `view_blueprintinstance`.
+
 Het mini dashboard toont ook wie **beheerder** (superuser) is, met de laatste login, en welke actieve accounts al
 **90 dagen niet inlogden** (of nooit). Een vergeten account met een wachtwoord is een risico: zet het uit in Authentik
 (Directory → Users → Deactivate). Serviceaccounts tellen niet mee.
