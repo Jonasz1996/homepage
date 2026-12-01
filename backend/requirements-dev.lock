@@ -10,3 +10,4 @@ Pygments==2.21.0
 pytest==9.1.1
 pytest-asyncio==1.4.0
 ruff==0.16.9
+time-machine==3.6.0

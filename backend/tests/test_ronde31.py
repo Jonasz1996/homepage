@@ -2,6 +2,8 @@
 
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from app import attention, codeversie, nodesleutel
 from app.models import AppState
 
@@ -48,6 +50,7 @@ async def test_node_versie_in_aandacht(authed):
         await agen.aclose()
 
 
+@pytest.mark.echte_klok
 async def test_gezondheid_toont_de_nodes_zonder_sleutel(authed):
     """Ronde 31 nr. 2: Gezondheid → homepage zelf heeft de nodes, met vingerafdrukken, nooit de sleutel zelf."""
     agen, db = await _db()

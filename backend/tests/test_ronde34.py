@@ -57,3 +57,15 @@ async def test_onbekend_gebied_crasht_niet(client, monkeypatch):
     finally:
         await agen.aclose()
     assert next(i for i in data["items"] if i["key"] == "raar")["area"] == "homepage"
+
+
+def test_tijdreis_alleen_op_vraag(monkeypatch):
+    """Ronde 34 nr. 3: zonder TIJDREIS_DAGEN geen tijdreis (en geen time-machine nodig); met een getal wel."""
+    from . import tijdreis
+
+    monkeypatch.delenv("TIJDREIS_DAGEN", raising=False)
+    assert tijdreis.dagen() == 0
+    monkeypatch.setenv("TIJDREIS_DAGEN", "onzin")
+    assert tijdreis.dagen() == 0
+    monkeypatch.setenv("TIJDREIS_DAGEN", "400")
+    assert tijdreis.dagen() == 400

@@ -1473,6 +1473,16 @@ cd frontend && npm ci && npm run dev         # proxy't /api naar 127.0.0.1:8000
 cd frontend && npm test                      # unit-tests (node:test), bv. de Markdown van de notities
 ```
 
+**Tijdbommen zoeken**: draai de tests alsof het later is, zodat vaste datums in tests en code die aflopen meteen
+opvallen (een vaste certificaatdatum van 1 december 2026 liet zo zes tests falen op die dag):
+
+```bash
+cd backend && TIJDREIS_DAGEN=400 ../.venv/bin/pytest      # Python-tijd 400 dagen later (time-machine, dev-extra)
+```
+
+Tests die de tijd van Python vergelijken met die van de database of de schijf dragen `@pytest.mark.echte_klok` en
+worden dan overgeslagen.
+
 Een bibliotheek toevoegen of bijwerken: in `backend/pyproject.toml`, en daarna `backend/requirements.lock` (en
 `requirements-dev.lock`) opnieuw maken, zoals bovenaan dat bestand staat. De tests en de CI controleren dat de lock
 bij `pyproject.toml` past.
