@@ -28,7 +28,7 @@
   // van wat je niet ziet blijven zoals ze staan.
   let zoek = $state('')
   const q = $derived(zoek.trim().toLowerCase())
-  const hit = (g, s) => !q || [s.name, s.check, s.skip, g.name].some((x) => (x || '').toLowerCase().includes(q))
+  const hit = (g, s) => !q || [s.name, s.check, s.skip, s.lost, g.name].some((x) => (x || '').toLowerCase().includes(q))
   const nHits = $derived(preview && q ? preview.pages.reduce((n, p) => n + p.groups.reduce((m, g) =>
     m + g.services.filter((s) => hit(g, s)).length, 0), 0) : 0)
 
@@ -130,7 +130,7 @@
     <p class="err">{error}</p>
     {#if preview}
       <div class="preview" aria-label="voorvertoning">
-        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}{#if preview.existing}, {preview.existing} staan er al (uitgevinkt){/if}.{#if preview.truncated} De lijst is ingekort.{/if}
+        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}{#if preview.existing}, {preview.existing} staan er al (uitgevinkt){/if}{#if preview.lost}, <b>bij {preview.lost} komt niet alles mee</b> (aanmelding of geheimen: zelf instellen){/if}.{#if preview.truncated} De lijst is ingekort.{/if}
           Vink uit wat je niet wilt{#if nOff}: <b>{nOff} komen niet mee</b>{/if}.</p>
         {#if preview.services > 15}
           <div class="zoek"><input type="search" bind:value={zoek} placeholder="zoeken op naam, check of groep" aria-label="zoeken in de voorvertoning" />
@@ -152,7 +152,7 @@
                 <li class:skip={s.skip} class:off={off[k]}><label class="nm"><input type="checkbox" checked={!off[k]}
                   onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} />{#if iconUrl(s.icon)}<img class="ic" class:mono={iconIsMono(s.icon)} src={iconUrl(s.icon)} alt="" loading="lazy" title={s.icon} onerror={(e) => (e.currentTarget.style.visibility = 'hidden')} />{:else}<span class="ic"></span>{/if} {s.name}</label>
                   {#if s.exists}<span class="tag">bestaat al</span>{/if}
-                  {#if s.check}<code>{s.check}</code>{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
+                  {#if s.check}<code>{s.check}</code>{#if s.lost}<span class="lost">{s.lost}</span>{/if}{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}</li>
                 {/if}
               {/each}
             </ul>
@@ -194,4 +194,5 @@
   .preview .grp label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
   .preview label.nm { display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
   .preview li.skip .nm { color: var(--mid) }
+  .preview .lost { color: var(--warn); font-size: 12px }
 </style>

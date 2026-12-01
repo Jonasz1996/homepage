@@ -313,6 +313,37 @@ def _kuma_timing(m: dict, interval: int) -> dict:
     return out
 
 
+# Ronde 20 nr. 4: aanmelding in Kuma (authMethod). Wachtwoorden en sleutels komen nooit mee in een check.
+KUMA_AUTH = {"basic": "aanmelding (basic auth)", "ntlm": "aanmelding (NTLM)",
+             "oauth2-cc": "aanmelding (OAuth2 client credentials)", "mtls": "clientcertificaat (mTLS)"}
+
+
+def kuma_lost(m: dict) -> list[str]:
+    """Wat er van een monitor niet meekomt en je zelf moet nakijken: aanmelding, headers met een geheim, een
+    JSON-voorwaarde die hier niet bestaat."""
+    if str(m.get("type") or "") not in KUMA_HTTP:
+        return []
+    out = []
+    auth = str(m.get("authMethod") or "").lower()
+    if auth in KUMA_AUTH:
+        out.append(KUMA_AUTH[auth])
+    elif m.get("basic_auth_user") or m.get("basic_auth_pass"):
+        out.append(KUMA_AUTH["basic"])
+    if auth != "mtls" and (m.get("tlsCert") or m.get("tlsKey")):
+        out.append(KUMA_AUTH["mtls"])
+    _, dropped = kuma_headers(m.get("headers"))
+    if dropped:
+        out.append("headers " + ", ".join(dropped[:5]) + (" en meer" if len(dropped) > 5 else ""))
+    if m.get("type") == "json-query":
+        path = str(m.get("jsonPath") or "").strip()
+        op = str(m.get("jsonPathOperator") or "==").strip()
+        if path and not _kuma_json(m):
+            out.append(f"JSON-expressie {path[:60]}")
+        elif op != "==":
+            out.append(f"JSON-voorwaarde {op} (hier alleen gelijk aan)")
+    return out
+
+
 def kuma_check(m: dict) -> dict | None:
     """De check voor één Kuma-monitor, of None als dat soort hier niet bestaat (dan wordt het een gewone link)."""
     kind = str(m.get("type") or "")
@@ -422,6 +453,8 @@ def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
                "url": _clean_url(m.get("url")) if m.get("type") in KUMA_HTTP else None, "secrets": {}}
         if check is not None:
             svc["check"] = {**check, **kuma_alerts(m, notifs)}
+            if lost := kuma_lost(m):
+                svc["lost"] = lost
         else:
             svc["kuma_type"] = str(m.get("type") or "?")
         groups.setdefault(names.get(m.get("parent"), KUMA_GROUP), []).append(svc)
@@ -651,6 +684,8 @@ def preview_service(s: dict) -> dict:
         return out
     if check:
         out["check"] = f"{check['type']} {check.get('target') or ''}".strip()[:200]
+        if s.get("lost"):
+            out["lost"] = "niet mee: " + "; ".join(str(x) for x in s["lost"])[:300]
     elif raw:
         out["skip"] = "ongeldige check: alleen een tegel"
     return out
@@ -694,6 +729,7 @@ async def import_preview(data: ImportIn, user: User = Depends(current_user), db:
     flat = [x for p in pages for g in p["groups"] for x in g["services"]]
     return {"pages": pages, "services": n, "checks": sum(1 for x in flat if x["check"]),
             "skipped": sum(1 for x in flat if x["skip"]), "existing": sum(1 for x in flat if x["exists"]),
+            "lost": sum(1 for x in flat if x.get("lost")),
             "truncated": n > PREVIEW_MAX}
 
 

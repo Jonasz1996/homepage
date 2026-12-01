@@ -118,3 +118,39 @@ def test_kuma_xml_en_lange_resend():
     c = clean_check(kuma_check({"type": "ping", "hostname": "10.0.0.1", "interval": 120, "retryInterval": 30,
                                 "resendInterval": 1}))
     assert (c["retry_interval"], c["remind_hours"]) == (30, 1)
+
+
+def test_kuma_wat_niet_meekomt():
+    """Nr. 4: aanmelding, geheime headers en een JSON-voorwaarde staan in de voorvertoning, de rest van de check komt
+    wel mee. Geen wachtwoord in de check of de voorvertoning."""
+    import json
+
+    from app.routers.importexport import parse_import, preview_service
+
+    mons = [
+        {"id": 1, "name": "basic", "type": "http", "url": "https://a.example", "authMethod": "basic",
+         "basic_auth_user": "jonas", "basic_auth_pass": "geheim"},
+        {"id": 2, "name": "oud", "type": "http", "url": "https://b.example", "basic_auth_user": "x"},
+        {"id": 3, "name": "mtls", "type": "keyword", "url": "https://c.example", "keyword": "ok", "authMethod": "mtls",
+         "tlsCert": "-----BEGIN CERTIFICATE-----"},
+        {"id": 4, "name": "hdr", "type": "http", "url": "https://d.example",
+         "headers": '{"Authorization": "Bearer geheim", "Accept": "text/html"}'},
+        {"id": 5, "name": "json", "type": "json-query", "url": "https://e.example", "jsonPath": "$.n",
+         "jsonPathOperator": ">", "expectedValue": "3"},
+        {"id": 6, "name": "jsonata", "type": "json-query", "url": "https://f.example", "jsonPath": "$count(items)"},
+        {"id": 7, "name": "gewoon", "type": "http", "url": "https://g.example", "authMethod": None},
+        {"id": 8, "name": "ping", "type": "ping", "hostname": "h", "basic_auth_user": "x"},
+    ]
+    [(_, groups)] = parse_import(json.dumps({"version": "1.23.0", "monitorList": mons}))
+    rows = {s["name"]: preview_service(s) for s in groups[0][1]}
+    assert "basic auth" in rows["basic"]["lost"] and "basic auth" in rows["oud"]["lost"]
+    assert "mTLS" in rows["mtls"]["lost"]
+    assert "Authorization" in rows["hdr"]["lost"]
+    assert "JSON-voorwaarde >" in rows["json"]["lost"] and "$count(items)" in rows["jsonata"]["lost"]
+    for name in ("gewoon", "ping"):
+        assert "lost" not in rows[name]
+    for name, row in rows.items():
+        assert row["check"], name  # de check zelf komt wel mee
+        assert "geheim" not in json.dumps(row)
+    tegels = {s["name"]: s for s in groups[0][1]}
+    assert "geheim" not in json.dumps(tegels["basic"]["check"]) + json.dumps(tegels["hdr"]["check"])
