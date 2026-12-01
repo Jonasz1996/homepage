@@ -12,6 +12,7 @@ die dingen mag zien (bv. een eigen groep met de rechten view_user, view_event, v
 en view_application, of een beheerder).
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlencode
@@ -25,6 +26,7 @@ FAILED_ERR = 25
 # Een instantie van een outpost meldt zich om de paar seconden; langer stil = niet verbonden.
 OUTPOST_STALE = 5 * 60
 MAX_OUTPOSTS = 50
+OUTPOST_PARALLEL = 5
 # Zoveel mislukte logins toont het mini dashboard (ronde 12 nr. 1).
 FAILED_ROWS = 10
 MAX_CERTS = 100
@@ -213,15 +215,21 @@ class Authentik(Integration):
         return [a for a in rows if isinstance(a, dict)]
 
     async def outposts(self) -> list[tuple[dict, list[dict]]]:
+        """Elke outpost met de gezondheid van zijn instanties. Die vragen gaan tegelijk (ronde 12 nr. 7), hoogstens
+        OUTPOST_PARALLEL tegelijk, zodat veel outposts de tegel niet traag maken en Authentik niet overspoeld wordt."""
         data = await self.get("/outposts/instances/", page_size=MAX_OUTPOSTS)
-        out = []
-        for o in (data.get("results") or []) if isinstance(data, dict) else []:
-            try:
-                h = await self.get(f"/outposts/instances/{o.get('pk')}/health/")
-            except IntegrationError:
-                h = []
-            out.append((o, h if isinstance(h, list) else []))
-        return out
+        rows = [o for o in ((data.get("results") or []) if isinstance(data, dict) else []) if isinstance(o, dict)]
+        gate = asyncio.Semaphore(OUTPOST_PARALLEL)
+
+        async def health(o: dict) -> list[dict]:
+            async with gate:
+                try:
+                    h = await self.get(f"/outposts/instances/{o.get('pk')}/health/")
+                except IntegrationError:
+                    return []
+            return h if isinstance(h, list) else []
+
+        return list(zip(rows, await asyncio.gather(*(health(o) for o in rows))))
 
     # --- check van de tegel --------------------------------------------------------
 
