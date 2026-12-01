@@ -140,3 +140,21 @@ async def test_tags_niet_naar_buiten_en_kijker_alleen_eigen_paginas(authed):
     finally:
         await c.aclose()
         await anon.aclose()
+
+
+async def test_export_zonder_lege_tags(authed):
+    """Ronde 21 nr. 8: tegels zonder tags zetten geen `tags: []` in de export; het zoeken op #tag gebeurt in de
+    browser op /api/layout, dat de tags al meegeeft."""
+    pid = (await authed.post("/api/pages", json={"name": "P"})).json()["id"]
+    gid = (await authed.post("/api/groups", json={"page_id": pid, "name": "G"})).json()["id"]
+    for i in range(3):
+        await authed.post("/api/services", json={"group_id": gid, "name": f"Kaal {i}"})
+    await authed.post("/api/services", json={"group_id": gid, "name": "Plex", "tags": ["media"]})
+    text = (await authed.get("/api/export")).text
+    assert text.count("tags:") == 1 and "[]" not in text
+    doc = yaml.safe_load(text)
+    assert [s.get("tags") for s in doc["pages"][-1]["groups"][0]["services"]] == [None, None, None, ["media"]]
+    layout = (await authed.get("/api/layout")).json()
+    assert all(isinstance(s["tags"], list) for p in layout["pages"] for g in p["groups"] for s in g["services"])
+    homepage = (await authed.get("/api/export?format=homepage")).text
+    assert "tags" not in homepage
