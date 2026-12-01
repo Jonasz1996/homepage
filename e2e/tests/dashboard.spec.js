@@ -1926,6 +1926,32 @@ test('importeren: zoeken in een lange voorvertoning', async () => {
   await page.getByRole('button', { name: '✓ klaar' }).click()
 })
 
+test('auditlog: filteren op IP en als CSV downloaden; recente zoekopdrachten', async () => {
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'auditlog' }).click()
+  await sec.getByLabel('Filter op IP').fill('127.')
+  const csv = sec.getByRole('link', { name: 'CSV' })
+  await expect(csv).toHaveAttribute('href', /ip=127\./)
+  const r = await page.request.get(await csv.getAttribute('href'))
+  expect(r.status()).toBe(200)
+  expect((await r.text()).split('\n')[0].trim()).toBe('tijd,wie,wat,ip,details')
+  await page.keyboard.press('Escape')
+  await expect(sec).toHaveCount(0)
+  // Een zoekopdracht met Enter onthoudt hij; met een leeg veld staat ze in de rij "recent".
+  const box = page.getByRole('searchbox', { name: 'Zoeken' })
+  await box.fill('zzgeenresultaat')
+  await box.press('Enter')
+  await box.fill('')
+  await box.focus()
+  const rij = page.getByRole('group', { name: 'recente zoekopdrachten' })
+  await expect(rij.getByRole('button', { name: 'zzgeenresultaat' })).toBeVisible()
+  await rij.getByRole('button', { name: 'zzgeenresultaat' }).click()
+  await expect(box).toHaveValue('zzgeenresultaat')
+  await box.fill('')
+  await box.blur()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
