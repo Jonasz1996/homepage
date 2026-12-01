@@ -7,7 +7,7 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 ## Ronde 17 (2026-12-01)
 
-1. [ ] **Bug: omgekeerd keert geen instelfout om.** Een omgekeerde check zonder doel of met een fout doel is nu groen;
+1. [x] **Bug: omgekeerd keert geen instelfout om.** Een omgekeerde check zonder doel of met een fout doel is nu groen;
    een instelfout moet een fout blijven.
 2. [ ] **UX: de laatste webhook-fout in het mini dashboard.** Lukt de webhook van een check niet, dan zie je bij de
    tegel wanneer en waarom.
