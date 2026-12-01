@@ -1,5 +1,6 @@
 """Import van homepage.dev services.yaml en import/export in ons eigen YAML-formaat."""
 
+import json
 import re
 from html.parser import HTMLParser
 from typing import Literal
@@ -18,7 +19,7 @@ from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
 from ..models import Group, Page, Service, Session, User
 from ..monitoring.checks import endpoint_of
-from ..schemas import ImportIn, clean_check
+from ..schemas import CheckIn, ImportIn, clean_check
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
@@ -207,12 +208,56 @@ def kuma_check(m: dict) -> dict | None:
     return None
 
 
+# Ronde 17 nr. 6: de meldingen van Kuma per monitor. Het veld met het adres verschilt per soort.
+KUMA_HOOK_FIELDS = {"webhook": "webhookURL", "discord": "discordWebhookUrl", "slack": "slackwebhookURL",
+                    "mattermost": "mattermostWebhookUrl", "rocket.chat": "rocketwebhookURL", "teams": "webhookUrl",
+                    "googlechat": "googleChatWebhookURL"}
+
+
+def kuma_notifications(data: dict) -> dict:
+    """{id: (soort, adres)} uit notificationList; config is daar een JSON-tekst."""
+    out = {}
+    for n in data.get("notificationList") or []:
+        if not isinstance(n, dict) or n.get("active") in (False, 0):
+            continue
+        cfg = n.get("config")
+        if isinstance(cfg, str):
+            try:
+                cfg = json.loads(cfg)
+            except ValueError:
+                cfg = {}
+        cfg = cfg if isinstance(cfg, dict) else {}
+        kind = str(cfg.get("type") or n.get("type") or "").lower()
+        out[n.get("id")] = (kind, str(cfg.get(KUMA_HOOK_FIELDS.get(kind, "")) or "").strip() or None)
+    return out
+
+
+def kuma_alerts(m: dict, notifs: dict) -> dict:
+    """De meldingen van één monitor: ntfy wordt "ook meteen via ntfy", de eerste webhook (Discord, Slack, ...) de
+    webhook van de check. Een adres dat de check niet aanvaardt, valt weg."""
+    ids = m.get("notificationIDList") or {}
+    ids = [k for k, on in ids.items() if on] if isinstance(ids, dict) else list(ids) if isinstance(ids, list) else []
+    out: dict = {}
+    for i in ids:
+        kind, url = notifs.get(i) or notifs.get(_kuma_int(i, -1, -1, 10**9)) or (None, None)
+        if kind == "ntfy":
+            out["notify"] = "ntfy"
+        elif url and "webhook" not in out:
+            try:
+                if CheckIn.model_validate({"type": "ping", "webhook": url}).webhook:
+                    out["webhook"] = url
+            except ValueError:
+                pass
+    return out
+
+
 def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
     raw = data.get("monitorList") or []
     if isinstance(raw, list) and len(raw) > IMPORT_MAX_SERVICES + IMPORT_MAX_GROUPS:
         raise _too_big(len(raw), IMPORT_MAX_SERVICES + IMPORT_MAX_GROUPS, "monitors")
     monitors = [m for m in raw if isinstance(m, dict) and m.get("name")]
     names = {m.get("id"): str(m["name"])[:80] for m in monitors if m.get("type") == "group"}
+    notifs = kuma_notifications(data)
     groups: dict[str, list[dict]] = {}
     for m in monitors:
         if m.get("type") == "group":
@@ -221,7 +266,7 @@ def parse_kuma(data: dict) -> list[tuple[str, list[tuple[str, list[dict]]]]]:
         svc = {"name": str(m["name"])[:80], "description": (str(m.get("description") or "")[:255] or None),
                "url": _clean_url(m.get("url")) if m.get("type") in KUMA_HTTP else None, "secrets": {}}
         if check is not None:
-            svc["check"] = check
+            svc["check"] = {**check, **kuma_alerts(m, notifs)}
         else:
             svc["kuma_type"] = str(m.get("type") or "?")
         groups.setdefault(names.get(m.get("parent"), KUMA_GROUP), []).append(svc)

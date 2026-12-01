@@ -104,3 +104,26 @@ def test_voorvertoning_icoon():
     assert preview_service({"name": "a", "icon": " mdi-nas "})["icon"] == "mdi-nas"
     assert "icon" not in preview_service({"name": "b", "icon": "javascript:alert(1)"})
     assert preview_service({"name": "c", "icon": "plex.svg", "kuma_type": "x"})["icon"] == "plex.svg"
+
+
+def test_meldingen_per_monitor():
+    """Ronde 17 nr. 6: ntfy wordt "ook meteen via ntfy", een webhook of Discord de webhook van de check."""
+    backup = {"notificationList": [
+        {"id": 1, "name": "ntfy", "active": True, "config": json.dumps({"type": "ntfy", "ntfyserverurl": "http://n"})},
+        {"id": 2, "name": "Discord", "active": True,
+         "config": json.dumps({"type": "discord", "discordWebhookUrl": "https://discord.com/api/webhooks/1/x"})},
+        {"id": 3, "name": "uit", "active": False, "config": json.dumps({"type": "webhook", "webhookURL": "https://u"})},
+        {"id": 4, "name": "meta", "active": True,
+         "config": json.dumps({"type": "webhook", "webhookURL": "http://169.254.169.254/x"})},
+    ], "monitorList": [
+        {"id": 1, "name": "A", "type": "ping", "hostname": "a", "notificationIDList": {"1": True, "2": True}},
+        {"id": 2, "name": "B", "type": "ping", "hostname": "b", "notificationIDList": {"3": True, "4": True}},
+        {"id": 3, "name": "C", "type": "ping", "hostname": "c", "notificationIDList": {"2": False}},
+    ]}
+    [(_, groups)] = parse_import(json.dumps(backup))
+    checks = {s["name"]: s["check"] for _, svcs in groups for s in svcs}
+    assert checks["A"]["notify"] == "ntfy" and checks["A"]["webhook"] == "https://discord.com/api/webhooks/1/x"
+    assert "webhook" not in checks["B"] and "notify" not in checks["B"]
+    assert "webhook" not in checks["C"]
+    from app.schemas import clean_check
+    assert clean_check(checks["A"])["webhook"]
