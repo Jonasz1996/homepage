@@ -9,26 +9,26 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 
 De rest van een HTTP-monitor van Uptime Kuma, en nog wat SSO, ClusterForge en opruimwerk.
 
-1. [ ] **JSON-pad zoals Kuma en Gatus.** `$.data.status` en `items[0].naam` werken nu niet (alleen `data.status`);
+1. [x] (#270) **JSON-pad zoals Kuma en Gatus.** `$.data.status` en `items[0].naam` werken nu niet (alleen `data.status`);
    en de Kuma-import neemt het pad en de verwachte waarde van een json-query-monitor over (nu: een kale HTTP-check).
-2. [ ] **HTTP: PUT, PATCH, DELETE en OPTIONS.** Kuma kent elke methode; hier alleen GET, HEAD en POST. Een body mag
+2. [x] (#271) **HTTP: PUT, PATCH, DELETE en OPTIONS.** Kuma kent elke methode; hier alleen GET, HEAD en POST. Een body mag
    ook bij PUT, PATCH en DELETE.
-3. [ ] **Kuma-import: de rest van een HTTP-monitor.** Body (JSON, form of tekst), headers, time-out, geen
+3. [x] (#272) **Kuma-import: de rest van een HTTP-monitor.** Body (JSON, form of tekst), headers, time-out, geen
    doorverwijzingen volgen (maxredirects 0), sneller opnieuw bij twijfel (retryInterval) en herinneringen
    (resendInterval). De melding bij een verlopend certificaat staat hier al standaard aan (in Kuma standaard uit).
-4. [ ] **Security: wat niet meekomt uit Kuma, zegt de voorvertoning.** Aanmelding (basic auth, NTLM, OAuth, mTLS) en
+4. [x] (#273) **Security: wat niet meekomt uit Kuma, zegt de voorvertoning.** Aanmelding (basic auth, NTLM, OAuth, mTLS) en
    headers met een geheim komen niet mee: dat staat bij de tegel in de voorvertoning, in plaats van stil weg te vallen.
-5. [ ] **Check: cache-buster.** Zoals Kuma 2.0: een willekeurige parameter achter het adres, zodat een cache (Cloudflare,
+5. [x] (#274) **Check: cache-buster.** Zoals Kuma 2.0: een willekeurige parameter achter het adres, zodat een cache (Cloudflare,
    NPM) geen oude pagina geeft. Ook uit de Kuma-import.
-6. [ ] **SSO: verdachte verzoeken in Authentik.** In het mini dashboard: verdachte verzoeken, configuratiefouten en
+6. [x] (#275) **SSO: verdachte verzoeken in Authentik.** In het mini dashboard: verdachte verzoeken, configuratiefouten en
    uitzonderingen van de laatste 24 uur (de events `suspicious_request`, `configuration_error` en
    `system_exception`), oranje als er zijn.
-7. [ ] **ClusterForge: alles in Aandacht op een rij.** `docs/clusterforge.md` met een tabel van elk punt dat ClusterForge
+7. [x] (#276) **ClusterForge: alles in Aandacht op een rij.** `docs/clusterforge.md` met een tabel van elk punt dat ClusterForge
    in ! Aandacht kan zetten (sync, nodes, failovers, SOC, onbeschermd, incidenten), en een test die eist dat elk in de
    tabel staat.
-8. [ ] **Bugs: ruff C4 en SIM.** Overbodige list()/dict()-aanroepen en omslachtige if's, en de regels aan in CI.
-9. [ ] **Tests: ruff PT.** De pytest-stijlregels voor de tests (raises zonder match, parametrize met een tekst, ...).
-10. [ ] **Docs, README en changelog.** docs/checks.md (methodes, JSON-pad, cache-buster), docs/overstap-kuma.md (wat er
+8. [x] (#277) **Bugs: ruff C4 en SIM.** Overbodige list()/dict()-aanroepen en omslachtige if's, en de regels aan in CI.
+9. [x] (#278) **Tests: ruff PT.** De pytest-stijlregels voor de tests (raises zonder match, parametrize met een tekst, ...).
+10. [x] (#279) **Docs, README en changelog.** docs/checks.md (methodes, JSON-pad, cache-buster), docs/overstap-kuma.md (wat er
     van een HTTP-monitor meekomt).
 
 ## Ronde 19 (2026-12-01)

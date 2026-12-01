@@ -4,6 +4,41 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 208,
+    datum: '2026-12-01',
+    titel: 'Authentik: verdachte verzoeken',
+    items: ['Het mini dashboard van de Authentik-tegel toont verdachte verzoeken, configuratiefouten en uitzonderingen van de laatste 24 uur, in het oranje.'],
+    instellen: [],
+  },
+  {
+    nr: 207,
+    datum: '2026-12-01',
+    titel: 'Cache omzeilen',
+    items: ['Een vinkje bij een HTTP-check: een willekeurige ?_cb= achter het adres, zodat Cloudflare of een proxy geen oude pagina geeft terwijl de app plat ligt.'],
+    instellen: [],
+  },
+  {
+    nr: 206,
+    datum: '2026-12-01',
+    titel: 'Meer uit een back-up van Uptime Kuma',
+    items: ['Van een HTTP-monitor komen nu ook body, headers, time-out, niet doorverwijzen, sneller opnieuw bij twijfel en herinneringen mee. Wat niet meekomt (aanmelding, headers met een geheim), staat in de voorvertoning in het oranje.'],
+    instellen: [],
+  },
+  {
+    nr: 205,
+    datum: '2026-12-01',
+    titel: 'Elke HTTP-methode',
+    items: ['Een HTTP-check kan nu ook PUT, PATCH, DELETE en OPTIONS, met een body bij POST, PUT, PATCH en DELETE.'],
+    instellen: [],
+  },
+  {
+    nr: 204,
+    datum: '2026-12-01',
+    titel: 'JSON-pad zoals Uptime Kuma',
+    items: ['Het JSON-veld van een HTTP-check mag nu ook zoals Uptime Kuma en Gatus: $.status.health, items[0].naam. Een json-query-monitor uit Kuma neemt het pad en de verwachte waarde mee.'],
+    instellen: [],
+  },
+  {
     nr: 203,
     datum: '2026-12-01',
     titel: 'Soorten check in groepen',

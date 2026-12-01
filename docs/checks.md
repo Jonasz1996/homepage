@@ -50,6 +50,10 @@ Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
   *API van de tegel*.
 - **Zelfondertekend**: een https-adres op een privé-IP (Proxmox op `:8006`) met een eigen certificaat is gezond, met
   het label *zelfondertekend*. Op een naam blijft een fout certificaat down; *certificaatfouten negeren* zet dat uit.
+- **Methode**: GET (standaard), HEAD, POST, PUT, PATCH, DELETE of OPTIONS, zoals in Uptime Kuma. Een body (JSON,
+  formulier of tekst) gaat mee bij POST, PUT, PATCH en DELETE.
+- **Cache omzeilen**: een willekeurige `?_cb=` achter het adres bij elke check, zodat Cloudflare of een proxy geen
+  bewaarde pagina geeft terwijl de app zelf plat ligt (Kuma 2.0: *cache buster*).
 - Geen wachtwoorden in de headers: daarvoor is de check *API van de tegel*, met versleutelde sleutels.
 
 ---

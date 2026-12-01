@@ -1000,8 +1000,9 @@ Monitoring**:
   SNMP** (zonder wachtwoord: een server die om een login vraagt, draait wel; per protocol in
   [docs/checks.md](docs/checks.md#per-protocol)), en elke check **omgekeerd** (gezond als hij niet lukt)
 - **HTTP-opties**: goede statuscodes (`200-299,401`), woord op de pagina (of juist niet), JSON-veld met een
-  verwachte waarde, time-out, methode GET/HEAD/POST met een body, eigen headers (geen wachtwoorden: daarvoor is de
-  check "API van de tegel"), doorverwijzingen wel of niet volgen, certificaatfouten negeren. Verwijst een pagina
+  verwachte waarde (ook `$.items[0].naam` zoals Kuma en Gatus), time-out, elke methode (GET, HEAD, POST, PUT, PATCH,
+  DELETE, OPTIONS) met een body, eigen headers (geen wachtwoorden: daarvoor is de check "API van de tegel"),
+  doorverwijzingen wel of niet volgen, certificaatfouten negeren, de cache omzeilen (een willekeurige `?_cb=`). Verwijst een pagina
   door naar een andere host (meestal de loginpagina van Authentik), dan is de tegel **down** ("Doorverwezen naar
   ... (loginpagina?)"): de check ziet dan de login, niet de app. `www.x` en `x` tellen als dezelfde host. Wil je
   het toch gezond: vink *doorverwijzing naar een andere host is gezond* aan, of test de doorverwijzing zelf (niet
