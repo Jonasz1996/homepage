@@ -86,7 +86,7 @@ def uses(services: list[Service], apis: list[ApiConnection], hosts: list[SshHost
             elif kind == "ping":
                 out.append((target, "icmp", None, f"{s.name} (ping)"))
             elif kind in PROTOCOL_KINDS and (hp := _protocol_port(kind, target, bool(check.get("tls")))):
-                out.append((hp[0], "tcp", hp[1], f"{s.name} ({kind})"))
+                out.append((hp[0], "udp" if kind in ("steam", "snmp") else "tcp", hp[1], f"{s.name} ({kind})"))
         if s.type and s.type != "link":
             url = api_url.get(s.api_id) if s.api_id else (s.config or {}).get("url") or s.url
             if hp := _from_url(url):

@@ -513,3 +513,88 @@ async def test_kafka():
     out = await _check("kafka", _reply(b"HTTP/1.1 400 Bad Request\r\n\r\n", n))
     assert not out.ok and "Kafka" in out.error
     assert target_for({"type": "kafka"}, "http://kafka.lan") == "kafka.lan:9092"
+
+
+# --- Over UDP: gameserver en SNMP (ronde 18 nr. 5 en 6) ------------------------------------------------------
+
+async def _udp_check(kind: str, answer, **extra):
+    """answer(data) -> bytes of None (geen antwoord)."""
+    class P(asyncio.DatagramProtocol):
+        def connection_made(self, t):
+            self.t = t
+
+        def datagram_received(self, data, addr):
+            if (reply := answer(data)) is not None:
+                self.t.sendto(reply, addr)
+    t, _ = await asyncio.get_running_loop().create_datagram_endpoint(P, local_addr=("127.0.0.1", 0))
+    try:
+        port = t.get_extra_info("sockname")[1]
+        return await run_check({"type": kind, "target": f"127.0.0.1:{port}", **extra}, None)
+    finally:
+        t.close()
+
+
+def _a2s(players=3, most=16, game_map="de_dust2") -> bytes:
+    return (b"\xff\xff\xff\xffI\x11" + b"Mijn server\x00" + game_map.encode() + b"\x00cstrike\x00Counter-Strike\x00"
+            + struct.pack("<h", 10) + bytes([players, most, 0]) + b"dl\x00\x01")
+
+
+async def test_steam():
+    asked = []
+
+    def answer(data):
+        asked.append(data)
+        if data == protocols.A2S_INFO:
+            return b"\xff\xff\xff\xffA\x01\x02\x03\x04"
+        return _a2s() if data == protocols.A2S_INFO + b"\x01\x02\x03\x04" else None
+    out = await _udp_check("steam", answer)
+    assert out.ok and out.note == "3/16 spelers, de_dust2" and len(asked) == 2
+    assert (await _udp_check("steam", lambda d: _a2s(0, 8, ""))).note == "0/8 spelers"
+    out = await _udp_check("steam", lambda d: b"hallo")
+    assert not out.ok and "gameserver" in out.error
+    out = await _udp_check("steam", lambda d: None, timeout=1)
+    assert not out.ok and out.error == "Time-out"
+    assert target_for({"type": "steam"}, "http://cs.lan") == "cs.lan:27015"
+
+
+def _snmp_reply(request: bytes, tag: int, value: bytes, status: int = 0, community: bytes = b"public"):
+    _, message, _ = protocols._ber_read(request, 0)
+    parts = protocols._ber_items(message)
+    if parts[1][1] != community:
+        return None  # een verkeerde community: geen antwoord, zoals een echte agent
+    rid, _, _, binds = protocols._ber_items(parts[2][1])
+    oid = protocols._ber_items(protocols._ber_items(binds[1])[0][1])[0]
+    t = protocols._tlv
+    bind = t(0x30, t(0x30, t(0x06, oid[1]) + t(tag, value)))
+    pdu = t(0xA2, t(0x02, rid[1]) + t(0x02, bytes([status])) + t(0x02, b"\x00") + bind)
+    return t(0x30, t(0x02, b"\x01") + t(0x04, community) + pdu)
+
+
+async def test_snmp():
+    ticks = (3 * 86400 + 5 * 3600) * 100
+    out = await _udp_check("snmp", lambda d: _snmp_reply(d, 0x43, ticks.to_bytes(4, "big")))
+    assert out.ok and out.note == "uptime 3 d 5 u"
+    out = await _udp_check("snmp", lambda d: _snmp_reply(d, 0x04, b"Linux nas 6.8", community=b"geheim"),
+                           community="geheim", oid="1.3.6.1.2.1.1.1.0", expect="Linux")
+    assert out.ok and out.note is None
+    out = await _udp_check("snmp", lambda d: _snmp_reply(d, 0x04, b"FreeBSD"), oid="1.3.6.1.2.1.1.1.0",
+                           expect="Linux")
+    assert not out.ok and out.error == "SNMP: 1.3.6.1.2.1.1.1.0 → FreeBSD (verwacht Linux)"
+    out = await _udp_check("snmp", lambda d: _snmp_reply(d, 0x80, b""), oid="1.3.6.1.4.1.99999.1")
+    assert not out.ok and "bestaat niet" in out.error
+    out = await _udp_check("snmp", lambda d: _snmp_reply(d, 0x05, b"", status=5))
+    assert not out.ok and out.error == "SNMP-fout 5"
+    out = await _udp_check("snmp", lambda d: _snmp_reply(d, 0x43, b"\x01"), community="fout", timeout=1)
+    assert not out.ok and "community" in out.error
+    assert protocols._ber_oid("1.3.6.1.4.1.311") == bytes([0x2B, 6, 1, 4, 1, 0x82, 0x37])
+    assert target_for({"type": "snmp"}, "http://switch.lan") == "switch.lan:161"
+
+
+def test_snmp_community_geheim():
+    c = clean_check({"type": "snmp", "community": " geheim ", "oid": "1.3.6.1.2.1.1.5.0"})
+    assert c["community"] == "geheim" and c["oid"] == "1.3.6.1.2.1.1.5.0"
+    assert "community" not in clean_check({"type": "tcp", "target": "a:1", "community": "x"})
+    with pytest.raises(ValueError):
+        clean_check({"type": "snmp", "oid": "iso.3.6"})
+    from app.routers.importexport import _export_check
+    assert "community" not in _export_check(c)

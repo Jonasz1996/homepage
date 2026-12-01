@@ -14,8 +14,8 @@ Verder richting Uptime Kuma 2.0: de soorten checks die daar nog wel bestaan.
    versie als notitie). Poort 5672.
 3. [x] **SQL Server-check.** TDS PRELOGIN: de server antwoordt met zijn versie. Poort 1433.
 4. [x] **Kafka-check.** ApiVersions: een broker die antwoordt, is bereikbaar. Poort 9092.
-5. [ ] **Gameserver-check (Steam/Source).** A2S_INFO over UDP, met de challenge; notitie met spelers en map. Poort 27015.
-6. [ ] **SNMP-check.** v2c GET van sysUpTime (of een eigen OID), met community; de community gaat niet mee in een
+5. [x] **Gameserver-check (Steam/Source).** A2S_INFO over UDP, met de challenge; notitie met spelers en map. Poort 27015.
+6. [x] **SNMP-check.** v2c GET van sysUpTime (of een eigen OID), met community; de community gaat niet mee in een
    export en is niet zichtbaar voor kijkers.
 7. [ ] **Kuma-import: de nieuwe soorten.** sqlserver, rabbitmq, kafka-producer, snmp, steam en de DNS-records worden
    een check van het juiste type, in plaats van een tcp-check of niets.

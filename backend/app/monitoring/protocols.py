@@ -17,13 +17,15 @@ from .checks import Outcome, _seconds, _short, _ssl_expiry, endpoint_of, tls_con
 
 # De standaardpoort per soort: het doel mag dan alleen een host zijn.
 PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565, "mongodb": 27017,
-         "rabbitmq": 5672, "sqlserver": 1433, "kafka": 9092}
+         "rabbitmq": 5672, "sqlserver": 1433, "kafka": 9092,
+         "steam": 27015, "snmp": 161}
 # Met tls (Redis met TLS, MQTTS op 8883): een andere standaardpoort.
 TLS_PORTS = {"redis": 6379, "mqtt": 8883}
 WEBSOCKET = "websocket"
 KINDS = (*PORTS, WEBSOCKET)
 NAMES = {"redis": "Redis", "postgres": "PostgreSQL", "mysql": "MySQL/MariaDB", "mqtt": "MQTT",
-         "minecraft": "Minecraft", "mongodb": "MongoDB", "rabbitmq": "RabbitMQ", "sqlserver": "SQL Server", "kafka": "Kafka", WEBSOCKET: "websocket"}
+         "minecraft": "Minecraft", "mongodb": "MongoDB", "rabbitmq": "RabbitMQ", "sqlserver": "SQL Server", "kafka": "Kafka", "steam": "gameserver",
+         "snmp": "SNMP", WEBSOCKET: "websocket"}
 # Zoveel van een antwoord lezen, hoogstens (de statuspagina van Minecraft heeft een icoon in base64).
 MAX_REPLY = 256_000
 LOGIN = "vraagt een login (draait wel)"
@@ -390,6 +392,188 @@ async def kafka(reader, writer, _host: str, _port: int) -> str | None:
     return None
 
 
+# --- Over UDP (ronde 18 nr. 5 en 6): een vraag, een antwoord -------------------------------------------------------
+
+class _Udp(asyncio.DatagramProtocol):
+    def __init__(self):
+        self.got: asyncio.Queue[bytes | Exception] = asyncio.Queue()
+
+    def datagram_received(self, data, addr):
+        self.got.put_nowait(data)
+
+    def error_received(self, exc):
+        self.got.put_nowait(exc)  # bv. ICMP poort onbereikbaar: ConnectionRefusedError
+
+
+Ask = Callable[[bytes], Awaitable[bytes]]
+
+
+# Steam/Source (Kuma: steam en gamedig): A2S_INFO, eventueel eerst een challenge.
+A2S_INFO = b"\xff\xff\xff\xffTSource Engine Query\x00"
+
+
+def _cstr(data: bytes, i: int) -> tuple[str, int]:
+    end = data.index(b"\x00", i)
+    return data[i:end].decode("utf-8", "replace"), end + 1
+
+
+def a2s_note(data: bytes) -> str | None:
+    """Spelers en map uit het A2S_INFO-antwoord, bv. "3/16 spelers, de_dust2"."""
+    try:
+        i = 6  # kop, 'I' en de protocolversie
+        _name, i = _cstr(data, i)
+        game_map, i = _cstr(data, i)
+        _folder, i = _cstr(data, i)
+        _game, i = _cstr(data, i)
+        players, most = data[i + 2], data[i + 3]
+    except (ValueError, IndexError):
+        return None
+    return f"{players}/{most} spelers" + (f", {game_map[:40]}" if game_map else "")
+
+
+async def steam(ask: Ask, _check: dict) -> str | None:
+    reply = await ask(A2S_INFO)
+    if reply[:5] == b"\xff\xff\xff\xffA" and len(reply) >= 9:
+        reply = await ask(A2S_INFO + reply[5:9])
+    if reply[:5] != b"\xff\xff\xff\xffI":
+        raise ProtocolError("Geen antwoord van een Steam/Source-gameserver")
+    return a2s_note(reply)
+
+
+# SNMP v2c: GET van sysUpTime of een eigen OID. Een verkeerde community krijgt geen antwoord (dus een time-out).
+SYS_UPTIME = "1.3.6.1.2.1.1.3.0"
+SNMP_ERRORS = {0x80: "dit object bestaat niet", 0x81: "deze instantie bestaat niet", 0x82: "einde van de MIB"}
+
+
+def _ber_len(n: int) -> bytes:
+    if n < 0x80:
+        return bytes([n])
+    raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([0x80 | len(raw)]) + raw
+
+
+def _tlv(tag: int, value: bytes) -> bytes:
+    return bytes([tag]) + _ber_len(len(value)) + value
+
+
+def _ber_oid(oid: str) -> bytes:
+    parts = [int(x) for x in oid.split(".")]
+    out = bytes([40 * parts[0] + parts[1]])
+    for n in parts[2:]:
+        chunk = [n & 0x7F]
+        while n > 0x7F:
+            n >>= 7
+            chunk.append(0x80 | (n & 0x7F))
+        out += bytes(reversed(chunk))
+    return out
+
+
+def snmp_get(community: str, oid: str, request_id: int) -> bytes:
+    varbind = _tlv(0x30, _tlv(0x06, _ber_oid(oid)) + b"\x05\x00")
+    pdu = _tlv(0xA0, _tlv(0x02, request_id.to_bytes(4, "big")) + _tlv(0x02, b"\x00") + _tlv(0x02, b"\x00")
+               + _tlv(0x30, varbind))
+    return _tlv(0x30, _tlv(0x02, b"\x01") + _tlv(0x04, community.encode()) + pdu)
+
+
+def _ber_read(data: bytes, i: int) -> tuple[int, bytes, int]:
+    tag, n = data[i], data[i + 1]
+    i += 2
+    if n & 0x80:
+        size = n & 0x7F
+        n = int.from_bytes(data[i:i + size], "big")
+        i += size
+    if i + n > len(data):
+        raise ValueError("afgebroken")
+    return tag, data[i:i + n], i + n
+
+
+def _ber_items(data: bytes) -> list[tuple[int, bytes]]:
+    out, i = [], 0
+    while i < len(data):
+        tag, value, i = _ber_read(data, i)
+        out.append((tag, value))
+    return out
+
+
+def snmp_text(tag: int, value: bytes) -> str:
+    if tag == 0x43:  # TimeTicks: honderdsten van een seconde
+        secs = int.from_bytes(value, "big") // 100
+        days, rest = divmod(secs, 86400)
+        return f"uptime {days} d {rest // 3600} u" if days else f"uptime {rest // 3600} u {rest % 3600 // 60} min"
+    if tag in (0x02,):
+        return str(int.from_bytes(value, "big", signed=True))
+    if tag in (0x41, 0x42, 0x46):
+        return str(int.from_bytes(value, "big"))
+    if tag == 0x40 and len(value) == 4:
+        return ".".join(str(b) for b in value)
+    if tag == 0x04:
+        text = value.decode("utf-8", "replace")
+        return text if text.isprintable() else value.hex(":")
+    return value.hex(":")
+
+
+def snmp_value(reply: bytes, request_id: int) -> tuple[int, bytes]:
+    """(tag, waarde) van de eerste varbind, of een ProtocolError."""
+    try:
+        tag, message, _ = _ber_read(reply, 0)
+        parts = _ber_items(message) if tag == 0x30 else []
+        if len(parts) < 3 or parts[2][0] != 0xA2:
+            raise ProtocolError("Geen SNMP-antwoord")
+        rid, status, _index, binds = _ber_items(parts[2][1])[:4]
+        if int.from_bytes(rid[1], "big") != request_id:
+            raise ProtocolError("Geen SNMP-antwoord")
+        if code := int.from_bytes(status[1], "big"):
+            raise ProtocolError(f"SNMP-fout {code}" + (" (dit object bestaat niet)" if code == 2 else ""))
+        _, bind = _ber_items(binds[1])[0]
+        return _ber_items(bind)[1]
+    except (ValueError, IndexError):
+        raise ProtocolError("Geen SNMP-antwoord") from None
+
+
+async def snmp(ask: Ask, check: dict) -> str | None:
+    oid = (check.get("oid") or "").strip() or SYS_UPTIME
+    request_id = int.from_bytes(os.urandom(3), "big")
+    tag, value = snmp_value(await ask(snmp_get(check.get("community") or "public", oid, request_id)), request_id)
+    if tag in SNMP_ERRORS:
+        raise ProtocolError(f"SNMP: {oid}: {SNMP_ERRORS[tag]}")
+    text = snmp_text(tag, value)
+    expect = (check.get("expect") or "").strip()
+    if expect and expect not in text:
+        raise ProtocolError(f"SNMP: {oid} → {text[:80]} (verwacht {expect})"[:300])
+    return text[:80] if oid == SYS_UPTIME or not expect else None
+
+
+UdpTalk = Callable[[Ask, dict], Awaitable[str | None]]
+UDP_TALK: dict[str, UdpTalk] = {"steam": steam, "snmp": snmp}
+
+
+async def check_udp(kind: str, host: str, port: int, check: dict) -> Outcome:
+    loop = asyncio.get_running_loop()
+    start = time.perf_counter()
+    transport = None
+    try:
+        async with asyncio.timeout(_seconds(check.get("timeout"), 10)):
+            transport, proto = await loop.create_datagram_endpoint(_Udp, remote_addr=(host, port))
+
+            async def ask(data: bytes) -> bytes:
+                transport.sendto(data)
+                got = await proto.got.get()
+                if isinstance(got, Exception):
+                    raise got
+                return got
+            note = await UDP_TALK[kind](ask, check)
+        return Outcome(True, round((time.perf_counter() - start) * 1000, 1), note=note)
+    except ProtocolError as e:
+        return Outcome(False, error=str(e)[:300])
+    except (asyncio.TimeoutError, TimeoutError):
+        return Outcome(False, error="Geen antwoord (time-out): klopt de community?" if kind == "snmp" else "Time-out")
+    except OSError as e:
+        return Outcome(False, error=_short(e))
+    finally:
+        if transport is not None:
+            transport.close()
+
+
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -478,6 +662,8 @@ async def check_protocol(kind: str, target: str, check: dict) -> Outcome:
     if where is None:
         return Outcome(False, error=f"Doel is een host of host:poort (standaard {PORTS[kind]})")
     host, port = where
+    if kind in UDP_TALK:
+        return await check_udp(kind, host, port, check)
     kwargs = {}
     if tls:
         kwargs = {"ssl": tls_context(bool(check.get("insecure"))),
