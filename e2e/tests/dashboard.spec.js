@@ -1952,6 +1952,42 @@ test('auditlog: filteren op IP en als CSV downloaden; recente zoekopdrachten', a
   await box.blur()
 })
 
+test('nodes in Gezondheid, auditlog op datum, recente zoekopdrachten wissen', async () => {
+  // Ronde 31 nr. 2: de API meldt zich bij het opstarten; Gezondheid → homepage zelf toont die node.
+  await menu('Infrastructuur', 'Gezondheid')
+  const health = page.getByRole('dialog', { name: 'Gezondheid' })
+  await health.locator('.tabs button', { hasText: 'homepage zelf' }).click()
+  const nodes = health.getByLabel('nodes van het dashboard')
+  await expect(nodes).toBeVisible()
+  await expect(nodes.locator('tbody tr')).toHaveCount(1)
+  await expect(nodes.getByText('(deze)')).toBeVisible()
+  await page.getByRole('button', { name: 'Gezondheid sluiten' }).click()
+  // Ronde 31 nr. 6: van en tot; morgen en later geeft niets, de CSV volgt.
+  await menu('Instellingen', 'Beveiliging')
+  const sec = page.getByRole('dialog', { name: 'cat /var/log/auth.log' })
+  await sec.getByRole('tab', { name: 'auditlog' }).click()
+  await expect(sec.locator('tbody tr').first()).toBeVisible()
+  await sec.getByLabel('Vanaf datum').fill('2099-01-01')
+  await expect(sec.getByText('Niets gevonden.')).toBeVisible()
+  await expect(sec.getByRole('link', { name: 'CSV' })).toHaveAttribute('href', /van=2099-01-01/)
+  await sec.getByLabel('Vanaf datum').fill('')
+  await expect(sec.getByText('Niets gevonden.')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(sec).toHaveCount(0)
+  // Ronde 31 nr. 7: de rij met recente zoekopdrachten wissen.
+  const box = page.getByRole('searchbox', { name: 'Zoeken' })
+  await box.fill('zzwisdit')
+  await box.press('Enter')
+  await box.fill('')
+  await box.focus()
+  const rij = page.getByRole('group', { name: 'recente zoekopdrachten' })
+  await expect(rij.getByRole('button', { name: 'zzwisdit' })).toBeVisible()
+  await rij.getByRole('button', { name: 'wis', exact: true }).click()
+  await expect(rij).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('hp-recent-zoek'))).toBeNull()
+  await box.blur()
+})
+
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
   await menu('Instellingen', 'Fabrieksreset')
   const win = page.getByRole('dialog', { name: 'fabrieksreset' })
