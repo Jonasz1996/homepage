@@ -615,7 +615,8 @@ async def _export(db: AsyncSession, user: User, frontend_nr: int | None, ring: l
         "integraties": await _integraties(db),
         "achtergrond": await _achtergrond(db),
         # Ronde 31 nr. 3: de nodes van het dashboard (versie, vingerafdruk van secret.key, client secret leesbaar).
-        "nodes": nodesleutel.overzicht(await _value(db, nodesleutel.KEY), now, await _value(db, "oidc")),
+        "nodes": nodesleutel.overzicht(await _value(db, nodesleutel.KEY), now, await _value(db, "oidc"),
+                                       await _value(db, nodesleutel.WORKER_KEY)),
         "webhooks": await _rows(db, select(
             WebhookSource.id, WebhookSource.name, WebhookSource.kind, WebhookSource.enabled, WebhookSource.service_id,
             WebhookSource.created_at, WebhookSource.last_at, WebhookSource.count, WebhookSource.last_error)

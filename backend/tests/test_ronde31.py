@@ -183,4 +183,4 @@ def test_nodes_lekken_geen_vreemde_velden():
     nodes = {"hp1": {**_n("c1", now), "geheim": "s3cret", "key": "aaa"}}
     out = nodesleutel.overzicht(nodes, now, {})
     assert "s3cret" not in str(out) and set(out["nodes"][0]) == {
-        "name", "deze", "code", "started", "key", "oidc", "at", "stale", "levend"}
+        "name", "deze", "code", "started", "key", "oidc", "at", "stale", "levend", "worker"}

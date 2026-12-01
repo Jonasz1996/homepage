@@ -105,7 +105,7 @@ async def overview(user: User = Depends(current_user), db: AsyncSession = Depend
     syslog = sc.syslog_status(await _value(db, rxs.STATE_KEY), datetime.now(timezone.utc))
     from .. import nodesleutel
     nodes = nodesleutel.overzicht(await _value(db, nodesleutel.KEY), datetime.now(timezone.utc),
-                                  await _value(db, "oidc"))
+                                  await _value(db, "oidc"), await _value(db, nodesleutel.WORKER_KEY))
     return {"nodes": nodes, "settings": cfg, "hardware": hardware, "snapshots": snaps, "domains": domains, "selfcheck": selfc,
             "worker": worker, "syslog": syslog, "offsite_key": {"set": bool(key.get("blob")), "at": key.get("at")},
             "offsite_dir": str(get_settings().offsite_dir),

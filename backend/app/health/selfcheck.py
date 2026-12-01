@@ -100,6 +100,9 @@ async def heartbeat(db: AsyncSession, started: datetime) -> None:
         st.value = value
     else:
         db.add(AppState(key=HEARTBEAT_KEY, value=value))
+    from .. import nodesleutel
+
+    await nodesleutel.worker_beat(db, now)
 
 
 def worker_status(value: dict | None, now: datetime) -> dict:

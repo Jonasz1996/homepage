@@ -5,6 +5,22 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 32 (2026-12-01)
+
+Verder met het cluster van drie nodes: wie draait waar, wat gebeurde waar, en wat je bewaart.
+
+1. [ ] **Worker per node.** Elke worker meldt zich per node; de tabel *nodes* in Gezondheid toont de worker erbij.
+2. [ ] **Auditlog: op welke node.** Elke regel onthoudt de node die het verzoek afhandelde (migratie 0038); kolom in
+   de tabel en in de CSV.
+3. [ ] **Gezondheid: een node vergeten.** Een node die weg is uit het cluster, meteen uit de tabel halen (vraagt 2FA).
+4. [ ] **⚿ → authentik: de laatste dagelijkse controle.** Wanneer en met welk resultaat.
+5. [ ] **Auditlog: hoe lang bewaren.** Instelbaar (30 dagen tot 10 jaar, standaard een jaar).
+6. [ ] **Login via Authentik mislukt: op welke node.** De foutmelding noemt de node, zodat je weet waar te kijken.
+7. [ ] **Security: tests.** Vergeten en bewaren alleen voor een beheerder met 2FA; geen sleutel in de nodes.
+8. [ ] **e2e.** Worker-kolom, node in het auditlog, bewaartermijn.
+9. [ ] **Draaiboek: een node toevoegen of vervangen.** Dezelfde secret.key, herstarten, nakijken in Gezondheid.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 31 (2026-12-01)
 
 Na de SSO-punten: de nodes van het cluster in één oogopslag, en wat er nog schuurde.
