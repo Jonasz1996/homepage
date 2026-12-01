@@ -666,9 +666,10 @@ async def _audit_query(db: AsyncSession, action: str | None, ip: str | None, wie
 
     stmt = select(AuditLog).order_by(AuditLog.id.desc())
     tz = tzinfo()
-    if van:
+    # Een datum aan de rand van de kalender (0001-01-01, 9999-12-31) is geen grens: anders loopt de omrekening over.
+    if van and van > date(1970, 1, 1):
         stmt = stmt.where(AuditLog.ts >= datetime.combine(van, clock.min, tz))
-    if tot:
+    if tot and tot < date(9999, 1, 1):
         stmt = stmt.where(AuditLog.ts < datetime.combine(tot + timedelta(days=1), clock.min, tz))
     if action:
         stmt = stmt.where(AuditLog.action.startswith(action[:64], autoescape=True))
