@@ -2,6 +2,8 @@
 
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from app import attention, nodesleutel
 from app.models import AppState
 
@@ -12,6 +14,7 @@ def _n(at, **kw):
     return {"key": "k", "code": "c", "at": at.isoformat(), **kw}
 
 
+@pytest.mark.echte_klok
 async def test_klok_van_de_node(authed):
     """Nr. 1: elke melding meet hoeveel de klok afwijkt van de database; Aandacht boven 30 s."""
     agen, db = await _db()

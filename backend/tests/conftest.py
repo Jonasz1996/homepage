@@ -169,3 +169,23 @@ async def do_setup(c: AsyncClient) -> str:
 async def authed(client):
     client.totp_secret = await do_setup(client)
     return client
+
+
+# Ronde 34 nr. 3: TIJDREIS_DAGEN=400 draait alles zoveel dagen later (zie tests/tijdreis.py).
+def pytest_configure(config):
+    from . import tijdreis
+
+    config.addinivalue_line("markers", "echte_klok: vergelijkt Python-tijd met die van de database of de schijf")
+    tijdreis.start()
+
+
+def pytest_unconfigure(config):
+    from . import tijdreis
+
+    tijdreis.stop()
+
+
+def pytest_collection_modifyitems(config, items):
+    from . import tijdreis
+
+    tijdreis.skip_echte_klok(items)

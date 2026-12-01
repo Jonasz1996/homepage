@@ -3,6 +3,8 @@ import json
 import os
 import time
 from datetime import date, datetime, timedelta, timezone
+
+import pytest
 from pathlib import Path
 
 import asyncssh
@@ -276,6 +278,7 @@ def test_key_encryption_round_trip():
         raise AssertionError("verkeerde wachtzin mag niet lukken")
 
 
+@pytest.mark.echte_klok
 async def test_selfcheck_backup_offsite_and_worker(authed, tmp_path, monkeypatch):
     from app.config import get_settings
     src, dst = tmp_path / "backups", tmp_path / "offsite"
