@@ -252,3 +252,59 @@ async def test_elk_gedocumenteerd_adres_werkt_met_een_token(authed):
             r = await c.get(p.replace("{id}", str(sid)), headers=h)
             assert r.status_code == 200, f"{p}: {r.status_code} {r.text[:200]}"
         assert (await c.get("/api/tokens", headers=h)).status_code == 403  # staat er niet: 403
+
+
+# --- nr. 8: security ---------------------------------------------------------------------------------------------------
+
+def test_kijker_kopie_zonder_geheimen():
+    from app.apitokens import _reader
+    u = User(id=7, username="jonas", password_hash="$argon2id$geheim", totp_secret="GEHEIM", totp_enabled=True,
+             role="admin", oidc_sub="abc")
+    r = _reader(u)
+    assert r.role == "kijker" and r.password_hash == "!" and r.totp_secret is None and r.username == "jonas"
+
+
+async def test_token_van_verwijderd_account(authed):
+    from app.apitokens import new_token
+    from app.models import ApiToken
+    from app.security import token_id
+
+    from .test_ronde27 import _bare
+    uid = (await authed.post("/api/users", json={"username": "lezer"})).json()["id"]
+    agen, db = await _db()
+    plain = new_token()
+    db.add(ApiToken(user_id=uid, name="ext", token_hash=token_id(plain), prefix=plain[:10]))
+    await db.commit()
+    await agen.aclose()
+    h = {"Authorization": f"Bearer {plain}"}
+    async with _bare() as c:
+        assert (await c.get("/api/layout", headers=h)).status_code == 200
+        assert (await authed.delete(f"/api/users/{uid}")).status_code == 200
+        assert (await c.get("/api/layout", headers=h)).status_code == 401
+
+
+async def test_token_ziet_geen_tokens_van_anderen(authed):
+    from .test_ronde27 import _bare
+    out = (await authed.post("/api/tokens", json={"name": "t"})).json()
+    h = {"Authorization": f"Bearer {out['token']}", "X-Requested-With": "homepage"}
+    async with _bare() as c:
+        assert (await c.get("/api/tokens?alle=1", headers=h)).status_code == 403
+        assert (await c.delete(f"/api/tokens/{out['id']}", headers=h)).status_code == 403
+
+
+async def test_authentik_check_volgt_geen_omleiding(authed, monkeypatch):
+    """Een discovery die omleidt (bv. naar een loginpagina van een captive portal) telt als plat, en de check gaat
+    nergens anders heen."""
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(302, headers={"location": "http://169.254.169.254/"})
+    fake = httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=False)
+    monkeypatch.setattr(oidc, "bereikbaar", ECHT)
+    monkeypatch.setattr(oidc, "client", lambda insecure=False: fake)
+    monkeypatch.setattr(oidc_lib, "_cache", {})
+    await _oidc()
+    r = (await authed.get("/api/auth/oidc", headers=CF)).json()
+    assert r["plat"] is True and r["voorkeur"] is False
+    assert seen == ["https://auth.example/application/o/hp/.well-known/openid-configuration"]
