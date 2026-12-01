@@ -49,6 +49,14 @@ er ook zijn.
 
 ---
 
+## Responstijd
+
+Met *gemiddelde responstijd van 24 uur tonen* staat naast de uptime van elke tegel hoe snel hij gemiddeld antwoordde
+(buiten onderhoud), zoals op een statuspagina van Uptime Kuma. Standaard uit. Op een gsm valt het weg, net als de
+uptime.
+
+---
+
 ## Zoekmachines
 
 Standaard vraagt het dashboard zoekmachines om `/status`, de badges en de feed niet op te nemen (`noindex`). Een badge

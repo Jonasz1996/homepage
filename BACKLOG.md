@@ -17,8 +17,8 @@ Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas sta
 6. [x] **Kuma-import: meldingen per monitor.** Een ntfy-melding in Kuma wordt *ook meteen via ntfy*, een webhook,
    Discord of Slack wordt de webhook van de check.
 7. [x] **Tests: protocollen met TLS.** Redis, MQTT en wss:// tegen een lokale TLS-server (certificaat, insecure).
-8. [ ] **Statuspagina: responstijd.** Naast de uptime de gemiddelde responstijd van 24 uur, als je dat aanzet.
-9. [ ] **Docs: Uptime Kuma vervangen.** De README en docs/checks.md met de nieuwe soorten, omgekeerd en meldingen per
+8. [x] **Statuspagina: responstijd.** Naast de uptime de gemiddelde responstijd van 24 uur, als je dat aanzet.
+9. [x] **Docs: Uptime Kuma vervangen.** De README en docs/checks.md met de nieuwe soorten, omgekeerd en meldingen per
    check.
 10. [x] **Security: geen webhook naar link-local.** Een webhook naar 169.254.x.x (metadata van een cloud) of naar het
     dashboard zelf wordt geweigerd.

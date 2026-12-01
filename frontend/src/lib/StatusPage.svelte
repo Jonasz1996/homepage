@@ -69,6 +69,7 @@
               <span class="n">{s.name}</span>
               <span class="st">{STATE[s.status]}{s.onderhoud_tot ? ` tot ${at(s.onderhoud_tot)}` : ''}</span>
               <span class="up" title="uptime 24 uur · 7 dagen · 30 dagen">{pct(s.uptime_24h)} · {pct(s.uptime_7d)}{s.uptime_30d !== undefined ? ` · ${pct(s.uptime_30d)}` : ''}</span>
+              {#if s.ms_24h != null}<span class="ms" title="gemiddelde responstijd, 24 uur">{s.ms_24h} ms</span>{/if}
               {#if s.days}
                 <span class="days" aria-label="laatste 30 dagen">
                   {#each s.days as d, i}<i class={dayClass(d)} title="{dayLabel(s.days.length - 1 - i)}: {d == null ? 'geen checks' : pct(d)}"></i>{/each}
@@ -142,8 +143,9 @@
   .st { color: var(--muted); font-size: 12px }
   li.down .st { color: var(--err) }
   .up { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums }
+  .ms { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums }
   .hint { color: var(--muted); font-size: 12px }
-  @media (max-width: 560px) { .up { display: none } }
+  @media (max-width: 560px) { .up, .ms { display: none } }
   /* Ronde 7 nr. 4: een bezoeker met een licht systeemthema krijgt een lichte pagina. Alleen hier: de statuspagina is
      een eigen pagina (main.js), het dashboard zelf blijft donker. Kleuren met minstens 4,5:1 tegen de kaart. */
   @media (prefers-color-scheme: light) {
