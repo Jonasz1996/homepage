@@ -102,7 +102,7 @@ class CheckIn(BaseModel):
     # dns
     dns_server: str | None = Field(default=None, max_length=64)
     dns_port: int | None = Field(default=None, ge=1, le=65535)
-    record: Literal["A", "AAAA", "CNAME", "MX", "TXT", "NS"] | None = None
+    record: Literal["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SRV", "CAA", "PTR", "SOA"] | None = None
     # tcp: ook een TLS-handshake (LDAPS, SMTPS, IMAPS), met de vervaldatum van het certificaat (ronde 7 nr. 6).
     # tls_name: de naam op het certificaat als het doel een IP is; insecure (hierboven) slaat de controle over.
     tls: bool | None = None

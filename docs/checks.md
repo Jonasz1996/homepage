@@ -16,7 +16,7 @@ zonder op te slaan.
 | **TCP** | een poort die open moet staan (SSH, een database) | `192.168.0.10:22` |
 | **TCP met TLS** | LDAPS, SMTPS, IMAPS (636, 465, 993), of mail met STARTTLS (587, 143, 110) | `192.168.0.12:636` |
 | **ping** | een toestel zonder dienst (switch, printer) | `192.168.0.2` |
-| **DNS** | geeft je DNS-server (AdGuard) het juiste antwoord? A, AAAA, CNAME, MX, TXT of NS | `nas.jbogaert.be` |
+| **DNS** | geeft je DNS-server (AdGuard) het juiste antwoord? A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR of SOA | `nas.jbogaert.be` |
 | **push** | een script of back-up meldt zich zelf | (een push-adres) |
 | **Docker-container** | draait een container, en is hij niet *unhealthy*? | (via je Portainer-tegel) |
 | **API van de tegel** | een app achter een login, met de sleutels van de integratie | een pad en een JSON-veld |
@@ -53,6 +53,10 @@ Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
 Kies het **record** en eventueel het **verwachte antwoord**: een IP bij A en AAAA, een naam bij CNAME en NS, de
 mailserver bij MX (met of zonder voorrang: `mail.jbogaert.be` of `10 mail.jbogaert.be`), en bij TXT een stuk tekst dat
 erin moet staan (bv. `v=spf1`). Bestaat de naam wel maar zonder zo'n record, dan is de check down.
+
+Ook zoals Uptime Kuma: **SRV** (doel `_sip._tcp.jbogaert.be`; verwacht de naam, `5060 pbx.jbogaert.be` of de hele regel
+`10 5 5060 pbx.jbogaert.be`), **CAA** (verwacht wat erin moet staan, bv. `letsencrypt.org`), **PTR** (het doel mag
+een IP zijn, bv. `192.168.0.245`; verwacht de naam) en **SOA** (verwacht de naamserver of het serienummer).
 
 ---
 
@@ -203,7 +207,7 @@ Zo heet elke instelling in een export (`check:` bij een tegel) en in de API. Lee
 | `header_value` | http | wat die header moet bevatten |
 | `dns_server` | dns | het IP van de DNS-server (bv. AdGuard) |
 | `dns_port` | dns | de poort van die server (standaard 53) |
-| `record` | dns | `A`, `AAAA`, `CNAME`, `MX`, `TXT` of `NS` |
+| `record` | dns | `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `SRV`, `CAA`, `PTR` of `SOA` |
 | `expect` | dns | het verwachte antwoord, bv. een IP bij A |
 | `tls` | tcp, redis, mqtt | ook een TLS-handshake |
 | `tls_name` | tcp met TLS, redis, mqtt | de naam op het certificaat als het doel een IP is |
