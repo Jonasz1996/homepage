@@ -12,7 +12,7 @@
       if (r.status === 404) { error = 'Er is hier geen statuspagina.'; data = null; return }
       if (!r.ok) throw new Error(`fout ${r.status}`)
       data = await r.json()
-      document.title = data.title
+      document.title = pageTitle(data)
       error = ''
     } catch (e) { error = `Status ophalen lukte niet (${e.message}).` }
   }
@@ -22,6 +22,12 @@
     return () => clearInterval(t)
   })
 
+  // Ronde 25 nr. 5: een storing of onderhoud staat ook in de titel van het tabblad, zodat je het ziet zonder te kijken.
+  function pageTitle(d) {
+    if (d.overall === 'storing') return `(${d.down} ${d.down === 1 ? 'storing' : 'storingen'}) ${d.title}`
+    if (d.overall === 'onderhoud') return `(onderhoud) ${d.title}`
+    return d.title
+  }
   const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(v >= 0.9995 ? 0 : 2)}%`)
   const OVERALL = { ok: 'Alles werkt', storing: 'Storing', onderhoud: 'Onderhoud bezig' }
   const STATE = { up: 'werkt', down: 'storing', onderhoud: 'onderhoud', onbekend: 'onbekend' }
