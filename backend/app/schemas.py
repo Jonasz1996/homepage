@@ -264,6 +264,41 @@ class CheckIn(BaseModel):
         return self
 
 
+TAG = re.compile(r"^[\w][\w .:/+-]{0,31}$")
+MAX_TAGS = 10
+
+
+def clean_tags(raw, strict: bool = False) -> list[str]:
+    """Ronde 21 nr. 1: labels van een tegel. Spaties rond, dubbels (hoofdletters tellen niet) en lege weg; hoogstens
+    MAX_TAGS van elk 32 tekens. strict: een fout label of te veel is een fout (het formulier), anders valt het weg
+    (een import, oude gegevens)."""
+    if isinstance(raw, str):
+        raw = raw.split(",")
+    if not isinstance(raw, (list, tuple)):
+        if strict:
+            raise ValueError("Tags zijn een lijst")
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for t in raw:
+        t = " ".join(str(t).split()).lstrip("#") if isinstance(t, (str, int)) else ""
+        if not t:
+            continue
+        if not TAG.match(t):
+            if strict:
+                raise ValueError(f"Tag {t[:40]!r}: letters, cijfers, spatie en . : / + - _, hoogstens 32 tekens")
+            continue
+        if t.lower() in seen:
+            continue
+        seen.add(t.lower())
+        out.append(t)
+    if len(out) > MAX_TAGS:
+        if strict:
+            raise ValueError(f"Hoogstens {MAX_TAGS} tags per tegel")
+        out = out[:MAX_TAGS]
+    return out
+
+
 def clean_check(check: dict | None) -> dict:
     """Een gecontroleerde check-dict om te bewaren, {} = geen check. Gooit ValueError bij foute waarden."""
     if not check or not check.get("type"):
@@ -304,6 +339,13 @@ class ServiceIn(BaseModel):
     notes: str | None = Field(default=None, max_length=20000)
     # API uit API-beheer; zonder dit veld blijft de huidige keuze staan.
     api_id: int | None = None
+    # Ronde 21 nr. 1: labels; None = ongewijzigd laten.
+    tags: list[str] | None = None
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _tags(cls, v):
+        return None if v is None else clean_tags(v, strict=True)
 
     @field_validator("url")
     @classmethod
@@ -340,6 +382,12 @@ class ServiceOut(BaseModel):
     notes: str | None = None
     api_id: int | None = None
     secret_keys: list[str] = []
+    tags: list[str] = []
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _tags_out(cls, v):
+        return clean_tags(v or [])
 
 
 class GroupOut(BaseModel):

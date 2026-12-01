@@ -19,7 +19,7 @@ from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
 from ..models import Group, Page, Service, Session, User
 from ..monitoring.checks import endpoint_of
-from ..schemas import BODY_METHODS, HTTP_METHODS, CheckIn, ImportIn, clean_check
+from ..schemas import BODY_METHODS, HTTP_METHODS, CheckIn, ImportIn, clean_check, clean_tags
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
@@ -797,6 +797,7 @@ async def import_yaml(data: ImportIn, request: Request, sess: Session = Depends(
                     description=s.get("description"), url=_clean_url(s.get("url")), icon=_clean_icon(s.get("icon")),
                     type=s.get("type") or "link", check=check, config=s.get("config") or {},
                     notes=str(s["notes"])[:20000] if s.get("notes") else None,
+                    tags=clean_tags(s.get("tags") or []),
                     secrets=encrypt_json(s.get("secrets") or {}),
                 ))
                 n_services += 1
@@ -877,8 +878,8 @@ async def export_yaml(request: Request, page_id: int | None = None, format: Lite
                             {k: v for k, v in {
                                 "name": s.name, "url": s.url, "icon": s.icon, "description": s.description,
                                 "type": s.type, "check": _export_check(s.check), "config": s.config or None,
-                                "notes": s.notes,
-                            }.items() if v not in (None, "")}
+                                "notes": s.notes, "tags": list(s.tags or []),
+                            }.items() if v not in (None, "", [])}
                             for s in g.services
                         ],
                     }

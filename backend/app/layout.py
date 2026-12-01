@@ -8,11 +8,11 @@ from sqlalchemy.orm import selectinload
 
 from .config import get_settings
 from .models import ApiConnection, Group, Page, Revision, Service, User
-from .schemas import PageOut, ServiceOut
+from .schemas import PageOut, ServiceOut, clean_tags
 from .security import decrypt_json
 
 SERVICE_FIELDS = ("id", "name", "description", "url", "icon", "position", "type", "check", "config", "secrets",
-                  "parent_id", "notes", "api_id")
+                  "parent_id", "notes", "api_id", "tags")
 
 
 async def load_pages(db: AsyncSession) -> list[Page]:
@@ -114,6 +114,7 @@ async def restore_snapshot(db: AsyncSession, snap: dict) -> list[str]:
                 service_ids.add(s["id"])
                 parents[s["id"]] = s.get("parent_id")
                 fields = {f: s.get(f) for f in SERVICE_FIELDS if f != "parent_id"}
+                fields["tags"] = clean_tags(fields.get("tags") or [])  # oudere versies hadden geen tags
                 if fields["api_id"] is not None and fields["api_id"] not in apis:
                     fields["api_id"], fields["type"] = None, "link"
                 now = await db.get(Service, s["id"])

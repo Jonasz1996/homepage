@@ -143,6 +143,8 @@ class Service(Base):
     maintenance_until: Mapped[datetime | None]
     # Eigen notities in Markdown (wachtwoordloze uitleg, poorten, hoe herstellen, ...).
     notes: Mapped[str | None] = mapped_column(Text)
+    # Ronde 21 nr. 1: labels (media, kritiek, cluster:db), om op te zoeken (#media) en te filteren.
+    tags: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'"))
     # API uit API-beheer: adres, sleutels en eigen calls komen dan daarvandaan (zie integrations.build).
     api_id: Mapped[int | None] = mapped_column(ForeignKey("api_connections.id", ondelete="SET NULL"), index=True)
     # Wanneer de check opnieuw begon (ander type of interval, pauze, hervat): een push-check rekent vanaf dan.
