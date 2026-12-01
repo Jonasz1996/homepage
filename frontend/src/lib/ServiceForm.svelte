@@ -102,6 +102,9 @@
   let slowMs = $state(c0.slow_ms || '')
   let pingCount = $state(c0.ping_count || 3)
   let lossPct = $state(c0.loss_pct || '')
+  // Ronde 20 nr. 2: alle methodes zoals Uptime Kuma; een body bij POST, PUT, PATCH en DELETE.
+  const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
+  const BODY_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE']
   let method = $state(c0.method || 'GET')
   let reqBody = $state(c0.body || '')
   let bodyType = $state(c0.body_type || 'json')
@@ -226,7 +229,7 @@
         ...(redirectOk ? { redirect_ok: true } : {}),
         ...(!certNotify ? { cert_notify: false } : {}),
         ...(method !== 'GET' ? { method } : {}),
-        ...(method === 'POST' && reqBody.trim() ? { body: reqBody, body_type: bodyType } : {}),
+        ...(BODY_METHODS.includes(method) && reqBody.trim() ? { body: reqBody, body_type: bodyType } : {}),
         ...(Object.keys(headers).length ? { headers } : {}),
       })
     } else if ((t === 'redis' || t === 'mqtt') && tcpTls) {
@@ -498,9 +501,9 @@
           <div class="grid">
             <div>
               <label class="lbl" for="sf-m">Methode</label>
-              <select id="sf-m" bind:value={method}><option>GET</option><option>HEAD</option><option>POST</option></select>
+              <select id="sf-m" bind:value={method}>{#each METHODS as m}<option>{m}</option>{/each}</select>
             </div>
-            {#if method === 'POST'}
+            {#if BODY_METHODS.includes(method)}
               <div>
                 <label class="lbl" for="sf-bt">Body als</label>
                 <select id="sf-bt" bind:value={bodyType}><option value="json">JSON</option><option value="form">formulier</option><option value="text">tekst</option></select>

@@ -19,7 +19,7 @@ from ..integrations import REGISTRY
 from ..layout import load_pages, record_revision
 from ..models import Group, Page, Service, Session, User
 from ..monitoring.checks import endpoint_of
-from ..schemas import CheckIn, ImportIn, clean_check
+from ..schemas import HTTP_METHODS, CheckIn, ImportIn, clean_check
 from ..security import encrypt_json
 
 router = APIRouter(prefix="/api", tags=["import"])
@@ -267,7 +267,7 @@ def kuma_check(m: dict) -> dict | None:
         check.update(type="http", target=_clean_url(m.get("url")))
         if m.get("ignoreTls"):
             check["insecure"] = True
-        if str(m.get("method") or "").upper() in ("GET", "HEAD", "POST"):
+        if str(m.get("method") or "").upper() in HTTP_METHODS[1:]:
             check["method"] = str(m["method"]).upper()
         codes = [str(c) for c in (m.get("accepted_statuscodes") or []) if str(c) != "200-299"]
         if codes:

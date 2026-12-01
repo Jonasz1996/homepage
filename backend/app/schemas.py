@@ -51,6 +51,10 @@ def blocked_webhook_host(host: str | None) -> bool:
     return host == "localhost" or host.endswith(".localhost") or blocked_webhook_ip(host)
 
 
+HTTP_METHODS = ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+BODY_METHODS = ("POST", "PUT", "PATCH", "DELETE")
+
+
 class CheckIn(BaseModel):
     """De instellingen van een check. Onbekende of foute waarden worden geweigerd: één kapotte check mocht vroeger
     de hele worker stilleggen."""
@@ -93,7 +97,8 @@ class CheckIn(BaseModel):
     same_host: bool | None = None  # oud: een doorverwijzing naar een andere host is nu altijd down
     redirect_ok: bool | None = None
     timeout: int | None = Field(default=None, ge=1, le=60)
-    method: Literal["GET", "HEAD", "POST"] | None = None
+    # Ronde 20 nr. 2: alle methodes zoals Kuma; een body bij POST, PUT, PATCH en DELETE.
+    method: Literal[HTTP_METHODS] | None = None
     body: str | None = Field(default=None, max_length=4000)
     body_type: Literal["json", "form", "text"] | None = None
     headers: dict[str, str] | None = None
