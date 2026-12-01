@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 162,
+    datum: '2026-12-01',
+    titel: 'Authentik: mislukte logins per IP',
+    items: ['Het mini dashboard van de Authentik-tegel telt de mislukte logins van de laatste 24 uur per IP (de 5 grootste), met de namen die er geprobeerd werden. Zo zie je of het één adres is dat blijft proberen.'],
+    instellen: [],
+  },
+  {
     nr: 161,
     datum: '2026-12-01',
     titel: 'Authentik: wie er laatst binnenkwam',
