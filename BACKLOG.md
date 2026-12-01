@@ -5,6 +5,32 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 20 (2026-12-01)
+
+De rest van een HTTP-monitor van Uptime Kuma, en nog wat SSO, ClusterForge en opruimwerk.
+
+1. [ ] **JSON-pad zoals Kuma en Gatus.** `$.data.status` en `items[0].naam` werken nu niet (alleen `data.status`);
+   en de Kuma-import neemt het pad en de verwachte waarde van een json-query-monitor over (nu: een kale HTTP-check).
+2. [ ] **HTTP: PUT, PATCH, DELETE en OPTIONS.** Kuma kent elke methode; hier alleen GET, HEAD en POST. Een body mag
+   ook bij PUT, PATCH en DELETE.
+3. [ ] **Kuma-import: de rest van een HTTP-monitor.** Body (JSON, form of tekst), headers, time-out, geen
+   doorverwijzingen volgen (maxredirects 0), sneller opnieuw bij twijfel (retryInterval), herinneringen
+   (resendInterval) en de melding bij een certificaat dat verloopt.
+4. [ ] **Security: wat niet meekomt uit Kuma, zegt de voorvertoning.** Aanmelding (basic auth, NTLM, OAuth, mTLS) en
+   headers met een geheim komen niet mee: dat staat bij de tegel in de voorvertoning, in plaats van stil weg te vallen.
+5. [ ] **Check: cache-buster.** Zoals Kuma 2.0: een willekeurige parameter achter het adres, zodat een cache (Cloudflare,
+   NPM) geen oude pagina geeft. Ook uit de Kuma-import.
+6. [ ] **SSO: verdachte verzoeken in Authentik.** In het mini dashboard: verdachte verzoeken, configuratiefouten en
+   uitzonderingen van de laatste 24 uur (de events `suspicious_request`, `configuration_error` en
+   `system_exception`), oranje als er zijn.
+7. [ ] **ClusterForge: alles in Aandacht op een rij.** `docs/clusterforge.md` met een tabel van elk punt dat ClusterForge
+   in ! Aandacht kan zetten (sync, nodes, failovers, SOC, onbeschermd, incidenten), en een test die eist dat elk in de
+   tabel staat.
+8. [ ] **Bugs: ruff C4 en SIM.** Overbodige list()/dict()-aanroepen en omslachtige if's, en de regels aan in CI.
+9. [ ] **Tests: ruff PT.** De pytest-stijlregels voor de tests (raises zonder match, parametrize met een tekst, ...).
+10. [ ] **Docs, README en changelog.** docs/checks.md (methodes, JSON-pad, cache-buster), docs/overstap-kuma.md (wat er
+    van een HTTP-monitor meekomt).
+
 ## Ronde 19 (2026-12-01)
 
 Badges en de laatste stukjes van Uptime Kuma.
