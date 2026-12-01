@@ -553,3 +553,34 @@ async def test_soc_verhoogd_in_aandacht(authed, cfn):
     [it] = await attention.clusterforge_soc(db, now, {})
     assert it["level"] == "err"
     await agen.aclose()
+
+
+async def test_soc_melding_bij_wijziging(authed, cfn):
+    """Ronde 14 nr. 7: een melding als het SOC-niveau stijgt of daalt; kritiek (en terug) ook op de gsm."""
+    fake, http = cfn
+    g = await _group(authed)
+    src = await _tile(authed, g, await _api(authed))
+    await authed.put("/api/clusterforge/beheer", json={"service_id": src})
+    agen, db = await _db()
+
+    async def soc_meldingen():
+        q = select(Notification).where(Notification.source == "clusterforge", Notification.title.like("%beveiliging%"))
+        return (await db.execute(q.order_by(Notification.id))).scalars().all()
+
+    await cfs.sync(db, http)  # waakzaam: rustig, geen melding
+    await db.commit()
+    assert await soc_meldingen() == []
+    fake.soc.update(level="verhoogd", level_label="Verhoogd", reason="brute force op db1")
+    await cfs.sync(db, http)
+    await cfs.sync(db, http)  # zelfde niveau: niet nog eens
+    fake.soc.update(level="kritiek", level_label="Kritiek", reason="ban-lijst vol")
+    await cfs.sync(db, http)
+    fake.soc.update(level="waakzaam", level_label="Waakzaam", reason="")
+    await cfs.sync(db, http)
+    await db.commit()
+    got = [(n.title, n.level, n.pushed_at is None, n.recovers) for n in await soc_meldingen()]
+    assert got == [("ClusterForge: beveiliging Verhoogd", "warn", False, None),
+                   ("ClusterForge: beveiliging Kritiek", "err", True, None),
+                   ("ClusterForge: beveiliging terug naar Waakzaam", "ok", True, "err")]
+    assert all(n.service_id == src for n in await soc_meldingen())
+    await agen.aclose()

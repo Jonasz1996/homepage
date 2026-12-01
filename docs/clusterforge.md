@@ -77,7 +77,8 @@ Wat de sync doet:
   Aandacht: dan klopt er meestal iets niet met keepalived of het netwerk tussen de nodes.
 - **Beveiliging verhoogd of kritiek**: staat het beveiligingsoverzicht (SOC) van ClusterForge op *verhoogd* of
   *kritiek*, dan staat dat in **! Aandacht** met de reden. *Waakzaam* niet. Een token voor enkele clusters ziet het SOC
-  niet; dan komt er ook niets.
+  niet; dan komt er ook niets. Verandert het niveau (omhoog of terug), dan krijg je ook een melding; bij *kritiek*, en
+  als het weer zakt uit *kritiek*, ook op je gsm.
 - **Nodes van een cluster**: het mini dashboard van de clustertegel toont ook een tabel met de nodes van dat cluster
   (online, status, rol, updates, herstart), met een link naar de node in ClusterForge.
 

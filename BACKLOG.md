@@ -37,7 +37,7 @@ J4. [x] (#87) **Gsm-vriendelijke weergave als PWA.** Bestaat: installeerbare PWA
 5. [x] (#220) **UX: één pagina exporteren.** Naast de hele export ook één pagina, om ze te delen of te verhuizen.
 6. [x] (#221) **SSO: mislukte taken in Authentik.** Systeemtaken van Authentik die mislukken (bv. een LDAP-sync of het
    opruimen) in het mini dashboard en in het oranje; oude en nieuwe versies van Authentik.
-7. [ ] **ClusterForge: een melding als het beveiligingsniveau verandert.** Naast Aandacht: een melding (en push bij
+7. [x] (#222) **ClusterForge: een melding als het beveiligingsniveau verandert.** Naast Aandacht: een melding (en push bij
    kritiek) als het SOC-niveau stijgt of weer daalt.
 8. [ ] **Tests: e2e voor de importgrens.** Een te groot bestand geeft de fout in het importvenster, en er komt niets.
 9. [ ] **Docs: importeren.** `docs/importeren.md`: alle formaten (homepage.dev, eigen export, Kuma, Dashy), de grenzen

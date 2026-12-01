@@ -152,6 +152,31 @@ def node_attention(clusters: list[dict], nodes: list[dict]) -> list[dict]:
     return sorted(out.values(), key=lambda c: c["name"].lower())
 
 
+SOC_RANK = {"verhoogd": 1, "kritiek": 2}
+SOC_NOTE = {0: "ok", 1: "warn", 2: "err"}
+
+
+def soc_notify(db, prev: dict | None, new: dict | None, service_id: int | None) -> None:
+    """Ronde 14 nr. 7: een melding als het beveiligingsniveau stijgt of daalt (verhoogd en kritiek tellen; de rest is
+    rustig). Kritiek, of terug uit kritiek, ook op de gsm. Niets als het SOC (nog) niet te zien is."""
+    if new is None:
+        return
+    was = SOC_RANK.get(str((prev or {}).get("level") or ""), 0)
+    now = SOC_RANK.get(str(new.get("level") or ""), 0)
+    if was == now:
+        return
+    label = new.get("label") or new.get("level")
+    if now > was:
+        title = f"ClusterForge: beveiliging {label}"
+        body = (new.get("reason") or "geen reden opgegeven") + ". Kijk in ClusterForge bij het beveiligingsoverzicht (SOC)."
+    else:
+        title = f"ClusterForge: beveiliging terug naar {label}"
+        body = new.get("reason") or None
+    notify(db, title, body, level=SOC_NOTE[now], source="clusterforge", service_id=service_id,
+           push=2 in (was, now), key="cf-soc", recovers=SOC_NOTE[was] if now == 0 else None,
+           data={"soc": {"van": (prev or {}).get("level"), "naar": new.get("level")}})
+
+
 def soc_state(s: dict | None, integ: ClusterForge) -> dict | None:
     """Wat Aandacht van het SOC-overzicht nodig heeft: niveau, label, reden en de link."""
     if not isinstance(s, dict) or not s.get("level"):
@@ -252,7 +277,9 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     except IntegrationError as e:
         return done({"error": str(e)[:300]})
     # Ronde 13 nr. 3: het beveiligingsoverzicht, voor Aandacht. Een token voor enkele clusters ziet het niet: dan weg.
+    prev_soc = value.get("soc")
     value["soc"] = soc_state(await integ.soc_or_none(), integ)
+    soc_notify(db, prev_soc, value["soc"], value.get("service_id"))
 
     groups_want, tiles_want = _desired(integ, clusters, nodes)
     value["vip"], moved = failovers(value.get("vip") or {}, clusters)
