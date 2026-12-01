@@ -19,7 +19,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from .base import Integration, IntegrationError, ago, cell, field
+from .base import Forbidden, Integration, IntegrationError, ago, cell, field
 
 API = "/api/v3"
 FAILED_ERR = 25
@@ -256,7 +256,10 @@ class Authentik(Integration):
     async def outposts(self) -> list[tuple[dict, list[dict]]]:
         """Elke outpost met de gezondheid van zijn instanties. Die vragen gaan tegelijk (ronde 12 nr. 7), hoogstens
         OUTPOST_PARALLEL tegelijk, zodat veel outposts de tegel niet traag maken en Authentik niet overspoeld wordt."""
-        data = await self.get("/outposts/instances/", page_size=MAX_OUTPOSTS)
+        try:
+            data = await self.get("/outposts/instances/", page_size=MAX_OUTPOSTS)
+        except Forbidden:  # ronde 13 nr. 8: zonder view_outpost valt alleen dit deel weg, niet de hele tegel
+            return []
         rows = [o for o in ((data.get("results") or []) if isinstance(data, dict) else []) if isinstance(o, dict)]
         gate = asyncio.Semaphore(OUTPOST_PARALLEL)
 

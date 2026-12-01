@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 166,
+    datum: '2026-12-01',
+    titel: 'Authentik: welke rechten het token nodig heeft',
+    items: ['docs/authentik.md heeft een tabel: welk recht het API-token nodig heeft voor welk deel van de tegel. Mag het token de outposts niet zien, dan valt alleen dat deel weg; vroeger werd de hele tegel rood.'],
+    instellen: [],
+  },
+  {
     nr: 165,
     datum: '2026-12-01',
     titel: 'Importeren: een grens',
