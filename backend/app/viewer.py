@@ -49,7 +49,9 @@ ALWAYS = re.compile(r"^/api/(auth/(state|setup|login|logout|herstel|password/nie
                     r"|auth/oidc(/start|/callback|/link)?|push/.*|hooks/.*|healthz|openbaar/.*)$")
 # Delen van /api/overzicht voor een kijker: alleen de status van de tegels.
 DELEN = ("status",)
-SERVICE_KEYS = ("id", "group_id", "name", "description", "url", "icon", "position", "parent_id", "maintenance_until")
+# tags (ronde 21 nr. 7): om met #tag te zoeken; alleen van de pagina's die de kijker mag zien.
+SERVICE_KEYS = ("id", "group_id", "name", "description", "url", "icon", "position", "parent_id", "maintenance_until",
+                "tags")
 # Wat een kijker van de status van een tegel krijgt: niet de foutmelding, notitie, back-up of check van buitenaf.
 STATUS_KEYS = ("status", "since", "last_check", "latency_ms", "uptime_24h", "spark", "maintenance_until", "paused",
                "fail_count", "down_after", "stale")
