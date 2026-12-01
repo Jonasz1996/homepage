@@ -46,3 +46,27 @@ async def test_audit_csv(authed):
     # Het downloaden zelf staat in het log.
     items = (await authed.get("/api/auth/audit?action=export_auditlog")).json()["items"]
     assert items and items[0]["detail"]["regels"] == 1 and items[0]["detail"]["ip"] == "10.1."
+
+
+# --- nr. 6: Aandacht als de ClusterForge-sync niet meer loopt -------------------------------------------------------
+
+async def test_cf_sync_stil(authed):
+    from datetime import datetime, timedelta, timezone
+
+    from app.clusterforge_sync import STATE_KEY
+    from app.models import AppState
+
+    def keys(r):
+        return [i for i in r.json()["items"] if i["key"].startswith("cf-sync")]
+    agen, db = await _db()
+    nu = datetime.now(timezone.utc)
+    st = AppState(key=STATE_KEY, value={"service_id": 1, "last": {"at": (nu - timedelta(minutes=10)).isoformat()}})
+    db.add(st)
+    await db.commit()
+    assert keys(await authed.get("/api/attention")) == []  # 10 minuten: gewoon
+    st.value = {"service_id": 1, "last": {"at": (nu - timedelta(hours=3)).isoformat(), "error": "oud"},
+                "failing_since": (nu - timedelta(hours=5)).isoformat()}
+    await db.commit()
+    await agen.aclose()
+    (it,) = keys(await authed.get("/api/attention"))  # alleen "stil", niet ook de oude fout
+    assert it["key"] == "cf-sync-stil" and it["level"] == "warn" and "worker" in it["text"]
