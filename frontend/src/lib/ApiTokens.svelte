@@ -37,6 +37,15 @@
     } catch (err) { error = err.message }
   }
 
+  // Ronde 29 nr. 3: nieuw geheim, zelfde naam en looptijd; het oude werkt meteen niet meer.
+  async function renew(t) {
+    if (!(await ask(`Het token ${t.name} (${t.prefix}…) vernieuwen? Het oude werkt dan meteen niet meer; zet het nieuwe in je extensie of script.`, { ok: 'Vernieuwen' }))) return
+    try {
+      fresh = await withReauth(() => api(`/tokens/${t.id}/vernieuwen`, { method: 'POST' }))
+      await load()
+    } catch (e) { error = e.message }
+  }
+
   async function revoke(t) {
     const van = t.owner ? ` van ${t.owner}` : ''
     if (!(await ask(`Het token ${t.name}${van} (${t.prefix}…) intrekken? Wat het gebruikt, werkt dan niet meer.`, { ok: 'Intrekken', danger: true }))) return
@@ -80,7 +89,8 @@
           {#if alle}<td>{t.owner}</td>{/if}<td>{t.name}</td><td><code>{t.prefix}…</code></td><td>{when(t.created_at)}</td><td>{t.expires_at ? when(t.expires_at) : 'nooit'}</td>
           <td>{t.paginas ? t.paginas.map(pageName).join(', ') : 'alle'}</td>
           <td>{when(t.last_used_at)}{t.last_ip ? ` · ${t.last_ip}` : ''}</td>
-          <td><button class="mini x" onclick={() => revoke(t)}>intrekken</button></td>
+          <td class="acts">{#if !t.owner}<button class="mini" onclick={() => renew(t)}>vernieuwen</button>{/if}
+            <button class="mini x" onclick={() => revoke(t)}>intrekken</button></td>
         </tr>
       {/each}
     </tbody>
@@ -97,5 +107,6 @@
          padding: 6px 10px; font-size: 12.5px; color: var(--muted) }
   .pag label { display: flex; gap: 5px; align-items: center }
   table { width: 100%; margin-top: 8px }
+  .acts { white-space: nowrap }
   .alle { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 4px 0 }
 </style>
