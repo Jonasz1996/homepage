@@ -88,6 +88,12 @@ def cf_tags(slug: str | None) -> list[str]:
     return clean_tags([CF_TAG, slug or ""])
 
 
+def node_tags(n: dict) -> list[str]:
+    """De tags van een node in ClusterForge (een lijst tekst); wat hier geen geldige tag is, valt weg."""
+    raw = n.get("tags")
+    return clean_tags([t for t in raw if isinstance(t, str)]) if isinstance(raw, list) else []
+
+
 def merge_tags(s: Service, want: list[str]) -> None:
     """De tags van ClusterForge gelijkzetten, eigen tags op de tegel houden. Wat de sync de vorige keer zette (en nu
     niet meer klopt, bv. een node in een andere cluster) gaat weg."""
@@ -123,7 +129,9 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
                                     "url": integ.link(n.get("url")), "description": desc[:255] or None,
                                     "config": {"node": str(n["id"])}, "icon": "mdi-server",
                                     "order": (1, str(n.get("hostname") or "").lower()),
-                                    "onderhoud": bool(n.get("maintenance")), "tags": cf_tags(slugs.get(cid))}
+                                    "onderhoud": bool(n.get("maintenance")),
+                                    # Ronde 22 nr. 4: ook de tags die de node in ClusterForge heeft.
+                                    "tags": clean_tags(cf_tags(slugs.get(cid)) + node_tags(n))}
     return groups, tiles
 
 
