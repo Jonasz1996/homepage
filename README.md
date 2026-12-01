@@ -31,7 +31,7 @@ waarin je alles vanuit de browser beheert.
 - [Checks](docs/checks.md): welke check je kiest, HTTP, TCP met TLS, certificaten, wanneer down, push-checks en Uptime Kuma vervangen
 - [Integraties](docs/integraties.md): per soort tegel (Proxmox, NPM, Authentik, ClusterForge, agenda, ...) de instellingen en sleutels
 - [Openbare adressen](docs/api.md): wat zonder login bereikbaar is (push, hooks, healthz, badges, statuspagina) en hoe het begrensd is
-- [Importeren en exporteren](docs/importeren.md): homepage.dev, Uptime Kuma, Dashy, Homarr, de voorvertoning, de grenzen en één pagina exporteren
+- [Importeren en exporteren](docs/importeren.md): homepage.dev, Uptime Kuma, Dashy, Homarr, Glance, de voorvertoning, de grenzen en één pagina exporteren
 - [Overstappen van Uptime Kuma](docs/overstap-kuma.md): exporteren, importeren en de push-adressen vervangen
 - [Back-ups](docs/backups.md): is elke VM en CT gedekt, lukken de back-ups, een tweede PBS, de hersteltest, en het dashboard zelf
 - [Statuspagina](docs/statuspagina.md): de openbare pagina op /status, badges, de feed en wat er nooit op komt
@@ -86,7 +86,7 @@ Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-
   druk, probeer zo opnieuw"
 - pagina's, groepen en services, aanpasbaar in een edit mode met slepen
 - import van je homepage.dev `services.yaml` (widget-wachtwoorden en API-sleutels worden versleuteld bewaard) of van
-  een back-up van Uptime Kuma (monitors worden tegels met checks), de `conf.yml` van Dashy, een bord van Homarr of de
+  een back-up van Uptime Kuma (monitors worden tegels met checks), de `conf.yml` van Dashy, een bord van Homarr, de `glance.yml` van Glance of de
   bladwijzers van je browser (HTML); hoogstens 2000 tegels per import
 - export naar YAML (alles of één pagina), en een versiegeschiedenis van de layout waarmee je elke wijziging terugzet;
   *wat?* bij een versie toont wat er veranderde (tegels erbij, weg, hernoemd, verplaatst, URL, check, tags)
