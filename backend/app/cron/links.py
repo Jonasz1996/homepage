@@ -14,7 +14,7 @@ COPY_TOOLS = {"rsync", "scp", "rclone", "cp", "unison", "lftp", "rdiff-backup", 
 HEAVY_VIA = {"rsync", "scp", "rclone", "borg", "restic", "syncoid", "zfs", "proxmox-backup-client", "rdiff-backup",
              "duplicity", "kopia", "vzdump", "pbs-sync", "verify", "gc", "prune", "pg_dump",
              "mysqldump", "tar", "unison", "lftp"}
-LOCAL = {"localhost", "127.0.0.1", "0.0.0.0", "::1", ""}
+LOCAL = {"localhost", "127.0.0.1", "0.0.0.0", "::1", ""}  # noqa: S104 (herkennen, niet binden)
 PING_HOSTS = re.compile(r"(hc-ping\.com|healthchecks|uptime-?kuma|cronitor|deadmanssnitch|betteruptime|/api/push/)", re.I)
 
 _REMOTE = re.compile(r"^(?:([\w.+-]+)@)?([A-Za-z0-9][\w.-]*)::?(/|~|[\w.-]*$|[\w.-]+/)")

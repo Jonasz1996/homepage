@@ -30,7 +30,7 @@ from .auth import _start_session, first_group_login, revoke_group_sessions
 router = APIRouter(prefix="/api/auth/forward", tags=["auth"])
 
 KEY = "forward_auth"
-SECRET_HEADER = "x-homepage-forward-secret"
+SECRET_HEADER = "x-homepage-forward-secret"  # noqa: S105 (de naam van de header; het geheim zelf staat in de instellingen)
 DEFAULT_USER_HEADER = "X-authentik-username"
 GROUPS_HEADER = "X-authentik-groups"
 

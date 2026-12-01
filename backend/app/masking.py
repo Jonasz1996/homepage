@@ -20,7 +20,8 @@ MASK = "***"
 # Kortere waarden zouden gewone woorden verminken.
 MIN_KNOWN = 4
 
-_SECRET_NAME = r"[\w.-]{0,40}(?:passw(?:or)?d|passwd|secret|token|api[_-]?key|apikey|private[_-]?key|psk)[\w.-]{0,40}"
+# Een patroon om geheimen te herkennen (en te maskeren), zelf geen geheim.
+_SECRET_NAME = r"[\w.-]{0,40}(?:passw(?:or)?d|passwd|secret|token|api[_-]?key|apikey|private[_-]?key|psk)[\w.-]{0,40}"  # noqa: S105
 
 
 def _value(m: re.Match) -> str:

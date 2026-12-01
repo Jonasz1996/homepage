@@ -90,7 +90,9 @@ def _decls(body: str, out: dict[str, str]) -> None:
 
 async def fetch(url: str) -> dict[str, str]:
     try:
-        async with httpx.AsyncClient(timeout=10, follow_redirects=True, verify=False,
+        # verify=False: cssthema draait vaak op een LAN-adres met een eigen certificaat. Er blijven alleen --alg-*-tokens
+        # over (zie parse), dus een vervalst antwoord kan hoogstens kleuren veranderen.
+        async with httpx.AsyncClient(timeout=10, follow_redirects=True, verify=False,  # noqa: S501
                                      headers={"User-Agent": "homepage-dashboard", "Accept": "text/css,*/*;q=0.1"}) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:

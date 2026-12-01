@@ -399,7 +399,9 @@ def wan_forwards(xml: str, size: int) -> dict:  # noqa: C901
     if size >= configs.MAX_SIZE:
         return {"status": "onbekend", "why": "de kopie is afgekapt (te groot)", "rules": []}
     try:
-        root = ET.fromstring(xml)
+        # config.xml komt van je eigen OPNsense (API met sleutel). expat (>= 2.4.1, bij Python 3.11+)
+        # weert entity-expansie (billion laughs) en ElementTree haalt geen externe entities op.
+        root = ET.fromstring(xml)  # noqa: S314
     except ET.ParseError:
         return {"status": "onbekend", "why": "de kopie is geen leesbare config.xml", "rules": []}
     wan = {"wan"}
@@ -786,7 +788,7 @@ def _worst(results: list[dict]) -> dict:
 def row_sig(state: str, path: str | None, targets: list[str], npm_target: str | None, service: str | None) -> str:
     """Vingerafdruk van wat een markering "bewust" geldig houdt: verandert dit, dan vervalt ze."""
     raw = "|".join([state, path or "", ",".join(sorted(targets)), npm_target or "", service or ""])
-    return hashlib.sha1(raw.encode()).hexdigest()[:12]
+    return hashlib.sha1(raw.encode(), usedforsecurity=False).hexdigest()[:12]
 
 
 def _merge_rights(parts: list[dict]) -> dict:

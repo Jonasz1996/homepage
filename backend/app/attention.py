@@ -61,7 +61,7 @@ def item(key: str, level: str, area: str, title: str, text: str = "", fix: dict 
     """sig: wat er moet veranderen voor een genegeerd punt terugkomt (standaard de titel)."""
     raw = f"{level}|{title if sig is None else sig}"
     return {"key": key, "level": level, "area": area, "title": title, "text": text, "fix": fix,
-            "sig": hashlib.sha1(raw.encode()).hexdigest()[:12],
+            "sig": hashlib.sha1(raw.encode(), usedforsecurity=False).hexdigest()[:12],
             "since": since.isoformat() if isinstance(since, datetime) else since}
 
 

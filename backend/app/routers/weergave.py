@@ -129,7 +129,9 @@ async def from_url(data: UrlIn, request: Request, user: User = Depends(current_u
                    db: AsyncSession = Depends(get_db)):
     url = _check_url(data.url)
     try:
-        async with httpx.AsyncClient(timeout=15, follow_redirects=True, verify=False,
+        # verify=False: de achtergrond staat vaak op een LAN-adres met een eigen certificaat; er komt alleen een
+        # afbeelding binnen (soort en grootte gecontroleerd).
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True, verify=False,  # noqa: S501
                                      headers={"User-Agent": "homepage-dashboard"}) as client:
             async with client.stream("GET", url) as r:
                 if r.status_code >= 400:

@@ -88,7 +88,7 @@ class Worker:
             seen.add(sid)
             if sid not in self.next_due:
                 # Eerste keer: spreiden zodat niet alles tegelijk vertrekt.
-                self.next_due[sid] = now + random.uniform(0, min(interval, 30))
+                self.next_due[sid] = now + random.uniform(0, min(interval, 30))  # noqa: S311 (spreiding, geen geheim)
             if self.next_due[sid] <= now and sid not in self.running:
                 self.next_due[sid] = now + interval
                 due.append((sid, check, url))

@@ -181,7 +181,8 @@ async def require(conn: HTTPConnection, db: AsyncSession, feature: str, sess: Se
 def guard(feature: str, fresh: bool = False):
     """Dependency: 403 "buiten:<functie>" als het verzoek van buitenaf komt en die functie daar uit staat.
     fresh: van buitenaf ook een verse 2FA vragen (403 "reauth_required"), zie require()."""
-    assert feature in FEATURES
+    if feature not in FEATURES:  # een tikfout in de code, geen invoer: meteen bij het laden falen (ook met python -O)
+        raise ValueError(f"onbekende functie: {feature}")
 
     if fresh:
         async def dep(conn: HTTPConnection, db: AsyncSession = Depends(get_db),

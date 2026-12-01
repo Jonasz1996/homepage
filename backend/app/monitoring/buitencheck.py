@@ -97,8 +97,9 @@ NOT_ALLOWED = "valt buiten ALLOWED_SUFFIXES van de Worker: zet de Worker opnieuw
 TIMEOUT_WHY = ("geen antwoord binnen 8 s: Cloudflare bereikt je thuisnetwerk niet (poort 443, tunnel of NPM), of de "
                "app is erg traag")
 CHALLENGE = "Cloudflare houdt de check tegen met een uitdaging (Bot Fight Mode, Under Attack of een WAF-regel)"
-UNKNOWN_SECRET = ("De Worker kent het geheim niet, of het adres klopt niet: zet de Worker opnieuw of plak het geheim "
-                  "opnieuw")
+# Een foutmelding, geen geheim.
+UNKNOWN_SECRET = (
+    "De Worker kent het geheim niet, of het adres klopt niet: zet de Worker opnieuw of plak het geheim opnieuw")  # noqa: S105
 NOT_HOME = "Van thuis uit is bij deze tegels geen storing bekend."
 
 CONFIG = {"enabled": False, "name": None, "worker_url": None, "token": None, "token_at": None, "token_next": None,

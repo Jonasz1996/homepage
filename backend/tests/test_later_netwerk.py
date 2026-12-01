@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app import wol
 from app.integrations.homeassistant import month_start
@@ -221,7 +221,9 @@ async def test_power_overview(authed, net):
     await db.commit()
     w = {m.name: m.watts for m in (await db.execute(select(Metric).where(Metric.kind == "power"))).scalars()}
     assert w == {"pve50": 120.5, "pve51": 80.0}
-    # pve51 zonder energy-sensor: 2 uur aan 100 W gemeten deze maand.
+    # pve51 zonder energy-sensor: 2 uur aan 100 W gemeten deze maand. De meting van zonet (80 W, nu) gaat eerst weg:
+    # in de eerste uren van een maand zou ze midden in die 2 uur vallen en het verbruik veranderen.
+    await db.execute(delete(Metric).where(Metric.kind == "power", Metric.name == "pve51"))
     start = max(month_start(), datetime.now(timezone.utc) - timedelta(hours=10))
     for i in range(13):
         db.add(Metric(service_id=ha, kind="power", name="pve51", ts=start + timedelta(minutes=10 * i), watts=100.0))
