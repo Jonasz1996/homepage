@@ -6,7 +6,7 @@
   import { WINDOWS } from './windows.js'
   import Card from './Card.svelte'
   import ServiceTile from './ServiceTile.svelte'
-  import { allTags, onlyTags, parseQuery, pickTag, serviceMatches, tagKey, tagSuggestions } from './tags.js'
+  import { allTags, isSuggestions, onlyTags, parseQuery, pickTag, serviceMatches, tagKey, tagSuggestions } from './tags.js'
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
@@ -36,11 +36,18 @@
   let results = $derived.by(() => {
     if (!query.trim() || web) return []
     // #media: tegels met die tag (ronde 21), de rest van de tekst zoekt zoals altijd, ook in de tags.
-    return dash.services.filter((s) => serviceMatches(s, query, found.service_ids)).slice(0, 40)
+    return dash.services.filter((s) => serviceMatches(s, query, found.service_ids, dash.status)).slice(0, 40)
   })
 
   // Ronde 22 nr. 2: na # de tags om aan te vullen (alleen # = allemaal, met hun aantal).
   let tagHits = $derived(web ? [] : tagSuggestions(dash.services, query))
+  let isHits = $derived(web ? [] : isSuggestions(query))
+  function chooseIs(f) {
+    const words = query.trim().split(/\s+/)
+    words.pop()
+    query = [...words, `is:${f}`].join(' ') + ' '
+    queueMicrotask(() => document.querySelector('input.search')?.focus())
+  }
   function chooseTag(tag) {
     query = pickTag(query, tag)
     queueMicrotask(() => document.querySelector('input.search')?.focus())
@@ -49,8 +56,8 @@
   // Ronde 23 nr. 1: precies één bestaande #tag: onderhoud voor al die tegels in één keer.
   let maintTag = $derived.by(() => {
     if (web || !onlyTags(query)) return null
-    const { tags, not } = parseQuery(query)
-    if (tags.length !== 1 || not.length) return null
+    const { tags, not, is } = parseQuery(query)
+    if (tags.length !== 1 || not.length || is.length) return null
     return allTags(dash.services).find((t) => tagKey(t.tag) === tags[0]) || null
   })
   let maintMsg = $state('')
@@ -250,6 +257,11 @@
   {/if}
   {#if tagMsg && tagMsg.q === query.trim()}
     <p class="qmsg tagmsg" class:bad={tagMsg.text.startsWith('✕')} role="status">{tagMsg.text}</p>
+  {/if}
+  {#if isHits.length}
+    <div class="acts tagrow" role="group" aria-label="filters">
+      {#each isHits as f (f)}<button class="act" onclick={() => chooseIs(f)}>is:{f}</button>{/each}
+    </div>
   {/if}
   {#if tagHits.length}
     <div class="acts tagrow" role="group" aria-label="tags">

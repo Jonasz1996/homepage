@@ -5,6 +5,28 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Ronde 25 (2026-12-01)
+
+Zoeken op de stand van een tegel, homepage.dev-bladwijzers en Dashy als export, en tokens die nooit verlopen.
+
+1. [ ] **Zoeken: `is:down` en co.** In Ctrl+K `is:down`, `is:up`, `is:onderhoud`, `is:pauze` en `is:zondercheck`, ook samen met
+   `#tag` (zoals de filters van GitHub); na `is:` staan ze om aan te klikken.
+2. [ ] **Import: `bookmarks.yaml` van homepage.dev.** Naast `services.yaml` ook de bladwijzers (groepen met links, `abbr`, `href`,
+   `icon`).
+3. [ ] **Export als `conf.yml` van Dashy.** Zoals de export voor homepage.dev: sections met items en `statusCheck`, zonder
+   geheimen.
+4. [ ] **SSO: API-tokens zonder vervaldatum in Authentik.** Tokens (API en app-wachtwoorden) die nooit verlopen, in het mini
+   dashboard, in het oranje.
+5. [ ] **Statuspagina: wanneer bijgewerkt.** Onderaan `/status` hoe laat de stand berekend werd, zodat een bezoeker ziet dat de
+   pagina niet stilstaat.
+6. [ ] **ClusterForge: herstart en updates als tag.** Een node die een herstart nodig heeft of security-updates wacht, krijgt
+   `#herstart` of `#updates`, zodat je ze in één keer vindt (en in onderhoud zet).
+7. [ ] **Security: de Dashy-export en de bladwijzer-import.** Geen headers, webhooks, notities of SNMP-community in de export;
+   alleen http(s)-links uit de bladwijzers (tests).
+8. [ ] **Hulp in Ctrl+K.** `help` (of `?` zonder meer) toont kort wat `#tag`, `-#tag`, `is:` en `?zoekterm` doen.
+9. [ ] **Tests: e2e.** `is:down` en de hulp in Ctrl+K.
+10. [ ] **Docs, README en changelog.**
+
 ## Ronde 24 (2026-12-01)
 
 Tags beheren (hernoemen, weghalen, uitsluiten, exporteren), Homer als bron, en open apps in Authentik.

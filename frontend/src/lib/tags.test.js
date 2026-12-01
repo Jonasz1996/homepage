@@ -1,17 +1,17 @@
 // Tests voor tags.js: npm test (node --test).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasTag, onlyTags, parseQuery, pickTag, serviceMatches, tagSuggestions } from './tags.js'
+import { hasTag, isSuggestions, onlyTags, parseQuery, pickTag, serviceMatches, tagSuggestions } from './tags.js'
 
 const plex = { id: 1, name: 'Plex', url: 'http://plex', tags: ['media', 'Film'] }
 const nas = { id: 2, name: 'NAS', description: 'opslag', tags: ['opslag'] }
 const kaal = { id: 3, name: 'Kaal' }
 
 test('zoekterm splitsen in tags en tekst', () => {
-  assert.deepEqual(parseQuery('  #Media plex '), { tags: ['media'], not: [], text: 'plex' })
-  assert.deepEqual(parseQuery('#'), { tags: [], not: [], text: '' })
-  assert.deepEqual(parseQuery(''), { tags: [], not: [], text: '' })
-  assert.deepEqual(parseQuery('#media -#Test -#'), { tags: ['media'], not: ['test'], text: '' })
+  assert.deepEqual(parseQuery('  #Media plex '), { tags: ['media'], not: [], is: [], text: 'plex' })
+  assert.deepEqual(parseQuery('#'), { tags: [], not: [], is: [], text: '' })
+  assert.deepEqual(parseQuery(''), { tags: [], not: [], is: [], text: '' })
+  assert.deepEqual(parseQuery('#media -#Test -#'), { tags: ['media'], not: ['test'], is: [], text: '' })
   assert.equal(onlyTags('#media #film'), true)
   assert.equal(onlyTags('#media plex'), false)
   assert.equal(onlyTags('plex'), false)
@@ -81,4 +81,27 @@ test('-#tag sluit uit (ronde 24 nr. 5)', () => {
   assert.deepEqual(tagSuggestions([plex, test1], '#media -#te').map((t) => t.tag), ['test'])
   assert.equal(pickTag('#media -#te', 'test'), '#media -#test ')
   assert.deepEqual(tagSuggestions([plex, test1], '-#test #').map((t) => t.tag), ['media', 'Film'])
+})
+
+test('is: filtert op de stand (ronde 25 nr. 1)', () => {
+  const st = { 1: { status: 'down' }, 2: { status: 'up' }, 4: { status: 'down', maintenance_until: '2026-12-01T10:00:00Z' } }
+  const plexChk = { ...plex, check: { type: 'http' } }
+  const nasChk = { ...nas, check: { type: 'ping', paused: true } }
+  const onder = { id: 4, name: 'Onder', check: { type: 'http' } }
+  assert.equal(serviceMatches(plexChk, 'is:down', [], st), true)
+  assert.equal(serviceMatches(onder, 'is:down', [], st), false) // onderhoud telt niet als down
+  assert.equal(serviceMatches(onder, 'is:onderhoud', [], st), true)
+  assert.equal(serviceMatches(nasChk, 'is:pauze', [], st), true)
+  assert.equal(serviceMatches(nasChk, 'is:up', [], st), false) // gepauzeerd telt niet als up
+  assert.equal(serviceMatches(kaal, 'is:zondercheck', [], st), true)
+  assert.equal(serviceMatches(plexChk, 'is:zondercheck', [], st), false)
+  assert.equal(serviceMatches(plexChk, 'is:down #media', [], st), true)
+  assert.equal(serviceMatches(plexChk, 'is:down #opslag', [], st), false)
+  assert.equal(serviceMatches(plexChk, 'is:onzin', [], st), false)
+  assert.equal(onlyTags('is:down'), true)
+  assert.equal(onlyTags('is:down plex'), false)
+  assert.deepEqual(isSuggestions('#media is:'), ['down', 'up', 'onderhoud', 'pauze', 'zondercheck'])
+  assert.deepEqual(isSuggestions('is:o'), ['onderhoud'])
+  assert.deepEqual(isSuggestions('is:down '), [])
+  assert.deepEqual(isSuggestions('is:down'), [])
 })
