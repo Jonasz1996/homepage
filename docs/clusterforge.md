@@ -81,6 +81,8 @@ Wat de sync doet:
   als het weer zakt uit *kritiek*, ook op je gsm.
 - **Nodes zonder bescherming**: meldt het SOC nodes zonder CrowdSec of firewall, dan staat dat in **! Aandacht**, met
   hoeveel er beschermd zijn.
+- **Open incidenten**: heeft een cluster een open incident van niveau *hoog* of *kritiek*, dan staat dat in rood in
+  **! Aandacht**, met het aantal. Een klik opent de clustertegel. Incidenten van niveau *laag* toont alleen de tegel.
 - **Nodes van een cluster**: het mini dashboard van de clustertegel toont ook een tabel met de nodes van dat cluster
   (online, status, rol, updates, herstart), met een link naar de node in ClusterForge.
 

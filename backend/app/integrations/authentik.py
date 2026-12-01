@@ -46,6 +46,11 @@ MAX_USERS = 500
 DETAIL_PARALLEL = 4
 IDLE_DAYS = 90
 SERVICE_TYPES = {"service_account", "internal_service_account"}
+# Ronde 16 nr. 2: de soorten tweede factor (herstelcodes tellen niet: die zijn een reserve, geen factor). Een soort die
+# deze versie niet kent (404) wordt overgeslagen.
+MFA_PATHS = ("/authenticators/admin/totp/", "/authenticators/admin/webauthn/", "/authenticators/admin/duo/",
+             "/authenticators/admin/sms/", "/authenticators/admin/email/")
+MAX_DEVICES = 1000
 # Verloopt een certificaat binnen zoveel dagen, dan is het veld oranje (Aandacht komt via Tokenverval, ook 30 dagen).
 CERT_WARN_DAYS = 30
 
@@ -169,6 +174,24 @@ def idle_users(users: list[dict], now: datetime, days: int = IDLE_DAYS) -> list[
     out = [u for u in users if u.get("is_active", True) and str(u.get("type") or "") not in SERVICE_TYPES
            and (_when(u.get("last_login")) or datetime.min.replace(tzinfo=timezone.utc)) < cut]
     return sorted(out, key=lambda u: _when(u.get("last_login")) or datetime.min.replace(tzinfo=timezone.utc))
+
+
+def device_owner(d: dict):
+    """De pk van de eigenaar van een authenticator: een getal, of een object met pk (afhankelijk van de versie)."""
+    u = d.get("user")
+    return u.get("pk") if isinstance(u, dict) else u
+
+
+def without_mfa(users: list[dict], owners: set) -> list[dict]:
+    """Actieve, gewone accounts zonder tweede factor; beheerders eerst, dan op naam."""
+    out = [u for u in users if u.get("is_active", True) and str(u.get("type") or "") not in SERVICE_TYPES
+           and u.get("pk") not in owners]
+    return sorted(out, key=lambda u: (not u.get("is_superuser"), str(u.get("username") or "")))
+
+
+def mfa_row(u: dict, now: datetime) -> list[dict]:
+    return [*user_row(u, now)[:1], cell("beheerder" if u.get("is_superuser") else "gebruiker",
+                                         "err" if u.get("is_superuser") else "warn"), *user_row(u, now)[1:]]
 
 
 def version_field(v: dict) -> dict:
@@ -315,6 +338,23 @@ class Authentik(Integration):
         rows = (data.get("results") or []) if isinstance(data, dict) else []
         return [u for u in rows if isinstance(u, dict)]
 
+    async def mfa_owners(self) -> set | None:
+        """De accounts met minstens één tweede factor (ronde 16 nr. 2), of None als het token de authenticators niet
+        mag zien (recht view_totpdevice en de andere soorten)."""
+        owners: set = set()
+        seen = False
+        for path in MFA_PATHS:
+            try:
+                data = await self.get(path, page_size=MAX_DEVICES)
+            except Forbidden:
+                return None
+            except IntegrationError:  # 404: deze soort bestaat niet in deze versie
+                continue
+            seen = True
+            rows = data.get("results") if isinstance(data, dict) else data
+            owners |= {device_owner(d) for d in (rows or []) if isinstance(d, dict)} - {None}
+        return owners if seen else None
+
     async def failed_tasks(self) -> list[dict] | None:
         """De mislukte systeemtaken (ronde 14 nr. 6), nieuwste eerst, of None als het token ze niet mag zien of deze
         versie ze niet kent."""
@@ -415,9 +455,10 @@ class Authentik(Integration):
         # Eerst de velden (die vullen ook de cache van de logins van 24 uur), dan de rest tegelijk.
         v, fields = await self._fields()
         (workers, outposts, certs, tasks, users, apps, logins, failed,
-         day_failed) = await self._all(self.workers(), self.outposts(), self.certificates(), self.failed_tasks(),
-                                       self.users(), self.applications(), self.recent_events("login"),
-                                       self.failed_events(), self.day_events("login_failed"))
+         day_failed, owners) = await self._all(self.workers(), self.outposts(), self.certificates(),
+                                               self.failed_tasks(), self.users(), self.applications(),
+                                               self.recent_events("login"), self.failed_events(),
+                                               self.day_events("login_failed"), self.mfa_owners())
         now = datetime.now(timezone.utc)
         rows = []
         for o, h in outposts:
@@ -448,6 +489,15 @@ class Authentik(Integration):
             info.insert(len(fields), field("beheerders", len(admins)))
             sections.append({"kind": "table", "title": "beheerders", "columns": ["account", "laatste login"],
                              "empty": "Geen beheerders gevonden.", "rows": [user_row(u, now) for u in admins]})
+            bare = without_mfa(users, owners) if owners is not None else None
+            if bare is not None:
+                admins_bare = sum(1 for u in bare if u.get("is_superuser"))
+                info.insert(len(fields) + 1, field("zonder 2FA", len(bare),
+                                                   "err" if admins_bare else "warn" if bare else "ok"))
+            if bare:
+                sections.append({"kind": "table", "title": "zonder tweede factor",
+                                 "columns": ["account", "rol", "laatste login"], "filter": len(bare) > 10,
+                                 "rows": [mfa_row(u, now) for u in bare]})
             if idle:
                 sections.append({"kind": "table", "title": f"actief, maar {IDLE_DAYS} dagen niet ingelogd",
                                  "columns": ["account", "laatste login"], "filter": len(idle) > 10,

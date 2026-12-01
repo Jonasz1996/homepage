@@ -184,6 +184,11 @@ Het mini dashboard toont ook wie **beheerder** (superuser) is, met de laatste lo
 **90 dagen niet inlogden** (of nooit). Een vergeten account met een wachtwoord is een risico: zet het uit in Authentik
 (Directory → Users → Deactivate). Serviceaccounts tellen niet mee.
 
+Accounts **zonder tweede factor** (geen TOTP, WebAuthn/passkey, Duo, sms of e-mail; herstelcodes tellen niet) staan
+in een eigen tabel, beheerders eerst en in het rood. Het veld *zonder 2FA* is rood zodra een beheerder er geen heeft.
+Leg een tweede factor op met een *Authenticator Validation*-stap in je login-flow, of laat het account er zelf een
+toevoegen (User settings → MFA Devices).
+
 Het venster stelt zijn vragen aan Authentik tegelijk (hoogstens 4), zodat het snel opent, ook met veel outposts of
 gebeurtenissen.
 
@@ -197,6 +202,7 @@ weg; de rest van de tegel blijft werken.
 |---|---|
 | geen (elk geldig token) | versie, en of de API antwoordt (check *API van de tegel*) |
 | `authentik_core.view_user` | aantal actieve gebruikers, de beheerders en de accounts die 90 dagen niet inlogden |
+| `authentik_stages_authenticator_totp.view_totpdevice` en `authentik_stages_authenticator_webauthn.view_webauthndevice` (en voor Duo, sms en e-mail hetzelfde) | de accounts zonder tweede factor |
 | `authentik_events.view_event` | (mislukte) logins van 24 uur, de laatste logins, mislukte logins per IP, rood bij een aanval |
 | `authentik_outposts.view_outpost` | outposts en of ze verbonden zijn, rood als er een wegvalt |
 | `authentik_crypto.view_certificatekeypair` | certificaten in het mini dashboard en in Tokenverval |
