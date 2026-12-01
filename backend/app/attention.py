@@ -141,7 +141,7 @@ async def services(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
         if not exp or maint(sid) or sid in down or svcs[sid].check.get("cert_notify") is False:
             continue
         days = (exp - now).total_seconds() / 86400
-        if days > CERT_DAYS:
+        if days > (svcs[sid].check.get("cert_days") or CERT_DAYS):
             continue
         level = "err" if days <= 3 else "warn"
         when = "is verlopen" if days < 0 else f"verloopt over {_days(int(days))}" if days >= 1 else "verloopt vandaag"

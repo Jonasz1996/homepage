@@ -85,6 +85,8 @@ class CheckIn(BaseModel):
     # Home Assistant, n8n). Het adres kan een geheim bevatten: het gaat niet mee in een export.
     webhook: str | None = Field(default=None, max_length=500)
     cert_notify: bool | None = None
+    # Ronde 26 nr. 3: zoveel dagen voor het verloopt een melding (standaard 14); 3 dagen ervoor wordt het rood.
+    cert_days: int | None = Field(default=None, ge=4, le=90)
     paused: bool | None = None
     # false = via de naam (DNS en NPM) checken, ook als NPM het IP erachter kent (monitoring/routes.py).
     direct: bool | None = None

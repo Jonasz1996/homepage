@@ -72,3 +72,46 @@ async def test_webpush_volgt_nachtrust(authed):
     await wp_notify({"title": "Schijf 90% vol", "level": "warn", "source": "capaciteit"})
     await wp_run(svc)
     assert svc.to(a)[-1]["title"] == "Schijf 90% vol"
+
+
+def test_cert_days_default_and_custom():
+    from app.monitoring.engine import cert_days
+    assert cert_days(None) == 14 and cert_days({"cert_days": 30}) == 30 and cert_days({"cert_days": 2}) == 14
+
+
+async def test_certificaatdrempel_per_check(authed):
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from app.models import Notification
+    from app.models import Service as Svc
+    from app.monitoring.checks import Outcome
+    from app.monitoring.engine import record
+
+    from .test_ntfy import _db
+    page = (await authed.post("/api/pages", json={"name": "c"})).json()
+    group = (await authed.post("/api/groups", json={"page_id": page["id"], "name": "g"})).json()
+    out = {}
+    for name, extra in (("Dertig", {"cert_days": 30}), ("Standaard", {})):
+        r = await authed.post("/api/services", json={"group_id": group["id"], "name": name,
+                                                     "check": {"type": "http", "target": "https://x.example", **extra}})
+        assert r.status_code == 201, r.text
+        out[name] = r.json()["id"]
+    r = await authed.post("/api/services", json={"group_id": group["id"], "name": "Fout",
+                                                 "check": {"type": "http", "target": "https://x.example",
+                                                           "cert_days": 200}})
+    assert r.status_code == 422
+    now = datetime.now(timezone.utc)
+    agen, db = await _db()
+    for sid in out.values():
+        await record(db, await db.get(Svc, sid), Outcome(True, 10.0, 200, cert_expires=now + timedelta(days=20)), now)
+    await db.commit()
+    titles = [n.title for n in (await db.execute(select(Notification))).scalars()]
+    await agen.aclose()
+    assert any("Dertig" in t and "Certificaat" in t for t in titles)
+    assert not any("Standaard" in t and "Certificaat" in t for t in titles)
+    items = (await authed.get("/api/attention")).json()
+    items = items.get("items", items) if isinstance(items, dict) else items
+    names = " ".join(i.get("title", "") for i in items)
+    assert "Certificaat van Dertig" in names and "Certificaat van Standaard" not in names
