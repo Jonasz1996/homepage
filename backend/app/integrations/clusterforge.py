@@ -99,6 +99,20 @@ def score_text(c: dict) -> str:
     return f"{c['score']} {c.get('grade') or ''}".strip()
 
 
+def node_row(n: dict, href: str | None = None) -> list[dict]:
+    """Eén node in de tabel van een cluster: zelfde betekenis als de velden van een nodetegel."""
+    online = n.get("online")
+    return [
+        cell(str(n.get("hostname") or n.get("id"))[:80], None, href or None),
+        cell("onderhoud" if n.get("maintenance") else "ja" if online else "nee",
+             None if n.get("maintenance") else "ok" if online else "err"),
+        cell(n.get("status_label") or n.get("status") or "—", node_level(n)),
+        cell(n.get("role") or "—"),
+        cell(updates_text(n), "warn" if n.get("updates_security") else None),
+        cell("nodig" if n.get("reboot_required") else "nee", "warn" if n.get("reboot_required") else None),
+    ]
+
+
 class ClusterForge(Integration):
     name = "clusterforge"
     label = "ClusterForge"
@@ -230,6 +244,22 @@ class ClusterForge(Integration):
         if not isinstance(data, list):
             raise IntegrationError("Geen lijst van nodes van ClusterForge")
         return [n for n in data if isinstance(n, dict) and n.get("id")]
+
+    async def _cluster_nodes(self, c: dict) -> list[dict]:
+        """Ronde 12 nr. 3: de nodes van dit cluster als tabel. Kent ClusterForge /nodes niet (of lukt het niet), dan
+        blijft de tabel weg: de rest van het mini dashboard mag daar niet op stuklopen."""
+        try:
+            rows = await self.nodes()
+        except IntegrationError:
+            return []
+        if rows is None:
+            return []
+        ids = {str(c.get(k)) for k in ("id", "slug") if c.get(k)}
+        mine = sorted((n for n in rows if str(n.get("cluster_id") or "") in ids),
+                      key=lambda n: str(n.get("hostname") or n.get("id")).lower())
+        return [{"kind": "table", "title": "nodes", "columns": ["node", "online", "status", "rol", "updates", "herstart"],
+                 "empty": "Geen nodes in dit cluster (of het token ziet ze niet).",
+                 "rows": [node_row(n, self.link(n.get("url"))) for n in mine]}]
 
     async def node(self, key: str | None = None) -> dict:
         key = (key or self.node_key).lower()
@@ -416,6 +446,7 @@ class ClusterForge(Integration):
                 {"kind": "table", "title": "VIP's", "columns": ["adres", "node"], "empty": "Geen VIP.",
                  "rows": [[cell(v.get("address")), cell(v.get("owner") or "geen node", None if v.get("owner") else "err")]
                           for v in c.get("vips") or []]},
+                *await self._cluster_nodes(c),
             ]}
         o = await self.overview()
         cl = sorted(o.get("clusters") or [], key=lambda c: (c.get("ok", True), str(c.get("name") or "").lower()))
