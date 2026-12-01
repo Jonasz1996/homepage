@@ -468,3 +468,28 @@ async def test_rabbitmq():
     out = await _check("rabbitmq", _reply(b"HTTP/1.1 400 Bad Request\r\n\r\n", 8))
     assert not out.ok and "AMQP" in out.error
     assert target_for({"type": "rabbitmq"}, "http://mq.lan:15672") == "mq.lan:5672"
+
+
+# --- SQL Server (ronde 18 nr. 3) -----------------------------------------------------------------------------
+
+def _tds_reply(major=16, minor=0, build=4135, kind=0x04) -> bytes:
+    data = struct.pack("!BBHH", major, minor, build, 0) + b"\x02"
+    payload = struct.pack("!BHH", 0x00, 11, 6) + struct.pack("!BHH", 0x01, 17, 1) + b"\xff" + data
+    return struct.pack("!BBHHBB", kind, 0x01, 8 + len(payload), 0, 1, 0) + payload
+
+
+async def test_sqlserver():
+    seen = []
+
+    async def handler(reader, writer):
+        head = await reader.readexactly(8)
+        seen.append(head[0])
+        await reader.readexactly(struct.unpack("!H", head[2:4])[0] - 8)
+        writer.write(_tds_reply())
+    out = await _check("sqlserver", handler)
+    assert out.ok and out.note == "SQL Server 2022 (16.0.4135)" and seen == [0x12]
+    assert (await _check("sqlserver", _reply(_tds_reply(99, 1, 2), 8))).note == "SQL Server 99.1.2"
+    out = await _check("sqlserver", _reply(_tds_reply(kind=0x01), 8))
+    assert not out.ok and "SQL Server" in out.error
+    assert protocols.tds_prelogin()[0] == 0x12
+    assert target_for({"type": "sqlserver"}, "http://sql.lan") == "sql.lan:1433"

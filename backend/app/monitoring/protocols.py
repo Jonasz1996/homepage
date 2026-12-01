@@ -17,13 +17,13 @@ from .checks import Outcome, _seconds, _short, _ssl_expiry, endpoint_of, tls_con
 
 # De standaardpoort per soort: het doel mag dan alleen een host zijn.
 PORTS = {"redis": 6379, "postgres": 5432, "mysql": 3306, "mqtt": 1883, "minecraft": 25565, "mongodb": 27017,
-         "rabbitmq": 5672}
+         "rabbitmq": 5672, "sqlserver": 1433}
 # Met tls (Redis met TLS, MQTTS op 8883): een andere standaardpoort.
 TLS_PORTS = {"redis": 6379, "mqtt": 8883}
 WEBSOCKET = "websocket"
 KINDS = (*PORTS, WEBSOCKET)
 NAMES = {"redis": "Redis", "postgres": "PostgreSQL", "mysql": "MySQL/MariaDB", "mqtt": "MQTT",
-         "minecraft": "Minecraft", "mongodb": "MongoDB", "rabbitmq": "RabbitMQ", WEBSOCKET: "websocket"}
+         "minecraft": "Minecraft", "mongodb": "MongoDB", "rabbitmq": "RabbitMQ", "sqlserver": "SQL Server", WEBSOCKET: "websocket"}
 # Zoveel van een antwoord lezen, hoogstens (de statuspagina van Minecraft heeft een icoon in base64).
 MAX_REPLY = 256_000
 LOGIN = "vraagt een login (draait wel)"
@@ -323,6 +323,45 @@ async def rabbitmq(reader, writer, _host: str, _port: int) -> str | None:
     return product[:80] or None
 
 
+# --- SQL Server (ronde 18 nr. 3): TDS PRELOGIN --------------------------------------------------------------------
+
+SQL_RELEASES = {17: "2025", 16: "2022", 15: "2019", 14: "2017", 13: "2016", 12: "2014", 11: "2012"}
+
+
+def tds_prelogin() -> bytes:
+    """Een PRELOGIN-pakket: versie, geen versleuteling, geen instantie, thread-id en MARS."""
+    options = [(0x00, b"\x00" * 6), (0x01, b"\x02"), (0x02, b"\x00"), (0x03, b"\x00" * 4), (0x04, b"\x00")]
+    offset, heads, data = len(options) * 5 + 1, b"", b""
+    for token, value in options:
+        heads += struct.pack("!BHH", token, offset + len(data), len(value))
+        data += value
+    payload = heads + b"\xff" + data
+    return struct.pack("!BBHHBB", 0x12, 0x01, 8 + len(payload), 0, 1, 0) + payload
+
+
+def tds_version(payload: bytes) -> str | None:
+    """De versie uit het PRELOGIN-antwoord, bv. "SQL Server 2022 (16.0.4135)"."""
+    i = 0
+    while i + 5 <= len(payload) and payload[i] != 0xFF:
+        token, offset, length = struct.unpack("!BHH", payload[i:i + 5])
+        if token == 0x00 and length >= 4 and offset + 4 <= len(payload):
+            major, minor, build = struct.unpack("!BBH", payload[offset:offset + 4])
+            release = SQL_RELEASES.get(major)
+            return f"SQL Server {release} ({major}.{minor}.{build})" if release else f"SQL Server {major}.{minor}.{build}"
+        i += 5
+    return None
+
+
+async def sqlserver(reader, writer, _host: str, _port: int) -> str | None:
+    writer.write(tds_prelogin())
+    await writer.drain()
+    head = await _read(reader, 8)
+    kind, _, size = struct.unpack("!BBH", head[:4])
+    if kind != 0x04 or not 8 < size <= 4096:
+        raise ProtocolError("Geen SQL Server-antwoord")
+    return tds_version(await _read(reader, size - 8))
+
+
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -398,7 +437,8 @@ async def check_websocket(target: str, check: dict) -> Outcome:
 
 Talk = Callable[[asyncio.StreamReader, asyncio.StreamWriter, str, int], Awaitable[str | None]]
 TALK: dict[str, Talk] = {"redis": redis, "postgres": postgres, "mysql": mysql, "mqtt": mqtt, "minecraft": minecraft,
-                         "mongodb": mongodb, "rabbitmq": rabbitmq}
+                         "mongodb": mongodb, "rabbitmq": rabbitmq,
+                         "sqlserver": sqlserver}
 
 
 async def check_protocol(kind: str, target: str, check: dict) -> Outcome:
