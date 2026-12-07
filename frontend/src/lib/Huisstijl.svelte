@@ -78,9 +78,11 @@
   }
 
   let aan = $derived(cfg?.plugins?.huisstijl)
+  // Alleen een kleur of naam die nog niet bewaard is, vraagt bij sluiten om bevestiging (de rest bewaart meteen).
+  const unsaved = () => !!cfg && aan && (accent !== (cfg.accent || '#aaaaaa') || titel.trim() !== (cfg.titel || ''))
 </script>
 
-<Modal title="huisstijl" onclose={close}>
+<Modal title="huisstijl" onclose={close} guard={unsaved}>
   <h3 class="h">Plugins</h3>
   <ul class="pl">
     {#each plugins as p (p.key)}
