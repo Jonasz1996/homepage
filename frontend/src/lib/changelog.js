@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 266,
+    datum: '2026-12-07',
+    titel: 'Zoekbalk voor het web (plugin)',
+    items: ['Nieuwe plugin Webzoeken: naast het zoekveld (dat met Ctrl+K of / in al je apps, notities, cronjobs en meer zoekt) staat een eigen zoekbalk voor het web. Enter opent je zoekmachine in een nieuw tabblad; welke zoekmachine (DuckDuckGo, Google, Startpage of je eigen SearXNG) kies je in Instellingen → Weergave. ?vraag in het gewone zoekveld blijft ook werken.'],
+    instellen: [],
+  },
+  {
     nr: 265,
     datum: '2026-12-07',
     titel: 'Live status per tegel via Zabbix en ClusterForge (plugin)',

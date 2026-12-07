@@ -7,6 +7,7 @@
   import { byId, resolve } from './windows.js'
   import AttentionStrip from './AttentionStrip.svelte'
   import WidgetRij from './WidgetRij.svelte'
+  import WebZoek from './WebZoek.svelte'
   import Card from './Card.svelte'
   import OutsideDialog from './OutsideDialog.svelte'
   import PageView, { endDrag, newPage } from './PageView.svelte'
@@ -20,7 +21,7 @@
   import { loadWall } from './wall.js'
   import { loadThema } from './thema.js'
   import { loadHuisstijl } from './huisstijl.svelte.js'
-  import { loadPlugins } from './plugins.svelte.js'
+  import { loadPlugins, plug } from './plugins.svelte.js'
   import { statusChanges } from './announce.js'
 
   // Het hoofdscherm. De onderdelen staan elk in een eigen bestand; de gedeelde toestand in dash.svelte.js en welke
@@ -279,7 +280,7 @@
           {#each recent as r (r)}<button class="mini" onmousedown={(e) => e.preventDefault()} onclick={() => (query = r)}>{r}</button>{/each}
           <button class="mini wis" title="Recente zoekopdrachten wissen" onmousedown={(e) => e.preventDefault()} onclick={() => (recent = clearRecent())}>wis</button>
         </div>
-      {/if}</div>{/if}
+      {/if}</div>{#if plug.webzoek}<WebZoek />{/if}{/if}
     </div>
     {#if dash.statusLost && !dash.offline}
       <div class="offline" role="alert">
