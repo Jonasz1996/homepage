@@ -28,7 +28,7 @@ ACK_KEY = "attention_ack"
 RANK = {"err": 0, "warn": 1, "info": 2}
 # Bij gelijke ernst: wat het meeste stuk kan maken eerst.
 AREAS = ("services", "checks", "back-ups", "cluster", "hardware", "opslag", "netwerk", "homepage", "zabbix", "cron", "updates",
-         "certificaten", "domeinen", "integraties", "publiek", "beveiliging", "apparaten", "snapshots", "onderhoud")
+         "certificaten", "domeinen", "integraties", "cloud", "publiek", "beveiliging", "apparaten", "snapshots", "onderhoud")
 CERT_DAYS = 14
 MAX_PER_AREA = 8
 UPDATE_RUN_DAYS = 7
@@ -1147,10 +1147,28 @@ async def node_schijf(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
                  " ".join(probs), {"window": "health", "tab": "homepage"}, sig="schijf")]
 
 
+async def cloud_quota(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Plugin Cloud-apps (Jonas, 2026-12-07): een veld van een cloud-API boven zijn drempel (bijna op, veel bounces of
+    bedreigingen). Alleen rood: oranje staat al op het kaartje Cloud."""
+    from . import plugins
+    from .routers import widgets
+
+    if not await plugins.enabled(db, "cloudapps"):
+        return []
+    out = []
+    for t in await widgets.cloud_tiles(db):
+        bad = [f for f in t["fields"] if f.get("level") == "err"]
+        if bad:
+            text = " · ".join(f"{f.get('label')}: {widgets._short(f.get('value'))}" for f in bad)
+            out.append(item(f"cloud:{t['id']}", "err", "cloud", f"{t['name']}: quotum of drempel bereikt", text,
+                            {"window": "detail", "service_id": t["id"]}, sig=",".join(str(f.get("label")) for f in bad)))
+    return _cap(out, "cloud", "Nog {n} cloud-API's boven hun drempel", {"window": "api"})
+
+
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, node_klok, node_schijf)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, node_klok, node_schijf, cloud_quota)
 
 
 log = logging.getLogger("homepage.aandacht")

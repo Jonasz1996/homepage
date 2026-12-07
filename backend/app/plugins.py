@@ -32,6 +32,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                   "Tegels opruimen geef je tegels zonder icoon er in één keer een.", True),
     "pwa": ("App installeren", "Het dashboard als app op je gsm of pc (PWA): Instellingen → App installeren, en op je gsm "
             "een knop bovenaan zolang de app nog niet geïnstalleerd is.", True),
+    "cloudapps": ("Cloud-apps", "Cloudflare, Brevo, CrowdSec en je eigen bronnen (API-beheer, categorie Cloud): een "
+                  "kaartje Cloud in de widgetrij en Aandacht zodra een quotum of drempel bereikt is.", True),
 }
 
 

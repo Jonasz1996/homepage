@@ -1,7 +1,7 @@
 <script>
   import { untrack } from 'svelte'
   import { api, withReauth } from './api.js'
-  import { FORMATS, SHOW, fieldValue, guess, lastKey, level, pick, starred } from './apicalls.js'
+  import { FORMATS, SHOW, fieldValue, graphqlRead, guess, lastKey, level, pick, starred } from './apicalls.js'
   import { ask } from './dialog.svelte.js'
   import { value } from './format.js'
   import JsonTree from './JsonTree.svelte'
@@ -27,7 +27,9 @@
   let busy = $state(false)
   let msg = $state('')
 
-  $effect(() => { if (method !== 'GET') show = 'action' })
+  // Iets anders dan GET verandert iets: een knop. Behalve een GraphQL-query, die alleen leest.
+  let writes = $derived(method !== 'GET' && !graphqlRead(method, path, body))
+  $effect(() => { if (writes) show = 'action' })
 
   const dict = (rs) => Object.fromEntries(rs.filter((r) => r.k.trim()).map((r) => [r.k.trim(), r.v]))
   function draft() {
@@ -40,7 +42,7 @@
   }
 
   async function tryIt() {
-    if (method !== 'GET' && !(await ask(`Dit voert de ${method}-call echt uit op ${conn.name}. Doorgaan?`, { ok: 'Uitvoeren', danger: true }))) return
+    if (writes && !(await ask(`Dit voert de ${method}-call echt uit op ${conn.name}. Doorgaan?`, { ok: 'Uitvoeren', danger: true }))) return
     busy = true
     error = ''
     try {
@@ -132,7 +134,7 @@
     <button class="btn" onclick={tryIt} disabled={busy}>▶ probeer</button>
   </div>
   <p class="hint">Pad achter het adres van de API. <code>{'{node}'}</code> en andere <code>{'{namen}'}</code> komen uit de instellingen van de tegel.
-    {#if method !== 'GET'}Iets anders dan GET is altijd een knop in het mini dashboard, en vraagt een recente 2FA.{/if}</p>
+    {#if writes}Iets anders dan GET is altijd een knop in het mini dashboard, en vraagt een recente 2FA (behalve een GraphQL-query naar …/graphql, die alleen leest).{/if}</p>
 
   <details class="more" open={query.length + headers.length > 0 || (method !== 'GET' && !!body)}>
     <summary>parameters, headers{method !== 'GET' ? ' en body' : ''}</summary>
@@ -157,7 +159,7 @@
   <div class="showrow">
     <span class="lbl">waar</span>
     {#each Object.entries(SHOW) as [k, label]}
-      <label class="chk"><input type="radio" bind:group={show} value={k} disabled={method !== 'GET' && k !== 'action'} /> {label}</label>
+      <label class="chk"><input type="radio" bind:group={show} value={k} disabled={writes && k !== 'action'} /> {label}</label>
     {/each}
     {#if show === 'action'}<label class="chk"><input type="checkbox" bind:checked={confirm} /> eerst bevestigen</label>{/if}
   </div>
