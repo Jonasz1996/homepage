@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 268,
+    datum: '2026-12-07',
+    titel: 'Iconen raden voor nieuwe en bestaande tegels (plugin)',
+    items: ['Nieuwe plugin Iconen raden: een nieuwe tegel uit NPM krijgt het icoon dat bij zijn naam past (pve2 → Proxmox, plex-01 → Plex, ...), een clustertegel van ClusterForge het icoon van wat erin draait (bv. PostgreSQL). In Tegels opruimen → iconen raden geef je alle tegels zonder icoon er in één keer een (met een versie, terug te zetten).'],
+    instellen: ['Nieuwe tegels uit NPM zet je aan in Tegels opruimen → vanzelf; de clustertegels komen al vanzelf uit ClusterForge.'],
+  },
+  {
     nr: 267,
     datum: '2026-12-07',
     titel: 'Andere tegels per Authentik-groep (plugin)',

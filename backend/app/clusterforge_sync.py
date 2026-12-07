@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import icoonraden, plugins
 from .db import ensure_state
 from .deps import notify
 from .integrations import IntegrationError, build
@@ -120,7 +121,8 @@ def merge_tags(s: Service, want: list[str]) -> None:
     s.config = {**(s.config or {}), CF_TAGS: want}
 
 
-def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None) -> tuple[dict, dict]:
+def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None,
+             raden: bool = False) -> tuple[dict, dict]:
     """(groepen {sleutel: naam}, tegels {merk: {...}}) zoals ClusterForge ze nu ziet."""
     groups: dict[str, str] = {}
     tiles: dict[str, dict] = {}
@@ -134,7 +136,10 @@ def _desired(integ: ClusterForge, clusters: list[dict], nodes: list[dict] | None
         kind = " · ".join(x for x in (c.get("type"), c.get("environment")) if x)
         tiles[f"cluster:{cid}"] = {"group": cid, "name": str(c.get("name") or c.get("slug"))[:80],
                                    "url": integ.link(c.get("url")), "description": f"cluster{' · ' + kind if kind else ''}",
-                                   "config": {"cluster": str(c.get("slug") or cid)}, "icon": "mdi-server-network",
+                                   "config": {"cluster": str(c.get("slug") or cid)},
+                                   # Plugin Iconen raden: het icoon van wat er draait (postgres, mariadb, ...).
+                                   "icon": (icoonraden.guess(c.get("type"), c.get("slug"), c.get("name")) if raden
+                                            else None) or "mdi-server-network",
                                    "order": (0, ""), "tags": cf_tags(slugs[cid], envs[cid])}
     for n in nodes or []:
         cid = str(n.get("cluster_id") or "")
@@ -355,7 +360,7 @@ async def sync(db: AsyncSession, http, force: bool = False) -> dict:  # noqa: C9
     value["soc"] = soc_state(await integ.soc_or_none(), integ)
     soc_notify(db, prev_soc, value["soc"], value.get("service_id"))
 
-    groups_want, tiles_want = _desired(integ, clusters, nodes)
+    groups_want, tiles_want = _desired(integ, clusters, nodes, await plugins.enabled(db, "autoicoon"))
     value["incidenten"] = incident_attention(clusters)
     value["vip"], moved = failovers(value.get("vip") or {}, clusters)
     if moved:

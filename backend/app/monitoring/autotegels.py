@@ -74,8 +74,12 @@ async def add_npm_hosts(db: AsyncSession, npm: Service, hosts: list[tuple[str, s
         return 0
     pos = (await db.execute(select(func.coalesce(func.max(Service.position), -1))
                             .where(Service.group_id == group.id))).scalar_one() + 1
+    from .. import icoonraden, plugins
+
+    raden = await plugins.enabled(db, "autoicoon")
     for name, url in hosts:
-        db.add(Service(group_id=group.id, name=name[:80], url=url[:500], icon=f"{name.lower()}.png", position=pos,
+        icon = (icoonraden.guess(name, url) if raden else None) or f"{name.lower()}.png"
+        db.add(Service(group_id=group.id, name=name[:80], url=url[:500], icon=icon, position=pos,
                        type="link", config={"auto_npm": datetime.now(timezone.utc).date().isoformat()},
                        check={"type": "http", "interval": 60}))
         pos += 1
