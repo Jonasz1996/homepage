@@ -10,6 +10,7 @@
   let open = $state('')
 
   async function load() {
+    if (dash.viewer) return
     try { items = (await api('/widgetrij')).items || [] } catch { items = [] }
   }
 
