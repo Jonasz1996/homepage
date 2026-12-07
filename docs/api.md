@@ -83,6 +83,7 @@ dat hier niet staat.
 | `/api/thema` | Het thema (kleuren) van cssthema, als dat aan staat. |
 | `/api/achtergrond` | De achtergrond van het dashboard. |
 | `/api/huisstijl` | Logo, naam en accentkleur (plugin Huisstijl); het logo onder `/api/huisstijl/logo/<sha>`. |
+| `/api/plugins` | Welke plugins aan staan (Instellingen → Huisstijl), voor de Live status op de tegels. |
 | `/api/klokweer` | Klok en weer bovenaan, als dat aan staat. |
 
 Een fout of verlopen token geeft 401 en telt als mislukte poging per IP (te veel: 429). Alles wat schrijft, of niet in

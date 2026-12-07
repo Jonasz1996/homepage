@@ -4,6 +4,7 @@
   import { dash } from './dash.svelte.js'
   import Modal from './Modal.svelte'
   import { applyHuisstijl } from './huisstijl.svelte.js'
+  import { loadPlugins } from './plugins.svelte.js'
   import { hexToRgb, rgbToHex, PALET } from './huisstijl.js'
   import { shrink } from './wall.js'
 
@@ -69,6 +70,8 @@
     try {
       plugins = await withReauth(() => api(`/plugins/${p.key}`, { method: 'PUT', body: { aan: !p.aan } }))
       fill(await api('/huisstijl'))
+      loadPlugins()
+      window.dispatchEvent(new Event('hp:widgets'))
     } catch (e) { error = e.message }
   }
 

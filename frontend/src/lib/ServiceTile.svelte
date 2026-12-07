@@ -2,6 +2,8 @@
   import { value } from './format.js'
   import { iconIsMono, iconUrl } from './icons.js'
   import { dash } from './dash.svelte.js'
+  import { plug } from './plugins.svelte.js'
+  import { liveLevel, withLive } from './livestatus.js'
 
   let { service, status = null, widget = null, updates = null, zbx = null, editing = false, onedit, ondetail, dragging = false, dropBefore = false, ...events } = $props()
 
@@ -39,8 +41,12 @@
   let doubt = $derived(status?.status === 'up' && status?.fail_count > 0)
   // De status zelf kon het dashboard al 2 keer niet ophalen: de kleur van de tegel is dan oud, dus grijs.
   let lost = $derived(dash.statusLost && !!service.check?.type)
-  let health = $derived(lost ? 'lost' : maint ? 'maint' : paused ? 'paused' : status?.stale ? 'stale' : doubt ? 'doubt'
+  let own = $derived(lost ? 'lost' : maint ? 'maint' : paused ? 'paused' : status?.stale ? 'stale' : doubt ? 'doubt'
     : status?.status || (service.check?.type ? 'unknown' : null))
+  // Plugin Live status: Zabbix of ClusterForge kleurt de tegel mee (ook een tegel zonder eigen check).
+  let live = $derived(plug.livestatus ? liveLevel(service, zbx, widget) : null)
+  let health = $derived(withLive(own, live))
+  let liveDown = $derived(health === 'down' && own !== 'down')
   let uptime = $derived(status?.uptime_24h == null ? null : status.uptime_24h * 100)
   // Check van buitenaf (Netwerk → check van buitenaf): een bolletje op elke tegel in de lijst. De tekst alleen als de rest
   // van de tegel niets zegt: thuis bereikbaar, of geen check van thuis uit.
@@ -108,6 +114,7 @@
   rel="noopener noreferrer"
   draggable={editing}
   title={[service.description || host || service.name, health && stateLabel[health], status?.last_error,
+          live && `${live.bron}: ${live.level === 'err' ? live.why || 'probleem' : 'in orde'}`,
           uptime != null && `uptime 24 u ${pct(uptime)}`, status?.redirected_to && `verwijst door naar ${status.redirected_to}`, vbTitle]
     .filter(Boolean).join(' · ')}
   onclick={click}
@@ -129,7 +136,7 @@
       {#if health === 'up' || health === 'unknown'}<span class="sr-only">{stateLabel[health]}, </span>{/if}
       {#if health === 'lost'}<span class="ps">status onbekend</span>
       {:else if maint}<span class="mt">{service.config?.cf_onderhoud ? 'onderhoud (ClusterForge)' : `onderhoud tot ${until(status.maintenance_until)}`}</span>
-      {:else if health === 'down'}<span class="downtxt">down</span>{#if status?.cause}<span class="cause">via {status.cause}</span>{/if}
+      {:else if health === 'down'}<span class="downtxt">down</span>{#if liveDown}<span class="cause" title={live.why}>via {live.bron}</span>{:else if status?.cause}<span class="cause">via {status.cause}</span>{/if}
       {:else if health === 'paused'}<span class="ps">gepauzeerd</span>
       {:else if health === 'stale'}<span class="ps">check loopt niet</span>
       {:else if health === 'doubt'}<span class="dt" title={status.last_error}>twijfel ({status.fail_count}/{status.down_after || 3})</span>

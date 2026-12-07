@@ -2037,6 +2037,8 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   const win = page.getByRole('dialog', { name: 'huisstijl' })
   await expect(win.getByLabel('Plugin Huisstijl')).toBeChecked()
   await expect(win.getByLabel('Plugin Loginscherm')).toBeChecked()
+  await expect(win.getByLabel('Plugin Widgets')).toBeChecked()
+  await expect(win.getByLabel('Plugin Live status')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
