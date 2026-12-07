@@ -18,6 +18,8 @@
         return { tab: m.tab, data: dash.att, onfix: (f) => dash.openFix(f), onchanged: (d) => (dash.att = d), onclose: close }
       case 'history':
         return { tab: m.tab, onclose: close }
+      case 'zoeken':
+        return { q: m.q, onclose: close }
       case 'network':
         return { initialTab: m.tab, initialQuery: m.q, onclose: close, onchanged: (d) => (dash.net = d) }
       case 'apis':

@@ -1,6 +1,8 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import { dash } from './dash.svelte.js'
+  import { plug } from './plugins.svelte.js'
 
   // Plugin Webzoeken (Jonas, 2026-12-07): een eigen zoekbalk voor het web naast het gewone zoekveld (dat zoekt in je
   // apps, Ctrl+K). De zoekmachine kies je in Instellingen → Weergave. Pas bij Enter opent de browser de zoekmachine;
@@ -16,13 +18,15 @@
     e.preventDefault()
     const t = term.trim()
     if (!t) return
-    window.open(`${engine.url}${encodeURIComponent(t)}`, '_blank', 'noopener,noreferrer')
+    // Plugin Zoeken: via de homepage zelf, met de resultaten in een eigen venster.
+    if (plug.zoeken) dash.open('zoeken', { q: t })
+    else window.open(`${engine.url}${encodeURIComponent(t)}`, '_blank', 'noopener,noreferrer')
     term = ''
   }
 </script>
 
 <form class="web" role="search" onsubmit={go}>
-  <input class="search" type="search" bind:value={term} placeholder="Op het web zoeken ({engine.naam})"
+  <input class="search" type="search" bind:value={term} placeholder={plug.zoeken ? 'Op het web zoeken (via de homepage)' : `Op het web zoeken (${engine.naam})`}
     aria-label="Webzoekbalk" autocomplete="off" enterkeyhint="search" />
 </form>
 
