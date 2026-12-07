@@ -2072,9 +2072,18 @@ test('widgets: kaartjes kiezen en de rij bovenaan', async () => {
   await expect(win.getByText('Opgeslagen.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
+  // Hier is niets ingesteld (geen Proxmox of PBS): de rij toont dan niets. Met een antwoord zoals bij Jonas wel.
   const rij = page.getByRole('region', { name: 'Widgets' })
+  await expect(rij).toHaveCount(0)
+  await page.route('**/api/widgetrij', (r) => r.fulfill({ json: { items: [
+    { key: 'backups', title: 'Back-ups', level: 'warn', text: '9 van 10 in orde', rows: [{ t: 'nas', s: 'geen back-up', level: 'warn' }] },
+    { key: 'zabbix', title: 'Zabbix', level: null, text: 'Geen Zabbix-tegel ingesteld', rows: [], leeg: true }] } }))
+  await page.reload()
   await expect(rij.getByText('Back-ups', { exact: true })).toBeVisible()
   await expect(rij.getByText('Zabbix', { exact: true })).toHaveCount(0)
+  await rij.getByRole('button', { name: /Back-ups/ }).click()
+  await expect(rij.getByText('geen back-up')).toBeVisible()
+  await page.unroute('**/api/widgetrij')
   // Terug naar alles, zoals voor de andere tests.
   await menu('Instellingen', 'Widgets')
   for (const k of ['ClusterForge', 'Zabbix', 'NAS', 'Weer', 'Agenda']) await win.getByLabel(`Widget ${k}`).check()
