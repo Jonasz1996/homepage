@@ -6,6 +6,7 @@
   import { dash } from './dash.svelte.js'
   import { byId, resolve } from './windows.js'
   import AttentionStrip from './AttentionStrip.svelte'
+  import WidgetRij from './WidgetRij.svelte'
   import Card from './Card.svelte'
   import OutsideDialog from './OutsideDialog.svelte'
   import PageView, { endDrag, newPage } from './PageView.svelte'
@@ -294,7 +295,7 @@
       </div>
     {/if}
     <KlokWeer />
-    {#if !dash.viewer}<AttentionStrip />{/if}
+    {#if !dash.viewer}<AttentionStrip /><WidgetRij />{/if}
     {#if !query.trim()}<PageView part="tabs" />{/if}
   </Card>
 
