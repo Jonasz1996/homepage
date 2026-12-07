@@ -43,7 +43,8 @@ async def test_standaard_en_leeg(authed, monkeypatch):
     assert r.status_code == 200, r.text
     items = {i["key"]: i for i in r.json()["items"]}
     assert list(items) == list(widgets.KINDS)
-    assert items["zabbix"]["text"] == "Geen Zabbix-tegel ingesteld"
+    assert items["zabbix"]["text"] == "Geen Zabbix-tegel ingesteld" and items["zabbix"]["leeg"] is True
+    assert "leeg" not in items["agenda"]
     assert items["agenda"]["level"] == "warn" and "niet bereikbaar" in items["agenda"]["text"]
     s = (await authed.get("/api/widgetrij/settings")).json()
     assert s["ics"] == "http://192.168.105.172:5269/ics" and s["nas"] == "nas"

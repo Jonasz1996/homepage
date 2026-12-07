@@ -69,7 +69,7 @@ def _store(key: str, ttl: float, value):
 async def w_zabbix(db: AsyncSession, cfg: dict) -> dict:
     v = await _state(db, zmon.STATE_KEY)
     if not v.get("service_id"):
-        return {"level": None, "text": "Geen Zabbix-tegel ingesteld", "rows": []}
+        return {"level": None, "text": "Geen Zabbix-tegel ingesteld", "rows": [], "leeg": True}
     hosts = {h["id"]: h["name"] for h in v.get("hosts") or []}
     probs = sorted(v.get("problems") or [], key=lambda p: -int(p.get("severity") or 0))
     level = "err" if any(int(p.get("severity") or 0) >= zmon.RED_FROM for p in probs) else "warn" if probs else "ok"
@@ -82,7 +82,7 @@ async def w_zabbix(db: AsyncSession, cfg: dict) -> dict:
 async def w_backups(db: AsyncSession, cfg: dict) -> dict:
     v = await _state(db, coverage.STATE_KEY)
     if not v.get("clusters"):
-        return {"level": None, "text": "Nog geen back-updekking (Proxmox en PBS nodig)", "rows": []}
+        return {"level": None, "text": "Nog geen back-updekking (Proxmox en PBS nodig)", "rows": [], "leeg": True}
     c = coverage.counts(v)
     rows = [r for cl in v["clusters"] for r in cl.get("rows") or [] if r.get("level") in ("err", "warn")]
     rows.sort(key=lambda r: r.get("level") != "err")
@@ -98,7 +98,7 @@ async def w_nas(db: AsyncSession, cfg: dict) -> dict:
     mine = [t for t in rows if flt and flt in str(t.get("name") or "").lower()] if flt else rows
     if not mine:
         return {"level": None, "text": f"Geen opslag met \"{flt}\" in de naam (Proxmox-tegel nodig)" if flt
-                else "Geen opslag gevonden", "rows": []}
+                else "Geen opslag gevonden", "rows": [], "leeg": True}
     out, worst = [], 0.0
     for t in sorted(mine, key=lambda t: -(t["used"] / t["total"] if t.get("total") else 0))[:4]:
         pct = t["used"] / t["total"] * 100 if t.get("total") else 0
@@ -116,7 +116,7 @@ async def w_weer(db: AsyncSession, cfg: dict) -> dict:
 
     kw = await klokweer.settings(db)
     if kw.get("lat") is None or kw.get("lon") is None:
-        return {"level": None, "text": "Kies een plaats in Instellingen → Weergave", "rows": []}
+        return {"level": None, "text": "Kies een plaats in Instellingen → Weergave", "rows": [], "leeg": True}
     nu = await klokweer.current(float(kw["lat"]), float(kw["lon"]))
     if not isinstance(nu, dict) or nu.get("error"):
         return {"level": None, "text": (nu or {}).get("error") or "Geen weer", "rows": []}
@@ -147,7 +147,7 @@ async def _ics_text(url: str) -> str:
 async def w_agenda(db: AsyncSession, cfg: dict) -> dict:
     url = (cfg.get("ics") or "").strip()
     if not url:
-        return {"level": None, "text": "Geen agenda ingesteld", "rows": []}
+        return {"level": None, "text": "Geen agenda ingesteld", "rows": [], "leeg": True}
     tz = tzinfo()
     now = datetime.now(timezone.utc)
     try:
@@ -163,7 +163,7 @@ async def w_clusterforge(db: AsyncSession, cfg: dict) -> dict:
     v = await _state(db, "clusterforge_beheer")
     sid = v.get("service_id")
     if not sid:
-        return {"level": None, "text": "Geen ClusterForge-tegel ingesteld", "rows": []}
+        return {"level": None, "text": "Geen ClusterForge-tegel ingesteld", "rows": [], "leeg": True}
     rows = [{"t": str(i.get("title") or i.get("name") or "incident")[:120], "s": str(i.get("cluster") or ""),
              "level": "err"} for i in (v.get("incidenten") or []) if isinstance(i, dict)][:3]
     tasks = _cached(f"cf:{sid}", CF_TTL)
