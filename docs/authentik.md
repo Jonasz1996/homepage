@@ -31,8 +31,13 @@ koppelen).
    - Wil je dat Authentik zegt dat je een tweede factor gebruikte (de standaard in het dashboard), zet dan een
      *Authenticator validation stage* in je login-flow. Dan staat `amr` met `mfa` in het ID-token.
 2. **Applications → Create**: naam *homepage*, slug `homepage`, provider van stap 1.
+   Bestaat de applicatie al (bij Jonas: `homepageoidc`), dan is de issuer
+   `https://auth.jbogaert.be/application/o/homepageoidc/` en de client-id die van de provider van die applicatie.
 3. **Dashboard → ⚿ → authentik**: issuer `https://auth.jbogaert.be/application/o/homepage/`, client-id, client secret,
    aanzetten, opslaan.
+Het loginscherm toont dan je eigen formulier (gebruiker, wachtwoord, 2FA) en de knop *Inloggen met Authentik*. Met de
+plugin *Loginscherm* (Instellingen → Huisstijl) staan je logo, naam en accentkleur erbij.
+
 4. **Koppel je account**: log in met wachtwoord en 2FA en kies ⚿ → authentik → *Koppel Authentik-account*. Doe dat
    op het adres uit de redirect-URI. Het dashboard onthoudt je vaste ID bij Authentik, niet je naam.
 

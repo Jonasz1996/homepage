@@ -916,6 +916,13 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   ook op je LAN; van buitenaf hoort dat bij *acties*). Ze staat in de database (tabel `achtergrond`), dus mee in de
   back-up. Met *effecten erboven* komen de radiale gloed, de scanlijnen en de punten van aiverslag over de foto;
   zonder alleen de foto. Dimmen (0-90%) en vervagen (0-20 px) houden de tegels leesbaar. Geldt voor elk toestel
+- **huisstijl** (Instellingen → Huisstijl, plugins): een eigen **logo** (upload of van een adres; PNG, JPEG, WebP,
+  GIF of AVIF, geen SVG, hoogstens 500 kB), een **naam** (titel van het tabblad) en een **accentkleur** uit het palet,
+  met de kleurkiezer of als R, G en B, met een live voorbeeld; pas *opslaan* bewaart. Plugin *Huisstijl* uit: de
+  gewone kleuren. Plugin *Loginscherm* aan: logo, naam en kleur ook op het loginscherm (de enige gegevens zonder
+  login, `GET /api/openbaar/huisstijl`). Aanmelden met je eigen wachtwoord en 2FA, en de knop *Inloggen met
+  Authentik*, zijn geen plugin en werken altijd. Plugins aan- of uitzetten vraagt een recente 2FA en komt in het
+  auditlog. Het logo staat in de database (tabel `huisstijl_logo`, migratie 0039)
 - **klok en weer** (Instellingen → Weergave): een klok bovenaan en het weer van nu met de minimum, maximum en kans op
   regen van vandaag, via Open-Meteo (zonder sleutel). De plaats zoek je op naam (Gent, Leuven); breedte- en lengtegraad
   invullen kan ook. De container moet `api.open-meteo.com` en `geocoding-api.open-meteo.com` bereiken
