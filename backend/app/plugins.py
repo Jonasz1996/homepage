@@ -22,6 +22,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                     "van Authentik.", True),
     "widgets": ("Widgets", "Een rij bovenaan: lopende taken van ClusterForge, open alarmen in Zabbix, back-ups, schijf van "
                 "de NAS, het weer en je agenda (ICS).", True),
+    "livestatus": ("Live status", "Groen of rood op elke tegel via Zabbix of ClusterForge, ook op tegels zonder eigen "
+                   "check: zo zie je meteen wat plat ligt.", True),
 }
 
 

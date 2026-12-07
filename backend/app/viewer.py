@@ -35,6 +35,7 @@ ALLOWED = [
     ("GET", re.compile(r"^/api/thema$")),
     # Hetzelfde logo en dezelfde accentkleur (plugin Huisstijl).
     ("GET", re.compile(r"^/api/huisstijl(/logo/[0-9a-f]+)?$")),
+    ("GET", re.compile(r"^/api/plugins$")),
     ("GET", re.compile(r"^/api/klokweer$")),
     # Eigen favorieten (alleen tegels die hij toch al ziet).
     ("GET", re.compile(r"^/api/favorieten$")),

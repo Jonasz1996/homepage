@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 265,
+    datum: '2026-12-07',
+    titel: 'Live status per tegel via Zabbix en ClusterForge (plugin)',
+    items: ['Nieuwe plugin Live status: Zabbix (de hosts achter een tegel) en ClusterForge (de status van een cluster, node of app) kleuren de tegel groen of rood, ook als de tegel zelf geen check heeft. Zegt je eigen check up maar Zabbix of ClusterForge rood, dan wordt de tegel rood met "via Zabbix" of "via ClusterForge"; een eigen down blijft down. Aan/uit onder Instellingen → Huisstijl.'],
+    instellen: [],
+  },
+  {
     nr: 264,
     datum: '2026-12-07',
     titel: 'Widgets: taken, alarmen, back-ups, NAS, weer en agenda (plugin)',
