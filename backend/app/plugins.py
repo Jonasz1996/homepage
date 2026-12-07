@@ -24,6 +24,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                 "de NAS, het weer en je agenda (ICS).", True),
     "livestatus": ("Live status", "Groen of rood op elke tegel via Zabbix of ClusterForge, ook op tegels zonder eigen "
                    "check: zo zie je meteen wat plat ligt.", True),
+    "webzoek": ("Webzoeken", "Een eigen zoekbalk voor het web naast het zoekveld (dat zoekt in al je apps, Ctrl+K). De "
+                "zoekmachine kies je in Weergave.", True),
 }
 
 

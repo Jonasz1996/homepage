@@ -2039,6 +2039,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Loginscherm')).toBeChecked()
   await expect(win.getByLabel('Plugin Widgets')).toBeChecked()
   await expect(win.getByLabel('Plugin Live status')).toBeChecked()
+  await expect(win.getByLabel('Plugin Webzoeken')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2090,6 +2091,17 @@ test('widgets: kaartjes kiezen en de rij bovenaan', async () => {
   await expect(win.getByText('Opgeslagen.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
+})
+
+test('webzoeken: eigen zoekbalk opent de zoekmachine in een nieuw tabblad', async () => {
+  const veld = page.getByRole('searchbox', { name: 'Webzoekbalk' })
+  await expect(veld).toBeVisible()
+  await expect(veld).toHaveAttribute('placeholder', /DuckDuckGo/)
+  await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null } })
+  await veld.fill('proxmox backup')
+  await veld.press('Enter')
+  expect(await page.evaluate(() => window.__opened)).toEqual(['https://duckduckgo.com/?q=proxmox%20backup'])
+  await expect(veld).toHaveValue('')
 })
 
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {
