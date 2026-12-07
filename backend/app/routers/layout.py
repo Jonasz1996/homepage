@@ -68,6 +68,12 @@ async def get_layout(request: Request, user: User = Depends(current_user), db: A
         # Alleen de pagina's die de beheerder voor deze kijker koos (ronde 7 nr. 3).
         keep = await viewer.page_ids(db, user)
         out = viewer.pages([p for p in out if keep is None or p["id"] in keep])
+        tags = await viewer.tag_filter(db, user)
+        if tags is not None:
+            for p in out:
+                for g in p.get("groups") or []:
+                    g["services"] = [x for x in g.get("services") or [] if viewer.tile_matches(tags, x.get("tags"))]
+                p["groups"] = [g for g in p.get("groups") or [] if g["services"]]
     body = json.dumps(jsonable_encoder({"pages": out}),
                       ensure_ascii=False, separators=(",", ":")).encode()
     # Per gebruiker: een kijker ziet minder, en een gedeelde cache mag het nooit bewaren.

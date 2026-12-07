@@ -26,6 +26,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                    "check: zo zie je meteen wat plat ligt.", True),
     "webzoek": ("Webzoeken", "Een eigen zoekbalk voor het web naast het zoekveld (dat zoekt in al je apps, Ctrl+K). De "
                 "zoekmachine kies je in Weergave.", True),
+    "groeptegels": ("Tegels per groep", "Per alleen-lezen account (en dus per Authentik-groep die erop uitkomt) kies je "
+                    "tags: dat account ziet dan alleen de tegels met die tags.", True),
 }
 
 
