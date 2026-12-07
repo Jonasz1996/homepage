@@ -214,7 +214,9 @@ async def cloud_tiles(db: AsyncSession) -> list[dict]:
         if data.get("error"):
             out.append({"id": s.id, "name": s.name, "level": "warn", "fields": [], "text": str(data["error"])[:120]})
             continue
-        fields = [f for f in data.get("fields") or [] if isinstance(f, dict)]
+        # Een call die faalde (bv. kv_namespace nog niet ingesteld) is oranje, geen "quotum bereikt".
+        fields = [{**f, "level": "warn"} if f.get("value") == "fout" and f.get("title") else f
+                  for f in data.get("fields") or [] if isinstance(f, dict)]
         lv = "err" if any(f.get("level") == "err" for f in fields) else "warn" if any(f.get("level") == "warn" for f in fields) \
             else "ok" if fields else None
         out.append({"id": s.id, "name": s.name, "level": lv, "fields": fields, "text": ""})

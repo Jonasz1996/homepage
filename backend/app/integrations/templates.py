@@ -251,26 +251,42 @@ TEMPLATES: dict[str, dict] = {
     "rest": {"label": "Eigen API (leeg)", "category": "Overig", "match": [], "auth": {"type": "header", "name": "X-Api-Key"}},
     # --- cloud (plugin Cloud-apps, Jonas 2026-12-07): alleen read-only sleutels -------------------------------------
     "cloudflarestats": {
-        "label": "Cloudflare: verkeer, Workers en KV", "category": "Cloud", "match": ["cloudflarestats"],
+        "label": "Cloudflare: CrowdSec-worker, verkeer, Workers, KV en DNS", "category": "Cloud",
+        "match": ["cloudflarestats"],
         "url": "https://api.cloudflare.com/client/v4", "auth": {"type": "bearer"}, "headers": JSON,
-        "secret": "API-token (alleen lezen): Account → Account Analytics → Read, Zone → Analytics → Read",
+        "secret": "API-token dat alleen leest (zie docs/cloudapps.md voor de rechten)",
         "config": {"interval": 15},
-        "hint": "Config: zone_id (Overview van je domein) en account (je account-id). Elke 15 minuten; quota van het "
-                "gratis plan: 100.000 Workers-verzoeken en KV-lezingen, 1.000 KV-schrijfacties per dag. De tabel "
-                "per Worker toont ook de CrowdSec-worker.",
+        "hint": "Config: account (account-id), zone_id (Overview van je domein) en kv_namespace (id van de KV-namespace "
+                "van de CrowdSec-worker). Elke 15 minuten. Gratis plan: 100.000 Workers-verzoeken en KV-lezingen, 1.000 "
+                "KV-schrijfacties per dag; oranje vanaf 80 %, rood vanaf 95 %.",
         "calls": [
-            c("verkeer", "/graphql", [f("verzoeken vandaag", f"{_ZONE}.dag.0.sum.requests"),
-                                      f("bedreigingen", f"{_ZONE}.dag.0.sum.threats", warn=100, err=1000),
-                                      f("bedreigingen 7 d", f"{_ZONE}.week.*.sum.threats", "sum")],
-              method="POST", body=_CF_ZONE),
+            # De CrowdSec-worker (bouncer) zet elke beslissing als sleutel in zijn KV-namespace: het aantal sleutels is
+            # het aantal geblokkeerde IP's en reeksen (tot 1.000 per pagina).
+            c("crowdsec", "/accounts/{account}/storage/kv/namespaces/{kv_namespace}/keys?limit=1000",
+              [f("geblokkeerd", "result", "count")]),
             c("workers en kv", "/graphql", [f("workers", f"{_ACC}.workers.*.sum.requests", "sum", warn=80000, err=95000),
                                             f("fouten", f"{_ACC}.workers.*.sum.errors", "sum", warn=100, err=1000),
                                             f("kv lezen", f"{_ACC}.kvlezen.*.sum.requests", "sum", warn=80000, err=95000),
                                             f("kv schrijven", f"{_ACC}.kvschrijven.*.sum.requests", "sum", warn=800, err=950)],
               method="POST", body=_CF_ACCOUNT),
+            c("verkeer", "/graphql", [f("verzoeken vandaag", f"{_ZONE}.dag.0.sum.requests"),
+                                      f("bedreigingen", f"{_ZONE}.dag.0.sum.threats", warn=100, err=1000),
+                                      f("bedreigingen 7 d", f"{_ZONE}.week.*.sum.threats", "sum")],
+              method="POST", body=_CF_ZONE),
             c("per worker (vandaag)", "/graphql", show="detail", method="POST", body=_CF_ACCOUNT,
               table={"path": f"{_ACC}.workers", "columns": [f("worker", "dimensions.scriptName"), f("verzoeken", "sum.requests"),
                                                              f("fouten", "sum.errors")]}),
+            c("geblokkeerde IP's", "/accounts/{account}/storage/kv/namespaces/{kv_namespace}/keys?limit=100", show="detail",
+              table={"path": "result", "columns": [f("IP of reeks", "name", "text"), f("verloopt", "expiration", "date")]}),
+            c("worker-routes", "/zones/{zone_id}/workers/routes", show="detail",
+              table={"path": "result", "columns": [f("route", "pattern", "text"), f("worker", "script", "text")]}),
+            c("workers", "/accounts/{account}/workers/scripts", show="detail",
+              table={"path": "result", "columns": [f("worker", "id", "text"), f("gewijzigd", "modified_on", "date")]}),
+            c("turnstile", "/accounts/{account}/challenges/widgets", show="detail",
+              table={"path": "result", "columns": [f("widget", "name", "text"), f("modus", "mode", "text"),
+                                                  f("domeinen", "domains", "count")]}),
+            c("dns", "/zones/{zone_id}/dns_records?per_page=1", show="detail",
+              fields=[f("DNS-records", "result_info.total_count")]),
         ]},
     "brevo": {
         "label": "Brevo (e-mail)", "category": "Cloud", "match": ["brevo", "sendinblue"],

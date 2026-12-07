@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 271,
+    datum: '2026-12-07',
+    titel: 'Cloudflare: CrowdSec-worker, routes, Turnstile en DNS',
+    items: ['Het sjabloon Cloudflare toont nu ook de CrowdSec-worker: het aantal geblokkeerde IP\'s (sleutels in zijn KV-namespace) op de tegel, en in het mini dashboard de geblokkeerde IP\'s met hun vervaldatum, de verzoeken per worker (ook de decisions-sync-worker), de worker-routes, je workers, je Turnstile-widgets en het aantal DNS-records. Een call die faalt, bv. omdat kv_namespace nog niet ingesteld is, is oranje en komt niet in Aandacht als quotum.'],
+    instellen: ['API-beheer → nieuwe API → sjabloon Cloudflare (categorie Cloud), token met de rechten uit docs/cloudapps.md; config account, zone_id en kv_namespace.'],
+  },
+  {
     nr: 270,
     datum: '2026-12-07',
     titel: 'Cloud-apps monitoren: Cloudflare, Brevo, CrowdSec en eigen bronnen (plugin)',

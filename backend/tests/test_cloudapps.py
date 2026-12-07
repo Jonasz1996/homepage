@@ -27,6 +27,8 @@ def handler(req: httpx.Request) -> httpx.Response:
         if req.url.path.endswith("/aggregatedReport"):
             return httpx.Response(200, json={"requests": 120, "delivered": 118, "hardBounces": 0, "softBounces": 2,
                                              "blocked": 0, "spamReports": 0})
+    if req.url.host == "api.cloudflare.com" and "/storage/kv/namespaces/ns1/keys" in req.url.path:
+        return httpx.Response(200, json={"success": True, "result": [{"name": "1.2.3.4"}, {"name": "5.6.7.0/24"}]})
     if req.url.host == "api.cloudflare.com" and req.url.path.endswith("/graphql"):
         assert req.method == "POST" and req.headers["authorization"] == f"Bearer {CF}"
         q = json.loads(req.content)["query"]
@@ -75,8 +77,12 @@ def test_sjablonen_zijn_geldig():
         assert apis._template_calls(key)
     for c in templates.TEMPLATES["cloudflarestats"]["calls"]:
         # Geen {woord} in de query die geen variabele is.
-        names = set(calls._VAR.findall(c["body"]))
+        names = set(calls._VAR.findall(c.get("body") or ""))
         assert names <= {"zone_id", "account", "today", "week_ago"}, names
+    # Alles wat de template vraagt, staat in de uitleg.
+    hint = templates.TEMPLATES["cloudflarestats"]["hint"]
+    for var in ("account", "zone_id", "kv_namespace"):
+        assert var in hint
 
 
 async def _tile(authed, name, url, template, secrets, config=None):
@@ -95,13 +101,14 @@ async def _tile(authed, name, url, template, secrets, config=None):
 async def test_brevo_en_cloudflare_op_de_tegel_en_in_aandacht(authed, mock):
     brevo = await _tile(authed, "Brevo", "https://api.brevo.com/v3", "brevo", {"token": KEY})
     cf = await _tile(authed, "Cloudflare", "https://api.cloudflare.com/client/v4", "cloudflarestats", {"token": CF},
-                     {"zone_id": "z1", "account": "a1"})
+                     {"zone_id": "z1", "account": "a1", "kv_namespace": "ns1"})
     w = (await authed.get("/api/widgets")).json()
     b = {f["label"]: (f["value"], f["level"]) for f in w[str(brevo)]["fields"]}
     assert b["mails over"] == (5, "err") and b["verzonden"] == (120, None) and b["soft bounces"] == (2, "ok")
     c = {f["label"]: (f["value"], f["level"]) for f in w[str(cf)]["fields"]}
     assert c["workers"] == (96000, "err") and c["bedreigingen"] == (12, "ok") and c["bedreigingen 7 d"] == (42, None)
-    assert c["kv lezen"] == (1200, "ok")
+    assert c["kv lezen"] == (1200, "ok") and c["geblokkeerd"] == (2, None)
+    assert len(w[str(cf)]["fields"]) == 8
     today = datetime.now(timezone.utc).date().isoformat()
     bodies = [r.content.decode() for r in SEEN if r.url.path.endswith("/graphql")]
     assert any(f'date_geq: \\"{today}\\"' in b or f'date_geq: "{today}"' in b for b in bodies)
@@ -137,3 +144,13 @@ async def test_interval_spaart_het_quotum(authed, mock):
 
 def test_kaartje_zonder_cloud_api_is_leeg():
     assert "cloud" in widgets.KINDS
+
+
+async def test_een_call_die_faalt_is_geen_quotum(authed, mock):
+    cf = await _tile(authed, "Cloudflare", "https://api.cloudflare.com/client/v4", "cloudflarestats", {"token": CF},
+                     {"zone_id": "z1", "account": "a1"})  # zonder kv_namespace
+    f = {x["label"]: x for x in (await authed.get("/api/widgets")).json()[str(cf)]["fields"]}
+    assert f["crowdsec"]["value"] == "fout" and "kv_namespace" in f["crowdsec"]["title"]
+    att = [i for i in (await authed.get("/api/attention")).json()["items"] if i["area"] == "cloud"]
+    assert [i["key"] for i in att] == [f"cloud:{cf}"]  # alleen de workers boven 95 %, niet de fout
+    assert "crowdsec" not in att[0]["text"]
