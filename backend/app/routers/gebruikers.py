@@ -12,10 +12,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import herstel as herstel_code, viewer
+from .. import herstel as herstel_code, plugins, viewer
 from ..db import get_db
 from ..deps import audit, current_user, notify, recent_auth
 from ..models import AppState, Page, Session, User
+from ..schemas import MAX_TAGS, clean_tags
 from ..security import hash_password_async
 
 router = APIRouter(prefix="/api/users", tags=["gebruikers"])
@@ -29,11 +30,13 @@ class ViewerIn(BaseModel):
     username: str = Field(min_length=2, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
 
 
-def _out(u: User, chosen: dict | None = None) -> dict:
+def _out(u: User, chosen: dict | None = None, tags: dict | None = None) -> dict:
     return {"id": u.id, "username": u.username, "role": u.role or viewer.ADMIN, "totp_enabled": u.totp_enabled,
             "temp_until": u.password_temp_until, "last_login_at": u.last_login_at, "oidc_name": u.oidc_name,
             # Ronde 7 nr. 3: de pagina's die deze kijker ziet; leeg = alle.
-            "paginas": list((chosen or {}).get(str(u.id)) or [])}
+            "paginas": list((chosen or {}).get(str(u.id)) or []),
+            # Plugin Tegels per groep: alleen tegels met een van deze tags; leeg = alle.
+            "tags": list((tags or {}).get(str(u.id)) or [])}
 
 
 async def _viewer(db: AsyncSession, user_id: int) -> User:
@@ -58,8 +61,8 @@ async def _temp_password(u: User) -> str:
 @router.get("")
 async def list_users(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     users = (await db.execute(select(User).order_by(User.id))).scalars().all()
-    chosen = await viewer.chosen_pages(db)
-    return {"users": [_out(u, chosen) for u in users], "temp_hours": TEMP_HOURS}
+    chosen, tags = await viewer.chosen_pages(db), await viewer.chosen_tags(db)
+    return {"users": [_out(u, chosen, tags) for u in users], "temp_hours": TEMP_HOURS}
 
 
 class PagesIn(BaseModel):
@@ -93,7 +96,40 @@ async def set_viewer_pages(user_id: int, data: PagesIn, request: Request, user: 
     chosen = await _set_pages(db, u.id, want)
     await audit(db, request, user, "kijker_paginas", kijker=u.username, paginas=", ".join(names) or "alle")
     await db.commit()
-    return _out(u, chosen)
+    return _out(u, chosen, await viewer.chosen_tags(db))
+
+
+async def _set_tags(db: AsyncSession, user_id: int, tags: list[str] | None) -> dict:
+    row = await db.get(AppState, viewer.TAGS_KEY)
+    value = dict(row.value or {}) if row else {}
+    if tags:
+        value[str(user_id)] = tags
+    else:
+        value.pop(str(user_id), None)
+    if row is None:
+        db.add(AppState(key=viewer.TAGS_KEY, value=value))
+    else:
+        row.value = value
+    return value
+
+
+class TagsIn(BaseModel):
+    tags: list[str] = Field(default_factory=list, max_length=MAX_TAGS)
+
+
+@router.put("/{user_id}/tags", dependencies=[plugins.guard("groeptegels")])
+async def set_viewer_tags(user_id: int, data: TagsIn, request: Request, user: User = Depends(recent_auth),
+                          db: AsyncSession = Depends(get_db)):
+    """Plugin Tegels per groep: deze kijker ziet alleen tegels met een van deze tags. Een lege lijst: alle tegels."""
+    u = await _viewer(db, user_id)
+    try:
+        want = clean_tags(data.tags, strict=True)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    value = await _set_tags(db, u.id, want)
+    await audit(db, request, user, "kijker_tags", kijker=u.username, tags=", ".join(want) or "alle")
+    await db.commit()
+    return _out(u, await viewer.chosen_pages(db), value)
 
 
 @router.post("", status_code=201)
@@ -135,6 +171,7 @@ async def delete_viewer(user_id: int, request: Request, user: User = Depends(rec
     u = await _viewer(db, user_id)
     name = u.username
     await _set_pages(db, u.id, None)
+    await _set_tags(db, u.id, None)
     await db.delete(u)
     await audit(db, request, user, "kijker_verwijderd", kijker=name)
     await db.commit()

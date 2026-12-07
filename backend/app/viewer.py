@@ -58,6 +58,7 @@ SERVICE_KEYS = ("id", "group_id", "name", "description", "url", "icon", "positio
 # Wat een kijker van de status van een tegel krijgt: niet de foutmelding, notitie, back-up of check van buitenaf.
 STATUS_KEYS = ("status", "since", "last_check", "latency_ms", "uptime_24h", "spark", "maintenance_until", "paused",
                "fail_count", "down_after", "stale")
+TAGS_KEY = "kijker_tags"
 PAGES_KEY = "kijker_paginas"
 
 DENIED = "Alleen-lezen account: dit kan alleen een beheerder"
@@ -118,12 +119,41 @@ async def page_ids(db: AsyncSession, user) -> set[int] | None:
     return set((await db.execute(select(Page.id).where(Page.id.in_(ids)))).scalars())
 
 
+async def chosen_tags(db: AsyncSession) -> dict[str, list[str]]:
+    """{user_id als tekst: [tag]} (plugin Tegels per groep)."""
+    row = await db.get(AppState, TAGS_KEY)
+    return dict(row.value or {}) if row else {}
+
+
+async def tag_filter(db: AsyncSession, user) -> set[str] | None:
+    """Plugin Tegels per groep (Jonas, 2026-12-07): de tags die deze kijker ziet (kleine letters), of None = geen
+    beperking (een beheerder, de plugin uit, of geen tags gekozen). Een kijker komt van een Authentik-groep (⚿ →
+    authentik: groep → account), dus zo ziet elke groep zijn eigen tegels."""
+    if not is_viewer(user):
+        return None
+    from . import plugins
+
+    tags = (await chosen_tags(db)).get(str(user.id))
+    if not tags or not await plugins.enabled(db, "groeptegels"):
+        return None
+    return {t.lower() for t in tags}
+
+
+def tile_matches(tags: set[str] | None, service_tags) -> bool:
+    return tags is None or any(str(t).lower() in tags for t in service_tags or [])
+
+
 async def service_ids(db: AsyncSession, user) -> set[int] | None:
     pages = await page_ids(db, user)
-    if pages is None:
+    tags = await tag_filter(db, user)
+    if pages is None and tags is None:
         return None
-    return set((await db.execute(select(Service.id).join(Group, Service.group_id == Group.id)
-                                 .where(Group.page_id.in_(pages)))).scalars()) if pages else set()
+    q = select(Service.id, Service.tags).join(Group, Service.group_id == Group.id)
+    if pages is not None:
+        if not pages:
+            return set()
+        q = q.where(Group.page_id.in_(pages))
+    return {sid for sid, stags in (await db.execute(q)).all() if tile_matches(tags, stags)}
 
 
 async def status(db: AsyncSession, user, out: dict) -> dict:

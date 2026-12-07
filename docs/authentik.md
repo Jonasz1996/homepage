@@ -153,6 +153,17 @@ maken geldt meteen ook voor wie al binnen is.
 groep, account en IP). ⚿ → authentik toont onderaan de lijst. Met *vergeten* krijg je bij de volgende login van die
 naam weer een melding.
 
+### Andere tegels per groep (plugin Tegels per groep)
+
+Elke groep komt uit op een alleen-lezen account. Per account kies je in ⚿ Beveiliging → gebruikers:
+
+- **pagina's**: welke pagina's het account ziet;
+- **tags** (plugin *Tegels per groep*, aan/uit onder Instellingen → Huisstijl): alleen de tegels met een van die tags.
+
+Zo ziet bijvoorbeeld de groep `homepage-gezin` (→ account `gezin`, tag `#gezin`) alleen Plex en Jellyfin, en de groep
+`homepage-lab` (→ account `lab`, tag `#lab`) alleen de servers. Status, geschiedenis en favorieten volgen dezelfde
+keuze. Een beheerder ziet altijd alles; staat de plugin uit, dan gelden alleen de pagina's.
+
 ## Zonder Authentik: API-tokens voor extensies en scripts
 
 Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA-app. Daarvoor maak je in

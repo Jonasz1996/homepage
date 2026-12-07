@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 267,
+    datum: '2026-12-07',
+    titel: 'Andere tegels per Authentik-groep (plugin)',
+    items: ['Nieuwe plugin Tegels per groep: in ⚿ Beveiliging → gebruikers kies je per alleen-lezen account tags (knop tags). Dat account, en elke Authentik-groep die je in ⚿ → authentik op dat account laat uitkomen, ziet dan alleen de tegels met een van die tags, op de pagina\'s die je koos. Status, geschiedenis en favorieten volgen. Beheerders zien altijd alles.'],
+    instellen: ['Geef je tegels tags (bv. #gezin), maak per groep een alleen-lezen account, koppel de Authentik-groep eraan (⚿ → authentik) en kies daar de tags.'],
+  },
+  {
     nr: 266,
     datum: '2026-12-07',
     titel: 'Zoekbalk voor het web (plugin)',

@@ -5,6 +5,7 @@
   import { untrack } from 'svelte'
   import { api, withReauth } from './api.js'
   import { dash } from './dash.svelte.js'
+  import { plug } from './plugins.svelte.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
@@ -150,6 +151,21 @@
     try {
       await withReauth(() => api(`/users/${u.id}/paginas`, { method: 'PUT', body: { paginas: pagesSel } }))
       pagesFor = null
+      await loadUsers()
+    } catch (err) { error = err.message }
+  }
+  // Plugin Tegels per groep: welke tags een kijker ziet (en zo elke Authentik-groep die op dat account uitkomt). Leeg = alle.
+  let tagsFor = $state(null)
+  let tagsSel = $state([])
+  let allTags = $derived([...new Set((dash.services || []).flatMap((s) => (s.tags || []).map((t) => String(t).toLowerCase())))].sort())
+  function editTags(u) {
+    tagsFor = tagsFor === u.id ? null : u.id
+    tagsSel = [...(u.tags || [])]
+  }
+  async function saveTags(u) {
+    try {
+      await withReauth(() => api(`/users/${u.id}/tags`, { method: 'PUT', body: { tags: tagsSel } }))
+      tagsFor = null
       await loadUsers()
     } catch (err) { error = err.message }
   }
@@ -354,7 +370,7 @@
     buitencheck_tiles_removed: 'check van buitenaf: tegels weggehaald', buitencheck_token_next: 'check van buitenaf: nieuw geheim klaargezet',
     buitencheck_token_next_cancelled: 'check van buitenaf: nieuw geheim geannuleerd', buitencheck_token_in_gebruik: 'check van buitenaf: nieuw geheim in gebruik',
     buitencheck_deploy_proef: 'check van buitenaf: proef bekeken', buitencheck_deployed: 'check van buitenaf: in Cloudflare gezet',
-    kijker_aangemaakt: 'alleen-lezen account gemaakt', kijker_reset: 'alleen-lezen account: nieuw wachtwoord', kijker_verwijderd: 'alleen-lezen account verwijderd', kijker_paginas: "pagina's van een alleen-lezen account",
+    kijker_aangemaakt: 'alleen-lezen account gemaakt', kijker_reset: 'alleen-lezen account: nieuw wachtwoord', kijker_verwijderd: 'alleen-lezen account verwijderd', kijker_paginas: "pagina's van een alleen-lezen account", kijker_tags: 'tags van een alleen-lezen account',
     runbook_created: 'runbook gemaakt', runbook_changed: 'runbook gewijzigd', runbook_deleted: 'runbook verwijderd', runbook_run: 'runbook uitgevoerd', runbook_stop: 'runbook gestopt',
     buitencheck_deploy_failed: 'check van buitenaf: zetten mislukt', buitencheck_workers_token_removed: 'check van buitenaf: Workers-token weggehaald',
   }
@@ -516,10 +532,11 @@
           <small>{u.role === 'kijker' ? 'alleen lezen' : 'beheerder'}
             · {u.temp_until ? `wacht op eerste login (tot ${when(u.temp_until)})` : u.totp_enabled ? '2FA aan' : '2FA nog niet ingesteld'}
             {u.last_login_at ? ` · laatst ingelogd ${when(u.last_login_at)}` : ''}{u.oidc_name ? ` · Authentik: ${u.oidc_name}` : ''}
-            {u.role === 'kijker' ? ` · pagina's: ${pageNames(u.paginas)}` : ''}</small>
+            {u.role === 'kijker' ? ` · pagina's: ${pageNames(u.paginas)}` : ''}{u.role === 'kijker' && plug.groeptegels ? ` · tags: ${u.tags?.length ? u.tags.map((t) => '#' + t).join(' ') : 'alle'}` : ''}</small>
         </div>
         {#if u.role === 'kijker'}
           <button class="mini" aria-expanded={pagesFor === u.id} onclick={() => editPages(u)}>pagina's</button>
+          {#if plug.groeptegels}<button class="mini" aria-expanded={tagsFor === u.id} onclick={() => editTags(u)}>tags</button>{/if}
           <button class="mini" onclick={() => resetViewer(u)}>nieuw wachtwoord</button>
           <button class="mini x" onclick={() => deleteViewer(u)}>verwijderen</button>
         {/if}
@@ -531,6 +548,17 @@
           {/each}
           <button class="mini" onclick={() => savePages(u)}>opslaan</button>
           <small>Niets aangevinkt: alle pagina's. {u.username} ziet ook alleen de status en geschiedenis van de tegels op die pagina's.</small>
+        </div>
+      {/if}
+      {#if tagsFor === u.id}
+        <div class="pagesel" role="group" aria-label="Tags voor {u.username}">
+          {#each allTags as t (t)}
+            <label><input type="checkbox" value={t} bind:group={tagsSel} /> #{t}</label>
+          {:else}
+            <span class="hint small">Nog geen tags op je tegels: geef tegels eerst een tag (bewerken → tags).</span>
+          {/each}
+          <button class="mini" onclick={() => saveTags(u)}>opslaan</button>
+          <small>Niets aangevinkt: alle tegels. Anders ziet {u.username} (en elke Authentik-groep die op dit account uitkomt) alleen de tegels met een van deze tags, op de gekozen pagina's.</small>
         </div>
       {/if}
     {/each}
