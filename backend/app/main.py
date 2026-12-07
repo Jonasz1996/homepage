@@ -17,6 +17,8 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       webpush, zabbix)
 from .routers import push
 from .routers import fabrieksreset, favorieten, forwardauth, gebruikers, ntfy as ntfy_router, opruimen, runbooks as runbooks_router, thema, weergave
+from .routers import huisstijl
+from . import plugins
 from .routers import klokweer, statuspagina, zoekmachine
 from .routers import clusterforge as clusterforge_router
 from .routers import apitokens as apitokens_router
@@ -119,6 +121,8 @@ app.include_router(exposure.router)
 app.include_router(clusterforge_router.router)
 app.include_router(weergave.router)
 app.include_router(thema.router)
+app.include_router(plugins.router)
+app.include_router(huisstijl.router)
 app.include_router(ntfy_router.router)
 app.include_router(fabrieksreset.router)
 app.include_router(gebruikers.router)

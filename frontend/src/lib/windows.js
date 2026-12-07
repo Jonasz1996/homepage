@@ -56,6 +56,8 @@ export const WINDOWS = [
     to: { id: 'attention', tab: 'instellingen' } },
   { id: 'weergave', menu: 'instellingen', label: 'Weergave', hint: 'eigen achtergrond, met of zonder effecten erboven, thema uit cssthema',
     load: () => import('./Weergave.svelte') },
+  { id: 'huisstijl', menu: 'instellingen', label: 'Huisstijl', hint: 'plugins: eigen logo, naam en accentkleur, ook op het loginscherm',
+    load: () => import('./Huisstijl.svelte') },
   { id: 'fabrieksreset', menu: 'instellingen', label: 'Fabrieksreset', hint: 'alles wissen en opnieuw beginnen (alleen thuis)',
     load: () => import('./Fabrieksreset.svelte') },
   { id: 'news', menu: 'instellingen', label: 'Wat is er nieuw', hint: 'versie en wijzigingen', load: () => import('./Changelog.svelte') },

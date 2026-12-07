@@ -26,6 +26,7 @@ Alleen wat je zelf openbaar zette (Beheer → Statuspagina): de rest bestaat voo
 | `GET /api/openbaar/status` | De statuspagina als JSON: gekozen tegels, uptime van 30 dagen, incidenten en gepland onderhoud. | 120 per minuut per IP, 30 s cache |
 | `GET /api/openbaar/status.atom` | Dezelfde incidenten als Atom-feed. | idem |
 | `GET /api/openbaar/badge/{service_id}.svg` | Badge met de status van een openbare tegel. | idem |
+| `GET /api/openbaar/huisstijl`, `GET /api/openbaar/huisstijl/logo/{sha}` | Logo, naam en accentkleur voor het loginscherm (plugins Huisstijl en Loginscherm). Leeg of 404 als een van beide uit staat. | idem |
 | `GET /api/openbaar/badge/{service_id}/uptime.svg` | Badge met de uptime van 24 uur (`?dagen=7` of `30`). | idem |
 | `GET /api/openbaar/badge/{service_id}/ping.svg` | Badge met de gemiddelde responstijd van het laatste uur (`?uur=24`). | idem |
 | `GET /api/openbaar/badge/{service_id}/certificaat.svg` | Badge met het aantal dagen dat het certificaat nog geldt. Elke badge: `?label=` voor een eigen tekst. | idem |

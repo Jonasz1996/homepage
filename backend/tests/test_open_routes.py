@@ -25,6 +25,8 @@ OPEN = {
     "GET /api/openbaar/badge/{service_id}/uptime.svg",
     "GET /api/openbaar/badge/{service_id}/ping.svg",
     "GET /api/openbaar/badge/{service_id}/certificaat.svg",
+    # Plugin Loginscherm: alleen logo, naam en kleur, en alleen als de plugin aan staat.
+    "GET /api/openbaar/huisstijl", "GET /api/openbaar/huisstijl/logo/{sha}",
     # Websockets controleren de sessie zelf bij het openen.
     "WS /api/ssh/ws/{host_id}", "WS /api/cron/ws/run/{job_id}", "WS /api/cron/ws/tail/{target}",
 }
