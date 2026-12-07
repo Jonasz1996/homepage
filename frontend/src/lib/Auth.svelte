@@ -1,4 +1,5 @@
 <script>
+  import { stijl, loadLoginstijl } from './huisstijl.svelte.js'
   import { api } from './api.js'
   import Card from './Card.svelte'
   import CopyCmd from './CopyCmd.svelte'
@@ -66,6 +67,8 @@
       return true
     } catch { return false }
   }
+  // Plugin Loginscherm: logo, naam en accentkleur (leeg als de plugin uit staat).
+  loadLoginstijl()
   api('/auth/oidc').then(async (r) => {
     sso = r
     if (r.forward && mode === 'login' && !hadError && !params.has('lokaal') && !store.get(AFGEMELD_KEY)) {
@@ -250,8 +253,9 @@
           <button class="btn" disabled={busy}>Activeren</button>
         </form>
       {:else}
+        {#if stijl.logo}<img class="logo" src={stijl.logo} alt="" />{/if}
         <h1>Inloggen</h1>
-        <p class="hint">homepage<span class="cur"></span></p>
+        <p class="hint">{stijl.titel || 'homepage'}<span class="cur"></span></p>
         {#if sso.plat && !needCode}
           <!-- Ronde 28 nr. 1: Authentik antwoordt niet, dus geen doorsturen; je eigen login werkt altijd. -->
           <p class="warn" role="status">{sso.label} reageert niet: meld je hier aan met je eigen wachtwoord en 2FA.</p>
@@ -310,6 +314,7 @@
 </main>
 
 <style>
+  .logo { display: block; max-height: 64px; max-width: 220px; margin: 0 auto 10px; object-fit: contain }
   .wrap { max-width: 460px; margin: min(12vh, 120px) auto 40px; padding: 0 14px }
   .qr { display: flex; justify-content: center; margin: 6px 0 4px }
   .warn { color: var(--mid); font-size: 12.5px; margin: 6px 0 10px }

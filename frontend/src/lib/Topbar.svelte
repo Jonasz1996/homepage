@@ -1,4 +1,5 @@
 <script>
+  import { stijl } from './huisstijl.svelte.js'
   import { dash } from './dash.svelte.js'
   import { storm } from './fx.js'
   import { layer } from './nav.js'
@@ -120,6 +121,7 @@
   {/if}
 {/snippet}
 
+{#if stijl.logo}<img class="logo" src={stijl.logo} alt={stijl.titel || "logo"} />{/if}
 <span class="clock">{clock}</span>
 {#if dash.viewer}
   <!-- Alleen-lezen account: geen Aandacht, meldingen of menu's, alleen uitloggen. -->
@@ -200,4 +202,5 @@
   @media (max-width: 560px) {
     .clock { display: none }
   }
+  .logo { height: 22px; max-width: 120px; object-fit: contain; margin-right: 6px; vertical-align: middle }
 </style>

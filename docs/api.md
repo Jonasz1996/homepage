@@ -26,6 +26,7 @@ Alleen wat je zelf openbaar zette (Beheer → Statuspagina): de rest bestaat voo
 | `GET /api/openbaar/status` | De statuspagina als JSON: gekozen tegels, uptime van 30 dagen, incidenten en gepland onderhoud. | 120 per minuut per IP, 30 s cache |
 | `GET /api/openbaar/status.atom` | Dezelfde incidenten als Atom-feed. | idem |
 | `GET /api/openbaar/badge/{service_id}.svg` | Badge met de status van een openbare tegel. | idem |
+| `GET /api/openbaar/huisstijl`, `GET /api/openbaar/huisstijl/logo/{sha}` | Logo, naam en accentkleur voor het loginscherm (plugins Huisstijl en Loginscherm). Leeg of 404 als een van beide uit staat. | idem |
 | `GET /api/openbaar/badge/{service_id}/uptime.svg` | Badge met de uptime van 24 uur (`?dagen=7` of `30`). | idem |
 | `GET /api/openbaar/badge/{service_id}/ping.svg` | Badge met de gemiddelde responstijd van het laatste uur (`?uur=24`). | idem |
 | `GET /api/openbaar/badge/{service_id}/certificaat.svg` | Badge met het aantal dagen dat het certificaat nog geldt. Elke badge: `?label=` voor een eigen tekst. | idem |
@@ -81,6 +82,7 @@ dat hier niet staat.
 | `/api/favorieten` | De favorieten van het account van het token. |
 | `/api/thema` | Het thema (kleuren) van cssthema, als dat aan staat. |
 | `/api/achtergrond` | De achtergrond van het dashboard. |
+| `/api/huisstijl` | Logo, naam en accentkleur (plugin Huisstijl); het logo onder `/api/huisstijl/logo/<sha>`. |
 | `/api/klokweer` | Klok en weer bovenaan, als dat aan staat. |
 
 Een fout of verlopen token geeft 401 en telt als mislukte poging per IP (te veel: 429). Alles wat schrijft, of niet in

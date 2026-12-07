@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 263,
+    datum: '2026-12-07',
+    titel: 'Huisstijl: logo, naam en accentkleur (plugins)',
+    items: ['Instellingen → Huisstijl: kies een accentkleur uit het palet, met de kleurkiezer of als R, G en B, met een live voorbeeld; zet een logo (upload of adres) en een naam. Met de plugin Loginscherm staan ze ook op het loginscherm. Je eigen login en Inloggen met Authentik werken altijd, met of zonder plugin.'],
+    instellen: ['Na de update: migratie 0039 loopt vanzelf.'],
+  },
+  {
     nr: 262,
     datum: '2026-12-01',
     titel: 'Cron en zomertijd',

@@ -53,7 +53,7 @@ export async function loadWall() {
 /** Een foto verkleinen voor de upload (nginx neemt hoogstens 4 MB): langste zijde 2560 px, als JPEG of WebP. */
 export async function shrink(file, max = 2560, limit = 3_800_000) {
   // Klein genoeg: zoals het is (een GIF blijft zo ook bewegen). Anders verkleinen.
-  if (file.size <= 1_500_000 && /^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)) return file
+  if (file.size <= Math.min(1_500_000, limit) && /^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)) return file
   const bmp = await createImageBitmap(file)
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale)

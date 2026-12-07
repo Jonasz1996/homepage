@@ -1,0 +1,69 @@
+"""Plugins (Jonas, 2026-12-07): onderdelen die je aan- en uitzet onder Instellingen → Huisstijl, zonder dat de rest van
+het dashboard ervan afhangt. Een plugin heeft een eigen router en een eigen venster; staat hij uit, dan geven zijn
+routes 404 en verdwijnt wat hij toont (het dashboard valt terug op de gewone kleuren en het gewone loginscherm).
+
+Nooit een plugin: aanmelden met je eigen wachtwoord en 2FA (SSO-principe). Het loginscherm-plugin verandert alleen
+hoe het scherm eruitziet; het formulier en de knop van Authentik (⚿ → authentik) werken met of zonder."""
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .db import ensure_state, get_db
+from .deps import audit, current_user, recent_auth
+from .models import AppState, User
+
+STATE_KEY = "plugins"
+
+# key: (naam, wat hij doet, standaard aan)
+PLUGINS: dict[str, tuple[str, str, bool]] = {
+    "huisstijl": ("Huisstijl", "Een eigen logo en accentkleur voor het dashboard, met een live voorbeeld.", True),
+    "loginscherm": ("Loginscherm", "Logo, naam en accentkleur ook op het loginscherm, naast je eigen login en de knop "
+                    "van Authentik.", True),
+}
+
+
+async def states(db: AsyncSession) -> dict[str, bool]:
+    st = await db.get(AppState, STATE_KEY)
+    saved = (st.value or {}) if st else {}
+    return {k: bool(saved.get(k, default)) for k, (_, _, default) in PLUGINS.items()}
+
+
+async def enabled(db: AsyncSession, key: str) -> bool:
+    return (await states(db)).get(key, False)
+
+
+def guard(key: str):
+    """Dependency: 404 als de plugin uit staat (alsof de route er niet is)."""
+    async def check(db: AsyncSession = Depends(get_db)) -> None:
+        if not await enabled(db, key):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"Plugin {PLUGINS[key][0]} staat uit")
+    return Depends(check)
+
+
+router = APIRouter(prefix="/api/plugins", tags=["plugins"])
+
+
+class AanIn(BaseModel):
+    aan: bool
+
+
+def _list(st: dict[str, bool]) -> list[dict]:
+    return [{"key": k, "naam": n, "uitleg": u, "aan": st[k]} for k, (n, u, _) in PLUGINS.items()]
+
+
+@router.get("")
+async def list_plugins(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    return _list(await states(db))
+
+
+@router.put("/{key}")
+async def set_plugin(key: str, data: AanIn, request: Request, user: User = Depends(recent_auth),
+                     db: AsyncSession = Depends(get_db)):
+    if key not in PLUGINS:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Onbekende plugin")
+    st = await ensure_state(db, STATE_KEY)
+    st.value = {**(st.value or {}), key: data.aan}
+    await audit(db, request, user, "plugin", plugin=key, aan=data.aan)
+    await db.commit()
+    return _list(await states(db))

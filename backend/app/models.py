@@ -775,6 +775,20 @@ class Achtergrond(Base):
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class HuisstijlLogo(Base):
+    """Het logo van de plugin Huisstijl (Instellingen → Huisstijl). Eén rij, zoals de achtergrond: in de database, zodat
+    het mee in de back-up zit en een fabrieksreset het wist."""
+
+    __tablename__ = "huisstijl_logo"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mime: Mapped[str] = mapped_column(String(40))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    sha: Mapped[str] = mapped_column(String(64))
+    bron: Mapped[str | None] = mapped_column(String(500))
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 class Runbook(Base):
     """Een opgeslagen reeks stappen over meerdere machines (bv. "alles netjes afsluiten"): één knop, uitvoer per stap.
     steps: [{"host_id": SshHost.id, "command": "...", "timeout": seconden, "on_error": "stop" | "verder"}]."""
