@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 269,
+    datum: '2026-12-07',
+    titel: 'Als app installeren op gsm en pc (plugin)',
+    items: ['Nieuwe plugin App installeren: Instellingen → App installeren zet het dashboard als app op je gsm of pc (eigen icoon, zonder adresbalk). Biedt je browser het aan, dan staat er bovenaan ook een knop app. Op iPhone legt het venster uit hoe het via Safari gaat; via http://IP kan het niet, alleen via https (je adres achter NPM).'],
+    instellen: [],
+  },
+  {
     nr: 268,
     datum: '2026-12-07',
     titel: 'Iconen raden voor nieuwe en bestaande tegels (plugin)',

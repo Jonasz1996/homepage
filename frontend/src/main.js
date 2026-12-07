@@ -5,6 +5,7 @@ import { startBackground } from './lib/background.js'
 import { install as watchErrors } from './lib/errorring.js'
 import { startRipples, startTilt } from './lib/fx.js'
 import { bootThema } from './lib/thema.js'
+import { watchInstall } from './lib/pwa.svelte.js'
 
 // Eerst: de laatste fouten in deze browser bijhouden, voor de diagnose.
 watchErrors(window)
@@ -22,6 +23,8 @@ window.addEventListener('vite:preloadError', (e) => {
 setTimeout(() => { try { sessionStorage.removeItem('hp-reloaded') } catch { /* */ } }, 10000)
 startRipples()
 startTilt()
+
+watchInstall()
 
 // Service worker (installeerbaar als app, opent ook bij een slechte verbinding). Alleen in de build.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

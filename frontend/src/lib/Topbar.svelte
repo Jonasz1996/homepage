@@ -4,6 +4,8 @@
   import { storm } from './fx.js'
   import { layer } from './nav.js'
   import { byId, MENUS, WINDOWS } from './windows.js'
+  import { plug } from './plugins.svelte.js'
+  import { pwa } from './pwa.svelte.js'
   import Notifications from './Notifications.svelte'
 
   // De titelbalk: Aandacht (wat nu mis is, het enige getal dat telt), Meldingen (gebeurtenissen) en drie menu's met
@@ -44,7 +46,8 @@
     return {}
   }
 
-  const items = (menu) => WINDOWS.filter((w) => w.menu === menu)
+  // Een venster van een plugin die uit staat, staat niet in het menu.
+  const items = (menu) => WINDOWS.filter((w) => w.menu === menu && (!w.plugin || plug[w.plugin]))
 
   function toggle(e, which) {
     if (open === which) return (open = null)
@@ -134,6 +137,8 @@
             ? `Je bent van buitenaf verbonden (${dash.where.why}), zonder login: terminal, updates, acties en downloads gaan niet, ook niet als ze op altijd staan. Thuis wel.`
             : `Je bent van buitenaf verbonden (${dash.where.why}): terminal, updates, acties en downloads staan uit, tenzij je ze aanzet`}>buiten</button>
 {/if}
+<!-- Plugin App installeren: zolang de browser installeren aanbiedt en de app er nog niet is. -->
+{#if plug.pwa && pwa.prompt && !pwa.installed}<button class="mini" onclick={() => dash.open('app')} title="Het dashboard als app installeren">app</button>{/if}
 <button class="mini att" class:bad={dash.att.counts.err} class:warn={!dash.att.counts.err && att} onclick={() => dash.open('attention')}
         title="Aandacht: alles wat nu mis is, en welke functies nog ingesteld moeten worden">!<span class="ml">Aandacht</span>{#if att}<b class="n">{att}</b>{/if}</button>
 <Notifications />

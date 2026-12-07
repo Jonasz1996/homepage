@@ -140,7 +140,7 @@ test('bewerkmodus: pagina, groep en tegel', async () => {
 const MENUS = {
   Infrastructuur: ['Gezondheid', 'Capaciteit', 'Netwerk', 'Cronjobs', 'Logs', 'Tijdlijn', 'Noodplan'],
   Beheer: ['Nieuwe service', 'Terminal', 'Updates', 'Gepland onderhoud', 'Configuratiewijzigingen', 'Runbooks', 'Hersteltest'],
-  Instellingen: ['Beveiliging', 'API-beheer', 'Webhooks', 'Meldingen op je gsm', 'Instellingen-checklist', 'Weergave', 'Fabrieksreset',
+  Instellingen: ['Beveiliging', 'API-beheer', 'Webhooks', 'Meldingen op je gsm', 'Instellingen-checklist', 'Weergave', 'App installeren', 'Fabrieksreset',
     'Wat is er nieuw'],
 }
 const closeButtons = () => page.locator('button[aria-label="Sluiten"], button[aria-label$=" sluiten"]:not([aria-label="Sessie sluiten"])')
@@ -2040,6 +2040,9 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Widgets')).toBeChecked()
   await expect(win.getByLabel('Plugin Live status')).toBeChecked()
   await expect(win.getByLabel('Plugin Webzoeken')).toBeChecked()
+  await expect(win.getByLabel('Plugin Tegels per groep')).toBeChecked()
+  await expect(win.getByLabel('Plugin Iconen raden')).toBeChecked()
+  await expect(win.getByLabel('Plugin App installeren')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
