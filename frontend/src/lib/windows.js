@@ -60,6 +60,8 @@ export const WINDOWS = [
     load: () => import('./Huisstijl.svelte') },
   { id: 'widgets', menu: 'instellingen', label: 'Widgets', hint: 'plugin: rij met taken, alarmen, back-ups, NAS, weer en agenda',
     load: () => import('./Widgets.svelte') },
+  { id: 'app', menu: 'instellingen', label: 'App installeren', hint: 'plugin: het dashboard als app op je gsm of pc (PWA)',
+    plugin: 'pwa', load: () => import('./AppInstalleren.svelte') },
   { id: 'fabrieksreset', menu: 'instellingen', label: 'Fabrieksreset', hint: 'alles wissen en opnieuw beginnen (alleen thuis)',
     load: () => import('./Fabrieksreset.svelte') },
   { id: 'news', menu: 'instellingen', label: 'Wat is er nieuw', hint: 'versie en wijzigingen', load: () => import('./Changelog.svelte') },

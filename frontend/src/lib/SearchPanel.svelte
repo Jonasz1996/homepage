@@ -1,6 +1,7 @@
 <script>
   import { api, withReauth } from './api.js'
   import { dash } from './dash.svelte.js'
+  import { plug } from './plugins.svelte.js'
   import { ask, askText } from './dialog.svelte.js'
   import { flash, RED, storm } from './fx.js'
   import { WINDOWS } from './windows.js'
@@ -159,7 +160,7 @@
   const COMMANDS = [
     { label: 'aandacht: alles wat nu mis is', run: () => dash.open('attention') },
     { label: 'meldingen: gebeurtenissen (de bel)', run: () => dash.open('notifications') },
-    ...WINDOWS.filter((w) => w.menu).map((w) => ({
+    ...WINDOWS.filter((w) => w.menu && (!w.plugin || plug[w.plugin])).map((w) => ({
       label: `${w.label.toLowerCase()}${w.code ? ` (${w.code})` : ''}: ${w.hint.toLowerCase()}`,
       run: () => dash.open(w.id, w.id === 'logs' ? { keep: true } : {}),
     })),

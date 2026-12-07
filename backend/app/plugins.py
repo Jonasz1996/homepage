@@ -30,6 +30,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                     "tags: dat account ziet dan alleen de tegels met die tags.", True),
     "autoicoon": ("Iconen raden", "Nieuwe tegels uit NPM en de clusters van ClusterForge krijgen een passend icoon, en in "
                   "Tegels opruimen geef je tegels zonder icoon er in één keer een.", True),
+    "pwa": ("App installeren", "Het dashboard als app op je gsm of pc (PWA): Instellingen → App installeren, en op je gsm "
+            "een knop bovenaan zolang de app nog niet geïnstalleerd is.", True),
 }
 
 
