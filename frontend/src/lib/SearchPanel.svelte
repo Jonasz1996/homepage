@@ -27,7 +27,8 @@
   }
   $effect(() => { if (web) loadEngine() })
   function openWeb(term) {
-    window.open(`${engine.url}${encodeURIComponent(term)}`, '_blank', 'noopener,noreferrer')
+    if (plug.zoeken) dash.open('zoeken', { q: term })
+    else window.open(`${engine.url}${encodeURIComponent(term)}`, '_blank', 'noopener,noreferrer')
     query = ''
   }
   export function webSearch() {
@@ -276,8 +277,8 @@
 <Card title="zoeken op het web" class="results">
   <div class="pad web">
     {#if webTerm}
-      <button class="act" onclick={webSearch}><span class="src">{engine.naam}</span>{webTerm}</button>
-      <p class="hint">Enter opent {engine.naam} in een nieuw tabblad. Pas dan gaat de zoekterm naar buiten.</p>
+      <button class="act" onclick={webSearch}><span class="src">{plug.zoeken ? 'zoeken' : engine.naam}</span>{webTerm}</button>
+      <p class="hint">{plug.zoeken ? 'Enter zoekt via de homepage (DuckDuckGo en je andere bronnen), zonder tracking.' : `Enter opent ${engine.naam} in een nieuw tabblad.`} Pas dan gaat de zoekterm naar buiten.</p>
     {:else}
       <p class="hint">Typ na het vraagteken wat je op het web wil zoeken, en druk Enter.</p>
     {/if}
@@ -345,7 +346,7 @@
              De zoekterm gaat pas naar buiten na de klik. -->
         <div class="none">
           <p class="hint">Niets gevonden. Tip: begin met <code>?</code> om op het web te zoeken, of typ <code>help</code> voor alle zoektips.</p>
-          <button class="act" onclick={() => openWeb(query.trim())}><span class="src">{engine.naam}</span>{query.trim()}</button>
+          <button class="act" onclick={() => openWeb(query.trim())}><span class="src">{plug.zoeken ? 'zoeken' : engine.naam}</span>{query.trim()}</button>
         </div>
       {/if}
     {/each}

@@ -71,6 +71,7 @@ export const WINDOWS = [
   { id: 'service', label: 'Service bewerken', load: () => import('./ServiceForm.svelte') },
   { id: 'import', label: 'Importeren', load: () => import('./ImportDialog.svelte') },
   { id: 'revisions', label: 'Versies', load: () => import('./Revisions.svelte') },
+  { id: 'zoeken', label: 'Zoeken', plugin: 'zoeken', load: () => import('./Zoeken.svelte') },
 ]
 
 export const MENUS = [

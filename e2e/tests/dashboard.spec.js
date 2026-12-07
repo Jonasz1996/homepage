@@ -1483,7 +1483,21 @@ test('weergave: klok bovenaan aan en uit', async () => {
   await page.reload()
 })
 
+// Plugin Zoeken uit (alleen in deze browser): de oude weg, met de zoekmachine in een nieuw tabblad.
+async function zonderZoeken() {
+  await page.route('**/api/plugins', async (r) => {
+    const res = await r.fetch()
+    r.fulfill({ response: res, json: (await res.json()).map((p) => (p.key === 'zoeken' ? { ...p, aan: false } : p)) })
+  })
+  await page.reload()
+}
+async function metZoeken() {
+  await page.unroute('**/api/plugins')
+  await page.reload()
+}
+
 test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
+  await zonderZoeken()
   // Ronde 4 nr. 6. window.open vervangen: er gaat hier niets naar buiten.
   await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null } })
   const calls = []
@@ -1516,11 +1530,12 @@ test('zoekveld: ?vraag zoekt op het web, pas bij Enter', async () => {
   expect(await page.evaluate(() => window.__opened)).toEqual(['https://zoek.lan/search?q=lxc'])
   await page.evaluate(() => fetch('/api/zoekmachine', { method: 'PUT', headers: { 'X-Requested-With': 'homepage',
     'Content-Type': 'application/json' }, body: JSON.stringify({ soort: 'duckduckgo' }) }))
-  await page.reload()
+  await metZoeken()
 })
 
 test('zoekveld: niets gevonden, dan de tip en een knop om op het web te zoeken', async () => {
   // Ronde 6 nr. 9.
+  await zonderZoeken()
   await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null } })
   await page.getByLabel('Zoeken').fill('qzxv-bestaat-niet')
   const card = page.locator('.results')
@@ -1529,7 +1544,7 @@ test('zoekveld: niets gevonden, dan de tip en een knop om op het web te zoeken',
   await card.getByRole('button', { name: /DuckDuckGo/ }).click()
   expect(await page.evaluate(() => window.__opened)).toEqual(['https://duckduckgo.com/?q=qzxv-bestaat-niet'])
   await expect(page.getByLabel('Zoeken')).toHaveValue('')
-  await page.reload()
+  await metZoeken()
 })
 
 test('sneltoetsen met ?', async () => {
@@ -2044,6 +2059,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Iconen raden')).toBeChecked()
   await expect(win.getByLabel('Plugin App installeren')).toBeChecked()
   await expect(win.getByLabel('Plugin Cloud-apps')).toBeChecked()
+  await expect(win.getByLabel('Plugin Zoeken')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2098,6 +2114,7 @@ test('widgets: kaartjes kiezen en de rij bovenaan', async () => {
 })
 
 test('webzoeken: eigen zoekbalk opent de zoekmachine in een nieuw tabblad', async () => {
+  await zonderZoeken()
   const veld = page.getByRole('searchbox', { name: 'Webzoekbalk' })
   await expect(veld).toBeVisible()
   await expect(veld).toHaveAttribute('placeholder', /DuckDuckGo/)
@@ -2106,6 +2123,29 @@ test('webzoeken: eigen zoekbalk opent de zoekmachine in een nieuw tabblad', asyn
   await veld.press('Enter')
   expect(await page.evaluate(() => window.__opened)).toEqual(['https://duckduckgo.com/?q=proxmox%20backup'])
   await expect(veld).toHaveValue('')
+  await metZoeken()
+})
+
+test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {
+  // Plugin Zoeken (Jonas, 2026-12-07). De zoekmachines zelf zijn hier niet bereikbaar: hun antwoord nagebootst.
+  await page.route('**/api/zoeken?**', (r) => r.fulfill({ json: { q: 'proxmox', pagina: 1, ms: 120, bronnen: [
+    { bron: 'duckduckgo', naam: 'DuckDuckGo', ok: true, n: 2, ms: 100 },
+    { bron: 'google', naam: 'Google', ok: false, n: 0, fout: 'geen resultaten (Google vraagt JavaScript)' }],
+  results: [{ url: 'https://www.proxmox.com/en/', title: 'Proxmox VE', snippet: 'Virtualisatie', host: 'proxmox.com', bronnen: ['duckduckgo'] },
+    { url: 'https://pve.proxmox.com/wiki', title: 'Proxmox wiki', snippet: '', host: 'pve.proxmox.com', bronnen: ['duckduckgo'] }] } }))
+  const veld = page.getByRole('searchbox', { name: 'Webzoekbalk' })
+  await veld.fill('proxmox')
+  await veld.press('Enter')
+  const win = page.getByRole('dialog', { name: 'zoeken' })
+  await expect(win.getByRole('link', { name: /Proxmox VE/ })).toHaveAttribute('rel', /noreferrer/)
+  await expect(win.getByText('Google: geen resultaten')).toBeVisible()
+  await expect(win.getByLabel('Zoekterm')).toHaveValue('proxmox')
+  // Bronnen kiezen: het venster zelf.
+  await win.getByRole('button', { name: '⚙' }).click()
+  await expect(win.getByLabel('Bron DuckDuckGo')).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.unroute('**/api/zoeken?**')
 })
 
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {

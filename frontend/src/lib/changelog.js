@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 272,
+    datum: '2026-12-07',
+    titel: 'Zoeken via de homepage, zoals Whoogle (plugin)',
+    items: ['Nieuwe plugin Zoeken: de zoekbalk voor het web en ?vraag zoeken via de homepage zelf, met de resultaten in een eigen venster: zonder tracking, advertenties of cookies, links zonder referrer en zonder utm-parameters. Bronnen (⚙ in het venster): DuckDuckGo (standaard), Brave Search met je eigen sleutel (versleuteld), je SearXNG, en optioneel Google. Uitleg in docs/zoeken.md.'],
+    instellen: ['Firewall: de homepage-nodes naar html.duckduckgo.com (en api.search.brave.com als je Brave gebruikt).'],
+  },
+  {
     nr: 271,
     datum: '2026-12-07',
     titel: 'Cloudflare: CrowdSec-worker, routes, Turnstile en DNS',
