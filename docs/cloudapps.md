@@ -6,8 +6,8 @@ punt in **Aandacht** zodra een quotum of drempel bereikt is. Aan/uit onder Inste
 ## Instellen
 
 1. API-beheer → nieuwe API → sjabloon (categorie **Cloud**):
-   - **Cloudflare: verkeer, Workers en KV**: een API-token dat alleen leest (Account → Account Analytics → Read,
-     Zone → Analytics → Read). Config `zone_id` en `account`. De tabel *per worker* toont ook de CrowdSec-worker.
+   - **Cloudflare: CrowdSec-worker, verkeer, Workers, KV en DNS**: config `account`, `zone_id` en `kv_namespace`
+     (de id van de KV-namespace van de CrowdSec-worker). Zie hieronder voor het token.
    - **Brevo (e-mail)**: een API-sleutel. Brevo heeft geen sleutel die alleen leest: maak er een apart voor het
      dashboard en beperk ze in Brevo tot je eigen IP.
    - **CrowdSec Console**: een Service API-sleutel die alleen leest.
@@ -16,6 +16,27 @@ punt in **Aandacht** zodra een quotum of drempel bereikt is. Aan/uit onder Inste
 
 De sleutels staan versleuteld in de database (zoals alle API-sleutels), komen nooit terug naar de browser en staan
 nooit in de repo.
+
+## Cloudflare: het token (alleen lezen)
+
+Cloudflare → My Profile → API Tokens → Create Token → **Create Custom Token**:
+
+| Soort | Recht | Waarvoor |
+|---|---|---|
+| Account | Account Analytics → Read | Workers-verzoeken en KV-gebruik (GraphQL) |
+| Account | Workers KV Storage → Read | geblokkeerde IP's van de CrowdSec-worker |
+| Account | Workers Scripts → Read | de lijst van je workers |
+| Account | Turnstile → Read | je Turnstile-widgets |
+| Zone | Analytics → Read | verkeer en bedreigingen |
+| Zone | Workers Routes → Read | de routes van de worker |
+| Zone | DNS → Read | het aantal DNS-records |
+| Zone | Zone → Read | de zone zelf |
+
+Account Resources: *Include → je account*. Zone Resources: *Include → Specific zone → je domein*. Geen enkel recht
+"Edit". Op de tegel: geblokkeerd (aantal sleutels in de KV-namespace van de bouncer, tot 1.000), Workers-verzoeken en
+fouten van vandaag, KV lezen en schrijven tegen het gratis quotum, en het verkeer. In het mini dashboard: verzoeken per
+worker (ook de decisions-sync-worker), de geblokkeerde IP's met hun vervaldatum, worker-routes, workers, Turnstile-widgets
+en het aantal DNS-records.
 
 ## Eigen bronnen
 
