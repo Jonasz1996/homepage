@@ -2045,7 +2045,8 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await win.getByLabel('naam (titel van het tabblad en het loginscherm)').fill('Jonas lab')
   await win.getByRole('button', { name: 'opslaan' }).click()
   await expect(win.getByText('Opgeslagen.')).toBeVisible()
-  await page.getByRole('button', { name: 'Huisstijl sluiten' }).click()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
   await page.reload()
   await expect.poll(accent).toBe('30, 144, 255')
   await expect(page).toHaveTitle('Jonas lab')
@@ -2054,7 +2055,8 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await win.getByRole('button', { name: 'gewone kleur' }).click()
   await expect(win.getByText('Terug naar de gewone kleur.')).toBeVisible()
   await expect.poll(accent).not.toBe('30, 144, 255')
-  await page.getByRole('button', { name: 'Huisstijl sluiten' }).click()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
 })
 
 test('fabrieksreset: back-up, WIS ALLES, en opnieuw een account', async () => {

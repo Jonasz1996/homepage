@@ -153,7 +153,8 @@
   .sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line-2); cursor: pointer; padding: 0 }
   .sw.sel { border-color: var(--text-h); box-shadow: 0 0 0 2px rgba(var(--accent), .5) }
   .rgb { align-items: center; gap: 8px; flex-wrap: wrap }
-  .rgb input[type=number] { width: 62px }
+  .rgb input[type=number] { width: 62px; background: var(--fill); color: var(--text-h); border: 1px solid var(--line-2);
+                            border-radius: 6px; padding: 4px 6px }
   .rgb input[type=color] { width: 44px; height: 32px; padding: 0; border: 0; background: none }
   .pv { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 6px 0 12px;
         display: grid; gap: 10px; background: var(--card) }
