@@ -6,6 +6,7 @@
   import { dash } from './dash.svelte.js'
   import { byId, resolve } from './windows.js'
   import AttentionStrip from './AttentionStrip.svelte'
+  import WidgetRij from './WidgetRij.svelte'
   import Card from './Card.svelte'
   import OutsideDialog from './OutsideDialog.svelte'
   import PageView, { endDrag, newPage } from './PageView.svelte'
@@ -25,6 +26,9 @@
   // vensters er zijn in windows.js.
   // zonder: zonder login binnen (geen 2FA-code nodig); sessie: er is ook een echte login op dit toestel.
   let { user, zonder = false, sessie = true, onlogout } = $props()
+  // Meteen, vóór de onderdelen eronder starten: anders vraagt bv. de rij van Widgets iets wat een kijker niet mag.
+  // svelte-ignore state_referenced_locally
+  dash.viewer = user.role === 'kijker'
 
   // Welkomstscherm: ClusterForge in één stap koppelen. Het adres alvast raden uit dat van de homepage zelf
   // (homepage.voorbeeld.be → https://clusterforge.voorbeeld.be); op een IP blijft het leeg.
@@ -294,7 +298,7 @@
       </div>
     {/if}
     <KlokWeer />
-    {#if !dash.viewer}<AttentionStrip />{/if}
+    {#if !dash.viewer}<AttentionStrip /><WidgetRij />{/if}
     {#if !query.trim()}<PageView part="tabs" />{/if}
   </Card>
 

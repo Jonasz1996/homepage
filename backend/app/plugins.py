@@ -20,6 +20,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
     "huisstijl": ("Huisstijl", "Een eigen logo en accentkleur voor het dashboard, met een live voorbeeld.", True),
     "loginscherm": ("Loginscherm", "Logo, naam en accentkleur ook op het loginscherm, naast je eigen login en de knop "
                     "van Authentik.", True),
+    "widgets": ("Widgets", "Een rij bovenaan: lopende taken van ClusterForge, open alarmen in Zabbix, back-ups, schijf van "
+                "de NAS, het weer en je agenda (ICS).", True),
 }
 
 

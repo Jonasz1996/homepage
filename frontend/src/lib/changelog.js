@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 264,
+    datum: '2026-12-07',
+    titel: 'Widgets: taken, alarmen, back-ups, NAS, weer en agenda (plugin)',
+    items: ['Nieuwe plugin Widgets: een rij kaartjes bovenaan met lopende ClusterForge-taken en incidenten, open Zabbix-alarmen, de back-updekking, het schijfgebruik van je NAS, het weer en je agenda (ICS). Klik een kaartje open voor details; wat nog niet ingesteld is, blijft weg; kiezen via Instellingen → Widgets, aan/uit onder Huisstijl.'],
+    instellen: ['Instellingen → Widgets: controleer het agenda-adres (standaard http://192.168.105.172:5269/ics) en zet bij NAS een stuk van de naam van de opslag in Proxmox.'],
+  },
+  {
     nr: 263,
     datum: '2026-12-07',
     titel: 'Huisstijl: logo, naam en accentkleur (plugins)',

@@ -126,6 +126,7 @@ def test_welke_routes_van_buitenaf_uit_staan():
         # Een achtergrond van een adres: de container haalt dat op (van buitenaf zou dat je LAN laten aftasten).
         "POST /api/achtergrond/url": "acties",
         "POST /api/huisstijl/logo/url": "acties",
+        "PUT /api/widgetrij/settings": "acties",
         # Het thema uit cssthema: ook dat haalt de container op.
         "PUT /api/thema": "acties", "POST /api/thema/vernieuwen": "acties",
     }

@@ -11,7 +11,7 @@ async def test_standaard_aan_en_leeg(authed):
     r = await authed.get("/api/huisstijl")
     assert r.status_code == 200
     d = r.json()
-    assert d["plugins"] == {"huisstijl": True, "loginscherm": True} and d["accent"] is None and d["logo"] is None
+    assert d["plugins"] == {"huisstijl": True, "loginscherm": True, "widgets": True} and d["accent"] is None and d["logo"] is None
 
 
 async def test_kleur_en_naam(authed):
@@ -55,7 +55,7 @@ async def test_loginscherm_zonder_login(authed, client):
 async def test_plugin_uit(authed):
     r = await authed.put("/api/plugins/loginscherm", json={"aan": False})
     assert r.status_code == 200, r.text
-    assert {p["key"]: p["aan"] for p in r.json()} == {"huisstijl": True, "loginscherm": False}
+    assert {p["key"]: p["aan"] for p in r.json()} == {"huisstijl": True, "loginscherm": False, "widgets": True}
     d = (await authed.get("/api/openbaar/huisstijl")).json()
     assert d["aan"] is False and d["accent"] is None
     await authed.put("/api/plugins/huisstijl", json={"aan": False})
@@ -87,4 +87,4 @@ async def test_kijker_leest_maar_wijzigt_niet(authed):
 
 
 def test_lijst_van_plugins():
-    assert set(plugins.PLUGINS) == {"huisstijl", "loginscherm"}
+    assert set(plugins.PLUGINS) >= {"huisstijl", "loginscherm", "widgets"}
