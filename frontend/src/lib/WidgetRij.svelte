@@ -6,12 +6,14 @@
   // Plugin Widgets (Jonas, 2026-12-07): een rij kaartjes bovenaan met lopende ClusterForge-taken, open Zabbix-alarmen,
   // back-ups, de schijf van de NAS, het weer en de agenda. De backend is backend/app/routers/widgets.py; staat de
   // plugin uit, dan antwoordt die 404 en blijft de rij weg.
-  let items = $state([])
+  // Wat nog niet ingesteld is (leeg), toont de rij niet: Instellingen → Widgets zegt wat er ontbreekt.
+  let all = $state([])
+  let items = $derived(all.filter((w) => !w.leeg))
   let open = $state('')
 
   async function load() {
     if (dash.viewer) return
-    try { items = (await api('/widgetrij')).items || [] } catch { items = [] }
+    try { all = (await api('/widgetrij')).items || [] } catch { all = [] }
   }
 
   onMount(() => {
