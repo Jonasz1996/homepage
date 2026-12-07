@@ -18,6 +18,9 @@ Elk punt is een plugin (aan/uit onder Instellingen → Huisstijl).
    - algemeen: gebruik en quota van gratis API-keys.
    Alleen read-only API-tokens die Jonas zelf invult, versleuteld opgeslagen (zoals de andere API-sleutels), nooit in
    de repo. Bouwen op wat er al is (Cloudflare-integratie, API-beheer), met widgets en Aandacht bij een bijna vol quotum.
+   - Aanvulling (Jonas, 7/12): **eigen bronnen**, zoveel als hij wil ("heb zo veel accounts met gratis api keys").
+     Per bron zelf in te stellen: URL en methode, headers (de key versleuteld), welk JSON-veld getoond wordt, het
+     interval en een drempel voor het quotum. Eerst nakijken wat het API-venster (#22) en de eigen API-calls al kunnen.
 
 ## Ronde 34 (2026-12-01)
 
