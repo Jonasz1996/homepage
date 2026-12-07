@@ -2143,6 +2143,18 @@ test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async ()
   // Bronnen kiezen: het venster zelf.
   await win.getByRole('button', { name: '⚙' }).click()
   await expect(win.getByLabel('Bron DuckDuckGo')).toBeChecked()
+  await expect(win.getByLabel('Bron Bing')).not.toBeChecked()
+  await expect(win.getByLabel('terugvallen op Bing/Mojeek')).toBeChecked()
+  // Jonas 7/12: een botcontrole van DuckDuckGo is geen firewallprobleem.
+  await page.unroute('**/api/zoeken?**')
+  await page.route('**/api/zoeken?**', (r) => r.fulfill({ json: { q: 'pbs', pagina: 1, ms: 90, results: [], bronnen: [
+    { bron: 'duckduckgo', naam: 'DuckDuckGo', ok: false, n: 0, fout: 'DuckDuckGo weigert zoekopdrachten van deze server (botcontrole)', geblokkeerd: true },
+    { bron: 'bing', naam: 'Bing', ok: false, n: 0, reserve: true, fout: 'Bing vraagt een controle', geblokkeerd: true }] } }))
+  await win.getByLabel('Zoekterm').fill('pbs')
+  await win.getByLabel('Zoekterm').press('Enter')
+  await expect(win.getByText(/weigeren zoekopdrachten van deze server/)).toBeVisible()
+  await expect(win.getByText('Bing (reserve)')).toBeVisible()
+  await expect(win.getByText(/firewall/)).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.unroute('**/api/zoeken?**')

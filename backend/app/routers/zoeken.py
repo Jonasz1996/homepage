@@ -5,7 +5,11 @@ tegelijk aan:
 - DuckDuckGo (de HTML-versie, zonder sleutel);
 - Brave Search (API met een gratis sleutel die je zelf invult; versleuteld bewaard, komt nooit terug naar de browser);
 - je eigen SearXNG (met format=json aan);
-- Google (optioneel, zolang het werkt).
+- Google (optioneel, zolang het werkt);
+- Bing en Mojeek (zonder sleutel).
+DuckDuckGo stuurt een server soms een controle (HTTP 202, "anomaly") in plaats van resultaten. Dan probeert de
+homepage eerst DuckDuckGo Lite, en levert geen enkele gekozen bron iets op, dan valt hij vanzelf terug op Bing en
+daarna Mojeek (instelling "terugval", standaard aan; Jonas 7/12: de eerste echte test gaf 0 resultaten).
 De resultaten worden samengevoegd (dubbels weg, trackingparameters uit de links) en als tekst teruggegeven: geen
 cookies, geen advertenties, en de browser praat zelf met geen enkele zoekmachine.
 
@@ -34,9 +38,12 @@ from .weergave import _check_url
 router = APIRouter(prefix="/api/zoeken", tags=["zoeken"], dependencies=[plugins.guard("zoeken")])
 
 STATE_KEY = "zoeken"
-BRONNEN = ("duckduckgo", "brave", "searxng", "google")
-NAMEN = {"duckduckgo": "DuckDuckGo", "brave": "Brave", "searxng": "SearXNG", "google": "Google"}
-DEFAULT = {"bronnen": ["duckduckgo"], "searxng": "", "taal": "nl-BE", "veilig": True}
+BRONNEN = ("duckduckgo", "brave", "searxng", "google", "bing", "mojeek")
+NAMEN = {"duckduckgo": "DuckDuckGo", "brave": "Brave", "searxng": "SearXNG", "google": "Google", "bing": "Bing",
+         "mojeek": "Mojeek"}
+# Zonder sleutel en zonder JavaScript: hierop valt de homepage terug als de gekozen bronnen niets opleveren.
+TERUGVAL = ("bing", "mojeek")
+DEFAULT = {"bronnen": ["duckduckgo"], "searxng": "", "taal": "nl-BE", "veilig": True, "terugval": True}
 UA = "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
 TIMEOUT, CACHE_TTL, MAX_Q, MAX_RESULTS = 8.0, 300, 300, 40
 _cache: dict[tuple, tuple[float, dict]] = {}
@@ -45,7 +52,19 @@ _TRACKING = re.compile(r"^(utm_\w+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|_hse
 
 
 class Fout(Exception):
-    pass
+    """Een bron gaf geen resultaten. geblokkeerd = de zoekmachine weigert de server (controle, captcha, quotum): de
+    homepage is wel bereikbaar en de firewall is in orde."""
+
+    def __init__(self, msg: str, geblokkeerd: bool = False):
+        super().__init__(msg)
+        self.geblokkeerd = geblokkeerd
+
+
+def browser_headers(referer: str) -> dict:
+    """Wat een gewone browser meestuurt; zonder Accept/Referer stuurt DuckDuckGo sneller een controle."""
+    return {"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Referer": referer, "Upgrade-Insecure-Requests": "1", "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Site": "same-origin"}
 
 
 def clean_url(url: str) -> str | None:
@@ -113,19 +132,73 @@ def parse_ddg(page: str) -> list[dict]:
     return p.out
 
 
+class _Lite(HTMLParser):
+    """lite.duckduckgo.com: <a class="result-link" href="//duckduckgo.com/l/?uddg=..">titel</a> en daarna
+    <td class="result-snippet">..</td>. Advertenties staan in een rij met class result-sponsored."""
+
+    def __init__(self):
+        super().__init__()
+        self.out: list[dict] = []
+        self._ad = False
+        self._in: str | None = None
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        cls = (a.get("class") or "").split()
+        if tag == "tr":
+            self._ad = "result-sponsored" in cls
+        if tag == "a" and "result-link" in cls and not self._ad:
+            href = a.get("href") or ""
+            if "uddg=" in href:
+                href = parse_qs(urlsplit(href if "://" in href else "https:" + href).query).get("uddg", [""])[0]
+            self.out.append({"url": href, "title": "", "snippet": ""})
+            self._in, self._buf = "title", []
+        elif tag == "td" and "result-snippet" in cls and self.out and not self._ad:
+            self._in, self._buf = "snippet", []
+
+    def handle_endtag(self, tag):
+        if self._in and tag in ("a", "td"):
+            self.out[-1][self._in] = text("".join(self._buf))
+            self._in = None
+
+    def handle_data(self, data):
+        if self._in:
+            self._buf.append(data)
+
+
+def parse_ddg_lite(page: str) -> list[dict]:
+    p = _Lite()
+    p.feed(page)
+    return p.out
+
+
+def challenged(r: httpx.Response) -> bool:
+    """DuckDuckGo antwoordt een server die hij niet vertrouwt met 202 en een pagina met "anomaly" (een controle)."""
+    t = r.text[:20000].lower()
+    return r.status_code in (202, 403, 429) or "anomaly" in t or "challenge-form" in t
+
+
 async def ddg(client: httpx.AsyncClient, q: str, page: int, cfg: dict) -> list[dict]:
     data = {"q": q, "kl": (cfg.get("taal") or "nl-BE").lower().replace("nl-be", "be-nl"),
             "kp": "1" if cfg.get("veilig", True) else "-2"}
     if page > 1:
         data["s"] = str((page - 1) * 30)
         data["dc"] = str((page - 1) * 30 + 1)
-    r = await client.post("https://html.duckduckgo.com/html/", data=data, headers={"User-Agent": UA})
+    r = await client.post("https://html.duckduckgo.com/html/", data=data,
+                          headers={**browser_headers("https://html.duckduckgo.com/"), "Origin": "https://html.duckduckgo.com"})
+    if not challenged(r):
+        if r.status_code >= 400:
+            raise Fout(f"antwoord {r.status_code}")
+        return parse_ddg(r.text)
+    # Een controle: de Lite-versie (andere pagina, soms nog wel open) voor we opgeven.
+    r = await client.post("https://lite.duckduckgo.com/lite/", data=data,
+                          headers={**browser_headers("https://lite.duckduckgo.com/"), "Origin": "https://lite.duckduckgo.com"})
+    if challenged(r):
+        raise Fout("DuckDuckGo weigert zoekopdrachten van deze server (botcontrole)", geblokkeerd=True)
     if r.status_code >= 400:
         raise Fout(f"antwoord {r.status_code}")
-    out = parse_ddg(r.text)
-    if not out and "anomaly" in r.text.lower():
-        raise Fout("DuckDuckGo vraagt een controle (te veel zoekopdrachten van dit adres)")
-    return out
+    return parse_ddg_lite(r.text)
 
 
 # --- Brave Search API -------------------------------------------------------------------------------------------
@@ -140,7 +213,7 @@ async def brave(client: httpx.AsyncClient, q: str, page: int, cfg: dict) -> list
     if r.status_code in (401, 403):
         raise Fout("sleutel geweigerd")
     if r.status_code == 429:
-        raise Fout("quotum op (gratis plan)")
+        raise Fout("quotum op (gratis plan)", geblokkeerd=True)
     if r.status_code >= 400:
         raise Fout(f"antwoord {r.status_code}")
     rows = ((r.json() or {}).get("web") or {}).get("results") or []
@@ -182,16 +255,93 @@ async def google(client: httpx.AsyncClient, q: str, page: int, cfg: dict) -> lis
                                  "safe": "active" if cfg.get("veilig", True) else "off"},
                          headers={"User-Agent": "Lynx/2.9.0 libwww-FM/2.14"})
     if r.status_code == 429 or "/sorry/" in str(r.url):
-        raise Fout("Google blokkeert zoekopdrachten van dit adres")
+        raise Fout("Google blokkeert zoekopdrachten van deze server", geblokkeerd=True)
     if r.status_code >= 400:
         raise Fout(f"antwoord {r.status_code}")
     out = parse_google(r.text)
     if not out:
-        raise Fout("geen resultaten (Google vraagt JavaScript)")
+        raise Fout("geen resultaten (Google vraagt JavaScript)", geblokkeerd=True)
     return out
 
 
-ZOEKERS = {"duckduckgo": ddg, "brave": brave, "searxng": searxng, "google": google}
+# --- Bing (RSS) -------------------------------------------------------------------------------------------------
+_ITEM = re.compile(r"<item>(.*?)</item>", re.S)
+
+
+def _tag(block: str, name: str) -> str:
+    m = re.search(rf"<{name}>(.*?)</{name}>", block, re.S)
+    v = m.group(1) if m else ""
+    c = re.fullmatch(r"\s*<!\[CDATA\[(.*)\]\]>\s*", v, re.S)
+    return c.group(1) if c else html.unescape(v)
+
+
+def parse_bing(feed: str) -> list[dict]:
+    """bing.com/search?format=rss: een gewone RSS-feed (geen JavaScript, geen advertenties)."""
+    return [{"url": _tag(b, "link"), "title": text(_tag(b, "title")), "snippet": text(_tag(b, "description"))}
+            for b in _ITEM.findall(feed)]
+
+
+async def bing(client: httpx.AsyncClient, q: str, page: int, cfg: dict) -> list[dict]:
+    taal = cfg.get("taal") or "nl-BE"
+    r = await client.get("https://www.bing.com/search",
+                         params={"q": q, "format": "rss", "first": (page - 1) * 10 + 1, "setlang": taal,
+                                 "cc": taal[-2:], "adlt": "moderate" if cfg.get("veilig", True) else "off"},
+                         headers={"User-Agent": UA, "Accept": "application/rss+xml,application/xml;q=0.9,*/*;q=0.8"})
+    if r.status_code == 429 or "captcha" in r.text[:5000].lower():
+        raise Fout("Bing vraagt een controle", geblokkeerd=True)
+    if r.status_code >= 400:
+        raise Fout(f"antwoord {r.status_code}")
+    return parse_bing(r.text)
+
+
+# --- Mojeek (eigen index, HTML) ---------------------------------------------------------------------------------
+class _Mojeek(HTMLParser):
+    """mojeek.com: <ul class="results-standard"><li><h2><a class="title" href="..">titel</a></h2><p class="s">..</p>."""
+
+    def __init__(self):
+        super().__init__()
+        self.out: list[dict] = []
+        self._in: str | None = None
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        cls = (a.get("class") or "").split()
+        if tag == "a" and "title" in cls and a.get("href"):
+            self.out.append({"url": a["href"], "title": "", "snippet": ""})
+            self._in, self._buf = "title", []
+        elif tag == "p" and "s" in cls and self.out and not self.out[-1]["snippet"]:
+            self._in, self._buf = "snippet", []
+
+    def handle_endtag(self, tag):
+        if self._in and tag in ("a", "p"):
+            self.out[-1][self._in] = text("".join(self._buf))
+            self._in = None
+
+    def handle_data(self, data):
+        if self._in:
+            self._buf.append(data)
+
+
+def parse_mojeek(page: str) -> list[dict]:
+    p = _Mojeek()
+    p.feed(page)
+    return p.out
+
+
+async def mojeek(client: httpx.AsyncClient, q: str, page: int, cfg: dict) -> list[dict]:
+    params = {"q": q, "safe": "1" if cfg.get("veilig", True) else "0"}
+    if page > 1:
+        params["s"] = (page - 1) * 10 + 1
+    r = await client.get("https://www.mojeek.com/search", params=params, headers=browser_headers("https://www.mojeek.com/"))
+    if r.status_code in (403, 429):
+        raise Fout("Mojeek weigert zoekopdrachten van deze server", geblokkeerd=True)
+    if r.status_code >= 400:
+        raise Fout(f"antwoord {r.status_code}")
+    return parse_mojeek(r.text)
+
+
+ZOEKERS = {"duckduckgo": ddg, "brave": brave, "searxng": searxng, "google": google, "bing": bing, "mojeek": mojeek}
 
 
 def merge(per_bron: dict[str, list[dict]]) -> list[dict]:
@@ -229,6 +379,7 @@ async def settings(db) -> dict:
 
 def public(cfg: dict) -> dict:
     return {"bronnen": cfg["bronnen"], "searxng": cfg["searxng"], "taal": cfg["taal"], "veilig": cfg["veilig"],
+            "terugval": cfg["terugval"],
             "brave": bool(cfg.get("_brave_enc")), "keuzes": [{"key": k, "naam": NAMEN[k]} for k in BRONNEN]}
 
 
@@ -243,7 +394,7 @@ async def zoek(q: str = Query(min_length=1, max_length=MAX_Q), pagina: int = Que
     cfg = await settings(db)
     await db.close()  # de zoekmachines kunnen even duren: de verbinding niet vasthouden
     bronnen = [b for b in cfg["bronnen"] if b in ZOEKERS] or ["duckduckgo"]
-    key = (q.lower(), pagina, tuple(bronnen), cfg["taal"], cfg["veilig"], cfg["searxng"])
+    key = (q.lower(), pagina, tuple(bronnen), cfg["taal"], cfg["veilig"], cfg["searxng"], cfg["terugval"])
     hit = _cache.get(key)
     if hit and hit[0] > time.monotonic():
         return {**hit[1], "cache": True}
@@ -257,18 +408,28 @@ async def zoek(q: str = Query(min_length=1, max_length=MAX_Q), pagina: int = Que
     per: dict[str, list[dict]] = {}
     # Geen cookies, geen referrer: elke zoekopdracht staat op zichzelf.
     async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True, headers={"Accept-Language": cfg["taal"]}) as client:
-        async def one(b: str):
+        async def one(b: str, reserve: bool = False):
             t0 = time.perf_counter()
+            base = {"bron": b, "naam": NAMEN[b], **({"reserve": True} if reserve else {})}
             try:
                 rows = await asyncio.wait_for(ZOEKERS[b](client, q, pagina, cfg), TIMEOUT + 1)
                 per[b] = rows
-                status.append({"bron": b, "naam": NAMEN[b], "ok": True, "n": len(rows),
-                               "ms": round((time.perf_counter() - t0) * 1000)})
+                status.append({**base, "ok": True, "n": len(rows), "ms": round((time.perf_counter() - t0) * 1000)})
             except (Fout, httpx.HTTPError, TimeoutError, ValueError) as e:
                 msg = str(e) if isinstance(e, Fout) else "niet bereikbaar" if isinstance(e, httpx.HTTPError | TimeoutError) \
                     else "onverwacht antwoord"
-                status.append({"bron": b, "naam": NAMEN[b], "ok": False, "n": 0, "fout": msg})
+                status.append({**base, "ok": False, "n": 0, "fout": msg,
+                               "geblokkeerd": isinstance(e, Fout) and e.geblokkeerd})
         await asyncio.gather(*(one(b) for b in bronnen))
+        # Niets gevonden en een bron weigerde (DuckDuckGo-controle, ...)? Dan de bronnen zonder sleutel, één voor één.
+        if cfg.get("terugval", True) and not any(per.values()) and any(not s["ok"] for s in status):
+            for b in TERUGVAL:
+                if b in bronnen:
+                    continue
+                bronnen.append(b)
+                await one(b, reserve=True)
+                if per.get(b):
+                    break
     status.sort(key=lambda s: bronnen.index(s["bron"]))
     out = {"q": q, "pagina": pagina, "results": merge({b: per.get(b, []) for b in bronnen}), "bronnen": status,
            "ms": round((time.perf_counter() - start) * 1000)}
@@ -290,6 +451,7 @@ class SettingsIn(BaseModel):
     searxng: str = Field(default="", max_length=300)
     taal: str = Field(default="nl-BE", pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
     veilig: bool = True
+    terugval: bool = True
     # None = ongewijzigd, "" = wissen.
     brave_key: str | None = Field(default=None, max_length=200)
 
@@ -304,7 +466,7 @@ async def write_settings(data: SettingsIn, request: Request, user: User = Depend
     st = await ensure_state(db, STATE_KEY)
     old = dict(st.value or {})
     value = {"bronnen": list(dict.fromkeys(data.bronnen)), "searxng": searx, "taal": data.taal, "veilig": data.veilig,
-             "brave_enc": old.get("brave_enc")}
+             "terugval": data.terugval, "brave_enc": old.get("brave_enc")}
     if data.brave_key is not None:
         value["brave_enc"] = encrypt(data.brave_key.strip()) if data.brave_key.strip() else None
     if "brave" in value["bronnen"] and not value["brave_enc"]:
