@@ -11,7 +11,7 @@ Elk punt is een plugin (aan/uit onder Instellingen → Huisstijl).
 
 1. [x] **Huisstijl en loginscherm.** (#423)
 2. [x] **Widgets, live status, webzoeken, tegels per groep, iconen raden, app installeren.** (#424-#429)
-3. [ ] **Cloud-apps monitoren.** Jonas checkt dit nu manueel. In één oogopslag op de homepage:
+3. [x] **Cloud-apps monitoren.** (#432) Jonas checkt dit nu manueel. In één oogopslag op de homepage:
    - Cloudflare: verkeer, bedreigingen, Workers- en KV-quota, en de CrowdSec-worker;
    - Brevo: verzonden mails, bounces en het dagquotum van het gratis plan;
    - CrowdSec Console: stats en blocklists;
