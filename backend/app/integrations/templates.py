@@ -5,11 +5,12 @@ Een sjabloon wordt gekoppeld aan tegels waarvan de naam, het icoon of de eerste 
 met een van de "match"-woorden.
 """
 
+import json
 import re
 from urllib.parse import urlsplit
 
 CATEGORIES = ("Proxmox en back-up", "Netwerk", "Media", "Downloads", "Smart home", "Monitoring",
-              "Bestanden en foto's", "Docker", "Overig")
+              "Bestanden en foto's", "Docker", "Cloud", "Overig")
 
 H = {"type": "header", "name": "X-Api-Key"}
 JSON = {"Accept": "application/json"}
@@ -36,6 +37,26 @@ def _arr(v: str, search: str) -> list[dict]:
         c("zoek ontbrekende", f"/api/{v}/command", method="POST", show="action",
           body='{"name": "' + search + '"}'),
     ]
+
+
+def gql(query: str) -> str:
+    """De body van een GraphQL-query. Schrijf { met een spatie erna: {woord} zonder spatie is een variabele."""
+    return json.dumps({"query": " ".join(query.split())})
+
+
+# Cloudflare GraphQL (plugin Cloud-apps): het gratis plan heeft 100.000 Workers-verzoeken per dag, 100.000 KV-lezingen
+# en 1.000 KV-schrijfacties per dag. De drempels staan op 80 % (oranje) en 95 % (rood).
+_CF_ZONE = gql("""query { viewer { zones(filter: { zoneTag: "{zone_id}" }) {
+  dag: httpRequests1dGroups(limit: 1, filter: { date_geq: "{today}" }) { sum { requests cachedRequests threats bytes } }
+  week: httpRequests1dGroups(limit: 7, filter: { date_geq: "{week_ago}" }) { sum { requests threats } } } } }""")
+_CF_ACCOUNT = gql("""query { viewer { accounts(filter: { accountTag: "{account}" }) {
+  workers: workersInvocationsAdaptive(limit: 1000, filter: { datetime_geq: "{today}T00:00:00Z" }) {
+    sum { requests errors subrequests } dimensions { scriptName } }
+  kvlezen: kvOperationsAdaptiveGroups(limit: 100, filter: { date_geq: "{today}", actionType: "read" }) { sum { requests } }
+  kvschrijven: kvOperationsAdaptiveGroups(limit: 100, filter: { date_geq: "{today}", actionType: "write" }) { sum { requests } }
+} } }""")
+_ZONE = "data.viewer.zones.0"
+_ACC = "data.viewer.accounts.0"
 
 
 TEMPLATES: dict[str, dict] = {
@@ -228,6 +249,56 @@ TEMPLATES: dict[str, dict] = {
                               c("versie", "/api/version", [f("versie", "")], show="detail")]},
     # --- leeg --------------------------------------------------------------------------
     "rest": {"label": "Eigen API (leeg)", "category": "Overig", "match": [], "auth": {"type": "header", "name": "X-Api-Key"}},
+    # --- cloud (plugin Cloud-apps, Jonas 2026-12-07): alleen read-only sleutels -------------------------------------
+    "cloudflarestats": {
+        "label": "Cloudflare: verkeer, Workers en KV", "category": "Cloud", "match": ["cloudflarestats"],
+        "url": "https://api.cloudflare.com/client/v4", "auth": {"type": "bearer"}, "headers": JSON,
+        "secret": "API-token (alleen lezen): Account → Account Analytics → Read, Zone → Analytics → Read",
+        "config": {"interval": 15},
+        "hint": "Config: zone_id (Overview van je domein) en account (je account-id). Elke 15 minuten; quota van het "
+                "gratis plan: 100.000 Workers-verzoeken en KV-lezingen, 1.000 KV-schrijfacties per dag. De tabel "
+                "per Worker toont ook de CrowdSec-worker.",
+        "calls": [
+            c("verkeer", "/graphql", [f("verzoeken vandaag", f"{_ZONE}.dag.0.sum.requests"),
+                                      f("bedreigingen", f"{_ZONE}.dag.0.sum.threats", warn=100, err=1000),
+                                      f("bedreigingen 7 d", f"{_ZONE}.week.*.sum.threats", "sum")],
+              method="POST", body=_CF_ZONE),
+            c("workers en kv", "/graphql", [f("workers", f"{_ACC}.workers.*.sum.requests", "sum", warn=80000, err=95000),
+                                            f("fouten", f"{_ACC}.workers.*.sum.errors", "sum", warn=100, err=1000),
+                                            f("kv lezen", f"{_ACC}.kvlezen.*.sum.requests", "sum", warn=80000, err=95000),
+                                            f("kv schrijven", f"{_ACC}.kvschrijven.*.sum.requests", "sum", warn=800, err=950)],
+              method="POST", body=_CF_ACCOUNT),
+            c("per worker (vandaag)", "/graphql", show="detail", method="POST", body=_CF_ACCOUNT,
+              table={"path": f"{_ACC}.workers", "columns": [f("worker", "dimensions.scriptName"), f("verzoeken", "sum.requests"),
+                                                             f("fouten", "sum.errors")]}),
+        ]},
+    "brevo": {
+        "label": "Brevo (e-mail)", "category": "Cloud", "match": ["brevo", "sendinblue"],
+        "url": "https://api.brevo.com/v3", "auth": {"type": "header", "name": "api-key"}, "headers": JSON,
+        "secret": "API-sleutel (SMTP & API → API-sleutels)", "config": {"interval": 30},
+        "hint": "Het gratis plan: 300 mails per dag. Brevo heeft geen sleutel die alleen leest: maak er een apart voor "
+                "het dashboard en zet de IP-beperking in Brevo op je eigen adres.",
+        "calls": [
+            c("quotum", "/account", [f("mails over", "plan.0.credits", warn=50, err=10), f("plan", "plan.0.type", "text")]),
+            c("vandaag", "/smtp/statistics/aggregatedReport?startDate={today}&endDate={today}",
+              [f("verzonden", "requests"), f("afgeleverd", "delivered"), f("hard bounces", "hardBounces", warn=1, err=5),
+               f("soft bounces", "softBounces", warn=5, err=20), f("geblokkeerd", "blocked", warn=1, err=5)]),
+            c("7 dagen", "/smtp/statistics/aggregatedReport?days=7", show="detail",
+              fields=[f("verzonden", "requests"), f("afgeleverd", "delivered"), f("bounces", "hardBounces"),
+                      f("spam", "spamReports")]),
+        ]},
+    "crowdsec": {
+        "label": "CrowdSec Console", "category": "Cloud", "match": ["crowdsec"],
+        "url": "https://admin.api.crowdsec.net/v1", "auth": {"type": "header", "name": "x-api-key"}, "headers": JSON,
+        "secret": "Service API-sleutel (Console → Settings → Service API Keys), alleen lezen", "config": {"interval": 30},
+        "hint": "De Service API van de CrowdSec Console. Velden die niet kloppen met jouw account pas je aan met ▶ probeer.",
+        "calls": [
+            c("blocklists", "/blocklists?page=1&size=50", [f("blocklists", "items", "count"), f("totaal", "total")]),
+            c("integraties", "/integrations?page=1&size=50", [f("integraties", "items", "count")]),
+            c("blocklists (lijst)", "/blocklists?page=1&size=50", show="detail",
+              table={"path": "items", "columns": [f("naam", "name"), f("items", "stats.content_stats.total_seen"),
+                                                  f("bijgewerkt", "updated_at", "date")]}),
+        ]},
 }
 
 

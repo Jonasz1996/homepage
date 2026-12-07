@@ -104,3 +104,10 @@ export const lastKey = (path) => {
 
 // records.0.title → records.*.title (over alle items)
 export const starred = (path) => String(path).replace(/(^|\.)\d+(\.|$)/, '$1*$2')
+
+// Een GraphQL-query (POST naar .../graphql zonder mutation) leest alleen en mag op de tegel, zoals een GET
+// (zelfde regel als graphql_read in backend/app/integrations/calls.py).
+export function graphqlRead(method, path, body) {
+  const p = String(path || '').split('?')[0].replace(/\/+$/, '').toLowerCase()
+  return method === 'POST' && p.endsWith('/graphql') && !!String(body || '').trim() && !/\b(mutation|subscription)\b/i.test(body)
+}

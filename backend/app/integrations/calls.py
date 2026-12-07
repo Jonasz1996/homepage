@@ -13,7 +13,7 @@ targets die down zijn.
 import json
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote
 
@@ -44,6 +44,24 @@ def render(text: str, values: dict, encode: bool = False) -> str:
     return _VAR.sub(sub, text)
 
 
+def graphql_read(method: str, path: str, body: str | None) -> bool:
+    """Een GraphQL-query (POST naar .../graphql zonder mutation) leest alleen: die mag op de tegel, zoals een GET
+    (plugin Cloud-apps: de cijfers van Cloudflare komen alleen via GraphQL)."""
+    p = str(path or "").split("?")[0].rstrip("/").lower()
+    return str(method).upper() == "POST" and p.endswith("/graphql") and bool(body) \
+        and not re.search(r"\bmutation\b|\bsubscription\b", str(body), re.I)
+
+
+def date_values(now: datetime | None = None) -> dict[str, str]:
+    """Datums voor in een pad, query of body: {today}, {yesterday}, {week_ago}, {month_start} (JJJJ-MM-DD, UTC) en
+    {now} (ISO). Voor API's die een periode willen, zoals de statistieken van Cloudflare of Brevo."""
+    now = now or datetime.now(timezone.utc)
+    day = now.date()
+    return {"today": day.isoformat(), "yesterday": (day - timedelta(days=1)).isoformat(),
+            "week_ago": (day - timedelta(days=7)).isoformat(), "month_start": day.replace(day=1).isoformat(),
+            "now": now.replace(microsecond=0).isoformat().replace("+00:00", "Z")}
+
+
 def check_path(path: str) -> str:
     """Een pad blijft altijd op de API zelf: "@andere.host/..." of "//..." zou anders een ander adres worden."""
     path = (path or "").strip()
@@ -59,9 +77,10 @@ async def run(integ: Integration, call: dict) -> Any:
     method = str(call.get("method") or "GET").upper()
     if method not in METHODS:
         raise IntegrationError("Onbekende methode")
-    values = {k: v for k, v in integ.config.items() if isinstance(v, (str, int, float, bool))}
+    values = {**date_values(), **{k: v for k, v in integ.config.items() if isinstance(v, (str, int, float, bool))}}
     path = check_path(render(call.get("path") or "", values, encode=True))
-    kw = await (integ.call_auth() if method == "GET" else integ.write_auth())
+    read = method == "GET" or graphql_read(method, call.get("path") or "", call.get("body"))
+    kw = await (integ.call_auth() if read else integ.write_auth())
     headers = {**(kw.pop("headers", None) or {})}
     for k, v in (call.get("headers") or {}).items():
         headers.setdefault(str(k), render(str(v), values))  # de aanmelding van de API gaat voor

@@ -24,7 +24,7 @@ from ..config import tzinfo
 from ..db import ensure_state, get_db
 from ..deps import audit, current_user
 from ..integrations import IntegrationError, build, ics
-from ..models import AppState, Service, User
+from ..models import ApiConnection, AppState, Service, User
 from ..monitoring import capacity, coverage
 from ..monitoring import zabbix as zmon
 from . import integrations as integrations_router
@@ -33,7 +33,7 @@ from .weergave import _check_url
 router = APIRouter(prefix="/api/widgetrij", tags=["widgets"], dependencies=[plugins.guard("widgets")])
 
 STATE_KEY = "widgets"
-KINDS = ("clusterforge", "zabbix", "backups", "nas", "weer", "agenda")
+KINDS = ("clusterforge", "zabbix", "backups", "nas", "weer", "agenda", "cloud")
 DEFAULT = {"aan": list(KINDS), "ics": "http://192.168.105.172:5269/ics", "nas": "nas", "dagen": 7}
 ICS_TTL, ERR_TTL, CF_TTL, MAX_ICS = 600, 120, 30, 3_000_000
 _cache: dict[str, tuple[float, object]] = {}
@@ -190,9 +190,56 @@ async def w_clusterforge(db: AsyncSession, cfg: dict) -> dict:
     return {"level": level, "text": text, "rows": rows, "note": note}
 
 
+CLOUD = "cloud"
+
+
+def _short(v) -> str:
+    if isinstance(v, dict) and "bytes" in v:
+        return f"{v['bytes'] / 1e9:.1f} GB"
+    return str(v)[:40]
+
+
+async def cloud_tiles(db: AsyncSession) -> list[dict]:
+    """Plugin Cloud-apps: de tegels op een API van de categorie Cloud (Cloudflare, Brevo, CrowdSec of een eigen bron
+    die je daar zet), met hun velden uit de laatste samenvatting en het slechtste niveau."""
+    conns = (await db.execute(select(ApiConnection.id).where(ApiConnection.category.ilike(CLOUD)))).scalars().all()
+    if not conns:
+        return []
+    out = []
+    for s in (await db.execute(select(Service).where(Service.api_id.in_(conns)).order_by(Service.name))).scalars():
+        data = integrations_router.summary_cache(s.id)
+        if data is None:
+            out.append({"id": s.id, "name": s.name, "level": None, "fields": [], "text": "nog niet opgehaald"})
+            continue
+        if data.get("error"):
+            out.append({"id": s.id, "name": s.name, "level": "warn", "fields": [], "text": str(data["error"])[:120]})
+            continue
+        fields = [f for f in data.get("fields") or [] if isinstance(f, dict)]
+        lv = "err" if any(f.get("level") == "err" for f in fields) else "warn" if any(f.get("level") == "warn" for f in fields) \
+            else "ok" if fields else None
+        out.append({"id": s.id, "name": s.name, "level": lv, "fields": fields, "text": ""})
+    return out
+
+
+async def w_cloud(db: AsyncSession, cfg: dict) -> dict:
+    tiles = await cloud_tiles(db) if await plugins.enabled(db, "cloudapps") else []
+    if not tiles:
+        return {"level": None, "text": "Nog geen cloud-API (API-beheer → sjabloon Cloudflare, Brevo of CrowdSec)",
+                "rows": [], "leeg": True}
+    rows = []
+    for t in sorted(tiles, key=lambda t: {"err": 0, "warn": 1}.get(t["level"] or "", 2)):
+        bad = [f for f in t["fields"] if f.get("level") in ("err", "warn")] or t["fields"][:2]
+        rows.append({"t": t["name"], "s": t["text"] or " · ".join(f"{f.get('label')} {_short(f.get('value'))}" for f in bad),
+                     "level": t["level"]})
+    worst = "err" if any(t["level"] == "err" for t in tiles) else "warn" if any(t["level"] == "warn" for t in tiles) else "ok"
+    n = sum(1 for t in tiles if t["level"] in ("err", "warn"))
+    return {"level": worst, "text": f"{n} van {len(tiles)} vraagt aandacht" if n else f"{len(tiles)} in orde",
+            "rows": rows[:6]}
+
+
 WIDGETS = {"clusterforge": ("ClusterForge", w_clusterforge), "zabbix": ("Zabbix", w_zabbix),
            "backups": ("Back-ups", w_backups), "nas": ("NAS", w_nas), "weer": ("Weer", w_weer),
-           "agenda": ("Agenda", w_agenda)}
+           "agenda": ("Agenda", w_agenda), "cloud": ("Cloud", w_cloud)}
 
 
 @router.get("")

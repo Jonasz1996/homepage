@@ -24,7 +24,7 @@
     return () => { clearInterval(t); window.removeEventListener('hp:widgets', again) }
   })
 
-  const icon = { clusterforge: '⎈', zabbix: '⚑', backups: '⛁', nas: '◫', weer: '☀', agenda: '◷' }
+  const icon = { clusterforge: '⎈', zabbix: '⚑', backups: '⛁', nas: '◫', weer: '☀', agenda: '◷', cloud: '☁' }
 </script>
 
 {#if items.length}

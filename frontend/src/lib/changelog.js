@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 270,
+    datum: '2026-12-07',
+    titel: 'Cloud-apps monitoren: Cloudflare, Brevo, CrowdSec en eigen bronnen (plugin)',
+    items: ['Nieuwe plugin Cloud-apps: sjablonen voor Cloudflare (verkeer, bedreigingen, Workers- en KV-quota, per worker ook de CrowdSec-worker), Brevo (verzonden, bounces, mails over vandaag) en de CrowdSec Console. Een kaartje Cloud in de widgetrij en een punt in Aandacht zodra een quotum of drempel bereikt is. Eigen bronnen: elke API in de categorie Cloud telt mee; nieuw zijn een interval per API (minuten), GraphQL-queries op de tegel en datums als {today} in een call. Uitleg in docs/cloudapps.md.'],
+    instellen: ['API-beheer → nieuwe API → sjabloon Cloudflare, Brevo of CrowdSec (categorie Cloud), met een sleutel die alleen leest; koppel ze aan een tegel.'],
+  },
+  {
     nr: 269,
     datum: '2026-12-07',
     titel: 'Als app installeren op gsm en pc (plugin)',

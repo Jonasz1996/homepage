@@ -2043,6 +2043,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Tegels per groep')).toBeChecked()
   await expect(win.getByLabel('Plugin Iconen raden')).toBeChecked()
   await expect(win.getByLabel('Plugin App installeren')).toBeChecked()
+  await expect(win.getByLabel('Plugin Cloud-apps')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.

@@ -53,8 +53,12 @@ async def _cached(s: Service, kind: str, ttl: int, fn) -> dict:
     if hit and hit[0] > time.monotonic() and hit[1] == fp:
         return hit[2]
     begin = time.monotonic()
+    integ = None
     try:
-        result = await fn(_integration(s))
+        integ = _integration(s)
+        if kind == "summary":
+            ttl = max(ttl, interval_seconds(integ.config))
+        result = await fn(integ)
     except IntegrationError as e:
         result = {"error": str(e)}
     except Exception as e:  # noqa: BLE001 - een kapotte API mag het dashboard niet breken; de fout gaat naar de log
@@ -65,6 +69,21 @@ async def _cached(s: Service, kind: str, ttl: int, fn) -> dict:
         _cache[key] = (time.monotonic() + (ttl if "error" not in result else 10), fp, result)
         _since[key] = begin
     return result
+
+
+def interval_seconds(config: dict) -> int:
+    """Plugin Cloud-apps: "interval" (minuten) in de instellingen van een API, zodat een gratis quotum niet elke 90
+    seconden een verzoek kost. Hoogstens een dag."""
+    try:
+        return max(0, min(int(float((config or {}).get("interval") or 0) * 60), 86400))
+    except (TypeError, ValueError):
+        return 0
+
+
+def summary_cache(service_id: int) -> dict | None:
+    """De laatste samenvatting van een tegel uit de cache (ook verlopen), of None."""
+    hit = _cache.get((service_id, "summary"))
+    return hit[2] if hit else None
 
 
 def last_errors() -> dict[int, str]:

@@ -88,8 +88,8 @@ class CallIn(BaseModel):
     def checked(self) -> "CallIn":
         # Alles behalve GET verandert iets: dat is altijd een knop (die een recente 2FA vraagt), nooit iets dat de
         # tegel elke minuut zelf zou uitvoeren.
-        if self.method != "GET" and self.show != "action":
-            raise HTTPException(422, f"Een {self.method}-call kan alleen een actieknop zijn")
+        if self.method != "GET" and self.show != "action" and not callmod.graphql_read(self.method, self.path, self.body):
+            raise HTTPException(422, f"Een {self.method}-call kan alleen een actieknop zijn (behalve een GraphQL-query)")
         return self
 
     def values(self) -> dict:

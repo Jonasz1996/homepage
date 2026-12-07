@@ -66,7 +66,7 @@
     <label class="lbl" for="wg-nas">NAS: deel van de naam van de opslag in Proxmox</label>
     <input id="wg-nas" maxlength="40" placeholder="nas" bind:value={nas} />
     <p class="hint small">Het weer komt van de plaats in Weergave; alarmen, back-ups en de NAS van je Zabbix-, Proxmox- en
-      PBS-tegels; de taken van de ClusterForge-tegel.</p>
+      PBS-tegels; de taken van de ClusterForge-tegel; Cloud van je API's in de categorie Cloud (API-beheer).</p>
     <div class="row"><button class="btn" disabled={busy} onclick={save}>Opslaan</button></div>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
