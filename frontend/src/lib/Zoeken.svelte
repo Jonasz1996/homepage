@@ -45,7 +45,7 @@
   async function save() {
     msg = ''; error = ''
     try {
-      const body = { bronnen: cfg.bronnen, searxng: cfg.searxng || '', taal: cfg.taal, veilig: cfg.veilig }
+      const body = { bronnen: cfg.bronnen, searxng: cfg.searxng || '', taal: cfg.taal, veilig: cfg.veilig, terugval: cfg.terugval }
       if (key.trim()) body.brave_key = key.trim()
       cfg = await api('/zoeken/settings', { method: 'PUT', body })
       key = ''
@@ -58,7 +58,19 @@
       cfg = await api('/zoeken/settings', { method: 'PUT', body: { ...cfg, bronnen: cfg.bronnen.filter((b) => b !== 'brave'), brave_key: '' } })
     } catch (e) { error = e.message }
   }
-  const NAAM = { duckduckgo: 'DuckDuckGo', brave: 'Brave', searxng: 'SearXNG', google: 'Google' }
+  const NAAM = { duckduckgo: 'DuckDuckGo', brave: 'Brave', searxng: 'SearXNG', google: 'Google', bing: 'Bing', mojeek: 'Mojeek' }
+
+  // Waarom er niets is: een zoekmachine die de server weigert (botcontrole) is iets anders dan geen verbinding.
+  function why(d) {
+    const bad = d.bronnen.filter((b) => !b.ok)
+    if (!bad.length || bad.length < d.bronnen.length) return '.'
+    if (bad.some((b) => b.geblokkeerd)) {
+      return ': de zoekmachines weigeren zoekopdrachten van deze server (botcontrole). De homepage is wel bereikbaar. ' +
+        'Zet een bron met eigen sleutel of eigen server aan via ⚙ (Brave, SearXNG).'
+    }
+    if (bad.every((b) => b.fout === 'niet bereikbaar')) return ': geen enkele bron antwoordde. Kan de homepage naar buiten (firewall)?'
+    return ': geen enkele bron gaf resultaten.'
+  }
 </script>
 
 <Modal title="zoeken" {onclose} wide guard={false}>
@@ -74,6 +86,7 @@
         <label class="chk"><input type="checkbox" checked={cfg.bronnen.includes(k.key)} onchange={() => flip(k.key)} aria-label="Bron {k.naam}" /> {k.naam}</label>
       {/each}
       <label class="chk"><input type="checkbox" bind:checked={cfg.veilig} /> veilig zoeken</label>
+      <label class="chk" title="Leveren de gekozen bronnen niets op omdat er een weigert, dan Bing en daarna Mojeek"><input type="checkbox" bind:checked={cfg.terugval} /> terugvallen op Bing/Mojeek</label>
       {#if cfg.bronnen.includes('brave')}
         <label class="lbl" for="zk-brave">sleutel van Brave Search {cfg.brave ? '(ingesteld)' : ''}</label>
         <div class="row">
@@ -85,8 +98,9 @@
         <label class="lbl" for="zk-sx">adres van je SearXNG (met format=json aan)</label>
         <input id="zk-sx" type="url" bind:value={cfg.searxng} placeholder="https://zoek.jbogaert.be" />
       {/if}
-      <p class="hint small">De homepage vraagt de bronnen tegelijk en voegt de resultaten samen. Google weigert vaak
-        zoekopdrachten zonder JavaScript; zet het aan als extra. Brave: gratis sleutel op api-dashboard.search.brave.com.</p>
+      <p class="hint small">De homepage vraagt de bronnen tegelijk en voegt de resultaten samen. DuckDuckGo stuurt een
+        server soms een botcontrole: dan valt de homepage terug op Bing en Mojeek. Google weigert vaak zoekopdrachten zonder
+        JavaScript; zet het aan als extra. Brave: gratis sleutel op api-dashboard.search.brave.com.</p>
       <button class="btn alt" onclick={save}>Opslaan</button>
     </div>
   {/if}
@@ -97,12 +111,12 @@
   {#if data}
     <p class="meta">
       {#each data.bronnen as b (b.bron)}
-        <span class="src" class:bad={!b.ok} title={b.ok ? `${b.n} resultaten in ${b.ms} ms` : b.fout}>{b.naam}{b.ok ? ` ${b.n}` : ': ' + b.fout}</span>
+        <span class="src" class:bad={!b.ok} title={b.ok ? `${b.n} resultaten in ${b.ms} ms` : b.fout}>{b.naam}{b.reserve ? ' (reserve)' : ''}{b.ok ? ` ${b.n}` : ': ' + b.fout}</span>
       {/each}
       <span class="hint small">{data.results.length} resultaten{data.cache ? ' (bewaard)' : ` in ${data.ms} ms`}</span>
     </p>
     {#if !data.results.length}
-      <p class="hint">Niets gevonden{data.bronnen.every((b) => !b.ok) ? ': geen enkele bron antwoordde. Kan de homepage naar buiten (firewall)?' : '.'}</p>
+      <p class="hint">Niets gevonden{why(data)}</p>
     {/if}
     <ol class="res" aria-label="Resultaten">
       {#each data.results as r (r.url)}

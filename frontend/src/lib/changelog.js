@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 273,
+    datum: '2026-12-07',
+    titel: 'Zoeken: werkt ook als DuckDuckGo de server weigert',
+    items: ['Geeft DuckDuckGo een botcontrole, dan probeert de homepage DuckDuckGo Lite en valt daarna vanzelf terug op Bing en Mojeek (zonder sleutel). Het zoekvenster zegt nu dat de zoekmachine de server weigert, in plaats van naar de firewall te vragen.'],
+    instellen: ['Firewall: laat de homepage-nodes ook naar lite.duckduckgo.com, www.bing.com en www.mojeek.com.'],
+  },
+  {
     nr: 272,
     datum: '2026-12-07',
     titel: 'Zoeken via de homepage, zoals Whoogle (plugin)',
