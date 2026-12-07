@@ -28,6 +28,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                 "zoekmachine kies je in Weergave.", True),
     "groeptegels": ("Tegels per groep", "Per alleen-lezen account (en dus per Authentik-groep die erop uitkomt) kies je "
                     "tags: dat account ziet dan alleen de tegels met die tags.", True),
+    "autoicoon": ("Iconen raden", "Nieuwe tegels uit NPM en de clusters van ClusterForge krijgen een passend icoon, en in "
+                  "Tegels opruimen geef je tegels zonder icoon er in één keer een.", True),
 }
 
 

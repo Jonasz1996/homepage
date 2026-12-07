@@ -2,6 +2,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { plug } from './plugins.svelte.js'
 
   // Tegels opruimen in bulk: alles in het archief (weg in ClusterForge) en wat al dagen down is. Aanvinken, één keer
   // bevestigen, weg. Een ClusterForge-tegel blijft daarna weg bij de sync (onderaan terug te zetten).
@@ -16,6 +17,22 @@
   let busy = $state(false)
   let loaded = $state(false)
   let auto = $state(null)
+  // Plugin Iconen raden: tegels zonder icoon waarvoor we er een kennen.
+  let iconen = $state([])
+  async function loadIconen() {
+    if (!plug.autoicoon) { iconen = []; return }
+    try { iconen = (await api('/opruimen/iconen')).items } catch { iconen = [] }
+  }
+  $effect(() => { loadIconen() })
+  async function applyIconen() {
+    busy = true
+    try {
+      const r = await api('/opruimen/iconen', { method: 'POST' })
+      done = `${r.changed} tegel${r.changed === 1 ? '' : 's'} kreeg een icoon.`
+      await loadIconen()
+      ondone?.()
+    } catch (e) { error = e.message } finally { busy = false }
+  }
 
   const REASON = { archief: 'archief', container: 'container weg', down: 'down', dubbel: 'dubbel' }
   const when = (t) => (t ? new Date(t).toLocaleDateString('nl-BE', { dateStyle: 'short' }) : '')
@@ -125,6 +142,14 @@
         vanzelf naar het archief</label>
       <p class="hint">Elk half uur, met een melding en een versie. Nodes van Proxmox en PBS blijven staan. Een tegel in het
         archief zet je hierboven terug, of haal je echt weg.</p>
+    </details>
+  {/if}
+  {#if iconen.length}
+    <details class="auto">
+      <summary>iconen raden ({iconen.length})</summary>
+      <p class="hint">{iconen.slice(0, 12).map((i) => i.name).join(', ')}{iconen.length > 12 ? ` en ${iconen.length - 12} meer` : ''} hebben
+        nog geen icoon; we kennen er een voor hun naam of adres.</p>
+      <button class="btn alt" disabled={busy} onclick={applyIconen}>Iconen geven</button>
     </details>
   {/if}
   {#if hidden.length}

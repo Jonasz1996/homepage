@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import tilestate
+from .. import plugins, tilestate
 from ..db import get_db
 from ..deps import audit, current_session, current_user
 from ..layout import record_revision
@@ -189,3 +189,36 @@ async def restore(service_id: int, request: Request, user: User = Depends(curren
     await record_revision(db, user, f"{s.name} terug uit het archief")
     await db.commit()
     return {"ok": True}
+
+
+# --- Plugin Iconen raden (Jonas, 2026-12-07) ----------------------------------------------------------------------
+async def _zonder_icoon(db: AsyncSession) -> list[tuple[Service, str]]:
+    from .. import icoonraden
+
+    out = []
+    for s in (await db.execute(select(Service).order_by(Service.id))).scalars():
+        if (s.icon or "").strip():
+            continue
+        icon = icoonraden.guess(s.name, s.url, (s.config or {}).get("app") if isinstance(s.config, dict) else None)
+        if icon:
+            out.append((s, icon))
+    return out
+
+
+@router.get("/iconen", dependencies=[plugins.guard("autoicoon")])
+async def icon_proposal(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Tegels zonder icoon waarvoor we een icoon kennen: {id, name, icon}."""
+    return {"items": [{"id": s.id, "name": s.name, "icon": icon} for s, icon in await _zonder_icoon(db)]}
+
+
+@router.post("/iconen", dependencies=[plugins.guard("autoicoon")])
+async def icon_apply(request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """Geeft elke tegel zonder icoon het geraden icoon; één versie (Versies), zodat je het terug kan zetten."""
+    rows = await _zonder_icoon(db)
+    if rows:
+        for s, icon in rows:
+            s.icon = icon
+        await record_revision(db, user, f"iconen geraden voor {len(rows)} tegels")
+        await audit(db, request, user, "iconen_geraden", aantal=len(rows))
+        await db.commit()
+    return {"changed": len(rows), "names": [s.name for s, _ in rows][:50]}
