@@ -5,6 +5,20 @@ een afgewerkt punt krijgt [x] en het nummer van zijn PR. Is de lijst op, dan kom
 
 Bijgehouden door Claude (thread "Bouw zelfstandig verder"). Vragen aan Jonas staan onderaan, gebundeld.
 
+## Plugins (Jonas, 2026-12-07)
+
+Elk punt is een plugin (aan/uit onder Instellingen → Huisstijl).
+
+1. [x] **Huisstijl en loginscherm.** (#423)
+2. [x] **Widgets, live status, webzoeken, tegels per groep, iconen raden, app installeren.** (#424-#429)
+3. [ ] **Cloud-apps monitoren.** Jonas checkt dit nu manueel. In één oogopslag op de homepage:
+   - Cloudflare: verkeer, bedreigingen, Workers- en KV-quota, en de CrowdSec-worker;
+   - Brevo: verzonden mails, bounces en het dagquotum van het gratis plan;
+   - CrowdSec Console: stats en blocklists;
+   - algemeen: gebruik en quota van gratis API-keys.
+   Alleen read-only API-tokens die Jonas zelf invult, versleuteld opgeslagen (zoals de andere API-sleutels), nooit in
+   de repo. Bouwen op wat er al is (Cloudflare-integratie, API-beheer), met widgets en Aandacht bij een bijna vol quotum.
+
 ## Ronde 34 (2026-12-01)
 
 Tijdbestendig en robuust. Een test met een vaste datum (1 december 2026) faalde vandaag; alle tests 400 dagen later
