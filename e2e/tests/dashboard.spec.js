@@ -2062,6 +2062,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Zoeken')).toBeChecked()
   await expect(win.getByLabel('Plugin Meldingen (ntfy)')).toBeChecked()
   await expect(win.getByLabel('Plugin Blootstelling WAN')).toBeChecked()
+  await expect(win.getByLabel('Plugin IP-reputatie')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2163,6 +2164,31 @@ test('blootstelling WAN: poorten en CVE\'s, verouderd als InternetDB faalt', asy
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.unroute('**/api/wan')
+})
+
+test('IP-reputatie: een IP in het zoekveld, drie bronnen en het quotum', async () => {
+  // Plugin IP-reputatie (Jonas, 2026-12-08). De bronnen zelf zijn hier niet bereikbaar: het antwoord nagebootst.
+  await page.route('**/api/ipreputatie?**', (r) => r.fulfill({ json: { ip: '45.1.2.3', oordeel: 'kwaadaardig',
+    quotum: { crowdsec: { gebruikt: 3, quotum: 30, per: 'maand', over: 27, geldig: true }, abuseipdb: { gebruikt: 5, quotum: 1000, per: 'dag', over: 995, geldig: true },
+      greynoise: { gebruikt: 2, quotum: null, per: 'dag', over: null, geldig: true } },
+    bronnen: [
+      { bron: 'crowdsec', naam: 'CrowdSec CTI', data: { oordeel: 'kwaadaardig', score: 'malicious, score 4/5', details: ['SSH Bruteforce'], link: 'https://app.crowdsec.net/cti/45.1.2.3' }, verouderd: false, fout: null },
+      { bron: 'abuseipdb', naam: 'AbuseIPDB', data: { oordeel: 'kwaadaardig', score: '87% kans op misbruik', details: [], link: 'https://www.abuseipdb.com/check/45.1.2.3' }, verouderd: false, fout: null },
+      { bron: 'greynoise', naam: 'GreyNoise', data: null, verouderd: false, fout: 'quotum op (429)' }] } }))
+  await page.getByLabel('Zoeken').fill('45.1.2.3')
+  await page.locator('.results').getByRole('button', { name: /reputatie/ }).click()
+  const win = page.getByRole('dialog', { name: 'IP-reputatie' })
+  await expect(win.getByText('45.1.2.3: kwaadaardig')).toBeVisible()
+  await expect(win.getByText('87% kans op misbruik')).toBeVisible()
+  await expect(win.getByText('quotum op (429)')).toBeVisible()
+  await expect(win.getByText(/3\/30 per maand, nog 27/)).toBeVisible()
+  // Een privé-adres biedt geen reputatie aan.
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.getByLabel('Zoeken').fill('192.168.1.10')
+  await expect(page.locator('.results').getByRole('button', { name: /reputatie/ })).toHaveCount(0)
+  await page.getByLabel('Zoeken').fill('')
+  await page.unroute('**/api/ipreputatie?**')
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {

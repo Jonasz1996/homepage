@@ -74,6 +74,8 @@ export const WINDOWS = [
   { id: 'zoeken', label: 'Zoeken', plugin: 'zoeken', load: () => import('./Zoeken.svelte') },
   { id: 'wan', menu: 'infra', label: 'Blootstelling WAN', plugin: 'wan', hint: 'open poorten en CVE\'s op je publieke IP (Shodan InternetDB)',
     load: () => import('./Wan.svelte') },
+  { id: 'ipreputatie', menu: 'infra', label: 'IP-reputatie', plugin: 'ipreputatie', hint: 'CrowdSec CTI, AbuseIPDB en GreyNoise over een IP-adres',
+    load: () => import('./IpReputatie.svelte') },
 ]
 
 export const MENUS = [

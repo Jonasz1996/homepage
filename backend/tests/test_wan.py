@@ -100,7 +100,8 @@ async def test_nieuwe_poort_en_cve_melden_en_verouderd(authed, mock):
     # In het kaartje Beveiliging van de widgetrij.
     w = (await authed.get("/api/widgetrij")).json()["items"]
     bev = next(x for x in w if x["key"] == "beveiliging")
-    assert bev["rows"][0]["w"] == "wan" and "verouderd" in bev["rows"][0]["s"]
+    row = next(r for r in bev["rows"] if r["w"] == "wan")
+    assert "verouderd" in row["s"]
     # Het verbruik per dienst telt mee (voor API-sleutels en verbruik).
     agen, db = await _db()
     use = (await db.get(AppState, secapi.USAGE_KEY)).value["shodan-internetdb"]

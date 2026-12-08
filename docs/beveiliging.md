@@ -26,6 +26,24 @@ sleutel). Je ziet open poorten, CVE's (met een link naar NVD), tags, hostnamen e
 - **404 van InternetDB** betekent dat Shodan niets over het IP weet. Dat is goed nieuws: niets open gezien.
 - **Vernieuwen** kan hoogstens één keer per minuut.
 
+## 2. IP-reputatie
+
+**Infra → IP-reputatie**, of typ een publiek IP-adres in het zoekveld (Ctrl+K) en kies *reputatie*. Andere vensters
+openen het met `dash.open('ipreputatie', { ip })`. Een privé-adres gaat nooit naar buiten.
+
+| Bron | Adres | Sleutel (kop) | Quotum |
+|---|---|---|---|
+| CrowdSec CTI | `GET https://cti.api.crowdsec.net/v2/smoke/<ip>` | `x-api-key` (console.crowdsec.net → CTI) | klein, per maand (standaard 30, instelbaar) |
+| AbuseIPDB | `GET https://api.abuseipdb.com/api/v2/check?ipAddress=<ip>&maxAgeInDays=90` | `Key` | 1000 per dag |
+| GreyNoise community | `GET https://api.greynoise.io/v3/community/<ip>` | `key`, optioneel | beperkt zonder sleutel |
+
+- Elke bron apart aan of uit (⚙ in het venster). Daar vul je ook de sleutels en het quotum in.
+- Een antwoord blijft **24 uur** bewaard per bron en IP, in de database (gedeeld door de nodes).
+- De homepage telt zelf mee en leest `X-RateLimit-Remaining` waar de bron dat geeft. **Is het quotum op, dan vraagt hij
+  die bron niets meer** tot de volgende dag of maand. In het kaartje Beveiliging zie je het verbruik; vanaf 80% is het
+  oranje, en een geweigerde sleutel ook.
+- Het oordeel is het slechtste van de bronnen: kwaadaardig, verdacht, onbekend of goed.
+
 ## Firewall (ClusterForge, rol homepage)
 
 De homepage-CT's mogen alleen via 80/443 naar domein-aliassen. Deze hosts moeten in de alias staan (de lijst groeit
@@ -35,4 +53,7 @@ met elke plugin):
 network:
   uitgaand:
     - tcp 443 naar internetdb.shodan.io        # 1. Blootstelling WAN
+    - tcp 443 naar cti.api.crowdsec.net        # 2. IP-reputatie
+    - tcp 443 naar api.abuseipdb.com           # 2. IP-reputatie
+    - tcp 443 naar api.greynoise.io            # 2. IP-reputatie
 ```

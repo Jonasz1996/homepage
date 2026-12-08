@@ -16,6 +16,7 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       netmap, nieuweservice, noodplan, npmroutes, oidc, outside, overzicht, planning, restoretest, search, securitycheck, ssh, timeline, upgrade, versie,
                       webpush, zabbix)
 from .routers import push
+from .routers import ipreputatie as ipreputatie_router
 from .routers import wan as wan_router
 from .routers import fabrieksreset, favorieten, forwardauth, gebruikers, ntfy as ntfy_router, opruimen, runbooks as runbooks_router, thema, weergave
 from .routers import huisstijl, widgets, zoeken
@@ -128,6 +129,7 @@ app.include_router(widgets.router)
 app.include_router(zoeken.router)
 app.include_router(ntfy_router.router)
 app.include_router(wan_router.router)
+app.include_router(ipreputatie_router.router)
 app.include_router(fabrieksreset.router)
 app.include_router(gebruikers.router)
 app.include_router(runbooks_router.router)

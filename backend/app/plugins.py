@@ -40,6 +40,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
              "plat meteen, en één samenvatting per dag. Server en token komen van ClusterForge.", True),
     "wan": ("Blootstelling WAN", "Eén keer per dag wat het internet over je publieke IP weet (Shodan InternetDB, zonder "
             "sleutel): open poorten en CVE's, met een melding (ook via ntfy) bij een nieuwe poort of CVE.", True),
+    "ipreputatie": ("IP-reputatie", "Hoe betrouwbaar is een IP-adres volgens CrowdSec CTI, AbuseIPDB en GreyNoise (eigen "
+                    "gratis sleutels). Typ een IP in Ctrl+K of open het venster; het quotum staat erbij.", True),
 }
 
 
