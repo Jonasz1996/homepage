@@ -2136,15 +2136,16 @@ test('webzoeken: eigen zoekbalk opent de zoekmachine in een nieuw tabblad', asyn
 })
 
 test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
-  // Plugin ntfy (Jonas, 2026-12-08): de centrale ntfy van ClusterForge, topic homepage.
+  // Plugin ntfy (Jonas, 2026-12-08): de centrale ntfy van ClusterForge, topic homepage. Sinds het centrale
+  // meldingsysteem (#445) gaan de prioriteiten 2 t/m 4.
   await page.goto('/?open=ntfy')
   const win = page.getByRole('dialog', { name: 'ntfy' })
   await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.109.10')
   await expect(win.locator('#nt-topic')).toHaveValue('homepage')
-  await win.locator('#nt-prio').selectOption('5')
+  await win.locator('#nt-prio').selectOption('4')
   await win.getByRole('button', { name: 'Bewaren' }).click()
   await expect(win.getByText('Bewaard.')).toBeVisible()
-  await expect(win.locator('#nt-prio')).toHaveValue('5')
+  await expect(win.locator('#nt-prio')).toHaveValue('4')
   await expect(win.getByRole('button', { name: 'Testmelding sturen' })).toBeEnabled()
   await win.locator('#nt-prio').selectOption('3')
   await win.getByRole('button', { name: 'Bewaren' }).click()
