@@ -82,6 +82,8 @@ export const WINDOWS = [
     load: () => import('./Dreiging.svelte') },
   { id: 'certdomein', menu: 'infra', label: 'Certificaten en domein', plugin: 'certdomein', hint: 'certificaten uit de CT-logs (crt.sh) en de vervaldatum van je domein',
     load: () => import('./CertDomein.svelte') },
+  { id: 'bans', menu: 'infra', label: 'Actieve bans', plugin: 'bans', hint: 'wat CrowdSec nu blokkeert (LAPI, alleen lezen)',
+    load: () => import('./Bans.svelte') },
 ]
 
 export const MENUS = [

@@ -88,6 +88,20 @@ want crt.sh is traag) alle geldige certificaten voor je domein op uit de openbar
   7 en 1 dag op voorhand). Een domein dat je hier instelt, komt daar vanzelf bij. DNS Belgium geeft voor .be geen
   vervaldatum: vul ze dan zelf in bij Gezondheid.
 
+## 6. Actieve bans
+
+**Infra → Actieve bans.** Elk half uur vraagt de worker de beslissingen van je CrowdSec op via de lokale API:
+`GET <LAPI>/v1/decisions` met kop `X-Api-Key`. Maak de sleutel op de CrowdSec-machine met
+`cscli bouncers add homepage-dashboard`. Een bouncer-sleutel mag alleen lezen: de homepage kan niets bannen of
+vrijgeven.
+
+- Je ziet het aantal bans, per herkomst (eigen detectie, met de hand, console, community-blokkeerlijst), de
+  scenario's van je eigen detecties, en de nieuwste eigen beslissingen.
+- **Landen**: de beslissingen die een bouncer krijgt, hebben geen land. Alleen bans op een heel land (scope
+  Country) staan onder Landen. Een top-landen per IP vraagt een machine-login op de LAPI (alerts), en die kan ook
+  schrijven: daarom zit dat er bewust niet in.
+- Het LAPI-adres instellen of nu vernieuwen kan van buitenaf alleen met een echte login (zoals andere acties).
+
 ## Firewall (ClusterForge, rol homepage)
 
 De homepage-CT's mogen alleen via 80/443 naar domein-aliassen. Deze hosts moeten in de alias staan (de lijst groeit
@@ -110,4 +124,5 @@ network:
     - tcp 443 naar crt.sh                      # 5. Certificaten en domein
     - tcp 443 naar rdap.org                    # 5. (al nodig voor Gezondheid → Domeinen; stuurt door naar het register,
                                                #    voor .be naar rdap.dns.be)
+    # 6. Actieve bans: tcp 8080 (of je LAPI-poort) naar de CrowdSec-LAPI in het LAN (geen domein-alias)
 ```

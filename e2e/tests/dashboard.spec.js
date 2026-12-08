@@ -2066,6 +2066,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin CVE-radar')).toBeChecked()
   await expect(win.getByLabel('Plugin Dreigingsfeeds')).toBeChecked()
   await expect(win.getByLabel('Plugin Certificaten en domein')).toBeChecked()
+  await expect(win.getByLabel('Plugin Actieve bans')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2253,6 +2254,23 @@ test('certificaten en domein: CT-logs, onbekende uitgever en vervaldatum', async
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.unroute('**/api/certdomein')
+})
+
+test('actieve bans: telling uit de CrowdSec LAPI', async () => {
+  // Plugin Actieve bans (Jonas, 2026-12-08). De LAPI is hier niet bereikbaar: het antwoord nagebootst.
+  await page.route('**/api/bans', (r) => r.fulfill({ json: { ts: new Date().toISOString(), verouderd: false, fout: null, fout_ts: null,
+    instellingen: { lapi: 'http://192.168.1.50:8080', bouncer_key: '••••4242' },
+    data: { aantal: 15234, bans: 15230, eigen: 12, types: {}, landen: [],
+      herkomst: [{ naam: 'community', key: 'CAPI', n: 15222 }, { naam: 'eigen detectie', key: 'crowdsec', n: 12 }],
+      scenarios: [{ naam: 'http-probing', n: 9 }], nieuwste: [{ waarde: '45.1.2.3', scope: 'Ip', scenario: 'crowdsecurity/http-probing', duur: '3h', type: 'ban' }] } } }))
+  await page.goto('/?open=bans')
+  const win = page.getByRole('dialog', { name: 'actieve bans' })
+  await expect(win.getByText('15.230')).toBeVisible()
+  await expect(win.getByText('http-probing', { exact: false }).first()).toBeVisible()
+  await expect(win.getByText('(••••4242)')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.unroute('**/api/bans')
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {

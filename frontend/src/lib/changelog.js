@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 280,
+    datum: '2026-12-07',
+    titel: 'Actieve bans (plugin)',
+    items: ['Infra → Actieve bans: hoeveel IP-adressen CrowdSec nu blokkeert, per herkomst (eigen detectie, community, lijsten) en scenario, met de nieuwste eigen bans. Via de lokale API met een bouncer-sleutel: alleen lezen.'],
+    instellen: ['Maak op je CrowdSec-machine een sleutel met cscli bouncers add homepage-dashboard en vul het LAPI-adres en de sleutel in bij Actieve bans.'],
+  },
+  {
     nr: 279,
     datum: '2026-12-07',
     titel: 'Certificaten en domein (plugin)',

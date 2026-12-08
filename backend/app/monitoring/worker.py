@@ -67,6 +67,12 @@ async def _certs_round(db) -> None:
     await certdomein.worker_round(db)
 
 
+async def _bans_round(db) -> None:
+    """Plugin Actieve bans: de beslissingen van de CrowdSec LAPI (elk half uur)."""
+    from ..routers import bans
+    await bans.worker_round(db)
+
+
 class Worker:
     def __init__(self, maker: async_sessionmaker) -> None:
         self.maker = maker
@@ -235,6 +241,7 @@ class Worker:
         await self.step("CVE-radar", _cve_round)
         await self.step("dreigingsfeeds", _feeds_round)
         await self.step("certificaten en domein", _certs_round)
+        await self.step("actieve bans", _bans_round)
 
     async def network(self, with_ip: bool) -> None:
         """Elke 2 minuten: WAN-gateways en tunnels; elke 5 minuten ook het publieke IP."""
