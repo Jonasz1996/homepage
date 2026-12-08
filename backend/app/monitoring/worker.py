@@ -49,6 +49,12 @@ async def _wan_round(db) -> None:
     await wan.worker_round(db)
 
 
+async def _cve_round(db) -> None:
+    """Plugin CVE-radar: twee keer per dag CISA KEV en EPSS (nagekeken elk half uur)."""
+    from ..routers import cveradar
+    await cveradar.worker_round(db)
+
+
 class Worker:
     def __init__(self, maker: async_sessionmaker) -> None:
         self.maker = maker
@@ -214,6 +220,7 @@ class Worker:
         await self.step("back-updekking", lambda db: coverage.run_coverage(db, self.http))
         await self.step("weekoverzicht", weekly_notification)
         await self.step("blootstelling WAN", _wan_round)
+        await self.step("CVE-radar", _cve_round)
 
     async def network(self, with_ip: bool) -> None:
         """Elke 2 minuten: WAN-gateways en tunnels; elke 5 minuten ook het publieke IP."""
