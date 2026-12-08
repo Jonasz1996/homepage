@@ -17,6 +17,7 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       webpush, zabbix)
 from .routers import push
 from .routers import bans as bans_router
+from .routers import sleutels as sleutels_router
 from .routers import certdomein as certdomein_router
 from .routers import cveradar as cveradar_router
 from .routers import dreiging as dreiging_router
@@ -138,6 +139,7 @@ app.include_router(cveradar_router.router)
 app.include_router(dreiging_router.router)
 app.include_router(certdomein_router.router)
 app.include_router(bans_router.router)
+app.include_router(sleutels_router.router)
 app.include_router(fabrieksreset.router)
 app.include_router(gebruikers.router)
 app.include_router(runbooks_router.router)

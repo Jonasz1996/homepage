@@ -84,6 +84,8 @@ export const WINDOWS = [
     load: () => import('./CertDomein.svelte') },
   { id: 'bans', menu: 'infra', label: 'Actieve bans', plugin: 'bans', hint: 'wat CrowdSec nu blokkeert (LAPI, alleen lezen)',
     load: () => import('./Bans.svelte') },
+  { id: 'sleutels', menu: 'infra', label: 'API-sleutels en verbruik', plugin: 'sleutels', hint: 'sleutels (gemaskeerd), geldigheid, verbruik tegenover het quotum en vervaldatum',
+    load: () => import('./Sleutels.svelte') },
 ]
 
 export const MENUS = [

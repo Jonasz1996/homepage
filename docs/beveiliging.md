@@ -102,6 +102,25 @@ vrijgeven.
   schrijven: daarom zit dat er bewust niet in.
 - Het LAPI-adres instellen of nu vernieuwen kan van buitenaf alleen met een echte login (zoals andere acties).
 
+## 7. API-sleutels en verbruik
+
+**Infra → API-sleutels en verbruik.** Eén overzicht van elke dienst die de homepage gebruikt. Deze plugin vraagt zelf
+niets op bij de diensten: hij leest wat de andere plugins al bijhouden.
+
+- **Sleutel**: alleen de laatste 4 tekens. Van een wachtwoord zie je enkel dat het er is.
+- **Geldig**: de laatste oproep met die sleutel werd niet geweigerd (401/403). Een sleutel die nog niet gebruikt is,
+  staat op "nog niet gebruikt": de plugin verbruikt geen quotum om hem te testen.
+- **Verbruik** vandaag en deze maand, tegenover het quotum: CrowdSec CTI per maand en AbuseIPDB per dag zoals
+  ingesteld bij IP-reputatie, anders de limiet uit de antwoordkoppen (`X-RateLimit-*`) als de dienst die meegeeft.
+- **API-beheer** (Cloudflare, Proxmox, PBS, Home Assistant, GitHub, Authentik, ...): de sleutels per veld gemaskeerd,
+  met geldigheid en vervaldatum uit de tokencontrole van de worker (twee keer per dag; Cloudflare via
+  `/user/tokens/verify`). Het verbruik van die API's telt de homepage niet.
+- **Zoeken**: de Brave-sleutel gemaskeerd; het verbruik zie je in het dashboard van Brave.
+- Het kaartje Beveiliging toont een geweigerde sleutel in het rood, en een quotum boven 80 % of een token dat binnen
+  30 dagen verloopt in het oranje.
+
+Geen extra firewallregels: deze plugin maakt zelf geen verbindingen.
+
 ## Firewall (ClusterForge, rol homepage)
 
 De homepage-CT's mogen alleen via 80/443 naar domein-aliassen. Deze hosts moeten in de alias staan (de lijst groeit
