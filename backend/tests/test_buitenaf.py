@@ -130,6 +130,8 @@ def test_welke_routes_van_buitenaf_uit_staan():
         "PUT /api/zoeken/settings": "acties",
     "PUT /api/ipreputatie/settings": "acties",
     "PUT /api/dreiging/settings": "acties",
+    "PUT /api/bans/settings": "acties",
+    "POST /api/bans/vernieuwen": "acties",
         # Het thema uit cssthema: ook dat haalt de container op.
         "PUT /api/thema": "acties", "POST /api/thema/vernieuwen": "acties",
     }

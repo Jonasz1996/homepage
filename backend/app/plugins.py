@@ -48,6 +48,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                  "een melding als je eigen publieke IP op een van die lijsten staat.", True),
     "certdomein": ("Certificaten en domein", "De geldige certificaten voor je domein uit de openbare CT-logs (crt.sh), een "
                    "alarm bij een onbekende uitgever, en de vervaldatum van het domein (RDAP).", True),
+    "bans": ("Actieve bans", "Hoeveel IP-adressen CrowdSec nu blokkeert (lokale API met een bouncer-sleutel, alleen lezen): "
+             "per herkomst en scenario, met de nieuwste eigen bans.", True),
 }
 
 
