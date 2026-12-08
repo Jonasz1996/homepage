@@ -202,10 +202,15 @@ def view(value: dict, ttl: float, now: datetime | None = None) -> dict:
             "verouderd": bool(ts) and (bool(value.get("fout")) or (age is not None and age > 2 * ttl))}
 
 
+ERR_TTL = 600
+
+
 def due(value: dict, ttl: float, now: datetime | None = None) -> bool:
+    """Tijd om opnieuw op te halen: na ttl, of na ERR_TTL als de laatste poging mislukte."""
     now = now or now_utc()
     last = value.get("poging") or value.get("ts")
-    return not last or (now - datetime.fromisoformat(last)).total_seconds() >= ttl
+    wait = min(ttl, ERR_TTL) if value.get("fout") else ttl
+    return not last or (now - datetime.fromisoformat(last)).total_seconds() >= wait
 
 
 async def refresh(db: AsyncSession, name: str, producer: Callable[[], Awaitable[object]],

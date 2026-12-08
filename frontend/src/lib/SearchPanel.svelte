@@ -26,6 +26,17 @@
     api('/zoekmachine').then((e) => { if (e?.url) engine = e }).catch(() => { /* oudere backend: DuckDuckGo */ })
   }
   $effect(() => { if (web) loadEngine() })
+  // Een publiek IPv4-adres (geen 10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, 100.64/10) of een IPv6-adres.
+  function publicIp(t) {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(t)
+    if (m) {
+      const [a, b] = [+m[1], +m[2]]
+      if ([m[1], m[2], m[3], m[4]].some((x) => +x > 255)) return false
+      return !(a === 10 || a === 127 || a === 0 || a >= 224 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+        (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127))
+    }
+    return /^[0-9a-f:]+$/i.test(t) && t.includes(':') && t.length > 6 && !/^(fe80|fc|fd|::1$)/i.test(t)
+  }
   function openWeb(term) {
     if (plug.zoeken) dash.open('zoeken', { q: term })
     else window.open(`${engine.url}${encodeURIComponent(term)}`, '_blank', 'noopener,noreferrer')
@@ -335,6 +346,10 @@
     </div>
   {/if}
   {#each foundGroups.filter((g) => g.kind === 'lookup') as g (g.kind)}{@render foundGroup(g)}{/each}
+  {#if plug.ipreputatie && publicIp(query.trim())}
+    <!-- Plugin IP-reputatie: een publiek IP-adres in het zoekveld, dan meteen nagaan bij CrowdSec, AbuseIPDB en GreyNoise. -->
+    <div class="pad"><button class="act" onclick={() => { dash.open('ipreputatie', { ip: query.trim() }); query = '' }}><span class="src">reputatie</span>{query.trim()}</button></div>
+  {/if}
   <div class="tiles pad">
     {#each results as s (s.id)}
       <ServiceTile service={s} status={dash.status[s.id]} widget={dash.widgets[s.id]} updates={dash.updates.by_service[s.id]}

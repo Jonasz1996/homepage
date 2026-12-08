@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 276,
+    datum: '2026-12-07',
+    titel: 'IP-reputatie (plugin)',
+    items: ['Typ een publiek IP-adres in het zoekveld (of open Infra → IP-reputatie): CrowdSec CTI, AbuseIPDB en GreyNoise zeggen hoe betrouwbaar het is, met details en het resterende quotum. Elke bron apart aan of uit; antwoorden blijven 24 uur bewaard. Is een quotum op, dan vraagt de homepage die bron niets meer.'],
+    instellen: ['⚙ in het venster IP-reputatie: plak je gratis sleutels van CrowdSec CTI en AbuseIPDB (GreyNoise optioneel). Firewall: cti.api.crowdsec.net, api.abuseipdb.com, api.greynoise.io (443).'],
+  },
+  {
     nr: 275,
     datum: '2026-12-07',
     titel: 'Blootstelling WAN (plugin)',
