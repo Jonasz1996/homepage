@@ -215,7 +215,8 @@ async def widget_rows(db: AsyncSession) -> list[dict]:
         return []
     o = await overview(db)
     keys = sum(1 for r in o["diensten"] if r["sleutel"]) + len(o["apis"]) + (1 if o["brave"] else 0)
-    if not keys and not o["diensten"]:
+    # Niets ingesteld en nog niets gebruikt (een verse installatie): geen regel.
+    if not keys and not any(r["laatst"] for r in o["diensten"]):
         return []
     err, warn = problems(o)
     if err or warn:
