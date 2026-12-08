@@ -76,6 +76,8 @@ export const WINDOWS = [
     load: () => import('./Wan.svelte') },
   { id: 'ipreputatie', menu: 'infra', label: 'IP-reputatie', plugin: 'ipreputatie', hint: 'CrowdSec CTI, AbuseIPDB en GreyNoise over een IP-adres',
     load: () => import('./IpReputatie.svelte') },
+  { id: 'cveradar', menu: 'infra', label: 'CVE-radar', plugin: 'cveradar', hint: 'actief misbruikte lekken voor je merken (CISA KEV, EPSS)',
+    load: () => import('./CveRadar.svelte') },
 ]
 
 export const MENUS = [

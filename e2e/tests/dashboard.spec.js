@@ -2063,6 +2063,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Meldingen (ntfy)')).toBeChecked()
   await expect(win.getByLabel('Plugin Blootstelling WAN')).toBeChecked()
   await expect(win.getByLabel('Plugin IP-reputatie')).toBeChecked()
+  await expect(win.getByLabel('Plugin CVE-radar')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2189,6 +2190,29 @@ test('IP-reputatie: een IP in het zoekveld, drie bronnen en het quotum', async (
   await expect(page.locator('.results').getByRole('button', { name: /reputatie/ })).toHaveCount(0)
   await page.getByLabel('Zoeken').fill('')
   await page.unroute('**/api/ipreputatie?**')
+})
+
+test('CVE-radar: actief misbruikte lekken voor je merken, met EPSS en NVD', async () => {
+  // Plugin CVE-radar (Jonas, 2026-12-08). CISA en FIRST zijn hier niet bereikbaar: het antwoord nagebootst.
+  const today = new Date().toISOString().slice(0, 10)
+  await page.route('**/api/cveradar', (r) => r.fulfill({ json: { ts: new Date().toISOString(), verouderd: false, fout: null,
+    instellingen: { merken: ['OpenSSH', 'Proxmox'], melden: true },
+    data: { totaal: 1300, catalogus: '2026.12.08', epss_fout: null, nieuw: ['CVE-2024-6387'], merken: ['OpenSSH', 'Proxmox'], rijen: [
+      { cve: 'CVE-2024-6387', merk: 'OpenSSH', leverancier: 'OpenBSD', product: 'OpenSSH', naam: 'regreSSHion', toegevoegd: today, deadline: '',
+        uitleg: '', actie: '', ransomware: false, epss: 0.9731, percentiel: 0.999, url: 'https://nvd.nist.gov/vuln/detail/CVE-2024-6387' },
+      { cve: 'CVE-2019-0001', merk: 'Proxmox', leverancier: 'Proxmox', product: 'VE', naam: 'oud', toegevoegd: '2019-01-01', deadline: '',
+        uitleg: '', actie: '', ransomware: true, url: 'https://nvd.nist.gov/vuln/detail/CVE-2019-0001' }] } } }))
+  await page.goto('/?open=cveradar')
+  const win = page.getByRole('dialog', { name: 'CVE-radar' })
+  await expect(win.getByRole('link', { name: 'CVE-2024-6387' })).toHaveAttribute('href', /nvd\.nist\.gov/)
+  await expect(win.getByText('EPSS 97.3%')).toBeVisible()
+  await expect(win.getByRole('link', { name: 'CVE-2019-0001' })).toHaveCount(0)
+  await win.getByLabel('periode').selectOption('0')
+  await expect(win.getByRole('link', { name: 'CVE-2019-0001' })).toBeVisible()
+  await expect(win.getByText('ransomware')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.unroute('**/api/cveradar')
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {

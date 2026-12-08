@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 277,
+    datum: '2026-12-07',
+    titel: 'CVE-radar (plugin)',
+    items: ['Infra → CVE-radar: lekken die nu actief misbruikt worden (CISA KEV) voor de merken die je gebruikt, met de kans op misbruik (EPSS) en een link naar NVD. Twee keer per dag; een nieuw lek voor je merken geeft een melding, ook via ntfy.'],
+    instellen: ['Kies je merken in het venster CVE-radar. Firewall: www.cisa.gov en api.first.org (443).'],
+  },
+  {
     nr: 276,
     datum: '2026-12-07',
     titel: 'IP-reputatie (plugin)',

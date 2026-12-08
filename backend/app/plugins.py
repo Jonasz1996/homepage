@@ -42,6 +42,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
             "sleutel): open poorten en CVE's, met een melding (ook via ntfy) bij een nieuwe poort of CVE.", True),
     "ipreputatie": ("IP-reputatie", "Hoe betrouwbaar is een IP-adres volgens CrowdSec CTI, AbuseIPDB en GreyNoise (eigen "
                     "gratis sleutels). Typ een IP in Ctrl+K of open het venster; het quotum staat erbij.", True),
+    "cveradar": ("CVE-radar", "Lekken die nu actief misbruikt worden (CISA KEV) voor de merken die je gebruikt, met de kans "
+                 "op misbruik (EPSS) en een link naar NVD; een nieuw lek is een melding.", True),
 }
 
 

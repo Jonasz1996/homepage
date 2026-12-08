@@ -44,6 +44,19 @@ openen het met `dash.open('ipreputatie', { ip })`. Een privé-adres gaat nooit n
   oranje, en een geweigerde sleutel ook.
 - Het oordeel is het slechtste van de bronnen: kwaadaardig, verdacht, onbekend of goed.
 
+## 3. CVE-radar
+
+**Infra → CVE-radar.** Twee keer per dag haalt de worker de lijst van CISA met lekken die nu actief misbruikt worden
+(KEV, `known_exploited_vulnerabilities.json`, zonder sleutel). Hij houdt alleen de lekken voor **je merken** over:
+de leverancier of het product bevat de naam, hoofdletters maken niet uit. Voor die lekken vraagt hij in één oproep de
+**EPSS**-score op bij FIRST (`api.first.org/data/v1/epss?cve=...`): de kans op misbruik in de komende 30 dagen.
+
+- Standaard merken: Linux, Debian, OpenSSH, nginx, Docker, PostgreSQL, Proxmox, Synology, Zabbix, Home Assistant,
+  Nextcloud, OPNsense, Grafana, Cloudflare. Pas ze aan in het venster.
+- Een **nieuw lek** voor je merken is een melding (oranje, ook via ntfy). De eerste keer, en na het wijzigen van de
+  merken, is een nulmeting zonder meldingen.
+- Elke CVE linkt naar NVD. Je ziet ook of het lek in ransomware gebruikt wordt, en de deadline van CISA.
+
 ## Firewall (ClusterForge, rol homepage)
 
 De homepage-CT's mogen alleen via 80/443 naar domein-aliassen. Deze hosts moeten in de alias staan (de lijst groeit
@@ -56,4 +69,6 @@ network:
     - tcp 443 naar cti.api.crowdsec.net        # 2. IP-reputatie
     - tcp 443 naar api.abuseipdb.com           # 2. IP-reputatie
     - tcp 443 naar api.greynoise.io            # 2. IP-reputatie
+    - tcp 443 naar www.cisa.gov                # 3. CVE-radar
+    - tcp 443 naar api.first.org               # 3. CVE-radar
 ```
