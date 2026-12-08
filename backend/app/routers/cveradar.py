@@ -187,8 +187,7 @@ async def widget_rows(db: AsyncSession) -> list[dict]:
     v = secapi.view(await secapi.cached_value(db, NAME), TTL)
     d = v["data"]
     if not d:
-        return [{"t": "CVE-radar", "s": v["fout"] or "nog niet opgehaald", "level": "warn" if v["fout"] else None,
-                 "w": "cveradar"}]
+        return [{"t": "CVE-radar", "s": v["fout"], "level": "warn", "w": "cveradar"}] if v["fout"] else []
     last30 = recent(d.get("rijen") or [], 30)
     s = f"{len(last30)} actief misbruikt in 30 dagen voor je merken" if last30 else "niets nieuws in 30 dagen voor je merken"
     if v["verouderd"]:
