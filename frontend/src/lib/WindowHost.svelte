@@ -20,6 +20,8 @@
         return { tab: m.tab, onclose: close }
       case 'zoeken':
         return { q: m.q, onclose: close }
+      case 'ipreputatie':
+        return { ip: m.ip, onclose: close }
       case 'network':
         return { initialTab: m.tab, initialQuery: m.q, onclose: close, onchanged: (d) => (dash.net = d) }
       case 'apis':
