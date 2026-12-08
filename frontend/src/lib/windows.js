@@ -72,6 +72,8 @@ export const WINDOWS = [
   { id: 'import', label: 'Importeren', load: () => import('./ImportDialog.svelte') },
   { id: 'revisions', label: 'Versies', load: () => import('./Revisions.svelte') },
   { id: 'zoeken', label: 'Zoeken', plugin: 'zoeken', load: () => import('./Zoeken.svelte') },
+  { id: 'wan', menu: 'infra', label: 'Blootstelling WAN', plugin: 'wan', hint: 'open poorten en CVE\'s op je publieke IP (Shodan InternetDB)',
+    load: () => import('./Wan.svelte') },
 ]
 
 export const MENUS = [

@@ -1,0 +1,38 @@
+# Beveiliging (plugins)
+
+Security-integraties met gratis API's (Jonas, 8/12/2026). Elke integratie is een aparte plugin (aan/uit onder
+Instellingen → Huisstijl). Ze hebben dezelfde regels:
+
+- **Alleen lezen**: enkel GET-verzoeken, nooit iets wijzigen bij de dienst.
+- **Eigen cache en time-outs** (10 seconden): de worker haalt op volgens het schema van de bron, het dashboard leest
+  uit de cache.
+- **Faalt een API**, dan blijft de laatste waarde staan, met **verouderd** en de fout.
+- **Sleutels** vul je zelf in. Ze worden versleuteld bewaard en komen nooit terug naar de browser (alleen de laatste
+  4 tekens). Ze komen ook nooit in een log, een melding of een foutmelding.
+- **Verbruik**: elke oproep telt mee per dienst (vandaag en deze maand), samen met de limieten uit de antwoordkoppen
+  (`X-RateLimit-*`). Dat toont de plugin *API-sleutels en verbruik*.
+- **Meldingen** gaan met bron *beveiliging* naar het meldingencentrum, en meteen via ntfy als *beveiliging meteen* aan
+  staat in Instellingen → Meldingen (ntfy).
+- Het kaartje **Beveiliging** in de widgetrij geeft per plugin één regel. Klik op die regel om het venster te openen.
+
+## 1. Blootstelling WAN
+
+**Infra → Blootstelling WAN.** Eén keer per dag vraagt de homepage `https://internetdb.shodan.io/<ip>` (zonder
+sleutel). Je ziet open poorten, CVE's (met een link naar NVD), tags, hostnamen en software (CPE).
+
+- **IP**: standaard het publieke IP dat de homepage zelf opvolgt (Netwerk). Je kunt ook een vast WAN-IP instellen.
+- **Meldingen**: een nieuwe open poort of een nieuwe CVE ten opzichte van de vorige keer is oranje (ntfy: high). Een
+  poort die dicht ging, is info. De eerste meting, en de eerste meting na een nieuw IP, is een nulmeting zonder melding.
+- **404 van InternetDB** betekent dat Shodan niets over het IP weet. Dat is goed nieuws: niets open gezien.
+- **Vernieuwen** kan hoogstens één keer per minuut.
+
+## Firewall (ClusterForge, rol homepage)
+
+De homepage-CT's mogen alleen via 80/443 naar domein-aliassen. Deze hosts moeten in de alias staan (de lijst groeit
+met elke plugin):
+
+```yaml
+network:
+  uitgaand:
+    - tcp 443 naar internetdb.shodan.io        # 1. Blootstelling WAN
+```

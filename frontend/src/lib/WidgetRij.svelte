@@ -24,7 +24,7 @@
     return () => { clearInterval(t); window.removeEventListener('hp:widgets', again) }
   })
 
-  const icon = { clusterforge: '⎈', zabbix: '⚑', backups: '⛁', nas: '◫', weer: '☀', agenda: '◷', cloud: '☁' }
+  const icon = { clusterforge: '⎈', zabbix: '⚑', backups: '⛁', nas: '◫', weer: '☀', agenda: '◷', cloud: '☁', beveiliging: '⛨' }
 </script>
 
 {#if items.length}
@@ -39,7 +39,7 @@
         </button>
         {#if open === w.key}
           <ul>
-            {#each w.rows || [] as r, i (i)}<li class="lv-{r.level || 'none'}"><span>{r.t}</span>{#if r.s}<small>{r.s}</small>{/if}</li>{/each}
+            {#each w.rows || [] as r, i (i)}<li class="lv-{r.level || 'none'}">{#if r.w}<button class="lnk" onclick={() => dash.open(r.w)}>{r.t}</button>{:else}<span>{r.t}</span>{/if}{#if r.s}<small>{r.s}</small>{/if}</li>{/each}
           </ul>
           {#if w.error || w.note}<p class="note">{w.error || w.note}</p>{/if}
         {/if}
@@ -66,5 +66,6 @@
   li small, .note { color: var(--muted); font-size: 11.5px }
   .note { margin: 0; padding: 0 10px 6px }
   .gear { align-self: center }
+  .lnk { all: unset; cursor: pointer; text-align: left } .lnk:hover, .lnk:focus-visible { text-decoration: underline }
   @media (max-width: 560px) { .wr { padding-left: 16px; padding-right: 16px } .w { max-width: none } }
 </style>

@@ -33,7 +33,9 @@ from .weergave import _check_url
 router = APIRouter(prefix="/api/widgetrij", tags=["widgets"], dependencies=[plugins.guard("widgets")])
 
 STATE_KEY = "widgets"
-KINDS = ("clusterforge", "zabbix", "backups", "nas", "weer", "agenda", "cloud")
+KINDS = ("clusterforge", "zabbix", "backups", "nas", "weer", "agenda", "cloud", "beveiliging")
+# Later bijgekomen: staan aan bij wie de lijst al eens bewaarde, tot je ze zelf uitzet ("gezien").
+LATER = ("beveiliging",)
 DEFAULT = {"aan": list(KINDS), "ics": "http://192.168.105.172:5269/ics", "nas": "nas", "dagen": 7}
 ICS_TTL, ERR_TTL, CF_TTL, MAX_ICS = 600, 120, 30, 3_000_000
 _cache: dict[str, tuple[float, object]] = {}
@@ -239,16 +241,37 @@ async def w_cloud(db: AsyncSession, cfg: dict) -> dict:
             "rows": rows[:6]}
 
 
+async def w_beveiliging(db: AsyncSession, cfg: dict) -> dict:
+    """De security-plugins (Blootstelling WAN, ...): één rij per plugin die aan staat, met de laatste waarde."""
+    from .. import secapi
+
+    rows: list[dict] = []
+    for fn in secapi.WIDGET_ROWS.values():
+        rows.extend(await fn(db))
+    if not rows:
+        return {"level": None, "text": "Geen security-plugin aan", "rows": [], "leeg": True}
+    worst = "err" if any(r.get("level") == "err" for r in rows) else "warn" if any(r.get("level") == "warn" for r in rows) \
+        else "ok"
+    n = sum(1 for r in rows if r.get("level") in ("err", "warn"))
+    return {"level": worst, "text": f"{n} van {len(rows)} vraagt aandacht" if n else (rows[0]["s"] if len(rows) == 1 else
+            f"{len(rows)} in orde"), "rows": rows[:8]}
+
+
 WIDGETS = {"clusterforge": ("ClusterForge", w_clusterforge), "zabbix": ("Zabbix", w_zabbix),
            "backups": ("Back-ups", w_backups), "nas": ("NAS", w_nas), "weer": ("Weer", w_weer),
-           "agenda": ("Agenda", w_agenda), "cloud": ("Cloud", w_cloud)}
+           "agenda": ("Agenda", w_agenda), "cloud": ("Cloud", w_cloud), "beveiliging": ("Beveiliging", w_beveiliging)}
+
+
+def active(cfg: dict) -> list[str]:
+    seen = cfg.get("gezien") or []
+    return [k for k in cfg["aan"] if k in KINDS] + [k for k in LATER if k not in cfg["aan"] and k not in seen]
 
 
 @router.get("")
 async def read(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     cfg = await settings(db)
     out = []
-    for key in [k for k in cfg["aan"] if k in WIDGETS]:
+    for key in [k for k in active(cfg) if k in WIDGETS]:
         title, fn = WIDGETS[key]
         try:
             out.append({"key": key, "title": title, **await fn(db, cfg)})
@@ -260,7 +283,8 @@ async def read(user: User = Depends(current_user), db: AsyncSession = Depends(ge
 
 @router.get("/settings")
 async def read_settings(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    return {**await settings(db), "kinds": [{"key": k, "title": WIDGETS[k][0]} for k in KINDS]}
+    cfg = await settings(db)
+    return {**cfg, "aan": active(cfg), "kinds": [{"key": k, "title": WIDGETS[k][0]} for k in KINDS]}
 
 
 # Het ICS-adres haalt de container op: van buitenaf hoort het wijzigen bij "acties" (zoals de achtergrond).
@@ -271,7 +295,8 @@ async def write_settings(data: SettingsIn, request: Request, user: User = Depend
         raise HTTPException(422, "Onbekende widget")
     ics_url = _check_url(data.ics) if data.ics.strip() else ""
     st = await ensure_state(db, STATE_KEY)
-    st.value = {"aan": list(dict.fromkeys(data.aan)), "ics": ics_url, "nas": data.nas.strip(), "dagen": data.dagen}
+    st.value = {"aan": list(dict.fromkeys(data.aan)), "ics": ics_url, "nas": data.nas.strip(), "dagen": data.dagen,
+                "gezien": list(KINDS)}
     await audit(db, request, user, "widgets", aan=st.value["aan"], ics=bool(ics_url))
     await db.commit()
     _cache.clear()

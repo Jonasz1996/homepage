@@ -38,6 +38,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                "optioneel Google samen, zonder tracking of advertenties, met de resultaten in een eigen venster.", True),
     "ntfy": ("Meldingen (ntfy)", "Meldingen via de centrale ntfy van het homelab (topic homepage): een kritieke dienst "
              "plat meteen, en één samenvatting per dag. Server en token komen van ClusterForge.", True),
+    "wan": ("Blootstelling WAN", "Eén keer per dag wat het internet over je publieke IP weet (Shodan InternetDB, zonder "
+            "sleutel): open poorten en CVE's, met een melding (ook via ntfy) bij een nieuwe poort of CVE.", True),
 }
 
 

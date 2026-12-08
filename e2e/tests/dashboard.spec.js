@@ -2061,6 +2061,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Cloud-apps')).toBeChecked()
   await expect(win.getByLabel('Plugin Zoeken')).toBeChecked()
   await expect(win.getByLabel('Plugin Meldingen (ntfy)')).toBeChecked()
+  await expect(win.getByLabel('Plugin Blootstelling WAN')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2143,6 +2144,25 @@ test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
   await expect(win.getByText('Bewaard.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
+})
+
+test('blootstelling WAN: poorten en CVE\'s, verouderd als InternetDB faalt', async () => {
+  // Plugin Blootstelling WAN (Jonas, 2026-12-08). InternetDB is hier niet bereikbaar: het antwoord nagebootst.
+  await page.route('**/api/wan', (r) => r.fulfill({ json: { ip: '203.0.113.7', ip_bron: 'publiek IP (Netwerk)',
+    ts: new Date(Date.now() - 3 * 864e5).toISOString(), verouderd: true, fout: 'niet bereikbaar (firewall of DNS?)', fout_ts: new Date().toISOString(),
+    instellingen: { ip: '', melden: true },
+    data: { ip: '203.0.113.7', ports: [22, 443, 8080], vulns: ['CVE-2024-6387'], tags: [], cpes: [], hostnames: [],
+      cves: [{ id: 'CVE-2024-6387', url: 'https://nvd.nist.gov/vuln/detail/CVE-2024-6387' }],
+      wijziging: { poorten_nieuw: [8080], poorten_dicht: [], cves_nieuw: ['CVE-2024-6387'] } } } }))
+  await page.goto('/?open=wan')
+  const win = page.getByRole('dialog', { name: 'blootstelling WAN' })
+  await expect(win.getByText('203.0.113.7')).toBeVisible()
+  await expect(win.getByText('verouderd', { exact: true })).toBeVisible()
+  await expect(win.locator('.chip.new')).toHaveText('8080')
+  await expect(win.getByRole('link', { name: 'CVE-2024-6387' })).toHaveAttribute('href', /nvd\.nist\.gov/)
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.unroute('**/api/wan')
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {
