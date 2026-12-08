@@ -171,7 +171,8 @@ async def widget_rows(db: AsyncSession) -> list[dict]:
     v = secapi.view(await secapi.cached_value(db, NAME), TTL)
     d = v["data"]
     if not d:
-        return [{"t": "WAN", "s": v["fout"] or "nog niet opgehaald", "level": "warn" if v["fout"] else None, "w": "wan"}]
+        # Nog nooit opgehaald: geen regel (zoals een widget die niet ingesteld is); wel als het mislukte.
+        return [{"t": "WAN", "s": v["fout"], "level": "warn", "w": "wan"}] if v["fout"] else []
     ports, cves = d.get("ports") or [], d.get("vulns") or []
     s = (f"{len(ports)} open poort{'en' if len(ports) != 1 else ''}" + (f" ({', '.join(map(str, ports[:6]))})" if ports else "")
          + (f", {len(cves)} CVE{'s' if len(cves) != 1 else ''}" if cves else ""))
