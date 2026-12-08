@@ -4,6 +4,17 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 282,
+    datum: '2026-12-08',
+    titel: 'Meldingen (ntfy) volgens het centrale meldingsysteem',
+    items: [
+      'ntfy krijgt alleen nog de eigen meldingen van de homepage: een nieuwe open poort of CVE, je IP op een dreigingslijst, een certificaat van een onbekende uitgever, een API-sleutel die geweigerd wordt of een quotum dat bijna op is, een token dat verloopt. Diensten die plat liggen meldt ClusterForge, dus niets meer dubbel.',
+      'Elke melding is een probleem met een vaste ID en krijgt een "Opgelost" met dezelfde ID. Herhalingen worden gebundeld (één herinnering per dag), erger komt meteen. Prioriteiten zoals in heel het homelab: rood 4, waarschuwing 3, info en Opgelost 2.',
+      'Het dagoverzicht staat standaard uit en bevat, als je het aanzet, alleen nog de eigen meldingen. Het venster toont de open problemen.',
+    ],
+    instellen: ['Niets: de instellingen blijven. Wil je toch een dagoverzicht, zet het aan in Instellingen → Meldingen (ntfy).'],
+  },
+  {
     nr: 281,
     datum: '2026-12-08',
     titel: 'API-sleutels en verbruik (plugin)',

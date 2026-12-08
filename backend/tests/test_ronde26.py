@@ -1,10 +1,10 @@
 """Ronde 26: nachtrust voor ntfy en Web Push, certificaatdrempel per check, toegankelijkheid."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.monitoring import ntfy
 from app.monitoring.push import TZ
 
-from .test_ntfy import FakeNtfy, _enable, _notify, _run, _services
+from .test_ntfy import FakeNtfy, _enable, _notify, _run
 
 
 def _utc(hour: int) -> datetime:
@@ -21,26 +21,26 @@ def test_in_night():
 
 
 async def test_nachtrust_alleen_rood(authed):
-    nas, plex = await _services()
-    for s in (nas, plex):
-        await authed.put("/api/ntfy/kritiek", json={"service_id": s, "kritiek": True})
+    """Nachtrust: alleen rood (prioriteit 4) meteen; oranje wacht tot na de nacht en komt dan alsnog (centraal
+    meldingsysteem 8/12: alleen eigen meldingen, niet meer de diensten)."""
     hour = datetime.now(TZ).hour
     cfg = await _enable(authed, nacht_van=hour, nacht_tot=(hour + 2) % 24)
     assert (cfg["nacht_van"], cfg["nacht_tot"]) == (hour, (hour + 2) % 24)
     fake = FakeNtfy()
     now = datetime.now(timezone.utc)
     await _run(fake, now)
-    await _notify(title="NAS down", level="err", source="monitor", service_id=nas, key=f"svc{nas}")
-    await _notify(title="Plex traag", level="warn", source="monitor", service_id=plex, key=f"svc{plex}")
-    await _notify(title="Plex weer gewoon", level="ok", source="monitor", service_id=plex, key=f"svc{plex}",
-                  recovers="warn")
+    await _notify(title="IP op dreigingslijst", level="err", source="beveiliging", key="dreiging:x")
+    await _notify(title="Nieuwe open poort", level="warn", source="beveiliging", key="wan:poort:1")
     await _run(fake, now)
-    assert [m["title"] for m in fake.sent] == ["Homepage: NAS down"]
-    # Zonder nachtrust komt oranje wel meteen.
+    assert [m["title"] for m in fake.sent] == ["Homepage: IP op dreigingslijst"]
+    # Na de nacht komt het oranje alsnog.
+    await _run(fake, now + timedelta(hours=3))
+    assert [m["title"] for m in fake.sent] == ["Homepage: IP op dreigingslijst", "Homepage: Nieuwe open poort"]
+    # Zonder nachtrust komt oranje meteen.
     await _enable(authed)
-    await _notify(title="Plex weer traag", level="warn", source="monitor", service_id=plex, key=f"svc{plex}b")
+    await _notify(title="Nog een poort", level="warn", source="beveiliging", key="wan:poort:2")
     await _run(fake, now)
-    assert fake.sent[-1]["title"] == "Homepage: Plex weer traag"
+    assert fake.sent[-1]["title"] == "Homepage: Nog een poort"
 
 
 async def test_nachtrust_validatie(authed):

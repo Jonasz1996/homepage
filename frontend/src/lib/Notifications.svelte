@@ -106,7 +106,7 @@
       <button class="mini" onclick={readAll}>alles gelezen</button>
       <button class="mini x" onclick={clearRead}>wis gelezen</button>
     </div>
-    {#if data.nachtrust?.nu}<p class="kept">Nachtrust tot {data.nachtrust.tot}:00: alleen rood komt nu meteen op je gsm en via ntfy; de rest staat hier en in de samenvatting.</p>{/if}
+    {#if data.nachtrust?.nu}<p class="kept">Nachtrust tot {data.nachtrust.tot}:00: alleen rood komt nu meteen op je gsm en via ntfy; de rest staat hier en komt na de nacht.</p>{/if}
     {#if kept}<p class="kept">{kept} {kept === 1 ? 'melding is' : 'meldingen zijn'} nog niet naar je gsm gestuurd: {kept === 1 ? 'die blijft' : 'die blijven'} staan tot dat gebeurd is.</p>{/if}
     <div class="items">
       {#each data.items as n (n.id)}

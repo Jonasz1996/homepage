@@ -6,7 +6,7 @@ Het dashboard meldt dingen langs drie wegen. Je kan ze los of samen gebruiken.
 |---|---|---|---|
 | 🔔 | **Meldingencentrum**, de bel in de titelbalk | alles, altijd | niets: staat altijd aan |
 | 📱 | **Web push** op je gsm of browser | meteen, vanaf het niveau dat je per toestel kiest | Instellingen → Meldingen op je gsm |
-| ✉ | **ntfy** (de centrale ntfy van het homelab, plugin) | één samenvatting per dag, en kritieke diensten meteen | Instellingen → Meldingen (ntfy) |
+| ✉ | **ntfy** (de centrale ntfy van het homelab, plugin) | alleen de eigen meldingen van de homepage, als problemen met een ID | Instellingen → Meldingen (ntfy) |
 
 Wat er **nu** mis is, staat niet in de meldingen maar onder **! Aandacht**. De meldingen zijn wat er gebeurde. De
 **tijdlijn** is het archief.
@@ -69,29 +69,59 @@ ClusterForge (cluster Mailrelay, VIP `192.168.109.10`, topic `homepage`); de oud
 Staat `NTFY_TOKEN` er, dan gaan die voor op wat in het venster staat; server, topic en token zijn daar dan niet te
 wijzigen, en het token komt nooit in de database, de browser of de logs. Uitzetten kan wel in het venster.
 
+### Centraal meldingsysteem (8/12/2026)
+
+Eén meldingsysteem voor heel het homelab, met ntfy als transport en één topic per applicatie. Afspraken:
+
+1. **Niets dubbel.** ClusterForge meldt alle infra: een dienst up/down, schijf, back-ups, certificaten van diensten,
+   updates, DB-replica's, en stuurt dat naar het kanaal van de betreffende app. De homepage stuurt daarom **geen**
+   meldingen meer over tegels die plat liggen of traag zijn (ook niet voor "kritieke" tegels) en niets over haar eigen
+   gezondheid (schijf, PostgreSQL, worker). Die blijven wel in het meldingencentrum en via web push.
+2. **Problemen, geen berichtenstroom.** Elke melding heeft een vaste **probleem-ID** (bv. `wan:poort:8080`,
+   `certdomein:jbogaert.be:123`, `sleutels:quotum:abuseipdb`). Die gaat als `sequence_id` mee (de ntfy-app werkt dan
+   hetzelfde bericht bij) en staat onderaan als *Probleem-ID: ...*. Een bericht **Opgelost: ...** met dezelfde ID
+   sluit het. Komt een open probleem terug, dan wordt dat gebundeld: niets nieuws, tenzij het erger wordt; na 24 uur
+   één herinnering "(nog open)" met hoe vaak het gezien werd.
+3. **Prioriteitentabel** (voor alle apps): 5 = dienst plat/dataverlies, 4 = degraded/back-up mislukt, 3 =
+   waarschuwing, 2 = info, 1 = gelukt/ruis. De homepage gebruikt geen 5: rood = 4, oranje = 3, info en Opgelost = 2,
+   de rustige dag = 1.
+
+Wat de homepage wel naar ntfy stuurt:
+
+| Bron | Probleem-ID | Prio | Opgelost als |
+|---|---|---|---|
+| Blootstelling WAN: nieuwe open poort / CVE | `wan:poort:<poort>`, `wan:cve:<CVE>` | 3 | Shodan hem niet meer ziet |
+| Dreigingsfeeds: je IP op een lijst | `dreiging:<feed>` | 4 | je IP van de lijst is |
+| Certificaten: onbekende uitgever | `certdomein:<domein>:<crt.sh-id>` | 4 | de uitgever bij de bekende staat of het certificaat verlopen is |
+| API-sleutels: sleutel geweigerd | `sleutels:geweigerd:<dienst>` | 4 | de sleutel weer werkt |
+| API-sleutels: quotum ≥ 80 % | `sleutels:quotum:<dienst>` | 3 | het quotum weer vrij is (nieuwe dag of maand) |
+| Tokens in API-beheer: verloopt / verlopen | `token:<api>:<token>` | 3 / 4 | er een nieuw token is |
+| CVE-radar: nieuw actief misbruikt lek | `cveradar:<CVE>` | 3 | (een gebeurtenis, geen Opgelost) |
+| Netwerk › publiek: naam open van buitenaf | `pub:<naam>` | 4 | de naam dicht is |
+| Aanmeldingen, iets stilgelegd (met vink) | `auth:<hash van de titel>` | 3 | (een gebeurtenis) |
+
+Instellen:
+
 1. **Instellingen → Meldingen (ntfy)**: zonder ClusterForge vul je hier server, topic en token zelf in. Het token wordt
    versleuteld bewaard en komt nooit terug naar de browser. **Testmelding sturen** toont meteen of het aankomt.
-2. Kies het **uur** van de samenvatting (Brusselse tijd) en vanaf welk **niveau** iets erin komt.
-3. Noem diensten **kritiek** in de lijst eronder. Een storing van een kritieke dienst (en het herstel) komt meteen,
-   niet pas in de samenvatting. Of per tegel: **✎ bewerken → Monitoring → Melden: ook meteen via ntfy**.
+2. **Naar ntfy (prioriteit)**: vanaf 3 (standaard), vanaf 2 (ook info), of alleen 4. Het Opgelost komt altijd als het
+   probleem zelf verstuurd werd.
+3. **Nachtrust** (bv. 23:00 tot 7:00, Brusselse tijd): dan komt alleen prioriteit 4 meteen; de rest komt na de nacht.
+4. **Dagoverzicht**: standaard **uit**. Open problemen staan al in ntfy tot hun Opgelost komt, dus een dagelijkse
+   samenvatting voegt weinig toe. Zet je het aan, dan komt op het gekozen uur één bericht (prioriteit 2) met alleen de
+   eigen problemen van de voorbije dag ("IP op lijst 14:02, opgelost 14:20").
 
 Verder:
 
-- **Beveiligingsmeldingen meteen** (aanmeldingen, iets dat stilgelegd werd): standaard aan.
-- **Ook een bericht op een rustige dag**: standaard uit. Zonder meldingen stuurt het dan niets.
-- **Meteen (minimale prioriteit)**: storing = `urgent` (5), waarschuwing = `high` (4), opgelost = `default` (3). Kies
-  je *high en hoger* of *alleen urgent*, dan wacht de rest op de samenvatting. Het herstel komt altijd als het probleem
-  zelf verstuurd werd.
-- **Ontdubbelen**: hetzelfde probleem komt hoogstens één keer per uur (een flappende dienst stuurt niet elke minuut);
-  wordt het erger (oranje → rood), dan wel meteen. Daarna komt "opgelost" één keer.
+- Het venster toont de **open problemen** (gemeld via ntfy, nog zonder Opgelost).
 - Elke melding heeft een **link** naar het dashboard (de melding zelf of het meldingencentrum): je eigen link, of het
   adres waarop je het dashboard opende toen je Bewaren of Testmelding sturen koos. Titels beginnen met "Homepage:".
-- **Nachtrust** (bv. 23:00 tot 7:00, Brusselse tijd): dan komt alleen wat rood is (een storing en het herstel ervan)
-  meteen; oranje (traag, twijfel, beveiliging in het oranje) wacht op de samenvatting. Standaard geen.
-- De samenvatting vat per storing samen ("NAS down 14:02, hersteld 14:20"), ook wat al meteen verstuurd werd.
 - ntfy plat of geen token: de homepage werkt gewoon verder. De worker wacht hoogstens 5 seconden en probeert later
-  opnieuw (30 s, 2 min, 10 min, 30 min); niets gaat verloren. Een kritieke melding die 6 uur niet weg raakte, komt
-  alleen nog in de samenvatting.
+  opnieuw (30 s, 2 min, 10 min, 30 min); niets gaat verloren. Een melding die 12 uur niet weg raakte, komt niet meer
+  apart (een Opgelost wel).
+- Een oudere ntfy die `sequence_id` niet kent: de homepage stuurt dan zonder; de ID staat nog in de tekst.
+- "Kritiek" op een tegel en *Melden: ook meteen via ntfy* bestaan nog (ClusterForge-beheer, Kuma-import), maar sturen
+  niets meer naar ntfy: up/down is van ClusterForge.
 - Firewall: elk privé-VLAN mag al naar `192.168.109.10` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar
   192.168.109.10 (ntfy)*). Abonneer je in de ntfy-app op topic `homepage` (server `https://ntfy.jbogaert.be`).
 

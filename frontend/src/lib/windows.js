@@ -48,7 +48,7 @@ export const WINDOWS = [
     load: () => import('./Webhooks.svelte') },
   { id: 'webpush', menu: 'instellingen', label: 'Meldingen op je gsm', hint: 'web push per toestel',
     load: () => import('./PushDevices.svelte') },
-  { id: 'ntfy', menu: 'instellingen', label: 'Meldingen (ntfy)', plugin: 'ntfy', hint: 'kritieke diensten meteen, één samenvatting per dag',
+  { id: 'ntfy', menu: 'instellingen', label: 'Meldingen (ntfy)', plugin: 'ntfy', hint: 'eigen meldingen met probleem-ID en Opgelost',
     load: () => import('./Ntfy.svelte') },
   { id: 'statuspagina', menu: 'instellingen', label: 'Openbare statuspagina', hint: 'gekozen tegels op /status, zonder login',
     load: () => import('./StatusSettings.svelte') },

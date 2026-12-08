@@ -88,14 +88,6 @@
     <label class="chk"><input type="checkbox" bind:checked={nodes} disabled={busy} /> ook een tegel per node</label>
   </div>
   <div class="row">
-    <label class="lbl" for="cfb-krit">meteen via ntfy</label>
-    <select id="cfb-krit" bind:value={kritiek} disabled={busy}>
-      <option value="">niets (alleen in de samenvatting)</option>
-      <option value="clusters">storingen van een cluster</option>
-      <option value="alles">clusters en nodes</option>
-    </select>
-  </div>
-  <div class="row">
     {#if on}
       <span class="on">● aan</span>
       <button class="mini" disabled={busy} onclick={() => save(true)}>opslaan</button>

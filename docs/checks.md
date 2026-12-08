@@ -144,8 +144,8 @@ hoeveel dagen vooraf (4 tot 90, standaard 14), zoals een wildcard die je zelf ve
 
 - **Down** na 1 tot 10 mislukte checks op rij (standaard 3, bij push 1). Daartussen staat de tegel oranje op
   *twijfel (1/3)*; met *bij twijfel opnieuw na* kijkt hij dan sneller.
-- **Melden**: hier en op je gsm, **ook meteen via ntfy** (zoals een kritieke dienst, niet pas in de dagelijkse
-  samenvatting), alleen hier (🔔), of niet (alleen de tijdlijn). Zolang hij down is: geen herinnering, of elk uur,
+- **Melden**: hier en op je gsm, alleen hier (🔔), of niet (alleen de tijdlijn). (*Ook meteen via ntfy* stuurt sinds
+  het centrale meldingsysteem van 8/12/2026 niets meer naar ntfy: up/down meldt ClusterForge.) Zolang hij down is: geen herinnering, of elk uur,
   elke 4 uur of elke dag. Zie [Meldingen](meldingen.md).
 - **Webhook**: elke melding over de tegel (down, nog down, weer bereikbaar, het certificaat) gaat ook als JSON naar
   een eigen adres: Discord leest `content`, Slack en Mattermost `text`, en Home Assistant of n8n kiezen uit `status`

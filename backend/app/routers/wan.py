@@ -75,10 +75,37 @@ async def lookup(db: AsyncSession, ip: str) -> dict:
 def changes(prev: dict | None, cur: dict) -> dict:
     """Wat er bij kwam of weg ging, alleen bij hetzelfde IP (een nieuw IP is een nieuwe nulmeting)."""
     if not prev or prev.get("ip") != cur.get("ip"):
-        return {"poorten_nieuw": [], "poorten_dicht": [], "cves_nieuw": []}
+        return {"poorten_nieuw": [], "poorten_dicht": [], "cves_nieuw": [], "cves_weg": []}
     return {"poorten_nieuw": sorted(set(cur["ports"]) - set(prev.get("ports") or [])),
             "poorten_dicht": sorted(set(prev.get("ports") or []) - set(cur["ports"])),
-            "cves_nieuw": sorted(set(cur["vulns"]) - set(prev.get("vulns") or []))}
+            "cves_nieuw": sorted(set(cur["vulns"]) - set(prev.get("vulns") or [])),
+            "cves_weg": sorted(set(prev.get("vulns") or []) - set(cur["vulns"]))}
+
+
+# Zoveel losse meldingen per soort per ronde; de rest staat in de laatste.
+MAX_MELDINGEN = 5
+
+
+def notify_changes(db: AsyncSession, ip: str, ch: dict) -> None:
+    """Centraal meldingsysteem (8/12): elke open poort en elke CVE is een eigen probleem met een vaste ID (wan:poort:443,
+    wan:cve:CVE-...), en "Opgelost" met dezelfde ID als Shodan hem niet meer ziet."""
+    hint = "\nKijk in Beveiliging → Blootstelling WAN of dit de bedoeling is."
+    for port in ch["poorten_nieuw"][:MAX_MELDINGEN]:
+        notify(db, f"WAN: nieuwe open poort {port}", f"Shodan InternetDB ziet poort {port} open op {ip}." + hint,
+               level="warn", source="beveiliging", key=f"wan:poort:{port}", data={"ports": [port]})
+    for cve in ch["cves_nieuw"][:MAX_MELDINGEN]:
+        notify(db, f"WAN: nieuwe CVE {cve}", f"Shodan InternetDB koppelt {cve} aan {ip}." + hint,
+               level="warn", source="beveiliging", key=f"wan:cve:{cve}", data={"cves": [cve]})
+    more = ch["poorten_nieuw"][MAX_MELDINGEN:] + ch["cves_nieuw"][MAX_MELDINGEN:]
+    if more:
+        notify(db, f"WAN: nog {len(more)} nieuwe poorten of CVE's", ", ".join(map(str, more[:30])) + hint,
+               level="warn", source="beveiliging", key="wan:meer", data={"meer": more[:50]})
+    for port in ch["poorten_dicht"]:
+        notify(db, f"WAN: poort {port} is weer dicht", f"Shodan InternetDB ziet poort {port} niet meer open op {ip}.",
+               level="ok", source="beveiliging", key=f"wan:poort:{port}", recovers="warn")
+    for cve in ch.get("cves_weg") or []:
+        notify(db, f"WAN: {cve} is weg", f"Shodan InternetDB koppelt {cve} niet meer aan {ip}.",
+               level="ok", source="beveiliging", key=f"wan:cve:{cve}", recovers="warn")
 
 
 async def run(db: AsyncSession, now: datetime | None = None, force: bool = False) -> dict | None:
@@ -99,21 +126,8 @@ async def run(db: AsyncSession, now: datetime | None = None, force: bool = False
         return value
     ch = changes(prev, value["data"])
     value["data"]["wijziging"] = ch
-    if cfg.get("melden", True) and (ch["poorten_nieuw"] or ch["cves_nieuw"]):
-        parts = []
-        if ch["poorten_nieuw"]:
-            parts.append("nieuwe open poort" + ("en " if len(ch["poorten_nieuw"]) > 1 else " ")
-                         + ", ".join(map(str, ch["poorten_nieuw"])))
-        if ch["cves_nieuw"]:
-            parts.append("nieuwe CVE" + ("'s " if len(ch["cves_nieuw"]) > 1 else " ") + ", ".join(ch["cves_nieuw"][:8]))
-        notify(db, f"WAN: {parts[0]}", "Shodan InternetDB ziet op je publieke IP: " + "; ".join(parts)
-               + ".\nKijk in Beveiliging → Blootstelling WAN of dit de bedoeling is.",
-               level="warn", source="beveiliging", key="wan:nieuw",
-               data={"ports": ch["poorten_nieuw"], "cves": ch["cves_nieuw"]})
-    elif cfg.get("melden", True) and ch["poorten_dicht"]:
-        notify(db, "WAN: poort dicht " + ", ".join(map(str, ch["poorten_dicht"])),
-               "Shodan InternetDB ziet deze poort(en) niet meer open op je publieke IP.", level="info",
-               source="beveiliging", push=False)
+    if cfg.get("melden", True):
+        notify_changes(db, ip, ch)
     return value
 
 
