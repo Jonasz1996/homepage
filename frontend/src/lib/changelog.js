@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 275,
+    datum: '2026-12-07',
+    titel: 'Blootstelling WAN (plugin)',
+    items: ['Nieuw venster Infra → Blootstelling WAN: wat Shodan InternetDB over je publieke IP weet (open poorten, CVE\'s met link naar NVD, tags). Eén keer per dag. Een nieuwe poort of CVE geeft een melding, ook via ntfy. Faalt InternetDB, dan zie je de laatste waarde met verouderd. Nieuw kaartje Beveiliging in de widgetrij.'],
+    instellen: ['Firewall: laat de homepage-nodes naar internetdb.shodan.io (443).'],
+  },
+  {
     nr: 274,
     datum: '2026-12-07',
     titel: 'Meldingen via de centrale ntfy (plugin)',

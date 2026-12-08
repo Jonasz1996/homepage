@@ -225,7 +225,7 @@ EVENT_KIND = {"monitor": "storing", "backup": "backup", "capaciteit": "capacitei
               "auth": "toegang", "cron": "cron",
               "hardware": "gezondheid", "snapshots": "gezondheid", "domein": "gezondheid", "homepage": "gezondheid",
               "herstel": "actie", "config": "wijziging", "apparaat": "netwerk",
-              "cluster": "gezondheid", "webhook": "melding", "buitencheck": "netwerk", "blootstelling": "netwerk",
+              "cluster": "gezondheid", "webhook": "melding", "buitencheck": "netwerk", "blootstelling": "netwerk", "beveiliging": "netwerk",
               "nieuweservice": "actie"}
 
 

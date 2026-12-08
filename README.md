@@ -28,6 +28,7 @@ waarin je alles vanuit de browser beheert.
 
 - [Authentik](docs/authentik.md): inloggen met Authentik (OIDC), forward-auth via NPM, groepen, en wat als je jezelf buitensluit
 - [Meldingen](docs/meldingen.md): het meldingencentrum, web push, ntfy, minder meldingen en wat waar terechtkomt
+- [Beveiliging](docs/beveiliging.md): de security-plugins (blootstelling WAN, ...), hun sleutels, verbruik en de firewall-hosts
 - [Checks](docs/checks.md): welke check je kiest, HTTP, TCP met TLS, certificaten, wanneer down, push-checks en Uptime Kuma vervangen
 - [Integraties](docs/integraties.md): per soort tegel (Proxmox, NPM, Authentik, ClusterForge, agenda, ...) de instellingen en sleutels
 - [Openbare adressen](docs/api.md): wat zonder login bereikbaar is (push, hooks, healthz, badges, statuspagina) en hoe het begrensd is

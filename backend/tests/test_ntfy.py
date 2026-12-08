@@ -263,8 +263,10 @@ async def test_dubbel_hoogstens_een_keer_per_uur(authed):
     await _run(fake, t + timedelta(minutes=21))
     await _notify(title="NAS traag", level="warn", source="monitor", service_id=nas, key=k)
     await _run(fake, t + timedelta(minutes=90))
-    assert [m["title"] for m in fake.sent] == ["Homepage: NAS traag", "Homepage: NAS weer ok", "Homepage: NAS down",
-                                               "Homepage: NAS weer ok", "Homepage: NAS traag"]
+    # (Zonder de dagelijkse samenvatting, die afhangt van het uur waarop de test draait.)
+    assert [m["title"] for m in fake.sent if m["title"] != "Homepage: dagoverzicht"] == [
+        "Homepage: NAS traag", "Homepage: NAS weer ok", "Homepage: NAS down",
+        "Homepage: NAS weer ok", "Homepage: NAS traag"]
 
 
 async def test_minimale_prioriteit(authed):

@@ -180,7 +180,8 @@ def wants_now(n, critical: set[int], cfg: dict, now: datetime | None = None) -> 
     # Ronde 26 nr. 1: 's nachts alleen wat rood is (en het herstel daarvan) meteen; oranje wacht op de samenvatting.
     if now is not None and in_night(cfg, now) and (n.recovers if n.level == "ok" else n.level) != "err":
         return False
-    if n.source == "auth" and cfg.get("beveiliging") and n.level in ("warn", "err"):
+    # Beveiliging: aanmeldingen en stilleggen (auth), en de security-plugins (nieuwe poort of CVE op het WAN, ...).
+    if n.source in ("auth", "beveiliging") and cfg.get("beveiliging") and n.level in ("warn", "err"):
         return True
     if n.service_id is None or n.service_id not in critical:
         return False
