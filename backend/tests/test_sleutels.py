@@ -101,7 +101,7 @@ async def test_plugin_uit(authed):
     assert (await authed.get("/api/sleutels")).status_code == 404
 
 
-async def test_meldingen_met_probleem_id(authed):
+async def test_meldingen_met_probleem_id(authed, cloud):
     """Centraal meldingsysteem (8/12): sleutel geweigerd (rood) en quotum bijna op (oranje) als probleem met een vaste
     ID, één keer, en "Opgelost" met dezelfde ID als het voorbij is. Nooit de sleutel in de melding."""
     from sqlalchemy import select
@@ -132,3 +132,144 @@ async def test_meldingen_met_probleem_id(authed):
     notes = await run(now + timedelta(days=1))  # een nieuwe dag: het dagquotum is weer vrij
     assert {(lv, k, r) for lv, k, r, *_ in notes[2:]} == {("ok", "sleutels:geweigerd:crowdsec-cti", "err"),
                                                           ("ok", "sleutels:quotum:abuseipdb", "warn")}
+
+
+# --- cloudservices per app (8/12): de acht extra metingen ---------------------------------------------------------
+
+import httpx
+import pytest
+
+from app import cloudverbruik
+from app.models import Group, Page, Service, ServiceState
+
+CLOUD = {"mode": "ok", "seen": []}
+
+
+def cloud_handler(req: httpx.Request) -> httpx.Response:
+    CLOUD["seen"].append(req)
+    host, path = req.url.host, req.url.path
+    assert req.method in ("GET", "HEAD")
+    if CLOUD["mode"] == "down":
+        raise httpx.ConnectError("weg")
+    if host == "192.168.0.60":
+        assert "authorization" not in req.headers and "api-key" not in req.headers
+        return httpx.Response(200, json={"opensubtitles": {"remaining_downloads": 15, "allowed_downloads": 20,
+                                                           "reset_time_utc": "2026-12-09T00:00:00Z"}})
+    if host == "api.github.com" and path == "/rate_limit":
+        assert req.headers["authorization"] == "Bearer gh-token-9876"
+        return httpx.Response(200, json={"resources": {"core": {"limit": 5000, "used": 120, "remaining": 4880,
+                                                                "reset": 1796000000}}})
+    if host == "api.brevo.com":
+        if req.headers.get("api-key") != "brevo-geheim-1111":
+            return httpx.Response(401, json={"message": "Key not found"})
+        return httpx.Response(200, json={"plan": [{"type": "free", "creditsType": "sendLimit", "credits": 60}]})
+    if host == "auth.docker.io":
+        return httpx.Response(200, json={"token": "anoniem"})
+    if host == "registry-1.docker.io":
+        assert req.method == "HEAD"
+        return httpx.Response(200, headers={"ratelimit-limit": "100;w=21600", "ratelimit-remaining": "76;w=21600"})
+    if host == "api.themoviedb.org":
+        assert req.url.params.get("api_key") == "tmdb-geheim-2222"
+        return httpx.Response(200, json={"images": {}})
+    if host == "api.anthropic.com":
+        assert req.headers["x-api-key"] == "sk-ant-admin-geheim-3333" and path.endswith("/cost_report")
+        if req.url.params.get("page") == "p2":
+            return httpx.Response(200, json={"data": [{"results": [{"amount": "1000.00", "currency": "USD"}]}],
+                                             "has_more": False, "next_page": None})
+        return httpx.Response(200, json={"data": [{"results": [{"amount": "2550.00", "currency": "USD"}]},
+                                                  {"results": []}], "has_more": True, "next_page": "p2"})
+    return httpx.Response(404)
+
+
+@pytest.fixture
+def cloud(monkeypatch):
+    CLOUD["mode"], CLOUD["seen"] = "ok", []
+    real = httpx.AsyncClient
+    monkeypatch.setattr(secapi, "make_client", lambda: real(transport=httpx.MockTransport(cloud_handler)))
+    sleutels._gap.last.clear()
+
+
+async def test_niet_ingesteld_vraagt_niets(authed, cloud):
+    d = (await authed.post("/api/sleutels/vernieuwen")).json()
+    for k in ("opensubtitles", "brevo", "tmdb", "anthropic", "github", "letsencrypt"):
+        assert d["extra"][k]["status"] == "niet ingesteld", k
+    hosts = {r.url.host for r in CLOUD["seen"]}
+    assert hosts <= {"auth.docker.io", "registry-1.docker.io"}  # alleen Docker Hub, anoniem
+    assert d["extra"]["dockerhub"]["data"]["over"] == 76
+    apps = {a["app"]: a["diensten"] for a in d["per_app"]}
+    assert list(apps)[:4] == ["homepage", "ClusterForge", "media", "AI-verslag"]
+    media = {x["id"]: x for x in apps["media"]}
+    assert media["opensubtitles"]["status"] == "niet ingesteld" and media["subdl"]["status"] == "niet gemeten"
+    assert "Mailrelay" in media["brevo"]["apps"]
+
+
+async def test_acht_extra_metingen(authed, cloud):
+    agen, db = await _db()
+    db.add(ApiConnection(name="GitHub", kind="projectstatus", url="https://api.github.com",
+                         secrets=encrypt_json({"token": "gh-token-9876"})))
+    page = Page(name="p", groups=[Group(name="g", services=[Service(name="NPM-site")])])
+    db.add(page)
+    await db.flush()
+    sid = page.groups[0].services[0].id
+    db.add(ServiceState(service_id=sid, status="up", cert_expires_at=datetime.now(timezone.utc) + timedelta(days=40)))
+    await db.commit()
+    await agen.aclose()
+    r = await authed.put("/api/sleutels/settings", json={
+        "opensubtitles_url": "http://192.168.0.60:8080/api/status/opensubtitles", "brevo_quotum": 300,
+        "anthropic_budget_usd": 50, "brevo_key": "brevo-geheim-1111", "tmdb_key": "tmdb-geheim-2222",
+        "anthropic_admin_key": "sk-ant-admin-geheim-3333"})
+    assert r.status_code == 200
+    for secret in ("geheim", "gh-token"):
+        assert secret not in r.text
+    d = r.json()
+    x = dict(d["extra"])
+    assert all(v["status"] == "ok" for v in x.values()), {k: v["status"] for k, v in x.items()}
+    assert x["opensubtitles"]["data"]["over"] == 15 and x["opensubtitles"]["data"]["gebruikt"] == 5
+    assert x["github"]["data"]["quotum"] == 5000 and x["github"]["data"]["per"] == "uur"
+    assert x["brevo"]["data"]["over"] == 60 and x["brevo"]["data"]["gebruikt"] == 240
+    assert x["dockerhub"]["data"]["per"] == "6 uur" and x["dockerhub"]["data"]["gebruikt"] == 24
+    assert "40 d" in x["letsencrypt"]["data"]["tekst"] or "39 d" in x["letsencrypt"]["data"]["tekst"]
+    assert x["tmdb"]["data"]["geldig"] is True
+    assert x["anthropic"]["data"]["gebruikt"] == 35.5 and x["anthropic"]["data"]["over"] == 14.5
+    assert d["instellingen"]["brevo_key"] == "••••1111" and d["instellingen"]["anthropic_admin_key"] == "••••3333"
+    # Brevo: 240 van 300 per dag = 80 %: oranje in het kaartje.
+    err, warn = sleutels.problems(d)
+    assert not err and any(w.startswith("Brevo 240/300") for w in warn)
+    # Een API die plat gaat: de laatste waarde blijft, met verouderd.
+    CLOUD["mode"] = "down"
+    sleutels._gap.last.clear()
+    d = (await authed.post("/api/sleutels/vernieuwen")).json()
+    assert d["extra"]["brevo"]["status"] == "fout" and d["extra"]["brevo"]["verouderd"]
+    assert d["extra"]["brevo"]["data"]["over"] == 60
+    item = next(i for a in d["per_app"] if a["app"] == "homepage" for i in a["diensten"] if i["id"] == "brevo")
+    assert "laatste poging" in item["tekst"] and item["sleutel"] == "••••1111"
+    # Een geweigerde sleutel: rood, zonder de sleutel.
+    CLOUD["mode"] = "ok"
+    sleutels._gap.last.clear()
+    d = (await authed.put("/api/sleutels/settings", json={"brevo_key": "fout-0000", "brevo_quotum": 300})).json()
+    assert d["extra"]["brevo"]["status"] == "geweigerd" and "fout-0000" not in json.dumps(d)
+    assert "Brevo geweigerd" in sleutels.problems(d)[0]
+
+
+async def test_crowdsec_quotum_gedeeld(authed, cloud):
+    now = datetime.now(timezone.utc)
+    agen, db = await _db()
+    await secapi.save_cfg(db, "ipreputatie", {"crowdsec_quotum": 30}, {"crowdsec_key": "cs-geheim-1234"})
+    await secapi.record(db, "crowdsec-cti", ok=True, limiet={"x-ratelimit-remaining": "10"}, now=now)
+    await db.commit()
+    await agen.aclose()
+    d = (await authed.get("/api/sleutels")).json()
+    cs = next(r for r in d["diensten"] if r["dienst"] == "crowdsec-cti")
+    # De homepage deed 1 oproep, maar CrowdSec zegt nog 10 van 30: AI-verslag gebruikte er 19.
+    assert cs["gedeeld"] == "AI-verslag" and cs["gebruikt"] == 20 and cs["over"] == 10
+    await authed.put("/api/sleutels/settings", json={"crowdsec_gedeeld": False})
+    cs = next(r for r in (await authed.get("/api/sleutels")).json()["diensten"] if r["dienst"] == "crowdsec-cti")
+    assert cs["gedeeld"] is None and cs["gebruikt"] == 1
+
+
+def test_catalogus_klopt():
+    ids = [c["id"] for c in cloudverbruik.CATALOGUS]
+    assert len(ids) == len(set(ids))
+    for c in cloudverbruik.CATALOGUS:
+        b = c["bron"]
+        assert b is None or b in ("brave", "cloudflare") or b.startswith("sec:") or b[6:] in cloudverbruik.CHECKS

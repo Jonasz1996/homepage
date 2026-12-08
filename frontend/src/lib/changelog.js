@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 283,
+    datum: '2026-12-08',
+    titel: 'Cloudservices per app (plugin API-sleutels en verbruik)',
+    items: ['API-sleutels en verbruik toont nu elke externe dienst per app (inventaris van ClusterForge) en meet er acht extra: OpenSubtitles (via media), de GitHub-limiet, Brevo-credits, de Docker Hub-pull-limiet, de vervaldata van de certificaten, het gedeelde CrowdSec-quotum met AI-verslag, TMDB en de Anthropic-kosten. Zonder sleutel staat er niet ingesteld.'],
+    instellen: ['Later in de sleutelronde: Brevo, TMDB en de Anthropic admin-sleutel, en het statusadres van media. Firewall: zie het network-blok in docs/beveiliging.md.'],
+  },
+  {
     nr: 282,
     datum: '2026-12-08',
     titel: 'Meldingen (ntfy) volgens het centrale meldingsysteem',

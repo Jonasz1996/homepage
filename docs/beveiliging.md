@@ -119,7 +119,39 @@ niets op bij de diensten: hij leest wat de andere plugins al bijhouden.
 - Het kaartje Beveiliging toont een geweigerde sleutel in het rood, en een quotum boven 80 % of een token dat binnen
   30 dagen verloopt in het oranje.
 
-Geen extra firewallregels: deze plugin maakt zelf geen verbindingen.
+Het overzicht zelf maakt geen verbindingen. De extra metingen hieronder wel (zie het network-blok).
+
+### Cloudservices per app
+
+Het tabblad **Per app** toont de inventaris van ClusterForge (8/12): elke externe dienst onder elke app die hem
+gebruikt, met wat de homepage ervan meet. "Niet gemeten" staat alleen in de inventaris; "niet ingesteld" betekent dat
+de sleutel of het adres ontbreekt, en dan vraagt de homepage niets op. De lijst staat in `backend/app/cloudverbruik.py`
+(`CATALOGUS`).
+
+Acht extra metingen, elk met een eigen cache en time-out, alleen lezen; faalt er een, dan blijft de laatste waarde
+met "verouderd":
+
+| Dienst | Hoe | Sleutel | Cache |
+|---|---|---|---|
+| OpenSubtitles | statusadres van **media** zonder sleutel (zie hieronder) | blijft in media | 1 uur |
+| GitHub | `GET https://api.github.com/rate_limit` (telt zelf niet mee) | het projectstatus-token uit API-beheer | 30 min |
+| Brevo | `GET https://api.brevo.com/v3/account`: credits tegenover het dagquotum (standaard 300) | eigen Brevo API-sleutel | 1 uur |
+| Docker Hub | anonieme pull-limiet van je publieke IP: token van `auth.docker.io`, dan `HEAD` op het manifest van `ratelimitpreview/test` (telt niet als pull) | geen | 3 uur |
+| Let's Encrypt | geen API: de vervaldata die de checks van de tegels al zien (NPM-publicaties) | geen | live |
+| CrowdSec CTI | met dezelfde sleutel als AI-verslag delen ze het quotum: met "gedeeld" (standaard aan) geldt wat CrowdSec als resterend meegeeft | (IP-reputatie) | – |
+| TMDB | `GET https://api.themoviedb.org/3/configuration`: alleen geldig of niet | v3-sleutel of v4-leestoken | 6 uur |
+| Anthropic | `GET https://api.anthropic.com/v1/organizations/cost_report` (per dag, tot gisteren) tegenover het budget | admin-sleutel (`sk-ant-admin…`) | 6 uur |
+
+Het budget van Anthropic (`monthly_budget_usd` in ClusterForge) vul je voorlopig zelf in bij Instellingen.
+
+**Statusadres van media voor OpenSubtitles.** De homepage kopieert de sleutel van media niet. Media geeft op een
+adres in het LAN, zonder sleutel, wat het zelf uit `GET /api/v1/infos/user` van OpenSubtitles haalt:
+
+```json
+{"opensubtitles": {"remaining_downloads": 15, "allowed_downloads": 20, "reset_time_utc": "2026-12-09T00:00:00Z"}}
+```
+
+(Zonder de buitenste sleutel `opensubtitles` mag ook.) Dat adres vul je in bij Instellingen.
 
 ## Firewall (ClusterForge, rol homepage)
 
@@ -143,5 +175,13 @@ network:
     - tcp 443 naar crt.sh                      # 5. Certificaten en domein
     - tcp 443 naar rdap.org                    # 5. (al nodig voor Gezondheid → Domeinen; stuurt door naar het register,
                                                #    voor .be naar rdap.dns.be)
+    - tcp 443 naar rdap.dns.be                 # 5. (.be via rdap.org)
     # 6. Actieve bans: tcp 8080 (of je LAPI-poort) naar de CrowdSec-LAPI in het LAN (geen domein-alias)
+    - tcp 443 naar api.github.com              # 7. GitHub-limiet (ook projectstatus)
+    - tcp 443 naar api.brevo.com               # 7. Brevo-credits
+    - tcp 443 naar auth.docker.io              # 7. Docker Hub: anoniem token
+    - tcp 443 naar registry-1.docker.io        # 7. Docker Hub: pull-limiet (HEAD)
+    - tcp 443 naar api.themoviedb.org          # 7. TMDB
+    - tcp 443 naar api.anthropic.com           # 7. Anthropic-kosten
+    # 7. OpenSubtitles: het statusadres van media in het LAN (de homepage zelf gaat niet naar api.opensubtitles.com)
 ```

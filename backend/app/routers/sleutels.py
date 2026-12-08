@@ -14,16 +14,18 @@ Een wachtwoord toont nooit tekens, alleen dat het er is."""
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import plugins, secapi, viewer
+from .. import cloudverbruik, outside, plugins, secapi, viewer
 from ..config import tzinfo
 from ..db import ensure_state, get_db
-from ..deps import current_user, notify
+from ..deps import audit, current_user, notify
 from ..models import ApiConnection, AppState, User
 from ..security import decrypt, decrypt_json
+from .weergave import _check_url
 
 router = APIRouter(prefix="/api/sleutels", tags=["sleutels"], dependencies=[plugins.guard("sleutels")])
 
@@ -83,6 +85,7 @@ async def security_rows(db: AsyncSession, now: datetime | None = None) -> list[d
     use = (st.value or {}) if st else {}
     on = await plugins.states(db)
     cfgs: dict[str, dict] = {}
+    eigen = await secapi.load_cfg(db, PLUGIN, cloudverbruik.DEFAULT)
     out = []
     for dienst, naam, plugin, key, nodig in DIENSTEN:
         if plugin not in cfgs:
@@ -109,13 +112,20 @@ async def security_rows(db: AsyncSession, now: datetime | None = None) -> list[d
         remaining = next((x for x in (_int(lim.get(h)) for h in REMAINING) if x is not None), None)
         if remaining is not None:
             over = remaining if over is None else min(over, remaining)
+        gedeeld = None
+        if dienst == "crowdsec-cti" and eigen.get("crowdsec_gedeeld"):
+            # Zelfde sleutel als AI-verslag: één quotum. Wat CrowdSec als resterend meegeeft, telt dan ook de
+            # oproepen van AI-verslag; de eigen teller alleen die van de homepage.
+            gedeeld = "AI-verslag"
+            if quotum and remaining is not None:
+                gebruikt = max(gebruikt, quotum - remaining)
         row = {"dienst": dienst, "naam": naam, "plugin": plugin, "plugin_naam": plugins.PLUGINS[plugin][0],
                "aan": bool(on.get(plugin)), "sleutel": sleutel, "sleutel_nodig": nodig,
                "sleutel_mogelijk": key is not None,
                "geldig": u.get("geldig") if (key and sleutel) else None, "vandaag": vandaag, "maand": maand,
                "quotum": quotum, "per": per, "gebruikt": gebruikt, "over": over, "limiet": lim,
                "laatst": u.get("laatst"), "laatst_ok": u.get("laatst_ok"), "fout": u.get("fout"),
-               "verloopt": None}
+               "verloopt": None, "gedeeld": gedeeld}
         row["status"] = status(row)
         out.append(row)
     return out
@@ -172,14 +182,123 @@ async def api_rows(db: AsyncSession) -> list[dict]:
     return out
 
 
+APP_ORDER = ("homepage", "ClusterForge", "media", "AI-verslag", "Mailrelay", "NPM", "Home Assistant", "Authentik")
+EXTRA_KEYS = {"brevo": "brevo_key", "tmdb": "tmdb_key", "anthropic": "anthropic_admin_key"}
+
+
+def _measure(item: dict, o: dict, extra: dict, inst: dict) -> dict:
+    """Wat de homepage van één dienst uit de inventaris weet: status, korte tekst, sleutel (gemaskeerd)."""
+    bron = item["bron"]
+    if bron is None:
+        return {"status": "niet gemeten", "tekst": "staat in de inventaris; de homepage meet dit niet"}
+    if bron.startswith("sec:"):
+        r = next((x for x in o["diensten"] if x["dienst"] == bron[4:]), None)
+        if not r:
+            return {"status": "niet ingesteld", "tekst": "plugin uit of nog niet gebruikt"}
+        t = f"{r['vandaag']} vandaag, {r['maand']} deze maand"
+        if r["quotum"] and r["per"] in ("dag", "maand"):
+            t += f" ({r['gebruikt']}/{r['quotum']} per {r['per']})"
+        if r.get("gedeeld"):
+            t += f"; quotum gedeeld met {r['gedeeld']}"
+        st = {"ok": "ok", "geweigerd": "geweigerd", "fout": "fout"}.get(r["status"], "niet ingesteld"
+                                                                        if r["status"] == "geen sleutel" else "ok")
+        if r["status"] == "nog niet gebruikt":
+            st, t = "nog niet opgehaald", "nog niet gebruikt"
+        return {"status": st, "tekst": r["fout"] if st == "fout" else t, "sleutel": r["sleutel"],
+                "gebruikt": r["gebruikt"], "quotum": r["quotum"], "per": r["per"]}
+    if bron.startswith("cloud:"):
+        k = bron[6:]
+        x = extra.get(k) or {"status": "niet ingesteld"}
+        d = x.get("data") or {}
+        t = x.get("uitleg") or d.get("tekst") or x.get("fout") or ""
+        if x.get("fout") and d:
+            t = f"{d.get('tekst', '')} · laatste poging: {x['fout']}"
+        out = {"status": x["status"], "tekst": t, "verouderd": bool(x.get("verouderd")), "ts": x.get("ts"),
+               "gebruikt": d.get("gebruikt"), "quotum": d.get("quotum"), "per": d.get("per"), "over": d.get("over"),
+               "verloopt": d.get("verloopt")}
+        if k in EXTRA_KEYS:
+            out["sleutel"] = inst.get(EXTRA_KEYS[k], "")
+        return out
+    if bron == "brave":
+        return ({"status": "ok", "tekst": o["brave"]["opmerking"], "sleutel": o["brave"]["sleutel"]} if o["brave"]
+                else {"status": "niet ingesteld", "tekst": "geen Brave-sleutel bij Zoeken"})
+    cf = [a for a in o["apis"] if str(a["soort"]).startswith("cloudflare")]
+    if not cf:
+        return {"status": "niet ingesteld", "tekst": "geen Cloudflare-API in API-beheer"}
+    bad = [a for a in cf if a["geldig"] is False]
+    exp = sorted(a["verloopt"] for a in cf if a["verloopt"])
+    t = f"{len(cf)} API('s); " + (f"eerst verloopt {exp[0][:10]}" if exp else "verloopt niet")
+    return {"status": "geweigerd" if bad else ("ok" if any(a["geldig"] for a in cf) else "nog niet opgehaald"),
+            "tekst": t, "sleutel": ", ".join(k["masker"] for a in cf for k in a["sleutels"])[:80],
+            "verloopt": exp[0] if exp else None}
+
+
+def per_app(o: dict, extra: dict, inst: dict) -> list[dict]:
+    items = [{"id": c["id"], "naam": c["naam"], "apps": c["apps"], "sleutel_soort": c["sleutel"],
+              **_measure(c, o, extra, inst)} for c in cloudverbruik.CATALOGUS]
+    apps = sorted({a for c in cloudverbruik.CATALOGUS for a in c["apps"]},
+                  key=lambda a: (APP_ORDER.index(a) if a in APP_ORDER else len(APP_ORDER), a.lower()))
+    return [{"app": a, "diensten": [i for i in items if a in i["apps"]]} for a in apps]
+
+
 async def overview(db: AsyncSession) -> dict:
-    return {"diensten": await security_rows(db), "brave": await brave_row(db), "apis": await api_rows(db)}
+    o = {"diensten": await security_rows(db), "brave": await brave_row(db), "apis": await api_rows(db)}
+    cfg = await secapi.load_cfg(db, PLUGIN, cloudverbruik.DEFAULT)
+    inst = secapi.public(cfg, cloudverbruik.SECRETS)
+    o["extra"] = await cloudverbruik.read_all(db, cfg)
+    o["per_app"] = per_app(o, o["extra"], inst)
+    o["instellingen"] = inst
+    return o
 
 
 @router.get("")
 async def read(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     if viewer.is_viewer(user):
         raise HTTPException(403, viewer.DENIED)
+    return await overview(db)
+
+
+_gap = secapi.Gap(60)
+
+
+@router.post("/vernieuwen", dependencies=[outside.guard("acties")])
+async def refresh_now(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    if viewer.is_viewer(user):
+        raise HTTPException(403, viewer.DENIED)
+    if not _gap.ok(PLUGIN):
+        raise HTTPException(429, "Net vernieuwd, probeer zo opnieuw")
+    cfg = await secapi.load_cfg(db, PLUGIN, cloudverbruik.DEFAULT)
+    await cloudverbruik.run_all(db, cfg, force=True)
+    await db.commit()
+    return await overview(db)
+
+
+class SettingsIn(BaseModel):
+    opensubtitles_url: str = Field(default="", max_length=300)
+    brevo_quotum: int = Field(default=300, ge=0, le=10_000_000)
+    anthropic_budget_usd: float = Field(default=0, ge=0, le=1_000_000)
+    crowdsec_gedeeld: bool = True
+    brevo_key: str | None = Field(default=None, max_length=300)
+    tmdb_key: str | None = Field(default=None, max_length=600)
+    anthropic_admin_key: str | None = Field(default=None, max_length=300)
+
+
+# Het statusadres haalt de container op, en sleutels wijzigen: van buitenaf hoort dat bij "acties".
+@router.put("/settings", dependencies=[outside.guard("acties")])
+async def write_settings(data: SettingsIn, request: Request, user: User = Depends(current_user),
+                         db: AsyncSession = Depends(get_db)):
+    if viewer.is_viewer(user):
+        raise HTTPException(403, viewer.DENIED)
+    url = _check_url(data.opensubtitles_url) if data.opensubtitles_url.strip() else ""
+    secrets = {"brevo_key": data.brevo_key, "tmdb_key": data.tmdb_key, "anthropic_admin_key": data.anthropic_admin_key}
+    cfg = await secapi.save_cfg(db, PLUGIN, {"opensubtitles_url": url, "brevo_quotum": data.brevo_quotum,
+                                            "anthropic_budget_usd": data.anthropic_budget_usd,
+                                            "crowdsec_gedeeld": data.crowdsec_gedeeld}, secrets)
+    await audit(db, request, user, "sleutels", opensubtitles=url or "leeg",
+                gewijzigd=",".join(k for k, v in secrets.items() if v is not None) or "geen sleutels")
+    await db.commit()
+    await cloudverbruik.run_all(db, {**cloudverbruik.DEFAULT, **cfg}, force=True)
+    await db.commit()
     return await overview(db)
 
 
@@ -207,6 +326,16 @@ def problems(o: dict, now: datetime | None = None) -> tuple[list[str], list[str]
             err.append(f"{a['naam']} {'verlopen' if d is not None and d < 0 else 'geweigerd'}")
         elif d is not None and d < EXPIRY_WARN_DAYS:
             warn.append(f"{a['naam']} verloopt over {int(d)} d")
+    for k, x in (o.get("extra") or {}).items():
+        naam = cloudverbruik.CHECKS[k].naam
+        d = x.get("data") or {}
+        if x["status"] == "geweigerd":
+            err.append(f"{naam} geweigerd")
+        elif d.get("quotum") and d.get("gebruikt") is not None and d["gebruikt"] >= WARN * d["quotum"]:
+            warn.append(f"{naam} {d['gebruikt']}/{d['quotum']} per {d['per']}")
+        elif k == "letsencrypt" and (left := _days(d.get("verloopt"), now)) is not None \
+                and left < cloudverbruik.CERT_WARN_DAYS:
+            warn.append(f"certificaat verloopt over {int(left)} d")
     return err, warn
 
 
@@ -249,9 +378,11 @@ def _key_problems(rows: list[dict]) -> dict[str, tuple[str, str, str]]:
 
 async def worker_round(db: AsyncSession, now: datetime | None = None) -> None:
     """Elk half uur: een melding als een sleutel geweigerd wordt of het quotum bijna op is, en "Opgelost" met dezelfde
-    probleem-ID als dat voorbij is. Deze plugin roept zelf geen dienst op: hij leest sec:verbruik."""
+    probleem-ID als dat voorbij is. De meldingen lezen sec:verbruik; daarvoor eerst de extra metingen van
+    cloudverbruik die aan de beurt zijn (elk met een eigen cache, alleen als er een sleutel of adres is)."""
     if not await plugins.enabled(db, PLUGIN):
         return
+    await cloudverbruik.run_all(db, await secapi.load_cfg(db, PLUGIN, cloudverbruik.DEFAULT), now=now)
     now_problems = _key_problems(await security_rows(db, now))
     st = await ensure_state(db, STATE_OPEN, {})
     was = dict(st.value or {})

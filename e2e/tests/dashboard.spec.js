@@ -396,8 +396,9 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   await page.reload()
 })
 
-test('checks zoals Kuma: Redis, omgekeerd, ntfy en webhook terugzien', async () => {
-  // Ronde 17 (Jonas): een protocol-check, omgekeerd, meteen via ntfy en een eigen webhook.
+test('checks zoals Kuma: Redis, omgekeerd, melden en webhook terugzien', async () => {
+  // Ronde 17 (Jonas): een protocol-check, omgekeerd, hoe melden en een eigen webhook. ntfy per tegel kies je sinds 8/12
+  // niet meer (dat loopt via ClusterForge): daarom "alleen hier".
   await menu('Beheer', 'Dashboard bewerken')
   await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
   await page.fill('#sf-name', 'Cache')
@@ -409,14 +410,14 @@ test('checks zoals Kuma: Redis, omgekeerd, ntfy en webhook terugzien', async () 
   await page.getByRole('button', { name: 'nu testen' }).click()
   await expect(page.locator('.proef [role=status]')).toHaveText(/^✕ /)
   await page.getByRole('checkbox', { name: /^omgekeerd/ }).check()
-  await page.selectOption('#sf-nm', 'ntfy')
+  await page.selectOption('#sf-nm', 'centrum')
   await page.fill('#sf-hook', 'https://hooks.example/abc')
   await page.getByRole('button', { name: 'Opslaan' }).click()
   await expect(page.locator('#sf-name')).toHaveCount(0)
   const H = { 'X-Requested-With': 'homepage' }
   const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
     .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Cache')
-  expect(svc.check).toMatchObject({ type: 'redis', target: '127.0.0.1:8000', invert: true, notify: 'ntfy',
+  expect(svc.check).toMatchObject({ type: 'redis', target: '127.0.0.1:8000', invert: true, notify: 'centrum',
     webhook: 'https://hooks.example/abc' })
   // Het webhook-adres gaat niet mee in een export.
   expect(await (await page.request.get('/api/export', { headers: H })).text()).not.toContain('hooks.example')
@@ -427,7 +428,7 @@ test('checks zoals Kuma: Redis, omgekeerd, ntfy en webhook terugzien', async () 
   if (!(await page.locator('#sf-hook').isVisible())) await page.locator('summary', { hasText: 'Monitoring' }).click()
   await expect(page.locator('#sf-ct')).toHaveValue('redis')
   await expect(page.getByRole('checkbox', { name: /^omgekeerd/ })).toBeChecked()
-  await expect(page.locator('#sf-nm')).toHaveValue('ntfy')
+  await expect(page.locator('#sf-nm')).toHaveValue('centrum')
   await expect(page.locator('#sf-hook')).toHaveValue('https://hooks.example/abc')
   await page.reload()
   await page.request.delete(`/api/services/${svc.id}`, { headers: H })
@@ -2135,15 +2136,16 @@ test('webzoeken: eigen zoekbalk opent de zoekmachine in een nieuw tabblad', asyn
 })
 
 test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
-  // Plugin ntfy (Jonas, 2026-12-08): de centrale ntfy van ClusterForge, topic homepage.
+  // Plugin ntfy (Jonas, 2026-12-08): de centrale ntfy van ClusterForge, topic homepage. Sinds het centrale
+  // meldingsysteem (#445) gaan de prioriteiten 2 t/m 4.
   await page.goto('/?open=ntfy')
   const win = page.getByRole('dialog', { name: 'ntfy' })
   await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.109.10')
   await expect(win.locator('#nt-topic')).toHaveValue('homepage')
-  await win.locator('#nt-prio').selectOption('5')
+  await win.locator('#nt-prio').selectOption('4')
   await win.getByRole('button', { name: 'Bewaren' }).click()
   await expect(win.getByText('Bewaard.')).toBeVisible()
-  await expect(win.locator('#nt-prio')).toHaveValue('5')
+  await expect(win.locator('#nt-prio')).toHaveValue('4')
   await expect(win.getByRole('button', { name: 'Testmelding sturen' })).toBeEnabled()
   await win.locator('#nt-prio').selectOption('3')
   await win.getByRole('button', { name: 'Bewaren' }).click()
@@ -2286,9 +2288,22 @@ test('api-sleutels: gemaskeerd, geldig en verbruik tegenover het quotum', async 
         limiet: {}, laatst: new Date().toISOString(), laatst_ok: null, fout: 'sleutel geweigerd (403)', status: 'geweigerd' }],
     brave: null,
     apis: [{ id: 1, naam: 'Cloudflare', soort: 'cloudflared', categorie: 'cloud', sleutels: [{ naam: 'token', masker: '••••abcd' }],
-      geldig: true, verloopt: new Date(Date.now() + 200 * 86400000).toISOString(), nooit: false, fout: null, tokens: [], gecontroleerd: null }] } }))
+      geldig: true, verloopt: new Date(Date.now() + 200 * 86400000).toISOString(), nooit: false, fout: null, tokens: [], gecontroleerd: null }],
+    extra: {}, instellingen: { opensubtitles_url: '', brevo_quotum: 300, anthropic_budget_usd: 0, crowdsec_gedeeld: true, brevo_key: '', tmdb_key: '', anthropic_admin_key: '' },
+    per_app: [
+      { app: 'homepage', diensten: [{ id: 'brevo', naam: 'Brevo SMTP', apps: ['Mailrelay', 'homepage'], sleutel_soort: 'ja', status: 'niet ingesteld', tekst: 'sleutel of adres nog niet ingesteld', sleutel: '' }] },
+      { app: 'media', diensten: [{ id: 'opensubtitles', naam: 'OpenSubtitles', apps: ['media'], sleutel_soort: 'ja (in media)', status: 'ok',
+        tekst: 'nog 15 downloads vandaag', gebruikt: 5, quotum: 20, per: 'dag', over: 15 }] }] } }))
   await page.goto('/?open=sleutels')
   const win = page.getByRole('dialog', { name: 'api-sleutels en verbruik' })
+  // Cloudservices per app (8/12): eerst per app, met "niet ingesteld" zonder sleutel.
+  await expect(win.getByRole('heading', { name: /^media/ })).toBeVisible()
+  await expect(win.getByText('nog 15 downloads vandaag')).toBeVisible()
+  await expect(win.getByText('5 / 20 per dag')).toBeVisible()
+  await expect(win.getByText('niet ingesteld', { exact: true })).toBeVisible()
+  await win.getByRole('tab', { name: 'Instellingen' }).click()
+  await expect(win.getByText('Brevo API-sleutel (niet ingesteld)')).toBeVisible()
+  await win.getByRole('tab', { name: 'Details' }).click()
   await expect(win.getByText('9 / 10 per dag')).toBeVisible()
   await expect(win.getByText('••••5678')).toBeVisible()
   await expect(win.getByText('geweigerd', { exact: true })).toBeVisible()

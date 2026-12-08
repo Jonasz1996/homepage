@@ -52,7 +52,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
     "bans": ("Actieve bans", "Hoeveel IP-adressen CrowdSec nu blokkeert (lokale API met een bouncer-sleutel, alleen lezen): "
              "per herkomst en scenario, met de nieuwste eigen bans.", True),
     "sleutels": ("API-sleutels en verbruik", "Per dienst die de homepage gebruikt de sleutel (alleen de laatste 4 "
-                 "tekens), of hij geldig is, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum.",
+                 "tekens), of hij geldig is, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum; "
+                 "en alle externe diensten per app (inventaris van ClusterForge).",
                  True),
 }
 

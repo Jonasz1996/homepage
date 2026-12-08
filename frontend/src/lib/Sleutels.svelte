@@ -10,8 +10,51 @@
 
   let d = $state(null)
   let error = $state('')
+  let tab = $state('apps')
+  let busy = $state(false)
+  let ok = $state('')
+  // Cloudservices per app (8/12): instellingen van de extra metingen. Sleutels: leeg laten = ongewijzigd.
+  let f = $state({ opensubtitles_url: '', brevo_quotum: 300, anthropic_budget_usd: 0, crowdsec_gedeeld: true })
+  let keys = $state({ brevo_key: '', tmdb_key: '', anthropic_admin_key: '' })
 
-  onMount(async () => { try { d = await api('/sleutels') } catch (e) { error = e.message } })
+  const fill = (x) => {
+    d = x
+    const i = x.instellingen || {}
+    f = { opensubtitles_url: i.opensubtitles_url || '', brevo_quotum: i.brevo_quotum ?? 300,
+      anthropic_budget_usd: i.anthropic_budget_usd ?? 0, crowdsec_gedeeld: i.crowdsec_gedeeld ?? true }
+  }
+  onMount(async () => { try { fill(await api('/sleutels')) } catch (e) { error = e.message } })
+
+  async function run(fn, done = '') {
+    busy = true; error = ''; ok = ''
+    try { fill(await fn()); ok = done } catch (e) { error = e.message } finally { busy = false }
+  }
+  const vernieuw = () => run(() => api('/sleutels/vernieuwen', { method: 'POST' }))
+  const bewaar = () => run(async () => {
+    const body = { ...f, brevo_quotum: Number(f.brevo_quotum) || 0, anthropic_budget_usd: Number(f.anthropic_budget_usd) || 0 }
+    for (const [k, v] of Object.entries(keys)) if (v.trim()) body[k] = v.trim()
+    const r = await api('/sleutels/settings', { method: 'PUT', body })
+    keys = { brevo_key: '', tmdb_key: '', anthropic_admin_key: '' }
+    return r
+  }, 'Bewaard.')
+  const wis = (k) => run(async () => {
+    const r = await api('/sleutels/settings', { method: 'PUT', body: { ...f, [k]: '' } })
+    return r
+  }, 'Sleutel gewist.')
+  const unsaved = () => {
+    if (!d) return false
+    const i = d.instellingen || {}
+    return Object.values(keys).some((v) => v.trim()) || (f.opensubtitles_url || '') !== (i.opensubtitles_url || '')
+      || Number(f.brevo_quotum) !== (i.brevo_quotum ?? 300) || Number(f.anthropic_budget_usd) !== (i.anthropic_budget_usd ?? 0)
+      || f.crowdsec_gedeeld !== (i.crowdsec_gedeeld ?? true)
+  }
+  const ST = { ok: 'ok', geweigerd: 'geweigerd', fout: 'fout', 'niet ingesteld': 'niet ingesteld',
+    'nog niet opgehaald': 'nog niet opgehaald', 'niet gemeten': 'niet gemeten' }
+  const stLvl = (s) => s === 'ok' ? 'ok' : (s === 'geweigerd' ? 'err' : (s === 'fout' ? 'warn' : ''))
+  const usePct = (x) => x.quotum && x.gebruikt !== null && x.gebruikt !== undefined ? Math.min(100, Math.round(100 * x.gebruikt / x.quotum)) : null
+  const fmt = (v) => typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(2) : n(v)
+  const KEYS = [['brevo_key', 'Brevo API-sleutel', 'api.brevo.com, v3'], ['tmdb_key', 'TMDB-sleutel', 'v3-sleutel of v4-leestoken'],
+    ['anthropic_admin_key', 'Anthropic admin-sleutel', 'sk-ant-admin…, alleen voor de kosten']]
 
   const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   const date = (iso) => iso ? new Date(iso).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
@@ -35,10 +78,59 @@
   }
 </script>
 
-<Modal title="api-sleutels en verbruik" {onclose}>
+<Modal title="api-sleutels en verbruik" {onclose} guard={unsaved}>
   <p class="hint">Elke dienst die de homepage gebruikt, met de sleutel (alleen de laatste 4 tekens), of hij geldig is, het
     verbruik vandaag en deze maand en de vervaldatum. De sleutels zelf vul je in bij de plugin of in API-beheer.</p>
-  {#if d}
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected={tab === 'apps'} class:on={tab === 'apps'} onclick={() => (tab = 'apps')}>Per app</button>
+    <button role="tab" aria-selected={tab === 'details'} class:on={tab === 'details'} onclick={() => (tab = 'details')}>Details</button>
+    <button role="tab" aria-selected={tab === 'inst'} class:on={tab === 'inst'} onclick={() => (tab = 'inst')}>Instellingen</button>
+    {#if d}<button class="mini" disabled={busy} onclick={vernieuw}>{busy ? 'Bezig…' : 'Vernieuwen'}</button>{/if}
+  </div>
+  {#if d && tab === 'apps'}
+    <p class="hint small">Uit de inventaris van ClusterForge: welke externe dienst door welke app gebruikt wordt, met wat de
+      homepage ervan meet. "Niet gemeten" staat alleen in de inventaris.</p>
+    {#each d.per_app as a (a.app)}
+      <h3 class="h">{a.app} <span class="hint small">{a.diensten.length}</span></h3>
+      <ul class="svc">
+        {#each a.diensten as x (x.id)}
+          <li>
+            <span class="nm"><b>{x.naam}</b>
+              {#if x.apps.length > 1}<span class="hint small"> · ook {x.apps.filter((y) => y !== a.app).join(', ')}</span>{/if}</span>
+            <span class="st {stLvl(x.status)}">{ST[x.status] || x.status}</span>
+            {#if x.verouderd}<span class="tag">verouderd</span>{/if}
+            <span class="small">{#if x.sleutel}<code>{x.sleutel}</code> {:else}<span class="hint">sleutel: {x.sleutel_soort}</span> {/if}</span>
+            <br /><span class="small" class:hint={x.status === 'niet gemeten' || x.status === 'niet ingesteld'}>{x.tekst}</span>
+            {#if usePct(x) !== null}
+              <span class="small"> · {fmt(x.gebruikt)} / {fmt(x.quotum)} per {x.per}</span>
+              <span class="bar" title="{usePct(x)}%"><span class="fill {usePct(x) >= 80 ? 'warn' : ''}" style="width:{usePct(x)}%"></span></span>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/each}
+  {/if}
+  {#if d && tab === 'inst'}
+    <p class="hint small">Voor de extra metingen. Sleutels vul je in de sleutelronde in; zonder sleutel staat er "niet ingesteld"
+      en vraagt de homepage niets op.</p>
+    <label class="lbl" for="sl-os">statusadres van media voor OpenSubtitles (zonder sleutel)</label>
+    <input id="sl-os" type="url" bind:value={f.opensubtitles_url} placeholder="http://192.168.x.x/api/status/opensubtitles" autocomplete="off" />
+    <label class="lbl" for="sl-bq">Brevo: credits per dag</label>
+    <input id="sl-bq" type="number" min="0" bind:value={f.brevo_quotum} />
+    <label class="lbl" for="sl-ab">Anthropic: budget per maand in USD (monthly_budget_usd uit ClusterForge, 0 = geen)</label>
+    <input id="sl-ab" type="number" min="0" step="1" bind:value={f.anthropic_budget_usd} />
+    <label class="chk"><input type="checkbox" bind:checked={f.crowdsec_gedeeld} /> CrowdSec CTI: zelfde sleutel als AI-verslag (gedeeld quotum)</label>
+    {#each KEYS as [k, label, ph] (k)}
+      <label class="lbl" for="sl-{k}">{label} {d.instellingen[k] ? `(${d.instellingen[k]})` : '(niet ingesteld)'}</label>
+      <div class="row">
+        <input id="sl-{k}" type="password" bind:value={keys[k]} placeholder={d.instellingen[k] ? 'leeg laten = ongewijzigd' : ph} autocomplete="new-password" />
+        {#if d.instellingen[k]}<button class="mini" disabled={busy} onclick={() => wis(k)}>Wissen</button>{/if}
+      </div>
+    {/each}
+    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>Bewaren</button></div>
+    {#if ok}<p class="good">{ok}</p>{/if}
+  {/if}
+  {#if d && tab === 'details'}
     <h3 class="h">Beveiliging</h3>
     {#if d.diensten.length}
       <div class="tbl" role="table" aria-label="diensten">
@@ -95,7 +187,7 @@
     {:else}
       <p class="hint">Geen API's met een sleutel.</p>
     {/if}
-  {:else if !error}
+  {:else if !d && !error}
     <p class="hint">Laden…</p>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
@@ -118,4 +210,14 @@
   .apis { margin: 0; padding-left: 16px; font-size: 12.5px; display: grid; gap: 6px }
   .key { margin-right: 10px }
   .small { font-size: 12px }
+  .tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0 }
+  .tabs button[role=tab] { background: none; border: 1px solid color-mix(in srgb, var(--mid) 40%, transparent); color: var(--mid);
+    border-radius: 6px; padding: 2px 10px; cursor: pointer; font: inherit; font-size: 12.5px }
+  .tabs button.on { color: var(--text-h); border-color: var(--accent-c, var(--mid)) }
+  .svc { margin: 0; padding-left: 16px; font-size: 12.5px; display: grid; gap: 6px }
+  .svc .st { margin-left: 6px }
+  .tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--mid); color: var(--mid); border-radius: 5px }
+  .chk { display: flex; gap: 6px; align-items: center; font-size: 12.5px; margin-top: 8px }
+  .row { display: flex; gap: 6px; align-items: center }
+  .good { color: var(--ok, #8fd6a4) }
 </style>
