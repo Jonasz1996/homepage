@@ -617,7 +617,7 @@
             <label class="lbl" for="sf-nm">Melden</label>
             <select id="sf-nm" bind:value={notifyMode}>
               <option value="push">hier en op je gsm</option>
-              <option value="ntfy">ook meteen via ntfy</option>
+              {#if notifyMode === 'ntfy'}<option value="ntfy">hier en op je gsm (ntfy: nu via ClusterForge)</option>{/if}
               <option value="centrum">alleen hier (🔔)</option>
               <option value="uit">niet (alleen de tijdlijn)</option>
             </select>

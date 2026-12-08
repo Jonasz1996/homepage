@@ -20,8 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import plugins, secapi, viewer
 from ..config import tzinfo
-from ..db import get_db
-from ..deps import current_user
+from ..db import ensure_state, get_db
+from ..deps import current_user, notify
 from ..models import ApiConnection, AppState, User
 from ..security import decrypt, decrypt_json
 
@@ -222,6 +222,49 @@ async def widget_rows(db: AsyncSession) -> list[dict]:
     if err or warn:
         return [{"t": "API-sleutels", "s": ", ".join(err + warn)[:200], "level": "err" if err else "warn", "w": "sleutels"}]
     return [{"t": "API-sleutels", "s": f"{keys} sleutel(s) in orde", "level": "ok", "w": "sleutels"}]
+
+
+# --- meldingen (centraal meldingsysteem, 2026-12-08) ---------------------------------------------------------
+
+STATE_OPEN = "sec:sleutels:open"
+
+
+def _key_problems(rows: list[dict]) -> dict[str, tuple[str, str, str]]:
+    """{probleem-ID: (niveau, titel, tekst)}: een geweigerde sleutel (rood) of een quotum dat bijna op is (oranje).
+    Nooit de sleutel zelf in een melding, ook niet gemaskeerd."""
+    out = {}
+    for r in rows:
+        if r["status"] == "geweigerd":
+            out[f"sleutels:geweigerd:{r['dienst']}"] = (
+                "err", f"API-sleutel van {r['naam']} geweigerd",
+                f"{r['naam']} weigert de sleutel ({r['fout'] or '401/403'}). {r['plugin_naam']} werkt niet tot je een "
+                "geldige sleutel invult (Beveiliging → API-sleutels en verbruik).")
+        elif r["quotum"] and r["per"] in ("dag", "maand") and r["gebruikt"] >= WARN * r["quotum"]:
+            out[f"sleutels:quotum:{r['dienst']}"] = (
+                "warn", f"Quotum van {r['naam']} bijna op",
+                f"{r['gebruikt']} van {r['quotum']} oproepen deze {r['per']}. Daarna geeft {r['plugin_naam']} "
+                "verouderde gegevens tot het quotum terug vrijkomt.")
+    return out
+
+
+async def worker_round(db: AsyncSession, now: datetime | None = None) -> None:
+    """Elk half uur: een melding als een sleutel geweigerd wordt of het quotum bijna op is, en "Opgelost" met dezelfde
+    probleem-ID als dat voorbij is. Deze plugin roept zelf geen dienst op: hij leest sec:verbruik."""
+    if not await plugins.enabled(db, PLUGIN):
+        return
+    now_problems = _key_problems(await security_rows(db, now))
+    st = await ensure_state(db, STATE_OPEN, {})
+    was = dict(st.value or {})
+    for key, (level, title, body) in now_problems.items():
+        if was.get(key) != level:
+            notify(db, title, body, level=level, source="beveiliging", key=key)
+    for key, level in was.items():
+        if key not in now_problems:
+            dienst = key.rsplit(":", 1)[-1]
+            naam = next((d[1] for d in DIENSTEN if d[0] == dienst), dienst)
+            title = f"API-sleutel van {naam} weer in orde" if ":geweigerd:" in key else f"Quotum van {naam} weer vrij"
+            notify(db, title, None, level="ok", source="beveiliging", key=key, recovers=level)
+    st.value = {k: v[0] for k, v in now_problems.items()}
 
 
 secapi.WIDGET_ROWS[PLUGIN] = widget_rows

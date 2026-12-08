@@ -36,8 +36,9 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                   "kaartje Cloud in de widgetrij en Aandacht zodra een quotum of drempel bereikt is.", True),
     "zoeken": ("Zoeken", "Op het web zoeken via de homepage zelf, zoals Whoogle: DuckDuckGo, Brave, SearXNG en "
                "optioneel Google samen, zonder tracking of advertenties, met de resultaten in een eigen venster.", True),
-    "ntfy": ("Meldingen (ntfy)", "Meldingen via de centrale ntfy van het homelab (topic homepage): een kritieke dienst "
-             "plat meteen, en één samenvatting per dag. Server en token komen van ClusterForge.", True),
+    "ntfy": ("Meldingen (ntfy)", "Alleen de eigen meldingen van de homepage (nieuwe poort of CVE, API-sleutel of token, "
+             "onbekende certificaatuitgever) naar de centrale ntfy (topic homepage), met probleem-ID en Opgelost. "
+             "Diensten die plat liggen meldt ClusterForge. Server en token komen van ClusterForge.", True),
     "wan": ("Blootstelling WAN", "Eén keer per dag wat het internet over je publieke IP weet (Shodan InternetDB, zonder "
             "sleutel): open poorten en CVE's, met een melding (ook via ntfy) bij een nieuwe poort of CVE.", True),
     "ipreputatie": ("IP-reputatie", "Hoe betrouwbaar is een IP-adres volgens CrowdSec CTI, AbuseIPDB en GreyNoise (eigen "

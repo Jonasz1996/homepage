@@ -99,3 +99,36 @@ def test_token_state():
 async def test_plugin_uit(authed):
     assert (await authed.put("/api/plugins/sleutels", json={"aan": False})).status_code == 200
     assert (await authed.get("/api/sleutels")).status_code == 404
+
+
+async def test_meldingen_met_probleem_id(authed):
+    """Centraal meldingsysteem (8/12): sleutel geweigerd (rood) en quotum bijna op (oranje) als probleem met een vaste
+    ID, één keer, en "Opgelost" met dezelfde ID als het voorbij is. Nooit de sleutel in de melding."""
+    from sqlalchemy import select
+
+    from app.models import Notification
+
+    now = datetime.now(timezone.utc)
+    await _setup(now, ab_used=9, cs_refused=True)
+
+    async def run(at):
+        agen, db = await _db()
+        await sleutels.worker_round(db, at)
+        await db.commit()
+        out = [(n.level, n.push_key, n.recovers, n.title, n.body or "") for n in (await db.execute(
+            select(Notification).where(Notification.source == "beveiliging").order_by(Notification.id))).scalars()]
+        await agen.aclose()
+        return out
+
+    notes = await run(now)
+    assert {(lv, k) for lv, k, *_ in notes} == {("err", "sleutels:geweigerd:crowdsec-cti"),
+                                                ("warn", "sleutels:quotum:abuseipdb")}
+    assert "geheim" not in json.dumps(notes) and "1234" not in json.dumps(notes)
+    assert len(await run(now)) == 2  # niet opnieuw
+    agen, db = await _db()
+    await secapi.record(db, "crowdsec-cti", ok=True, geldig=True, now=now + timedelta(days=1))
+    await db.commit()
+    await agen.aclose()
+    notes = await run(now + timedelta(days=1))  # een nieuwe dag: het dagquotum is weer vrij
+    assert {(lv, k, r) for lv, k, r, *_ in notes[2:]} == {("ok", "sleutels:geweigerd:crowdsec-cti", "err"),
+                                                          ("ok", "sleutels:quotum:abuseipdb", "warn")}

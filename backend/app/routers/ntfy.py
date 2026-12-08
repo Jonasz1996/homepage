@@ -1,7 +1,8 @@
-"""Instellingen → ntfy: één samenvatting per dag, en meteen een bericht voor kritieke diensten.
+"""Instellingen → Meldingen (ntfy): de eigen, functionele problemen van de homepage naar het topic homepage, met een
+vaste probleem-ID en een "Opgelost" (centraal meldingsysteem, 2026-12-08; zie monitoring/ntfy.py). Infra (diensten
+up/down en zo) meldt ClusterForge, niet de homepage. Het dagoverzicht is optioneel en staat standaard uit.
 
-Het token komt nooit terug naar de browser (alleen of er een is). Kritiek aan- of uitzetten gaat per tegel
-(config "kritiek").
+Het token komt nooit terug naar de browser (alleen of er een is).
 
 Plugin "ntfy" (2026-12-08): staat de plugin uit, dan geven deze routes 404 en stuurt de worker niets. Zet ClusterForge
 NTFY_URL/NTFY_TOKEN/NTFY_TOPIC, dan gaan die voor: server, topic en token zijn dan niet te wijzigen in het venster."""
@@ -18,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .. import plugins
 from ..db import get_db
 from ..deps import audit, current_user
-from ..models import Group, Notification, Service, User
+from ..models import Notification, User
 from ..monitoring import ntfy
 from ..security import encrypt
 from .oidc import _base_url
@@ -26,7 +27,8 @@ from .oidc import _base_url
 router = APIRouter(prefix="/api/ntfy", tags=["ntfy"], dependencies=[plugins.guard("ntfy")])
 
 # Wat de browser mag zien: geen token, geen cursors.
-PUBLIC = ("aan", "url", "topic", "uur", "niveau", "rustig", "beveiliging", "link", "nacht_van", "nacht_tot", "min_prio", "bron",
+PUBLIC = ("aan", "url", "topic", "uur", "niveau", "rustig", "beveiliging", "link", "nacht_van", "nacht_tot", "min_prio",
+          "dagoverzicht", "bron",
           "laatst_ok", "laatste_fout",
           "laatste_fout_op", "laatste_dag_ok")
 
@@ -50,27 +52,21 @@ class InstellingenIn(BaseModel):
     # Ronde 26 nr. 1: nachtrust (uur van, uur tot); allebei leeg = geen.
     nacht_van: int | None = Field(default=None, ge=0, le=23)
     nacht_tot: int | None = Field(default=None, ge=0, le=23)
-    # Losse meldingen vanaf deze prioriteit (3 default, 4 high, 5 urgent); de rest in de samenvatting.
-    min_prio: int = Field(default=3, ge=3, le=5)
-
-
-class KritiekIn(BaseModel):
-    service_id: int
-    kritiek: bool
+    # Naar ntfy vanaf deze prioriteit (2 ook info, 3 vanaf waarschuwing, 4 alleen rood); de rest blijft in 🔔.
+    min_prio: int = Field(default=3, ge=2, le=4)
+    # Het dagoverzicht van de eigen problemen (standaard uit: open problemen staan al in ntfy).
+    dagoverzicht: bool = False
 
 
 async def _out(db: AsyncSession) -> dict:
     st = await ntfy.state(db)
     cfg = ntfy.settings(st.value)
-    rows = (await db.execute(select(Service.id, Service.name, Service.config, Group.name.label("groep"))
-                             .join(Group, Group.id == Service.group_id)
-                             .order_by(Group.name, Service.name))).all()
-    diensten = [{"id": r.id, "naam": r.name, "groep": r.groep,
-                 "kritiek": bool(isinstance(r.config, dict) and r.config.get("kritiek"))} for r in rows]
     local = datetime.now(timezone.utc).astimezone(ntfy.TZ)
     return {**{k: cfg.get(k) for k in PUBLIC}, "token": bool(cfg.get("token") or cfg.get("_token")),
-            "oude_server": cfg.get("url", "").rstrip("/") == ntfy.OLD_URL, "diensten": diensten,
-            "volgende": None if not cfg.get("aan") else
+            "oude_server": cfg.get("url", "").rstrip("/") == ntfy.OLD_URL,
+            "bronnen": [{"bron": k, "uitleg": v} for k, v in ntfy.FUNCTIONEEL.items()],
+            "open": ntfy.open_problems(st.value)[:50],
+            "volgende": None if not cfg.get("aan") or not cfg.get("dagoverzicht") else
             ("morgen" if cfg.get("laatste_dag") == local.date().isoformat() else "vandaag") + f" om {cfg['uur']}:00"}
 
 
@@ -106,7 +102,7 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
     old = ntfy.settings(st.value)
     value = {**st.value, "nacht_van": data.nacht_van, "nacht_tot": data.nacht_tot, "url": url, "topic": topic,
              "uur": data.uur, "niveau": data.niveau, "rustig": data.rustig, "beveiliging": data.beveiliging,
-             "link": link, "min_prio": data.min_prio, "link_auto": _base_url(request).rstrip("/")}
+             "link": link, "min_prio": data.min_prio, "dagoverzicht": data.dagoverzicht, "link_auto": _base_url(request).rstrip("/")}
     if env:
         value["env_uit"] = not data.aan
     else:
@@ -116,6 +112,11 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
     now = datetime.now(timezone.utc)
     if data.aan and not old.get("aan"):
         value = await ntfy.start_cursors(db, value, now)
+    elif data.dagoverzicht and not old.get("dagoverzicht"):
+        # Het dagoverzicht aanzetten: vanaf nu, niet alles wat er gebeurde terwijl het uit stond.
+        fresh = await ntfy.start_cursors(db, {"uur": data.uur}, now)
+        value.update({k: fresh[k] for k in ("cursor_dag", "dag_sinds", "dag_opnieuw", "dag_pogingen")},
+                     laatste_dag=fresh.get("laatste_dag"))
     elif data.uur != old.get("uur") and data.aan:
         # Een ander uur: vandaag niet nog eens als het nieuwe uur al voorbij is en er vandaag al een kwam.
         local = now.astimezone(ntfy.TZ)
@@ -123,25 +124,10 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
             value["laatste_dag"] = local.date().isoformat()
     st.value = value
     await audit(db, request, user, "ntfy", aan=data.aan, server=env["url"] if env else url,
-                topic=env["topic"] if env else topic, uur=data.uur, min_prio=data.min_prio,
+                topic=env["topic"] if env else topic, uur=data.uur, min_prio=data.min_prio, dagoverzicht=data.dagoverzicht,
                 token="gewijzigd" if data.token is not None else "ongewijzigd")
     await db.commit()
     return await _out(db)
-
-
-@router.put("/kritiek")
-async def put_critical(data: KritiekIn, request: Request, user: User = Depends(current_user),
-                       db: AsyncSession = Depends(get_db)):
-    s = await db.get(Service, data.service_id)
-    if s is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tegel niet gevonden")
-    cfg = {k: v for k, v in (s.config or {}).items() if k != "kritiek"}
-    if data.kritiek:
-        cfg["kritiek"] = True
-    s.config = cfg
-    await audit(db, request, user, "kritiek", service=s.name, kritiek=data.kritiek)
-    await db.commit()
-    return {"id": s.id, "kritiek": data.kritiek}
 
 
 @router.post("/test")
@@ -151,8 +137,9 @@ async def send_test(request: Request, user: User = Depends(current_user), db: As
     cfg = ntfy.settings(st.value)
     async with make_client() as client:
         error = await ntfy.publish(client, cfg, "Homepage: testmelding",
-                                   "Als je dit ziet, komen de samenvatting en de kritieke meldingen hier aan.",
-                                   tags=["test_tube", "homepage"], click=ntfy._click(cfg))
+                                   "Als je dit ziet, komen de eigen meldingen van de homepage (beveiliging, "
+                                   "API-sleutels, tokens) hier aan. Diensten die plat liggen meldt ClusterForge.",
+                                   priority=2, tags=["test_tube", "homepage"], click=ntfy._click(cfg))
     now = datetime.now(timezone.utc).isoformat()
     st.value = {**st.value, **({"laatste_fout": error, "laatste_fout_op": now} if error
                                else {"laatst_ok": now, "laatste_fout": None})}
@@ -164,7 +151,7 @@ async def send_test(request: Request, user: User = Depends(current_user), db: As
 
 @router.post("/voorbeeld")
 async def send_preview(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
-    """De samenvatting van de voorbije 24 uur nu sturen, als voorbeeld. Verandert niets aan de echte samenvatting."""
+    """Het dagoverzicht van de voorbije 24 uur nu sturen, als voorbeeld. Verandert niets aan het echte overzicht."""
     st = await ntfy.state(db)
     cfg = ntfy.settings(st.value)
     since = datetime.now(timezone.utc) - timedelta(hours=24)

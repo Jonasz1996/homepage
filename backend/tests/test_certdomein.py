@@ -82,6 +82,15 @@ async def test_certificaten_en_onbekende_uitgever(authed, mock):
     w = (await authed.get("/api/widgetrij")).json()["items"]
     row = next(r for r in next(x for x in w if x["key"] == "beveiliging")["rows"] if r["w"] == "certdomein")
     assert row["level"] == "err" and "onbekende uitgever" in row["s"]
+    # Centraal meldingsysteem: vaste probleem-ID, en "Opgelost" met dezelfde ID als de uitgever bekend wordt.
+    assert notes[0].push_key == "certdomein:jbogaert.be:3"
+    STATE["down"] = False
+    r = await authed.put("/api/certdomein/settings", json={"domeinen": ["jbogaert.be"],
+                                                           "uitgevers": [*certdomein.DEFAULT["uitgevers"], "Rare CA"]})
+    assert r.status_code == 200
+    notes = await _run(t + timedelta(hours=28))
+    assert [(x.level, x.push_key, x.recovers) for x in notes[1:]] == [("ok", "certdomein:jbogaert.be:3", "err")]
+    assert len(await _run(t + timedelta(hours=35))) == 2
 
 
 async def test_instellingen_en_rdap(authed, mock):

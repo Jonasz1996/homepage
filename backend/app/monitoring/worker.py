@@ -73,6 +73,12 @@ async def _bans_round(db) -> None:
     await bans.worker_round(db)
 
 
+async def _keys_round(db) -> None:
+    """Plugin API-sleutels en verbruik: melden als een sleutel geweigerd wordt of een quotum bijna op is."""
+    from ..routers import sleutels
+    await sleutels.worker_round(db)
+
+
 class Worker:
     def __init__(self, maker: async_sessionmaker) -> None:
         self.maker = maker
@@ -242,6 +248,7 @@ class Worker:
         await self.step("dreigingsfeeds", _feeds_round)
         await self.step("certificaten en domein", _certs_round)
         await self.step("actieve bans", _bans_round)
+        await self.step("API-sleutels en verbruik", _keys_round)
 
     async def network(self, with_ip: bool) -> None:
         """Elke 2 minuten: WAN-gateways en tunnels; elke 5 minuten ook het publieke IP."""

@@ -85,13 +85,17 @@ async def test_nieuwe_poort_en_cve_melden_en_verouderd(authed, mock):
     STATE.update(ports=[22, 443, 8080], vulns=["CVE-2023-48795", "CVE-2024-6387"])
     await _run(t + timedelta(hours=25))
     notes = await _notes()
-    assert len(notes) == 1 and notes[0].level == "warn" and notes[0].push_key == "wan:nieuw"
-    assert notes[0].title == "WAN: nieuwe open poort 8080" and "CVE-2024-6387" in notes[0].body
-    # Een poort dicht: info, niet naar de gsm.
-    STATE.update(ports=[22, 443])
+    # Centraal meldingsysteem: een probleem per poort en per CVE, met een vaste ID.
+    assert [(x.title, x.level, x.push_key) for x in notes] == [
+        ("WAN: nieuwe open poort 8080", "warn", "wan:poort:8080"),
+        ("WAN: nieuwe CVE CVE-2024-6387", "warn", "wan:cve:CVE-2024-6387")]
+    # Weer dicht en de CVE weg: "Opgelost" met dezelfde ID.
+    STATE.update(ports=[22, 443], vulns=["CVE-2023-48795"])
     await _run(t + timedelta(hours=50))
     notes = await _notes()
-    assert notes[-1].title == "WAN: poort dicht 8080" and notes[-1].level == "info"
+    assert [(x.title, x.level, x.push_key, x.recovers) for x in notes[-2:]] == [
+        ("WAN: poort 8080 is weer dicht", "ok", "wan:poort:8080", "warn"),
+        ("WAN: CVE-2024-6387 is weg", "ok", "wan:cve:CVE-2024-6387", "warn")]
     # InternetDB plat: de laatste waarde blijft, verouderd, met de fout.
     STATE["mode"] = "down"
     await _run(t + timedelta(hours=75))

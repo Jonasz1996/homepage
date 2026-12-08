@@ -255,6 +255,12 @@ async def run_tokens(db: AsyncSession, http, now: datetime | None = None, only: 
                 notify(db, title, f"Vervaldatum {when:%d/%m/%Y}. Maak een nieuw token en zet het in API-beheer.",
                        level="err" if level == "verlopen" else "warn", source="tokens", key=f"token:{aid}:{k}")
                 told[k] = f"{level}:{t['expires']}"
+            elif not level and k in told and d is not None:
+                # Centraal meldingsysteem (8/12): een nieuw token (verder weg dan de drempel) sluit het probleem.
+                was = told.pop(k)
+                notify(db, f"{name}: {k} is vernieuwd", f"Nieuwe vervaldatum {_from_iso(t['expires']):%d/%m/%Y}.",
+                       level="ok", source="tokens", key=f"token:{aid}:{k}",
+                       recovers="err" if was.startswith("verlopen") else "warn")
         apis[str(aid)] = {"name": name, "kind": kind, "tokens": tokens, "told": told}
     st.value = {"apis": apis, "at": now.isoformat() if only is None else (st.value or {}).get("at")}
     return st.value

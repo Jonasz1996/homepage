@@ -106,15 +106,27 @@ async def run(db: AsyncSession, now: datetime | None = None, force: bool = False
         gemeld = set(old.get("gemeld") or [])
         new = [c for c in data["vreemd"] if c["id"] not in gemeld]
         value["gemeld"] = sorted(gemeld | {c["id"] for c in data["vreemd"]})[-2000:]
+        # Centraal meldingsysteem (8/12): elke melding is een probleem met een vaste ID (certdomein:<domein>:<crt-id>),
+        # en "Opgelost" met dezelfde ID als de uitgever bij de bekende kwam of de certificaten verlopen zijn.
+        still = dict(old.get("open") or {})
+        today = (now or secapi.now_utc()).date().isoformat()
+        for key, certs in list(still.items()):
+            if all(known(c["uitgever"], cfg["uitgevers"]) or (c["tot"] and c["tot"] < today) for c in certs):
+                notify(db, f"Certificaat voor {certs[0]['naam'] or domein} is in orde"[:200],
+                       "De uitgever staat nu bij de bekende uitgevers, of het certificaat is verlopen.", level="ok",
+                       source="beveiliging", key=key, recovers="err")
+                del still[key]
         if new and cfg.get("melden", True):
             c = new[0]
+            key = f"certdomein:{domein}:{c['id']}"
             notify(db, f"Certificaat voor {c['naam'] or domein} van onbekende uitgever {c['uitgever']}"[:200],
                    "\n".join(f"{x['naam']} · {x['uitgever']} · geldig {x['vanaf']} tot {x['tot']} · {x['url']}"
                              for x in new[:MAX_NEW])
                    + "\nWas jij dit niet (of een dienst die je gebruikt), trek het dan in en kijk wie DNS of je server "
                      "kan wijzigen. Staat de uitgever wel goed, zet hem dan bij de bekende uitgevers.",
-                   level="err", source="beveiliging", key=f"certdomein:{domein}")
-
+                   level="err", source="beveiliging", key=key)
+            still[key] = [{"naam": x["naam"], "uitgever": x["uitgever"], "tot": x["tot"]} for x in new[:MAX_NEW]]
+        value["open"] = dict(list(still.items())[-50:])
 
 async def worker_round(db: AsyncSession) -> None:
     await run(db)

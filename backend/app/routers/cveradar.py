@@ -120,7 +120,9 @@ async def run(db: AsyncSession, now: datetime | None = None, force: bool = False
         body = "\n".join(f"{r['cve']} ({r['leverancier']} {r['product']}): {r['naam']}"
                          + (" · ransomware" if r["ransomware"] else "") for r in new[:10])
         notify(db, title[:200], body + "\nBekijk Beveiliging → CVE-radar (CISA KEV).", level="warn",
-               source="beveiliging", key="cveradar:nieuw", data={"cves": [r["cve"] for r in new[:50]]})
+               source="beveiliging",
+               # Vaste probleem-ID per nieuw lek (of per groep): een volgend lek is een nieuw probleem, niet een herhaling.
+               key=f"cveradar:{first['cve']}" + (f"+{len(new) - 1}" if len(new) > 1 else ""), data={"cves": [r["cve"] for r in new[:50]]})
     return value
 
 

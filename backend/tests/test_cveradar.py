@@ -81,7 +81,7 @@ async def test_kev_epss_en_meldingen(authed, mock):
                                             "vulnerabilityName": "z", "dateAdded": "2026-12-08"})
     notes = await _run(t + timedelta(hours=13))
     assert len(notes) == 1 and notes[0].title == "CVE-radar: CVE-2026-1111 in Debian glibc actief misbruikt"
-    assert notes[0].level == "warn" and notes[0].push_key == "cveradar:nieuw"
+    assert notes[0].level == "warn" and notes[0].push_key.startswith("cveradar:CVE-")
     d = (await authed.get("/api/cveradar")).json()
     assert d["data"]["nieuw"] == ["CVE-2026-1111"]
     # Niet nog eens bij de volgende ronde.
