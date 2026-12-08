@@ -20,8 +20,14 @@
   let zoek = $state('')
   let alleenKritiek = $state(false)
 
+  // Sluiten vraagt alleen iets als er echt iets niet bewaard is (de kritieke diensten bewaren meteen).
+  const FIELDS = ['aan', 'url', 'topic', 'uur', 'niveau', 'rustig', 'beveiliging', 'link', 'nacht_van', 'nacht_tot', 'min_prio']
+  const snap = (c) => JSON.stringify(FIELDS.map((k) => (c?.[k] == null ? null : String(c[k]))))
+  let saved = ''
+  const unsaved = () => !!cfg && (snap(cfg) !== saved || !!token.trim() || wisToken)
+
   onMount(async () => {
-    try { cfg = await api('/ntfy') } catch (e) { error = e.message }
+    try { cfg = await api('/ntfy'); saved = snap(cfg) } catch (e) { error = e.message }
   })
 
   async function run(fn, done = '') {
@@ -44,6 +50,7 @@
     if (token.trim()) body.token = token.trim()
     else if (wisToken) body.token = ''
     cfg = await api('/ntfy', { method: 'PUT', body })
+    saved = snap(cfg)
     token = ''; wisToken = false
   }, 'Bewaard.')
 
@@ -70,7 +77,7 @@
   const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 </script>
 
-<Modal title="ntfy" {onclose}>
+<Modal title="ntfy" {onclose} guard={unsaved}>
   <p class="hint">Eén bericht per dag met alles wat er gebeurde, in de ntfy-app op je gsm. Voor de diensten die je
     hieronder kritiek noemt, komt een storing (en het herstel) meteen. Het meldingencentrum en de web push blijven.</p>
 
