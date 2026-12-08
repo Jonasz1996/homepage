@@ -396,8 +396,9 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   await page.reload()
 })
 
-test('checks zoals Kuma: Redis, omgekeerd, ntfy en webhook terugzien', async () => {
-  // Ronde 17 (Jonas): een protocol-check, omgekeerd, meteen via ntfy en een eigen webhook.
+test('checks zoals Kuma: Redis, omgekeerd, melden en webhook terugzien', async () => {
+  // Ronde 17 (Jonas): een protocol-check, omgekeerd, hoe melden en een eigen webhook. ntfy per tegel kies je sinds 8/12
+  // niet meer (dat loopt via ClusterForge): daarom "alleen hier".
   await menu('Beheer', 'Dashboard bewerken')
   await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
   await page.fill('#sf-name', 'Cache')
@@ -409,14 +410,14 @@ test('checks zoals Kuma: Redis, omgekeerd, ntfy en webhook terugzien', async () 
   await page.getByRole('button', { name: 'nu testen' }).click()
   await expect(page.locator('.proef [role=status]')).toHaveText(/^✕ /)
   await page.getByRole('checkbox', { name: /^omgekeerd/ }).check()
-  await page.selectOption('#sf-nm', 'ntfy')
+  await page.selectOption('#sf-nm', 'centrum')
   await page.fill('#sf-hook', 'https://hooks.example/abc')
   await page.getByRole('button', { name: 'Opslaan' }).click()
   await expect(page.locator('#sf-name')).toHaveCount(0)
   const H = { 'X-Requested-With': 'homepage' }
   const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
     .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Cache')
-  expect(svc.check).toMatchObject({ type: 'redis', target: '127.0.0.1:8000', invert: true, notify: 'ntfy',
+  expect(svc.check).toMatchObject({ type: 'redis', target: '127.0.0.1:8000', invert: true, notify: 'centrum',
     webhook: 'https://hooks.example/abc' })
   // Het webhook-adres gaat niet mee in een export.
   expect(await (await page.request.get('/api/export', { headers: H })).text()).not.toContain('hooks.example')
@@ -427,7 +428,7 @@ test('checks zoals Kuma: Redis, omgekeerd, ntfy en webhook terugzien', async () 
   if (!(await page.locator('#sf-hook').isVisible())) await page.locator('summary', { hasText: 'Monitoring' }).click()
   await expect(page.locator('#sf-ct')).toHaveValue('redis')
   await expect(page.getByRole('checkbox', { name: /^omgekeerd/ })).toBeChecked()
-  await expect(page.locator('#sf-nm')).toHaveValue('ntfy')
+  await expect(page.locator('#sf-nm')).toHaveValue('centrum')
   await expect(page.locator('#sf-hook')).toHaveValue('https://hooks.example/abc')
   await page.reload()
   await page.request.delete(`/api/services/${svc.id}`, { headers: H })
