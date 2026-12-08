@@ -16,6 +16,7 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       netmap, nieuweservice, noodplan, npmroutes, oidc, outside, overzicht, planning, restoretest, search, securitycheck, ssh, timeline, upgrade, versie,
                       webpush, zabbix)
 from .routers import push
+from .routers import certdomein as certdomein_router
 from .routers import cveradar as cveradar_router
 from .routers import dreiging as dreiging_router
 from .routers import ipreputatie as ipreputatie_router
@@ -134,6 +135,7 @@ app.include_router(wan_router.router)
 app.include_router(ipreputatie_router.router)
 app.include_router(cveradar_router.router)
 app.include_router(dreiging_router.router)
+app.include_router(certdomein_router.router)
 app.include_router(fabrieksreset.router)
 app.include_router(gebruikers.router)
 app.include_router(runbooks_router.router)

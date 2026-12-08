@@ -74,6 +74,20 @@ de leverancier of het product bevat de naam, hoofdletters maken niet uit. Voor d
 - Staat je **publieke IP** op Feodo, Spamhaus DROP of de Tor-lijst, dan krijg je een rode melding (ntfy: urgent). Gaat
   het er weer af, dan komt er een "opgelost".
 
+## 5. Certificaten en domein
+
+**Infra → Certificaten en domein.** Om de 6 uur vraagt de worker bij crt.sh
+(`https://crt.sh/?q=%.jbogaert.be&output=json&exclude=expired`, zonder sleutel, met een time-out van 60 seconden,
+want crt.sh is traag) alle geldige certificaten voor je domein op uit de openbare Certificate Transparency-logs.
+
+- Je ziet hoeveel certificaten en namen, per uitgever, welk certificaat eerst verloopt, en de nieuwste.
+- Een certificaat van een **uitgever die niet in je lijst staat** is een rode melding (ntfy: urgent), elk certificaat
+  één keer. Standaard bekend: Let's Encrypt, Google Trust Services, Cloudflare, ZeroSSL en SSL.com (wat Cloudflare en
+  NPM gebruiken).
+- De **vervaldatum van het domein** komt uit Gezondheid → Domeinen (RDAP via `rdap.org`, dagelijks, met meldingen 30,
+  7 en 1 dag op voorhand). Een domein dat je hier instelt, komt daar vanzelf bij. DNS Belgium geeft voor .be geen
+  vervaldatum: vul ze dan zelf in bij Gezondheid.
+
 ## Firewall (ClusterForge, rol homepage)
 
 De homepage-CT's mogen alleen via 80/443 naar domein-aliassen. Deze hosts moeten in de alias staan (de lijst groeit
@@ -93,4 +107,7 @@ network:
     - tcp 443 naar feodotracker.abuse.ch       # 4. Dreigingsfeeds
     - tcp 443 naar www.spamhaus.org            # 4. Dreigingsfeeds
     - tcp 443 naar check.torproject.org        # 4. Dreigingsfeeds
+    - tcp 443 naar crt.sh                      # 5. Certificaten en domein
+    - tcp 443 naar rdap.org                    # 5. (al nodig voor Gezondheid → Domeinen; stuurt door naar het register,
+                                               #    voor .be naar rdap.dns.be)
 ```
