@@ -80,6 +80,8 @@ export const WINDOWS = [
     load: () => import('./CveRadar.svelte') },
   { id: 'dreiging', menu: 'infra', label: 'Dreigingsfeeds', plugin: 'dreiging', hint: 'abuse.ch, Spamhaus DROP en Tor: tellers en je eigen IP',
     load: () => import('./Dreiging.svelte') },
+  { id: 'certdomein', menu: 'infra', label: 'Certificaten en domein', plugin: 'certdomein', hint: 'certificaten uit de CT-logs (crt.sh) en de vervaldatum van je domein',
+    load: () => import('./CertDomein.svelte') },
 ]
 
 export const MENUS = [

@@ -2065,6 +2065,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin IP-reputatie')).toBeChecked()
   await expect(win.getByLabel('Plugin CVE-radar')).toBeChecked()
   await expect(win.getByLabel('Plugin Dreigingsfeeds')).toBeChecked()
+  await expect(win.getByLabel('Plugin Certificaten en domein')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2233,6 +2234,25 @@ test('dreigingsfeeds: tellers per feed en je eigen IP op een lijst', async () =>
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.unroute('**/api/dreiging')
+})
+
+test('certificaten en domein: CT-logs, onbekende uitgever en vervaldatum', async () => {
+  // Plugin Certificaten en domein (Jonas, 2026-12-08). crt.sh is hier niet bereikbaar: het antwoord nagebootst.
+  const c = (id, naam, uitgever) => ({ id, naam, uitgever, vanaf: '2026-12-01', tot: '2027-03-01', url: `https://crt.sh/?id=${id}` })
+  await page.route('**/api/certdomein', (r) => r.fulfill({ json: { instellingen: { domeinen: ['jbogaert.be'], uitgevers: ["Let's Encrypt"], melden: true },
+    domeinen: [{ domein: 'jbogaert.be', ts: new Date().toISOString(), verouderd: false, fout: null, fout_ts: null,
+      rdap: { expires: '2027-05-01', days_left: 144, registrar: 'Registrar BV', nameservers: [], source: 'rdap', error: null },
+      data: { aantal: 2, aantal_namen: 3, namen: [], uitgevers: [{ naam: "Let's Encrypt", n: 1 }, { naam: 'Rare CA', n: 1 }],
+        nieuwste: [c(1, 'jbogaert.be', "Let's Encrypt"), c(2, 'vpn.jbogaert.be', 'Rare CA')], vreemd: [c(2, 'vpn.jbogaert.be', 'Rare CA')],
+        eerst_verloopt: c(1, 'jbogaert.be', "Let's Encrypt") } }] } }))
+  await page.goto('/?open=certdomein')
+  const win = page.getByRole('dialog', { name: 'certificaten en domein' })
+  await expect(win.getByText('Onbekende uitgever:')).toBeVisible()
+  await expect(win.locator('.lst.bad').getByRole('link', { name: 'vpn.jbogaert.be' })).toHaveAttribute('href', 'https://crt.sh/?id=2')
+  await expect(win.getByText(/op 2027-05-01 \(over 144 dagen\)/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.unroute('**/api/certdomein')
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {

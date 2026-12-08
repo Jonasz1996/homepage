@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 279,
+    datum: '2026-12-07',
+    titel: 'Certificaten en domein (plugin)',
+    items: ['Infra → Certificaten en domein: alle geldige certificaten voor je domein uit de openbare CT-logs (crt.sh), per uitgever, met een rode melding (ook via ntfy) als er een certificaat is van een uitgever die je niet kent. De vervaldatum van het domein komt uit Gezondheid → Domeinen (RDAP).'],
+    instellen: ['Kijk de bekende uitgevers na in het venster. Firewall: crt.sh (443).'],
+  },
+  {
     nr: 278,
     datum: '2026-12-07',
     titel: 'Dreigingsfeeds (plugin)',

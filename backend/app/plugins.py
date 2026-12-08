@@ -46,6 +46,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                  "op misbruik (EPSS) en een link naar NVD; een nieuw lek is een melding.", True),
     "dreiging": ("Dreigingsfeeds", "Tellers uit abuse.ch (ThreatFox, URLhaus, Feodo), Spamhaus DROP en de Tor-exitlijst, en "
                  "een melding als je eigen publieke IP op een van die lijsten staat.", True),
+    "certdomein": ("Certificaten en domein", "De geldige certificaten voor je domein uit de openbare CT-logs (crt.sh), een "
+                   "alarm bij een onbekende uitgever, en de vervaldatum van het domein (RDAP).", True),
 }
 
 
