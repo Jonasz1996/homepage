@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 278,
+    datum: '2026-12-07',
+    titel: 'Dreigingsfeeds (plugin)',
+    items: ['Infra → Dreigingsfeeds: tellers uit abuse.ch (ThreatFox, URLhaus, Feodo), Spamhaus DROP en de Tor-exitlijst, om de 6 uur. Staat je eigen publieke IP op Feodo, DROP of de Tor-lijst, dan krijg je een rode melding (ook via ntfy).'],
+    instellen: ['Plak je gratis Auth-Key van abuse.ch in het venster Dreigingsfeeds. Firewall: threatfox.abuse.ch, urlhaus-api.abuse.ch, feodotracker.abuse.ch, www.spamhaus.org, check.torproject.org (443).'],
+  },
+  {
     nr: 277,
     datum: '2026-12-07',
     titel: 'CVE-radar (plugin)',

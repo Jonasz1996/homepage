@@ -44,6 +44,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                     "gratis sleutels). Typ een IP in Ctrl+K of open het venster; het quotum staat erbij.", True),
     "cveradar": ("CVE-radar", "Lekken die nu actief misbruikt worden (CISA KEV) voor de merken die je gebruikt, met de kans "
                  "op misbruik (EPSS) en een link naar NVD; een nieuw lek is een melding.", True),
+    "dreiging": ("Dreigingsfeeds", "Tellers uit abuse.ch (ThreatFox, URLhaus, Feodo), Spamhaus DROP en de Tor-exitlijst, en "
+                 "een melding als je eigen publieke IP op een van die lijsten staat.", True),
 }
 
 

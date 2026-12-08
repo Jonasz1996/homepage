@@ -57,6 +57,23 @@ de leverancier of het product bevat de naam, hoofdletters maken niet uit. Voor d
   merken, is een nulmeting zonder meldingen.
 - Elke CVE linkt naar NVD. Je ziet ook of het lek in ransomware gebruikt wordt, en de deadline van CISA.
 
+## 4. Dreigingsfeeds
+
+**Infra → Dreigingsfeeds.** Om de 6 uur, elke feed apart (faalt er één, dan blijft zijn laatste teller staan):
+
+| Feed | Adres | Sleutel | Wat je ziet |
+|---|---|---|---|
+| ThreatFox | `threatfox.abuse.ch/export/json/recent/` | Auth-Key (kop `Auth-Key`) | IOC's van de laatste 48 uur, top-5 malware |
+| URLhaus | `urlhaus-api.abuse.ch/v1/urls/recent/` | Auth-Key | recente kwaadaardige URL's, hoeveel online |
+| Feodo Tracker | `feodotracker.abuse.ch/downloads/ipblocklist_recommended.json` | Auth-Key | C2-servers van botnets |
+| Spamhaus DROP | `www.spamhaus.org/drop/drop_v4.json` | geen | netwerken op de DROP-lijst |
+| Tor-exits | `check.torproject.org/torbulkexitlist` | geen | exitnodes van Tor |
+
+- De Auth-Key van abuse.ch is gratis (auth.abuse.ch) en geldt voor alle drie hun feeds.
+- De homepage bewaart alleen tellers en de top-5, niet de lijsten zelf.
+- Staat je **publieke IP** op Feodo, Spamhaus DROP of de Tor-lijst, dan krijg je een rode melding (ntfy: urgent). Gaat
+  het er weer af, dan komt er een "opgelost".
+
 ## Firewall (ClusterForge, rol homepage)
 
 De homepage-CT's mogen alleen via 80/443 naar domein-aliassen. Deze hosts moeten in de alias staan (de lijst groeit
@@ -71,4 +88,9 @@ network:
     - tcp 443 naar api.greynoise.io            # 2. IP-reputatie
     - tcp 443 naar www.cisa.gov                # 3. CVE-radar
     - tcp 443 naar api.first.org               # 3. CVE-radar
+    - tcp 443 naar threatfox.abuse.ch          # 4. Dreigingsfeeds
+    - tcp 443 naar urlhaus-api.abuse.ch        # 4. Dreigingsfeeds
+    - tcp 443 naar feodotracker.abuse.ch       # 4. Dreigingsfeeds
+    - tcp 443 naar www.spamhaus.org            # 4. Dreigingsfeeds
+    - tcp 443 naar check.torproject.org        # 4. Dreigingsfeeds
 ```

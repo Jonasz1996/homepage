@@ -2064,6 +2064,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Blootstelling WAN')).toBeChecked()
   await expect(win.getByLabel('Plugin IP-reputatie')).toBeChecked()
   await expect(win.getByLabel('Plugin CVE-radar')).toBeChecked()
+  await expect(win.getByLabel('Plugin Dreigingsfeeds')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2213,6 +2214,25 @@ test('CVE-radar: actief misbruikte lekken voor je merken, met EPSS en NVD', asyn
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.unroute('**/api/cveradar')
+})
+
+test('dreigingsfeeds: tellers per feed en je eigen IP op een lijst', async () => {
+  // Plugin Dreigingsfeeds (Jonas, 2026-12-08). De feeds zijn hier niet bereikbaar: het antwoord nagebootst.
+  const now = new Date().toISOString()
+  const feed = (f, naam, data, extra = {}) => ({ feed: f, naam, uitleg: '', aan: true, sleutel_nodig: false, data, ts: now, verouderd: false, fout: null, fout_ts: null, ...extra })
+  await page.route('**/api/dreiging', (r) => r.fulfill({ json: { wan: '203.0.113.9', instellingen: { feeds: ['threatfox', 'spamhaus', 'tor'], melden: true, abusech_key: '' },
+    feeds: [feed('threatfox', 'ThreatFox', null, { fout: 'geen Auth-Key van abuse.ch ingesteld' }),
+      feed('spamhaus', 'Spamhaus DROP', { aantal: 1234, wan_erop: true }),
+      feed('tor', 'Tor-exits', { aantal: 1500, wan_erop: false }, { verouderd: true })] } }))
+  await page.goto('/?open=dreiging')
+  const win = page.getByRole('dialog', { name: 'dreigingsfeeds' })
+  await expect(win.getByText('Je publieke IP staat op deze lijst.')).toBeVisible()
+  await expect(win.getByText('geen Auth-Key van abuse.ch ingesteld')).toBeVisible()
+  await expect(win.getByText('1.234')).toBeVisible()
+  await expect(win.getByText('verouderd')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.unroute('**/api/dreiging')
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {

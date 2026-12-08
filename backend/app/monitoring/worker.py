@@ -55,6 +55,12 @@ async def _cve_round(db) -> None:
     await cveradar.worker_round(db)
 
 
+async def _feeds_round(db) -> None:
+    """Plugin Dreigingsfeeds: elke feed om de 6 uur (nagekeken elk half uur)."""
+    from ..routers import dreiging
+    await dreiging.worker_round(db)
+
+
 class Worker:
     def __init__(self, maker: async_sessionmaker) -> None:
         self.maker = maker
@@ -221,6 +227,7 @@ class Worker:
         await self.step("weekoverzicht", weekly_notification)
         await self.step("blootstelling WAN", _wan_round)
         await self.step("CVE-radar", _cve_round)
+        await self.step("dreigingsfeeds", _feeds_round)
 
     async def network(self, with_ip: bool) -> None:
         """Elke 2 minuten: WAN-gateways en tunnels; elke 5 minuten ook het publieke IP."""
