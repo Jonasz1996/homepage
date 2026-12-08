@@ -132,6 +132,8 @@ def test_welke_routes_van_buitenaf_uit_staan():
     "PUT /api/dreiging/settings": "acties",
     "PUT /api/bans/settings": "acties",
     "POST /api/bans/vernieuwen": "acties",
+        # Cloudservices per app (8/12): het statusadres van media en de sleutels.
+        "PUT /api/sleutels/settings": "acties", "POST /api/sleutels/vernieuwen": "acties",
         # Het thema uit cssthema: ook dat haalt de container op.
         "PUT /api/thema": "acties", "POST /api/thema/vernieuwen": "acties",
     }

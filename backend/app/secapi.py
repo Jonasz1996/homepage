@@ -140,12 +140,14 @@ async def record(db: AsyncSession, dienst: str, *, ok: bool, geldig: bool | None
 
 async def fetch(db: AsyncSession, dienst: str, url: str, *, headers: dict | None = None, params: dict | None = None,
                 timeout: float = TIMEOUT, as_text: bool = False, ok_status: tuple[int, ...] = (),
-                count: bool = True):
-    """GET naar een bron, met verbruik en veilige fouten. ok_status: statuscodes die geen fout zijn (bv. 404 =
+                count: bool = True, method: str = "GET"):
+    """GET (of HEAD: dan komen alleen de limietkoppen terug) naar een bron, met verbruik en veilige fouten. ok_status: statuscodes die geen fout zijn (bv. 404 =
     "niets bekend"); dan komt (status, None) terug."""
     try:
         async with make_client() as client:
-            r = await client.get(url, headers=headers or {}, params=params, timeout=timeout)
+            if method not in ("GET", "HEAD"):  # alleen lezen
+                raise ValueError(method)
+            r = await client.request(method, url, headers=headers or {}, params=params, timeout=timeout)
     except httpx.TimeoutException:
         if count:
             await record(db, dienst, ok=False, fout="time-out")
@@ -174,6 +176,8 @@ async def fetch(db: AsyncSession, dienst: str, url: str, *, headers: dict | None
         raise ApiFout(f"antwoord {r.status_code}")
     if count:
         await record(db, dienst, ok=True, limiet=limiet)
+    if method == "HEAD":
+        return r.status_code, limiet
     if as_text:
         return r.status_code, r.text
     try:

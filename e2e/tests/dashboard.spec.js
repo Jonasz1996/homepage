@@ -2286,9 +2286,22 @@ test('api-sleutels: gemaskeerd, geldig en verbruik tegenover het quotum', async 
         limiet: {}, laatst: new Date().toISOString(), laatst_ok: null, fout: 'sleutel geweigerd (403)', status: 'geweigerd' }],
     brave: null,
     apis: [{ id: 1, naam: 'Cloudflare', soort: 'cloudflared', categorie: 'cloud', sleutels: [{ naam: 'token', masker: '••••abcd' }],
-      geldig: true, verloopt: new Date(Date.now() + 200 * 86400000).toISOString(), nooit: false, fout: null, tokens: [], gecontroleerd: null }] } }))
+      geldig: true, verloopt: new Date(Date.now() + 200 * 86400000).toISOString(), nooit: false, fout: null, tokens: [], gecontroleerd: null }],
+    extra: {}, instellingen: { opensubtitles_url: '', brevo_quotum: 300, anthropic_budget_usd: 0, crowdsec_gedeeld: true, brevo_key: '', tmdb_key: '', anthropic_admin_key: '' },
+    per_app: [
+      { app: 'homepage', diensten: [{ id: 'brevo', naam: 'Brevo SMTP', apps: ['Mailrelay', 'homepage'], sleutel_soort: 'ja', status: 'niet ingesteld', tekst: 'sleutel of adres nog niet ingesteld', sleutel: '' }] },
+      { app: 'media', diensten: [{ id: 'opensubtitles', naam: 'OpenSubtitles', apps: ['media'], sleutel_soort: 'ja (in media)', status: 'ok',
+        tekst: 'nog 15 downloads vandaag', gebruikt: 5, quotum: 20, per: 'dag', over: 15 }] }] } }))
   await page.goto('/?open=sleutels')
   const win = page.getByRole('dialog', { name: 'api-sleutels en verbruik' })
+  // Cloudservices per app (8/12): eerst per app, met "niet ingesteld" zonder sleutel.
+  await expect(win.getByRole('heading', { name: /^media/ })).toBeVisible()
+  await expect(win.getByText('nog 15 downloads vandaag')).toBeVisible()
+  await expect(win.getByText('5 / 20 per dag')).toBeVisible()
+  await expect(win.getByText('niet ingesteld', { exact: true })).toBeVisible()
+  await win.getByRole('tab', { name: 'Instellingen' }).click()
+  await expect(win.getByText('Brevo API-sleutel (niet ingesteld)')).toBeVisible()
+  await win.getByRole('tab', { name: 'Details' }).click()
   await expect(win.getByText('9 / 10 per dag')).toBeVisible()
   await expect(win.getByText('••••5678')).toBeVisible()
   await expect(win.getByText('geweigerd', { exact: true })).toBeVisible()
