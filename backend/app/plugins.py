@@ -36,6 +36,8 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                   "kaartje Cloud in de widgetrij en Aandacht zodra een quotum of drempel bereikt is.", True),
     "zoeken": ("Zoeken", "Op het web zoeken via de homepage zelf, zoals Whoogle: DuckDuckGo, Brave, SearXNG en "
                "optioneel Google samen, zonder tracking of advertenties, met de resultaten in een eigen venster.", True),
+    "ntfy": ("Meldingen (ntfy)", "Meldingen via de centrale ntfy van het homelab (topic homepage): een kritieke dienst "
+             "plat meteen, en één samenvatting per dag. Server en token komen van ClusterForge.", True),
 }
 
 

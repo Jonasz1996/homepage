@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 274,
+    datum: '2026-12-07',
+    titel: 'Meldingen via de centrale ntfy (plugin)',
+    items: ['De ntfy-meldingen gaan nu standaard naar de centrale ntfy van het homelab (ClusterForge, cluster Mailrelay, topic homepage). ClusterForge kan server, topic en token zelf instellen (NTFY_URL, NTFY_TOKEN, NTFY_TOPIC); het token blijft verborgen. Nieuw: minimale prioriteit voor losse meldingen, hetzelfde probleem hoogstens één keer per uur, een opgelost-bericht, altijd een link naar het dashboard, en de knop Testmelding sturen. Aan/uit als plugin Meldingen (ntfy).'],
+    instellen: ['ClusterForge zet NTFY_TOKEN voor de homepage zodra het per-app-token er is. Tot dan: Instellingen → Meldingen (ntfy). Abonneer je in de ntfy-app op topic homepage.'],
+  },
+  {
     nr: 273,
     datum: '2026-12-07',
     titel: 'Zoeken: werkt ook als DuckDuckGo de server weigert',

@@ -202,6 +202,7 @@ async def known_secrets(db: AsyncSession, counts: Counter | None = None) -> list
     out.append(dec((await _value(db, "webpush")).get("private")) or "")
     nt = await _value(db, "ntfy")
     out.append(dec(nt.get("token")) or "")
+    out.append(os.environ.get("NTFY_TOKEN") or "")
     # Op een openbare server (ntfy.sh) is het topic zelf het geheim: wie het kent, leest mee.
     out.append(str(nt.get("topic") or ""))
     bc = await _value(db, "buitencheck")
