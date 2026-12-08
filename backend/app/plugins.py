@@ -50,6 +50,9 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                    "alarm bij een onbekende uitgever, en de vervaldatum van het domein (RDAP).", True),
     "bans": ("Actieve bans", "Hoeveel IP-adressen CrowdSec nu blokkeert (lokale API met een bouncer-sleutel, alleen lezen): "
              "per herkomst en scenario, met de nieuwste eigen bans.", True),
+    "sleutels": ("API-sleutels en verbruik", "Per dienst die de homepage gebruikt de sleutel (alleen de laatste 4 "
+                 "tekens), of hij geldig is, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum.",
+                 True),
 }
 
 

@@ -4,6 +4,13 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 281,
+    datum: '2026-12-08',
+    titel: 'API-sleutels en verbruik (plugin)',
+    items: ['Nieuwe plugin API-sleutels en verbruik (Infra): per dienst de sleutel (alleen de laatste 4 tekens), of hij geldig is, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum van de tokens in API-beheer (zoals Cloudflare). Een geweigerde sleutel, een bijna opgebruikt quotum of een token dat bijna verloopt, staat in het kaartje Beveiliging.'],
+    instellen: ['Niets: de plugin leest wat de andere plugins en de tokencontrole al bijhouden.'],
+  },
+  {
     nr: 280,
     datum: '2026-12-07',
     titel: 'Actieve bans (plugin)',

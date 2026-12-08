@@ -2067,6 +2067,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin Dreigingsfeeds')).toBeChecked()
   await expect(win.getByLabel('Plugin Certificaten en domein')).toBeChecked()
   await expect(win.getByLabel('Plugin Actieve bans')).toBeChecked()
+  await expect(win.getByLabel('Plugin API-sleutels en verbruik')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2271,6 +2272,30 @@ test('actieve bans: telling uit de CrowdSec LAPI', async () => {
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)
   await page.unroute('**/api/bans')
+})
+
+test('api-sleutels: gemaskeerd, geldig en verbruik tegenover het quotum', async () => {
+  // Plugin API-sleutels en verbruik (Jonas, 2026-12-08). Het overzicht nagebootst: de diensten zijn hier niet gebruikt.
+  await page.route('**/api/sleutels', (r) => r.fulfill({ json: {
+    diensten: [
+      { dienst: 'abuseipdb', naam: 'AbuseIPDB', plugin: 'ipreputatie', plugin_naam: 'IP-reputatie', aan: true, sleutel: '••••5678',
+        sleutel_nodig: true, sleutel_mogelijk: true, geldig: true, vandaag: 9, maand: 40, quotum: 10, per: 'dag', gebruikt: 9, over: 1,
+        limiet: {}, laatst: new Date().toISOString(), laatst_ok: new Date().toISOString(), fout: null, status: 'ok' },
+      { dienst: 'crowdsec-cti', naam: 'CrowdSec CTI', plugin: 'ipreputatie', plugin_naam: 'IP-reputatie', aan: true, sleutel: '••••1234',
+        sleutel_nodig: true, sleutel_mogelijk: true, geldig: false, vandaag: 1, maand: 1, quotum: 30, per: 'maand', gebruikt: 1, over: 29,
+        limiet: {}, laatst: new Date().toISOString(), laatst_ok: null, fout: 'sleutel geweigerd (403)', status: 'geweigerd' }],
+    brave: null,
+    apis: [{ id: 1, naam: 'Cloudflare', soort: 'cloudflared', categorie: 'cloud', sleutels: [{ naam: 'token', masker: '••••abcd' }],
+      geldig: true, verloopt: new Date(Date.now() + 200 * 86400000).toISOString(), nooit: false, fout: null, tokens: [], gecontroleerd: null }] } }))
+  await page.goto('/?open=sleutels')
+  const win = page.getByRole('dialog', { name: 'api-sleutels en verbruik' })
+  await expect(win.getByText('9 / 10 per dag')).toBeVisible()
+  await expect(win.getByText('••••5678')).toBeVisible()
+  await expect(win.getByText('geweigerd', { exact: true })).toBeVisible()
+  await expect(win.getByText('••••abcd')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+  await page.unroute('**/api/sleutels')
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {
