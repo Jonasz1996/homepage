@@ -35,12 +35,12 @@ async def test_nachtrust_alleen_rood(authed):
     await _notify(title="Plex weer gewoon", level="ok", source="monitor", service_id=plex, key=f"svc{plex}",
                   recovers="warn")
     await _run(fake, now)
-    assert [m["title"] for m in fake.sent] == ["NAS down"]
+    assert [m["title"] for m in fake.sent] == ["Homepage: NAS down"]
     # Zonder nachtrust komt oranje wel meteen.
     await _enable(authed)
     await _notify(title="Plex weer traag", level="warn", source="monitor", service_id=plex, key=f"svc{plex}b")
     await _run(fake, now)
-    assert fake.sent[-1]["title"] == "Plex weer traag"
+    assert fake.sent[-1]["title"] == "Homepage: Plex weer traag"
 
 
 async def test_nachtrust_validatie(authed):

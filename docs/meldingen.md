@@ -6,7 +6,7 @@ Het dashboard meldt dingen langs drie wegen. Je kan ze los of samen gebruiken.
 |---|---|---|---|
 | 🔔 | **Meldingencentrum**, de bel in de titelbalk | alles, altijd | niets: staat altijd aan |
 | 📱 | **Web push** op je gsm of browser | meteen, vanaf het niveau dat je per toestel kiest | Instellingen → Meldingen op je gsm |
-| ✉ | **ntfy** (je eigen ntfy-server) | één samenvatting per dag, en kritieke diensten meteen | Instellingen → ntfy-samenvatting |
+| ✉ | **ntfy** (de centrale ntfy van het homelab, plugin) | één samenvatting per dag, en kritieke diensten meteen | Instellingen → Meldingen (ntfy) |
 
 Wat er **nu** mis is, staat niet in de meldingen maar onder **! Aandacht**. De meldingen zijn wat er gebeurde. De
 **tijdlijn** is het archief.
@@ -54,8 +54,23 @@ Wat altijd komt, ongeacht het niveau:
 
 ## ntfy
 
-1. **Instellingen → ntfy-samenvatting**: adres van je ntfy-server (standaard `http://192.168.105.172:8093`), topic
-   (standaard `jonas-alerts`) en eventueel een token. Het token komt nooit terug naar de browser.
+Plugin **Meldingen (ntfy)** (aan/uit onder Instellingen → Huisstijl). Sinds 8/12/2026 draait ntfy centraal via
+ClusterForge (cluster Mailrelay, VIP `192.168.109.10`, topic `homepage`); de oude server `192.168.105.172:8093`
+(topic `jonas-alerts`) wordt uitgefaseerd en het venster waarschuwt als die nog ingesteld staat.
+
+**Via ClusterForge (normaal).** ClusterForge zet in de omgeving van `cf-homepage-api` en `cf-homepage-worker`:
+
+| Variabele | Standaard | |
+|---|---|---|
+| `NTFY_URL` | `http://192.168.109.10` | het interne VIP-adres, zodat melden werkt als NPM of Cloudflare plat ligt |
+| `NTFY_TOKEN` | leeg | het token van gebruiker `app-homepage` (alleen schrijven op `homepage` en `homepage-*`); leeg = melden uit |
+| `NTFY_TOPIC` | `homepage` | |
+
+Staat `NTFY_TOKEN` er, dan gaan die voor op wat in het venster staat; server, topic en token zijn daar dan niet te
+wijzigen, en het token komt nooit in de database, de browser of de logs. Uitzetten kan wel in het venster.
+
+1. **Instellingen → Meldingen (ntfy)**: zonder ClusterForge vul je hier server, topic en token zelf in. Het token wordt
+   versleuteld bewaard en komt nooit terug naar de browser. **Testmelding sturen** toont meteen of het aankomt.
 2. Kies het **uur** van de samenvatting (Brusselse tijd) en vanaf welk **niveau** iets erin komt.
 3. Noem diensten **kritiek** in de lijst eronder. Een storing van een kritieke dienst (en het herstel) komt meteen,
    niet pas in de samenvatting. Of per tegel: **✎ bewerken → Monitoring → Melden: ook meteen via ntfy**.
@@ -64,12 +79,21 @@ Verder:
 
 - **Beveiligingsmeldingen meteen** (aanmeldingen, iets dat stilgelegd werd): standaard aan.
 - **Ook een bericht op een rustige dag**: standaard uit. Zonder meldingen stuurt het dan niets.
+- **Meteen (minimale prioriteit)**: storing = `urgent` (5), waarschuwing = `high` (4), opgelost = `default` (3). Kies
+  je *high en hoger* of *alleen urgent*, dan wacht de rest op de samenvatting. Het herstel komt altijd als het probleem
+  zelf verstuurd werd.
+- **Ontdubbelen**: hetzelfde probleem komt hoogstens één keer per uur (een flappende dienst stuurt niet elke minuut);
+  wordt het erger (oranje → rood), dan wel meteen. Daarna komt "opgelost" één keer.
+- Elke melding heeft een **link** naar het dashboard (de melding zelf of het meldingencentrum): je eigen link, of het
+  adres waarop je het dashboard opende toen je Bewaren of Testmelding sturen koos. Titels beginnen met "Homepage:".
 - **Nachtrust** (bv. 23:00 tot 7:00, Brusselse tijd): dan komt alleen wat rood is (een storing en het herstel ervan)
   meteen; oranje (traag, twijfel, beveiliging in het oranje) wacht op de samenvatting. Standaard geen.
 - De samenvatting vat per storing samen ("NAS down 14:02, hersteld 14:20"), ook wat al meteen verstuurd werd.
-- Lukt versturen niet, dan probeert de worker opnieuw. Een kritieke melding die te lang niet weg raakte, komt alleen
-  nog in de samenvatting.
-- Laat OPNsense uitgaand verkeer niet zomaar door, laat dan de container naar je ntfy-server.
+- ntfy plat of geen token: de homepage werkt gewoon verder. De worker wacht hoogstens 5 seconden en probeert later
+  opnieuw (30 s, 2 min, 10 min, 30 min); niets gaat verloren. Een kritieke melding die 6 uur niet weg raakte, komt
+  alleen nog in de samenvatting.
+- Firewall: elk privé-VLAN mag al naar `192.168.109.10` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar
+  192.168.109.10 (ntfy)*). Abonneer je in de ntfy-app op topic `homepage` (server `https://ntfy.jbogaert.be`).
 
 ---
 

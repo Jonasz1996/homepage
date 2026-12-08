@@ -2060,6 +2060,7 @@ test('huisstijl: accentkleur uit het palet, live en na herladen', async () => {
   await expect(win.getByLabel('Plugin App installeren')).toBeChecked()
   await expect(win.getByLabel('Plugin Cloud-apps')).toBeChecked()
   await expect(win.getByLabel('Plugin Zoeken')).toBeChecked()
+  await expect(win.getByLabel('Plugin Meldingen (ntfy)')).toBeChecked()
   const accent = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--accent').trim())
   await win.getByRole('button', { name: 'kleur #1e90ff' }).click()
   // Live voorbeeld: meteen op het dashboard, nog niet bewaard.
@@ -2124,6 +2125,24 @@ test('webzoeken: eigen zoekbalk opent de zoekmachine in een nieuw tabblad', asyn
   expect(await page.evaluate(() => window.__opened)).toEqual(['https://duckduckgo.com/?q=proxmox%20backup'])
   await expect(veld).toHaveValue('')
   await metZoeken()
+})
+
+test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
+  // Plugin ntfy (Jonas, 2026-12-08): de centrale ntfy van ClusterForge, topic homepage.
+  await page.goto('/?open=ntfy')
+  const win = page.getByRole('dialog', { name: 'ntfy' })
+  await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.109.10')
+  await expect(win.locator('#nt-topic')).toHaveValue('homepage')
+  await win.locator('#nt-prio').selectOption('5')
+  await win.getByRole('button', { name: 'Bewaren' }).click()
+  await expect(win.getByText('Bewaard.')).toBeVisible()
+  await expect(win.locator('#nt-prio')).toHaveValue('5')
+  await expect(win.getByRole('button', { name: 'Testmelding sturen' })).toBeEnabled()
+  await win.locator('#nt-prio').selectOption('3')
+  await win.getByRole('button', { name: 'Bewaren' }).click()
+  await expect(win.getByText('Bewaard.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
 })
 
 test('zoeken: Whoogle in de homepage, resultaten in een eigen venster', async () => {

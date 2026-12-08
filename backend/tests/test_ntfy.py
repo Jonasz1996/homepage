@@ -83,7 +83,9 @@ def _at(hour: int, day: int = 0) -> datetime:
 async def test_settings_hide_token_and_validate(authed):
     r = await authed.get("/api/ntfy")
     assert r.json()["aan"] is False and r.json()["token"] is False
-    assert r.json()["url"] == "http://192.168.105.172:8093" and r.json()["topic"] == "jonas-alerts"
+    # 8/12: de centrale ntfy van ClusterForge (cluster Mailrelay), topic homepage.
+    assert r.json()["url"] == "http://192.168.109.10" and r.json()["topic"] == "homepage"
+    assert r.json()["bron"] == "eigen" and r.json()["oude_server"] is False
     out = await _enable(authed)
     assert out["token"] is True and "tk_geheim" not in json.dumps(out)
     assert decrypt((await _state())["token"]) == "tk_geheim"
@@ -120,13 +122,13 @@ async def test_critical_now_rest_in_digest(authed):
     await _notify(title="NAS down", level="err", source="monitor", service_id=nas, key=f"svc{nas}")
     await _notify(title="Plex down", level="err", source="monitor", service_id=plex, key=f"svc{plex}")
     await _run(fake, morning)
-    assert [m["title"] for m in fake.sent] == ["NAS down"]
-    assert fake.sent[0]["priority"] == 5 and fake.sent[0]["topic"] == "homelab_123"
+    assert [m["title"] for m in fake.sent] == ["Homepage: NAS down"]
+    assert fake.sent[0]["priority"] == 5 and "homepage" in fake.sent[0]["tags"] and fake.sent[0]["topic"] == "homelab_123"
     assert fake.headers[0]["authorization"] == "Bearer tk_geheim"
     await _notify(title="NAS weer bereikbaar", level="ok", source="monitor", service_id=nas, key=f"svc{nas}",
                   recovers="err")
     await _run(fake, morning)
-    assert fake.sent[-1]["title"] == "NAS weer bereikbaar"
+    assert fake.sent[-1]["title"] == "Homepage: NAS weer bereikbaar" and fake.sent[-1]["priority"] == 3
     # De volgende ochtend om 8 uur: één samenvatting met alles, ook de kritieke.
     fake.sent.clear()
     await _run(fake, _at(8, day=1))
@@ -168,7 +170,7 @@ async def test_failure_retries_without_losing(authed):
     assert len(down.sent) == 1
     up = FakeNtfy()
     await _run(up, t + timedelta(seconds=60))
-    assert [m["title"] for m in up.sent] == ["NAS down"]
+    assert [m["title"] for m in up.sent] == ["Homepage: NAS down"]
     assert (await _state())["laatste_fout"] is None
 
 
@@ -182,7 +184,7 @@ async def test_flood_is_capped(authed):
         await _notify(title=f"NAS probleem {i}", level="warn", source="monitor", service_id=nas)
     await _run(fake)
     assert len(fake.sent) == ntfy.MEETEN_MAX
-    assert fake.sent[-1]["title"] == f"{9 - (ntfy.MEETEN_MAX - 1)} kritieke meldingen meer"
+    assert fake.sent[-1]["title"] == f"Homepage: {9 - (ntfy.MEETEN_MAX - 1)} kritieke meldingen meer"
 
 
 async def test_security_now(authed):
@@ -191,7 +193,7 @@ async def test_security_now(authed):
     await _run(fake)
     await _notify(title="Check gepauzeerd", level="warn", source="auth")
     await _run(fake)
-    assert [m["title"] for m in fake.sent] == ["Check gepauzeerd"]
+    assert [m["title"] for m in fake.sent] == ["Homepage: Check gepauzeerd"]
 
 
 async def test_test_button(authed, monkeypatch):
@@ -199,7 +201,9 @@ async def test_test_button(authed, monkeypatch):
     fake = FakeNtfy()
     monkeypatch.setattr(ntfy_router, "make_client", fake.client)
     r = await authed.post("/api/ntfy/test")
-    assert r.status_code == 200 and fake.sent[0]["title"] == "Testbericht van de homepage"
+    assert r.status_code == 200 and fake.sent[0]["title"] == "Homepage: testmelding"
+    # Zonder eigen link: het adres waarop je het dashboard opende.
+    assert fake.sent[0]["click"] == "http://test/?open=notifications"
     r = await authed.post("/api/ntfy/voorbeeld")
     assert r.status_code == 200 and "(voorbeeld)" in fake.sent[1]["title"]
     bad = FakeNtfy(status=403)
@@ -232,3 +236,92 @@ async def test_auth_header(token, expect):
     async with fake.client() as c:
         err = await ntfy.publish(c, {"url": "https://n.example", "topic": "t", "token": encrypt(token)}, "x", "y")
     assert err is None and fake.headers[0]["authorization"].startswith(expect)
+
+
+async def test_dubbel_hoogstens_een_keer_per_uur(authed):
+    """Handleiding ntfy (8/12): hetzelfde probleem hoogstens 1x per uur, erger wel meteen, en opgelost als het verstuurd werd."""
+    nas, _ = await _services()
+    await authed.put("/api/ntfy/kritiek", json={"service_id": nas, "kritiek": True})
+    await _enable(authed)
+    fake = FakeNtfy()
+    t = datetime.now(timezone.utc)
+    await _run(fake, t)
+    k = f"svc{nas}"
+    await _notify(title="NAS traag", level="warn", source="monitor", service_id=nas, key=k)
+    await _run(fake, t)
+    await _notify(title="NAS weer ok", level="ok", source="monitor", service_id=nas, key=k, recovers="warn")
+    await _run(fake, t + timedelta(minutes=1))
+    # Flappert: binnen het uur opnieuw traag (niet), en dat herstel ook niet.
+    await _notify(title="NAS traag", level="warn", source="monitor", service_id=nas, key=k)
+    await _run(fake, t + timedelta(minutes=10))
+    await _notify(title="NAS weer ok", level="ok", source="monitor", service_id=nas, key=k, recovers="warn")
+    await _run(fake, t + timedelta(minutes=11))
+    # Erger (rood) wel meteen; na een uur ook oranje weer.
+    await _notify(title="NAS down", level="err", source="monitor", service_id=nas, key=k)
+    await _run(fake, t + timedelta(minutes=20))
+    await _notify(title="NAS weer ok", level="ok", source="monitor", service_id=nas, key=k, recovers="err")
+    await _run(fake, t + timedelta(minutes=21))
+    await _notify(title="NAS traag", level="warn", source="monitor", service_id=nas, key=k)
+    await _run(fake, t + timedelta(minutes=90))
+    assert [m["title"] for m in fake.sent] == ["Homepage: NAS traag", "Homepage: NAS weer ok", "Homepage: NAS down",
+                                               "Homepage: NAS weer ok", "Homepage: NAS traag"]
+
+
+async def test_minimale_prioriteit(authed):
+    nas, _ = await _services()
+    await authed.put("/api/ntfy/kritiek", json={"service_id": nas, "kritiek": True})
+    out = await _enable(authed, min_prio=5)
+    assert out["min_prio"] == 5
+    fake = FakeNtfy()
+    await _run(fake)
+    await _notify(title="NAS traag", level="warn", source="monitor", service_id=nas, key="a")
+    await _notify(title="NAS down", level="err", source="monitor", service_id=nas, key="b")
+    await _run(fake)
+    await _notify(title="NAS weer ok", level="ok", source="monitor", service_id=nas, key="a", recovers="warn")
+    await _notify(title="NAS weer bereikbaar", level="ok", source="monitor", service_id=nas, key="b", recovers="err")
+    await _run(fake)
+    # Oranje wacht op de samenvatting (en zijn herstel ook); het herstel van wat verstuurd werd komt wel.
+    assert [m["title"] for m in fake.sent] == ["Homepage: NAS down", "Homepage: NAS weer bereikbaar"]
+    assert (await authed.put("/api/ntfy", json={"aan": True, "url": "https://ntfy.example", "topic": "t",
+                                                 "min_prio": 2})).status_code == 422
+
+
+async def test_clusterforge_omgeving(authed, monkeypatch):
+    """ClusterForge zet NTFY_URL/NTFY_TOKEN/NTFY_TOPIC: die gaan voor, het token komt nooit in de database of terug."""
+    nas, _ = await _services()
+    await authed.put("/api/ntfy/kritiek", json={"service_id": nas, "kritiek": True})
+    monkeypatch.setenv("NTFY_TOKEN", "tk_vancf")
+    monkeypatch.setenv("NTFY_URL", "")
+    monkeypatch.delenv("NTFY_TOPIC", raising=False)
+    out = (await authed.get("/api/ntfy")).json()
+    assert out["bron"] == "clusterforge" and out["aan"] is True and out["token"] is True
+    assert out["url"] == "http://192.168.109.10" and out["topic"] == "homepage" and "tk_vancf" not in json.dumps(out)
+    fake = FakeNtfy()
+    await _run(fake)
+    await _notify(title="NAS down", level="err", source="monitor", service_id=nas, key="a")
+    await _run(fake)
+    assert [m["topic"] for m in fake.sent] == ["homepage"]
+    assert fake.headers[0]["authorization"] == "Bearer tk_vancf"
+    # Server en topic uit het venster tellen niet; uitzetten wel.
+    r = await authed.put("/api/ntfy", json={"aan": False, "url": "https://elders.example", "topic": "x"})
+    assert r.status_code == 200 and r.json()["aan"] is False and r.json()["url"] == "http://192.168.109.10"
+    st = await _state()
+    assert "tk_vancf" not in json.dumps(st)
+    await _notify(title="NAS down", level="err", source="monitor", service_id=nas, key="c")
+    await _run(fake)
+    assert len(fake.sent) == 1
+    monkeypatch.setenv("NTFY_TOKEN", "")
+    assert (await authed.get("/api/ntfy")).json()["bron"] == "eigen"
+
+
+async def test_plugin_uit(authed):
+    nas, _ = await _services()
+    await authed.put("/api/ntfy/kritiek", json={"service_id": nas, "kritiek": True})
+    await _enable(authed)
+    fake = FakeNtfy()
+    await _run(fake)
+    assert (await authed.put("/api/plugins/ntfy", json={"aan": False})).status_code == 200
+    assert (await authed.get("/api/ntfy")).status_code == 404
+    await _notify(title="NAS down", level="err", source="monitor", service_id=nas, key="a")
+    await _run(fake)
+    assert fake.sent == []

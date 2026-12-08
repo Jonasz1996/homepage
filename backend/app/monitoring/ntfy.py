@@ -9,11 +9,19 @@ De instellingen staan in app_state 'ntfy' (het token versleuteld). Een dienst is
 - dagelijks op het ingestelde uur (Brusselse tijd): één bericht met alles sinds de vorige samenvatting, per storing
   samengevat ("NAS down 14:02, hersteld 14:20"), ook wat al meteen verstuurd werd.
 
+Plugin "ntfy" (Jonas, 2026-12-08): ntfy draait nu centraal via ClusterForge (cluster Mailrelay, VIP 192.168.109.10,
+topic "homepage"). ClusterForge zet NTFY_URL, NTFY_TOKEN en NTFY_TOPIC in de omgeving; staan die er, dan gaan ze voor
+op wat in het venster staat (een leeg NTFY_TOKEN = melden uit zolang je niets zelf instelt). Regels uit de handleiding:
+hoogstens 5 seconden wachten op ntfy en nooit een taak laten falen op een melding (mislukt = later opnieuw, de cursor
+blijft staan); urgent = dienst plat, high = vandaag bekijken, default = ter info, de rest in de samenvatting; hetzelfde
+probleem hoogstens één keer per uur, met een melding als het opgelost is; altijd een Click-link naar het dashboard.
+
 Alles gaat via JSON-publiceren (POST naar de server met topic in de body), zodat titels met é of emoji gewoon werken.
 Twee workers tegelijk (een cluster van homepages op één database): een advisory lock zorgt dat er maar één verstuurt.
 """
 
 import logging
+import os
 import re
 import zlib
 from collections import OrderedDict
@@ -32,14 +40,19 @@ from .push import TZ
 log = logging.getLogger("homepage.ntfy")
 
 STATE_KEY = "ntfy"
-# Jonas' eigen ntfy-server, zoals de rest van het homelab (aanpasbaar in het venster).
-DEFAULT_URL = "http://192.168.105.172:8093"
-DEFAULT_TOPIC = "jonas-alerts"
+# De centrale ntfy van het homelab (ClusterForge, cluster Mailrelay): het interne VIP-adres, zodat melden blijft werken
+# als NPM of Cloudflare plat ligt. De oude server wordt uitgefaseerd.
+DEFAULT_URL = "http://192.168.109.10"
+DEFAULT_TOPIC = "homepage"
+OLD_URL = "http://192.168.105.172:8093"
 LEVELS = {"info": 0, "warn": 1, "err": 2}
+# min_prio: losse meldingen met een lagere prioriteit wachten op de samenvatting (3 = default, 4 = high, 5 = urgent).
 DEFAULT = {"aan": False, "url": DEFAULT_URL, "topic": DEFAULT_TOPIC, "uur": 8, "niveau": "warn", "rustig": False,
-           "beveiliging": True, "link": "", "nacht_van": None, "nacht_tot": None}
+           "beveiliging": True, "link": "", "nacht_van": None, "nacht_tot": None, "min_prio": 3}
 TOPIC_RE = re.compile(r"^[-_A-Za-z0-9]{1,64}$")
-TIMEOUT = 10.0
+TIMEOUT = 5.0
+# Hetzelfde probleem hoogstens één keer per uur.
+DEDUP = timedelta(hours=1)
 # Een kritieke melding die zo lang niet verstuurd raakte, komt alleen nog in de samenvatting.
 MEETEN_KEEP = timedelta(hours=6)
 BACKOFF = (30, 120, 600, 1800)
@@ -68,8 +81,24 @@ def _dhm(dt: datetime) -> str:
     return _aware(dt).astimezone(TZ).strftime("%d/%m %H:%M")
 
 
+def from_env() -> dict | None:
+    """NTFY_URL, NTFY_TOKEN en NTFY_TOPIC van ClusterForge. Geen token = niet via de omgeving ingesteld."""
+    token = (os.environ.get("NTFY_TOKEN") or "").strip()
+    if not token:
+        return None
+    url = (os.environ.get("NTFY_URL") or "").strip().rstrip("/") or DEFAULT_URL
+    topic = (os.environ.get("NTFY_TOPIC") or "").strip() or DEFAULT_TOPIC
+    return {"url": url, "topic": topic, "token": token}
+
+
 def settings(value: dict | None) -> dict:
-    return {**DEFAULT, **(value or {})}
+    cfg = {**DEFAULT, **(value or {})}
+    env = from_env()
+    cfg["bron"] = "clusterforge" if env else "eigen"
+    if env:
+        # Via ClusterForge: aan, tenzij je het in het venster uitzette. Het token blijft in de omgeving.
+        cfg.update(url=env["url"], topic=env["topic"], _token=env["token"], aan=not (value or {}).get("env_uit"))
+    return cfg
 
 
 def url_ok(url: str) -> bool:
@@ -105,8 +134,8 @@ async def publish(client: httpx.AsyncClient, cfg: dict, title: str, message: str
     """Eén bericht naar ntfy. Geeft de fout terug, of None als het aankwam."""
     if not cfg.get("topic") or not url_ok(cfg.get("url") or ""):
         return "ntfy is niet ingesteld (server en topic)"
-    token = None
-    if cfg.get("token"):
+    token = cfg.get("_token")
+    if not token and cfg.get("token"):
         try:
             token = decrypt(cfg["token"])
         except Exception:  # noqa: BLE001 - sleutel gewisseld
@@ -127,7 +156,8 @@ async def publish(client: httpx.AsyncClient, cfg: dict, title: str, message: str
 
 
 def _click(cfg: dict, n_id: int | None = None) -> str | None:
-    base = (cfg.get("link") or "").rstrip("/")
+    # Zelf ingevuld, anders het adres waarop je het dashboard laatst opende (bij Bewaren of Testmelding).
+    base = (cfg.get("link") or cfg.get("link_auto") or "").rstrip("/")
     if not base or not url_ok(base):
         return None
     return f"{base}/?open=melding&n={n_id}" if n_id else f"{base}/?open=notifications"
@@ -160,6 +190,42 @@ def wants_now(n, critical: set[int], cfg: dict, now: datetime | None = None) -> 
     return n.level == "ok" and bool(n.recovers or n.push_key)
 
 
+def _prio(n) -> int:
+    """urgent (5) = storing, high (4) = waarschuwing, default (3) = opgelost of ter info."""
+    return {"err": 5, "warn": 4}.get(n.level, 3)
+
+
+def _title(title: str) -> str:
+    return title if title.lower().startswith("homepage") else f"Homepage: {title}"
+
+
+def _wanted(n, cfg: dict, sent: dict, now: datetime) -> bool:
+    """Minimale prioriteit en ontdubbelen. sent[sleutel] = {lvl: zwaarste verstuurde probleem, p: wanneer, last: wat
+    het laatst verstuurd werd}. Een herstel komt als het probleem verstuurd werd (ook onder de minimale prioriteit)."""
+    key = n.push_key
+    rec = sent.get(key) if key else None
+    if n.level == "ok":
+        if rec is not None:
+            return rec["last"] != "ok"
+        return _prio(n) >= int(cfg.get("min_prio") or 3)
+    if _prio(n) < int(cfg.get("min_prio") or 3):
+        return False
+    # Binnen het uur alleen nog als het erger werd (oranje → rood).
+    return rec is None or now - datetime.fromisoformat(rec["p"]) >= DEDUP \
+        or LEVELS.get(n.level, 0) > LEVELS.get(rec["lvl"], 0)
+
+
+def _remember(n, sent: dict, now: datetime) -> None:
+    if not n.push_key:
+        return
+    rec = sent.get(n.push_key)
+    if n.level == "ok":
+        if rec is not None:
+            rec["last"] = "ok"
+        return
+    sent[n.push_key] = {"lvl": n.level, "p": now.isoformat(), "last": n.level}
+
+
 async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: AppState,
                     now: datetime) -> None:
     value = st.value
@@ -178,30 +244,36 @@ async def _send_now(db: AsyncSession, client: httpx.AsyncClient, cfg: dict, st: 
     for n in picked:
         newest.pop(n.push_key or f"n{n.id}", None)
         newest[n.push_key or f"n{n.id}"] = n
-    todo = list(newest.values())
+    sent = {k: v for k, v in (value.get("verstuurd") or {}).items()
+            if now - datetime.fromisoformat(v["p"]) < timedelta(hours=24)}
+    todo = [n for n in newest.values() if _wanted(n, cfg, sent, now)]
     rest: list = []
     if len(todo) > MEETEN_MAX:
         rest, todo = todo[:len(todo) - (MEETEN_MAX - 1)], todo[len(todo) - (MEETEN_MAX - 1):]
     error = None
     for n in todo:
-        prio = {"err": 5, "warn": 4}.get(n.level, 3)
-        error = await publish(client, cfg, n.title, n.body or "", priority=prio, tags=TAGS.get(n.level),
-                              click=_click(cfg, n.id))
+        error = await publish(client, cfg, _title(n.title), n.body or "", priority=_prio(n),
+                              tags=[*TAGS.get(n.level, []), "homepage"], click=_click(cfg, n.id))
         if error:
             break
+        _remember(n, sent, now)
     if not error and rest:
         worst = max((n.level for n in rest), key=lambda lv: LEVELS.get(lv, -1))
         lines = "\n".join(f"{ICON.get(n.level, '•')} {n.title}" for n in rest[-10:])
-        error = await publish(client, cfg, f"{len(rest)} kritieke meldingen meer", lines,
-                              priority={"err": 5, "warn": 4}.get(worst, 3), tags=TAGS.get(worst), click=_click(cfg))
+        error = await publish(client, cfg, f"Homepage: {len(rest)} kritieke meldingen meer", lines,
+                              priority={"err": 5, "warn": 4}.get(worst, 3), tags=[*TAGS.get(worst, []), "homepage"],
+                              click=_click(cfg))
+        if not error:
+            for n in rest:
+                _remember(n, sent, now)
     if error:
         attempts = int(value.get("meteen_pogingen") or 0) + 1
         wait = BACKOFF[min(attempts, len(BACKOFF)) - 1]
-        st.value = {**value, "meteen_pogingen": attempts, "laatste_fout": error,
+        st.value = {**value, "verstuurd": sent, "meteen_pogingen": attempts, "laatste_fout": error,
                     "laatste_fout_op": now.isoformat(),
                     "meteen_opnieuw": (now + timedelta(seconds=wait)).isoformat()}
         return
-    st.value = {**value, "cursor_meteen": rows[-1].id, "meteen_pogingen": 0, "meteen_opnieuw": None,
+    st.value = {**value, "verstuurd": sent, "cursor_meteen": rows[-1].id, "meteen_pogingen": 0, "meteen_opnieuw": None,
                 **({"laatst_ok": now.isoformat(), "laatste_fout": None} if todo else {})}
 
 
@@ -340,15 +412,19 @@ async def start_cursors(db: AsyncSession, value: dict, now: datetime) -> dict:
 
 async def run_ntfy(db: AsyncSession, client: httpx.AsyncClient, now: datetime | None = None) -> None:
     """Meteen-berichten en, als het tijd is, de samenvatting. Commit zelf."""
+    from .. import plugins
+
     st = await db.get(AppState, STATE_KEY)
-    if st is None or not (st.value or {}).get("aan"):
+    if not settings(st.value if st else None).get("aan") or not await plugins.enabled(db, "ntfy"):
         return
+    if st is None:
+        st = await state(db)
     if db.bind.dialect.name == "postgresql":
         got = (await db.execute(text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": LOCK})).scalar()
         if not got:
             return
         st = await db.get(AppState, STATE_KEY, populate_existing=True)
-        if st is None or not (st.value or {}).get("aan"):
+        if st is None or not settings(st.value).get("aan"):
             await db.commit()
             return
     now = now or datetime.now(timezone.utc)

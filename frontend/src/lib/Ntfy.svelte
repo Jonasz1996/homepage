@@ -3,10 +3,12 @@
   import { api } from './api.js'
   import Modal from './Modal.svelte'
 
-  // Instellingen → ntfy: één samenvatting per dag van alle meldingen, en meteen een bericht voor de diensten die je
-  // kritiek noemt. Het meldingencentrum en de web push op je gsm blijven gewoon werken.
+  // Instellingen → Meldingen (ntfy), plugin ntfy: één samenvatting per dag van alle meldingen, en meteen een bericht voor
+  // de diensten die je kritiek noemt. Het meldingencentrum en de web push op je gsm blijven gewoon werken. Zet
+  // ClusterForge NTFY_URL/NTFY_TOKEN/NTFY_TOPIC, dan staan server, topic en token vast (cfg.bron === 'clusterforge').
   let { onclose } = $props()
 
+  const PRIOS = { 3: 'default en hoger (ook waarschuwingen)', 4: 'high en hoger', 5: 'alleen urgent (dienst plat)' }
   const NIVEAUS = { err: 'alleen storingen', warn: 'storingen en waarschuwingen', info: 'alles, ook info' }
 
   let cfg = $state(null)
@@ -18,8 +20,14 @@
   let zoek = $state('')
   let alleenKritiek = $state(false)
 
+  // Sluiten vraagt alleen iets als er echt iets niet bewaard is (de kritieke diensten bewaren meteen).
+  const FIELDS = ['aan', 'url', 'topic', 'uur', 'niveau', 'rustig', 'beveiliging', 'link', 'nacht_van', 'nacht_tot', 'min_prio']
+  const snap = (c) => JSON.stringify(FIELDS.map((k) => (c?.[k] == null ? null : String(c[k]))))
+  let saved = ''
+  const unsaved = () => !!cfg && (snap(cfg) !== saved || !!token.trim() || wisToken)
+
   onMount(async () => {
-    try { cfg = await api('/ntfy') } catch (e) { error = e.message }
+    try { cfg = await api('/ntfy'); saved = snap(cfg) } catch (e) { error = e.message }
   })
 
   async function run(fn, done = '') {
@@ -35,17 +43,18 @@
   }
 
   const bewaar = () => run(async () => {
-    const { aan, url, topic, uur, niveau, rustig, beveiliging, link, nacht_van, nacht_tot } = cfg
+    const { aan, url, topic, uur, niveau, rustig, beveiliging, link, nacht_van, nacht_tot, min_prio } = cfg
     const nacht = (v) => (v === '' || v == null ? null : +v)
     const body = { aan, url: url.trim(), topic: topic.trim(), uur: +uur, niveau, rustig, beveiliging, link: link.trim(),
-                   nacht_van: nacht(nacht_van), nacht_tot: nacht(nacht_tot) }
+                   nacht_van: nacht(nacht_van), nacht_tot: nacht(nacht_tot), min_prio: +min_prio }
     if (token.trim()) body.token = token.trim()
     else if (wisToken) body.token = ''
     cfg = await api('/ntfy', { method: 'PUT', body })
+    saved = snap(cfg)
     token = ''; wisToken = false
   }, 'Bewaard.')
 
-  const test = () => run(() => api('/ntfy/test', { method: 'POST' }), 'Testbericht verstuurd: kijk in de ntfy-app.')
+  const test = () => run(() => api('/ntfy/test', { method: 'POST' }), 'Testmelding verstuurd: kijk in de ntfy-app.')
   const voorbeeld = () => run(() => api('/ntfy/voorbeeld', { method: 'POST' }),
     'Samenvatting van de voorbije 24 uur verstuurd (als voorbeeld).')
 
@@ -68,23 +77,30 @@
   const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 </script>
 
-<Modal title="ntfy" {onclose}>
+<Modal title="ntfy" {onclose} guard={unsaved}>
   <p class="hint">Eén bericht per dag met alles wat er gebeurde, in de ntfy-app op je gsm. Voor de diensten die je
     hieronder kritiek noemt, komt een storing (en het herstel) meteen. Het meldingencentrum en de web push blijven.</p>
 
   {#if cfg}
     <label class="chk"><input type="checkbox" bind:checked={cfg.aan} /> ntfy gebruiken</label>
 
-    <label class="lbl" for="nt-url">server</label>
-    <input id="nt-url" type="url" placeholder="http://192.168.105.172:8093" bind:value={cfg.url} />
-    <label class="lbl" for="nt-topic">topic</label>
-    <input id="nt-topic" placeholder="jonas-alerts" bind:value={cfg.topic} autocomplete="off" />
-    <p class="hint small">Standaard je eigen ntfy-server, zoals de rest van het homelab. De container moet die kunnen
-      bereiken (firewall). Op een openbare server zoals ntfy.sh leest iedereen die het topic kent mee.</p>
-    <label class="lbl" for="nt-token">token {cfg.token ? '(ingevuld)' : '(optioneel)'}</label>
-    <input id="nt-token" type="password" autocomplete="new-password" bind:value={token}
-      placeholder={cfg.token ? 'leeg laten = ongewijzigd' : 'tk_… of gebruiker:wachtwoord'} />
-    {#if cfg.token}<label class="chk small"><input type="checkbox" bind:checked={wisToken} /> token wissen</label>{/if}
+    {#if cfg.bron === 'clusterforge'}
+      <p class="good small">Ingesteld via ClusterForge: {cfg.url}, topic <b>{cfg.topic}</b>, token aanwezig (verborgen).
+        Wijzigen doe je in ClusterForge.</p>
+    {:else}
+      <label class="lbl" for="nt-url">server</label>
+      <input id="nt-url" type="url" placeholder="http://192.168.109.10" bind:value={cfg.url} />
+      <label class="lbl" for="nt-topic">topic</label>
+      <input id="nt-topic" placeholder="homepage" bind:value={cfg.topic} autocomplete="off" />
+      {#if cfg.oude_server}<p class="err small">Dit is de oude ntfy-server, die wordt uitgefaseerd. Gebruik
+        http://192.168.109.10 met topic homepage (of laat ClusterForge het instellen).</p>{/if}
+      <p class="hint small">Standaard de centrale ntfy van het homelab (ClusterForge, cluster Mailrelay). Normaal zet
+        ClusterForge server, topic en token zelf; vul ze hier alleen in voor een homepage buiten ClusterForge.</p>
+      <label class="lbl" for="nt-token">token {cfg.token ? '(ingevuld)' : '(optioneel)'}</label>
+      <input id="nt-token" type="password" autocomplete="new-password" bind:value={token}
+        placeholder={cfg.token ? 'leeg laten = ongewijzigd' : 'tk_… of gebruiker:wachtwoord'} />
+      {#if cfg.token}<label class="chk small"><input type="checkbox" bind:checked={wisToken} /> token wissen</label>{/if}
+    {/if}
 
     <div class="two">
       <div>
@@ -108,6 +124,12 @@
         </span>
       </div>
       <div>
+        <label class="lbl" for="nt-prio">meteen (minimale prioriteit)</label>
+        <select id="nt-prio" bind:value={cfg.min_prio}>
+          {#each Object.entries(PRIOS) as [k, v]}<option value={+k}>{v}</option>{/each}
+        </select>
+      </div>
+      <div>
         <label class="lbl" for="nt-niv">in de samenvatting</label>
         <select id="nt-niv" bind:value={cfg.niveau}>
           {#each Object.entries(NIVEAUS) as [k, v]}<option value={k}>{v}</option>{/each}
@@ -120,10 +142,12 @@
       aanmeldingen)</label>
     <label class="lbl" for="nt-link">link in het bericht (optioneel)</label>
     <input id="nt-link" type="url" placeholder="https://homepage.jbogaert.be" bind:value={cfg.link} />
+    <p class="hint small">Leeg: het adres waarop je het dashboard nu opent. Hetzelfde probleem komt hoogstens één keer
+      per uur, en je krijgt een bericht als het opgelost is.</p>
 
     <div class="row">
       <button class="btn" disabled={busy} onclick={bewaar}>Bewaren</button>
-      <button class="btn alt" disabled={busy || !cfg.topic} onclick={test}>Testbericht</button>
+      <button class="btn alt" disabled={busy || !cfg.topic} onclick={test}>Testmelding sturen</button>
       <button class="btn alt" disabled={busy || !cfg.topic} onclick={voorbeeld}>Samenvatting nu (voorbeeld)</button>
     </div>
     {#if busy}<p class="hint">Bezig…<span class="cur"></span></p>{/if}
