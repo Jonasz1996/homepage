@@ -126,7 +126,8 @@ async def test_brevo_en_cloudflare_op_de_tegel_en_in_aandacht(authed, mock):
 
     # Plugin uit: geen kaartje en niets in Aandacht.
     assert (await authed.put("/api/plugins/cloudapps", json={"aan": False})).status_code == 200
-    assert (await authed.get("/api/widgetrij")).json()["items"][-1].get("leeg") is True
+    items = (await authed.get("/api/widgetrij")).json()["items"]
+    assert next(i for i in items if i["key"] == "cloud").get("leeg") is True
     assert not [i for i in (await authed.get("/api/attention")).json()["items"] if i["area"] == "cloud"]
 
 
