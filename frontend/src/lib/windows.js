@@ -78,6 +78,8 @@ export const WINDOWS = [
     load: () => import('./IpReputatie.svelte') },
   { id: 'cveradar', menu: 'infra', label: 'CVE-radar', plugin: 'cveradar', hint: 'actief misbruikte lekken voor je merken (CISA KEV, EPSS)',
     load: () => import('./CveRadar.svelte') },
+  { id: 'dreiging', menu: 'infra', label: 'Dreigingsfeeds', plugin: 'dreiging', hint: 'abuse.ch, Spamhaus DROP en Tor: tellers en je eigen IP',
+    load: () => import('./Dreiging.svelte') },
 ]
 
 export const MENUS = [
