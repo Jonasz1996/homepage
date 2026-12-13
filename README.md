@@ -28,6 +28,21 @@ yet (see [Languages](#languages)).*
 
 ## Quick start
 
+### Docker Compose
+
+On any host with Docker and the Compose plugin:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/docker/install.sh | bash
+```
+
+It creates `./homepage` with `docker-compose.yml` and a `.env` with a random database password, pulls the images
+from GHCR (`ghcr.io/jonasz1996/homepage` and `homepage-web`, amd64 and arm64), starts them and prints the URL and the
+**setup code**. By hand: download `docker-compose.yml` and `deploy/docker/env.example` (as `.env`), set
+`POSTGRES_PASSWORD`, then `docker compose up -d`. Syslog listens on port 514 (udp/tcp), the web UI on 8080.
+
+### Debian container or VM
+
 On an empty Debian 12/13 container or VM (for example a Proxmox LXC: unprivileged, `nesting=1`, 2 cores, 4 GB RAM,
 32 GB disk), as root:
 
@@ -39,12 +54,12 @@ The script installs PostgreSQL, TimescaleDB, nginx and the app, and prints a **s
 Put the dashboard behind your reverse proxy (for example Nginx Proxy Manager with websockets on) and open it by its
 name. Pass the IP of your reverse proxy on the first run: `NPM_IP=<ip> bash <(curl ...)`.
 
-A Docker Compose setup with images on GHCR is being prepared.
-
 ## Updating
 
 - **One click**: *Manage → About & updates → Update to vX.Y.Z*. It backs up `/etc/homepage` and the database,
   installs the release, waits for the health check and rolls back automatically if the new version is not healthy.
+- **Docker**: `docker compose pull && docker compose up -d` (pin a version with `HOMEPAGE_VERSION` in `.env`); the
+  database migrates at start-up. The window shows this command instead of the button.
 - **Command line**: run the same bootstrap command again, or `homepage-terugzetten` to go back to the previous version.
 - **Managed by ClusterForge**: the button is disabled; update in ClusterForge (cluster → Specification → Change… →
   Homepage version → Apply). The About & updates window shows the exact steps.

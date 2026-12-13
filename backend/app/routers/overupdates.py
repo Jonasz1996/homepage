@@ -127,8 +127,9 @@ def build_date() -> str | None:
 
 
 def managed_by() -> str | None:
-    if get_settings().beheerd_door.strip().lower() == "clusterforge":
-        return "clusterforge"
+    door = get_settings().beheerd_door.strip().lower()
+    if door in ("clusterforge", "docker"):
+        return door
     return "clusterforge" if any(p.exists() for p in CF_MARKERS) else None
 
 
@@ -299,8 +300,9 @@ def busy(status: dict | None) -> bool:
 
 def zelfupdate_state() -> dict:
     """Kan de knop hier werken? Niet op ClusterForge, en alleen als homepage-zelfupdate geïnstalleerd is."""
-    if managed_by():
-        return {"kan": False, "reden": "clusterforge"}
+    door = managed_by()
+    if door:
+        return {"kan": False, "reden": door}
     inbox = _dir() / "aanvraag.d"
     if not inbox.is_dir():
         return {"kan": False, "reden": "niet_geinstalleerd"}
@@ -391,6 +393,9 @@ async def update_start(data: UpdateIn, request: Request, user: User = Depends(re
     state = zelfupdate_state()
     if state["reden"] == "clusterforge":
         raise HTTPException(409, "Deze homepage wordt door ClusterForge bijgewerkt.")
+    if state["reden"] == "docker":
+        raise HTTPException(409, "Deze homepage draait in Docker: werk bij met docker compose pull "
+                                 "&& docker compose up -d.")
     if not state["kan"]:
         raise HTTPException(409, "De zelfupdate is hier niet geïnstalleerd: werk één keer bij met het "
                                  "bootstrap-commando, daarna kan het met deze knop.")

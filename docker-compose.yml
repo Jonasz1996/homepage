@@ -1,0 +1,82 @@
+# homepage met Docker Compose / with Docker Compose.
+#   cp deploy/docker/env.example .env   (set POSTGRES_PASSWORD)   then: docker compose up -d
+# Open http://<host>:8080, the setup code is in: docker compose logs api | grep -i setup
+# Update: docker compose pull && docker compose up -d   (the About & updates window shows this too)
+
+x-app: &app
+  image: ${HOMEPAGE_IMAGE:-ghcr.io/jonasz1996/homepage}:${HOMEPAGE_VERSION:-latest}
+  restart: unless-stopped
+  environment: &env
+    HOMEPAGE_DATABASE_URL: postgresql+asyncpg://homepage:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db/homepage
+    HOMEPAGE_TAAL: ${HOMEPAGE_TAAL:-en}
+    HOMEPAGE_TIMEZONE: ${TZ:-Europe/Brussels}
+    HOMEPAGE_COOKIE_SECURE: ${HOMEPAGE_COOKIE_SECURE:-auto}
+  volumes:
+    - config:/etc/homepage
+    - backups:/var/backups/homepage
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: timescale/timescaledb:2.32.1-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: homepage
+      POSTGRES_DB: homepage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TIMESCALEDB_TELEMETRY: "off"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U homepage -d homepage"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *app
+    command: api
+
+  worker:
+    <<: *app
+    command: worker
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+
+  syslog:
+    <<: *app
+    command: syslog
+    healthcheck:
+      disable: true
+    environment:
+      <<: *env
+      HOMEPAGE_SYSLOG_PORT: "5514"
+    ports:
+      - "${SYSLOG_PORT:-514}:5514/udp"
+      - "${SYSLOG_PORT:-514}:5514/tcp"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    image: ${HOMEPAGE_WEB_IMAGE:-ghcr.io/jonasz1996/homepage-web}:${HOMEPAGE_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
+      HOMEPAGE_LAN_OPEN: ${HOMEPAGE_LAN_OPEN:-}
+      HOMEPAGE_LAN_NETS: ${HOMEPAGE_LAN_NETS:-}
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db:
+  config:
+  backups:
