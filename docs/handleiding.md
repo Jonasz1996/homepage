@@ -1318,6 +1318,17 @@ volgende update overschrijft dat bestand weer).
 header. NPM geeft hem op een host zonder forward-auth ook van de bezoeker door, dus het dashboard gebruikt hem
 alleen voor de veiligheidscheck "slot voor het dashboard".
 
+### Beveiligingsheaders
+
+De nginx van het dashboard zet de beveiligingsheaders zelf (`deploy/nginx-headers.conf`): `Content-Security-Policy`,
+`X-Frame-Options DENY`, `Referrer-Policy same-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy same-origin`,
+`X-Content-Type-Options nosniff`, en geen versienummer in `Server` (`server_tokens off`, uvicorn
+`--no-server-header`). Zet ze **niet** nog eens in NPM: geen `add_header` onder *Advanced* van de proxy host. Twee
+waarden geven de browser `DENY, SAMEORIGIN` of twee CSP's (die dan allebei gelden). HSTS mag wel op het SSL-tabblad
+van NPM: dat zet het dashboard niet. NPM's eigen `Server: openresty` verberg je met `more_clear_headers Server;`
+onder *Advanced*. Na een update: `sudo cp /opt/homepage/deploy/nginx-headers.conf /etc/nginx/snippets/homepage-headers.conf
+&& sudo nginx -t && sudo systemctl reload nginx` (install.sh doet dat zelf; onder ClusterForge op elke node).
+
 **Bewaar een kopie van `/etc/homepage/secret.key`.** Zonder die sleutel zijn de opgeslagen
 wachtwoorden, API-sleutels en 2FA-geheimen onleesbaar.
 

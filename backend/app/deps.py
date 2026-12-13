@@ -69,6 +69,11 @@ async def csrf_guard(conn: HTTPConnection) -> None:
         return
     if request.scope["method"] in UNSAFE and request.headers.get(CSRF_HEADER) != "homepage":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "CSRF-header ontbreekt")
+    # Testronde 13/12 nr. 11: daarbovenop wat de browser zelf zegt (een script kan Sec-Fetch-Site niet zetten). Een
+    # verzoek dat een andere site startte, gaat nooit door, ook niet als een fout in CORS of een plugin de header toch
+    # zou laten meesturen. Zonder de header (curl, een oude browser, een API-client) blijft het zoals hierboven.
+    if request.scope["method"] in UNSAFE and request.headers.get("sec-fetch-site", "").lower() == "cross-site":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "CSRF: verzoek van een andere site")
 
 
 async def viewer_guard(conn: HTTPConnection, db: AsyncSession = Depends(get_db)) -> None:

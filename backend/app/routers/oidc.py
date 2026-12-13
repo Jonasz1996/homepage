@@ -6,7 +6,9 @@ vaste ID uit het ID-token (iss en sub), nooit aan de naam: die kan veranderen of
 """
 
 import asyncio
+import ipaddress
 import json
+import re
 import secrets
 import time
 from datetime import datetime, timezone
@@ -23,6 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import nodesleutel, outside, viewer, zonderlogin
+from ..config import get_settings
 from ..db import get_db
 from ..deps import audit, client_ip, current_session, current_user, notify, recent_auth, secure_cookie
 from ..models import AppState, Session, User
@@ -67,20 +70,52 @@ async def _seen_issuer(db: AsyncSession, iss: str) -> None:
         st.value = {**st.value, "iss": iss}
 
 
-# Van wie geloven we X-Forwarded-Proto: alleen van de nginx op dezelfde container (die zet het uit wat NPM meestuurt).
+# Van wie geloven we het schema (X-Forwarded-Proto en co.): van de nginx op dezelfde container, en van elke afzender op
+# een privé-adres (NPM, een andere reverse proxy op het LAN of ClusterForge, ook zonder onze nginx ertussen). Het schema
+# beslist alleen over de eigen redirect-URI en het eigen cookie: een toestel op het LAN dat http voorwendt, benadeelt
+# alleen zichzelf. Van een publiek adres niet.
 _LOCAL_PROXY = {"127.0.0.1", "::1"}
 
 
+def _private_peer(peer: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return ip.is_private or ip.is_loopback
+
+
+def forwarded_proto(request: Request) -> str | None:
+    """Het schema dat de proxy meegeeft: https wint als één van de gebruikelijke headers het zegt (X-Forwarded-Proto,
+    Forwarded: proto=, X-Forwarded-Ssl: on, of CF-Visitor van Cloudflare als NPM zelf http kreeg), anders http als
+    X-Forwarded-Proto dat zegt, anders None."""
+    h = request.headers
+    protos = [p.strip().lower() for p in (h.get("x-forwarded-proto") or "").split(",") if p.strip()]
+    protos += [m.lower() for m in re.findall(r"proto=\"?(https?)", h.get("forwarded") or "", re.I)]
+    if (h.get("x-forwarded-ssl") or "").strip().lower() == "on":
+        protos.append("https")
+    if re.search(r'"scheme"\s*:\s*"https"', h.get("cf-visitor") or ""):
+        protos.append("https")
+    if "https" in protos:
+        return "https"
+    return "http" if "http" in protos else None
+
+
 def _base_url(request: Request) -> str:
-    """Het adres van het dashboard zoals de browser het ziet. Achter NPM is dat https, ook als NPM en de nginx van de
-    container onderling http spreken: dan staat dat in X-Forwarded-Proto. Uvicorn neemt dat al over met
-    --proxy-headers; draait de API zonder (bv. een andere service-unit op een node van ClusterForge), dan komt het
-    verzoek van de lokale nginx en nemen we de header hier zelf over. Van een ander adres niet: dat zou een bezoeker
-    het schema laten kiezen."""
+    """Het adres van het dashboard zoals de browser het ziet. Eerst HOMEPAGE_PUBLIC_URL als die ingesteld is. Achter
+    NPM is het https, ook als NPM en de container onderling http spreken: dat staat in X-Forwarded-Proto (of CF-Visitor
+    als Cloudflare de https doet). Uvicorn neemt X-Forwarded-Proto al over met --proxy-headers van 127.0.0.1; draait de
+    API anders (een andere service-unit, NPM rechtstreeks naar de API), dan nemen we het hier over van een afzender op
+    een privé-adres."""
+    public = get_settings().public_url.strip().rstrip("/")
+    if public.startswith(("https://", "http://")):
+        return public + "/"
     base = str(request.base_url)
-    proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
     peer = request.client.host if request.client else ""
-    if proto in ("http", "https") and peer in _LOCAL_PROXY and not base.startswith(proto + "://"):
+    proto = forwarded_proto(request) if (peer in _LOCAL_PROXY or _private_peer(peer)) else None
+    if proto and not base.startswith(proto + "://"):
         base = proto + base[base.index("://"):]
     return base
 
@@ -259,6 +294,7 @@ async def put_settings(data: SettingsIn, request: Request, user: User = Depends(
     return await read_settings(request, user, db)
 
 
+REDIRECT_OK_KEY = "oidc_redirect_ok"
 REDIRECT_KEY = "oidc_redirect"
 
 
@@ -277,6 +313,14 @@ async def _note_redirect(db: AsyncSession, uri: str) -> None:
             db.add(AppState(key=REDIRECT_KEY, value=value))
     elif not bad and st is not None:
         await db.delete(st)
+    if not bad:
+        # De laatste goede redirect-URI: die gebruikt de dagelijkse controle van het secret (Authentik keurt een
+        # onbekende redirect-URI af met invalid_client, net als een fout secret).
+        ok = await db.get(AppState, REDIRECT_OK_KEY)
+        if ok is None:
+            db.add(AppState(key=REDIRECT_OK_KEY, value={"uri": uri}))
+        elif ok.value.get("uri") != uri:
+            ok.value = {"uri": uri}
 
 
 async def _authorize(request: Request, db: AsyncSession, cfg: dict, **extra) -> tuple[str, str]:
@@ -400,6 +444,7 @@ async def _check_secret(http: httpx.AsyncClient, disc: dict, cfg: dict, request:
 
 CHECK_STATE_KEY = "oidc_secret_check"
 SECRET_CHECK_EVERY = 24 * 3600
+SECRET_RETRY_S = 30
 
 
 async def daily_secret_check(db: AsyncSession) -> dict | None:
@@ -416,11 +461,23 @@ async def daily_secret_check(db: AsyncSession) -> dict | None:
         return None
     http = client(bool(cfg.get("insecure")))
     out = {"at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "secret": None, "error": None}
+    # Authentik kijkt ook naar de redirect-URI en zegt invalid_client als die niet in de provider staat, net als bij
+    # een fout secret (test 13/12: vals alarm met een verzonnen adres). Dus de URI die echt werkt: de basis-URL uit het
+    # venster, HOMEPAGE_PUBLIC_URL, of die van de laatste login via https.
+    known = (cfg.get("redirect_base") or get_settings().public_url or "").strip().rstrip("/")
+    redirect = known + "/api/auth/oidc/callback" if known else ((await db.get(AppState, REDIRECT_OK_KEY)) or
+                                                                AppState(value={})).value.get("uri")
     try:
         disc = await discovery(http, cfg["issuer"])
-        # De redirect-URI telt niet: Authentik kijkt eerst naar de client.
-        out["secret"] = await _check_secret(http, disc, cfg, (cfg.get("redirect_base") or "https://homepage.invalid")
-                                            .rstrip("/") + "/api/auth/oidc/callback")
+        uri = redirect or "https://homepage.invalid/api/auth/oidc/callback"
+        out["secret"] = await _check_secret(http, disc, cfg, uri)
+        if out["secret"] == "fout":  # noqa: S105
+            # Eén keer opnieuw, even later: een herstartende Authentik of een korte storing is geen fout secret.
+            await asyncio.sleep(SECRET_RETRY_S)
+            out["secret"] = await _check_secret(http, disc, cfg, uri)
+        if out["secret"] == "fout" and not redirect:  # noqa: S105
+            # Met een verzonnen redirect-URI kan invalid_client ook over die URI gaan: geen alarm, wel "onbekend".
+            out["secret"] = "onbekend"  # noqa: S105 (een uitslag, geen wachtwoord)
     except (OidcError, httpx.HTTPError) as e:
         # Authentik niet bereikbaar: dat meldt de loginpagina al (bereikbaar()); hier geen oordeel over het secret.
         out["error"] = str(e)[:200]

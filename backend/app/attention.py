@@ -1125,6 +1125,24 @@ async def oidc_redirect_http(db: AsyncSession, now: datetime, ctx: dict) -> list
                  sig=v["uri"], since=v.get("at"))]
 
 
+async def proxy_untrusted(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Test 13/12 nr. 2: verzoeken komen via een reverse proxy die de API niet vertrouwt. Dan krijgen sessies, het
+    auditlog en de modus "van buitenaf" het adres van de proxy in plaats van dat van de bezoeker."""
+    from . import proxy
+
+    h = proxy.untrusted_hint()
+    if not h:
+        return []
+    return [item("proxy-untrusted", "err", "beveiliging",
+                 f"Verzoeken komen via proxy {h['proxy']}, maar die is niet ingesteld",
+                 f"Sessies, het auditlog en de modus van buitenaf zien daardoor {h['proxy']} in plaats van het adres "
+                 f"van de bezoeker (laatst {h['client']}), en van buitenaf telt dan als thuis. Is {h['proxy']} je "
+                 f"Nginx Proxy Manager, zet dan HOMEPAGE_NPM_IP={h['proxy']} (op ClusterForge: in de specificatie van "
+                 "het homepage-cluster, anders in /etc/homepage/homepage.env en install.sh opnieuw). Een andere proxy: "
+                 f"HOMEPAGE_TRUSTED_PROXIES={h['proxy']}. Herstart daarna de API.",
+                 {"window": "security", "tab": "outside"}, sig=h["proxy"])]
+
+
 async def node_klok(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     """Ronde 33 nr. 1: een node waarvan de klok afwijkt (2FA-codes en tokens mislukken daar)."""
     from . import nodesleutel
@@ -1168,7 +1186,7 @@ async def cloud_quota(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, node_klok, node_schijf, cloud_quota)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, proxy_untrusted, node_klok, node_schijf, cloud_quota)
 
 
 log = logging.getLogger("homepage.aandacht")

@@ -16,7 +16,7 @@ case "${1:-api}" in
     echo "Setup-code voor het eerste account (setup code for the first account): $(cat "$CONF/setup-token")"
     # Alleen bereikbaar in het netwerk van compose (de web-container zet X-Forwarded-For zelf).
     exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*' \
-      --no-access-log --timeout-graceful-shutdown 10 ;;
+      --no-access-log --no-server-header --timeout-graceful-shutdown 10 ;;
   worker) exec python -m app.monitoring.worker ;;
   syslog) exec python -m app.syslog.server ;;
   *) exec "$@" ;;

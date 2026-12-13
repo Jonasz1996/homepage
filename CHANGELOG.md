@@ -40,5 +40,24 @@ lists below are what changed while preparing the public release.
   calendar (ICS) address and the certificate-monitoring domain are now configuration.
 - The full Dutch manual moved from README.md to docs/handleiding.md.
 
+### Fixed
+- Authentik redirect URI stays https behind a reverse proxy on the LAN (also without the bundled nginx); new
+  *Base URL* field and `HOMEPAGE_PUBLIC_URL`.
+- Sessions and the audit log show the visitor's address instead of the proxy's (`HOMEPAGE_NPM_IP`,
+  `HOMEPAGE_TRUSTED_PROXIES`); *Attention* warns when an unknown proxy forwards requests.
+- Daily Authentik client-secret check retries once and no longer alarms without a known redirect URI.
+- ClusterForge: requests are shared, cached for 10 s, limited to 3 at a time and back off on HTTP 429; app tiles take
+  the node count from their cluster and hide placeholder versions such as `local`.
+- A tile that is down while its API reports healthy shows both, each with its source.
+- *What's new* no longer comes back after a reload or a language switch.
+- More of the dashboard follows the language (tiles, greeting line, connection banners, *What's new*).
+- The running version comes from the code on every node, also without `/etc/homepage/versie`.
+
+### Security
+- `Cross-Origin-Opener-Policy: same-origin`; no version in the `Server` header (nginx and uvicorn). Security headers
+  are set only by the dashboard: don't add them again on the reverse proxy.
+- Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
+  custom-header check.
+
 [Unreleased]: https://github.com/Jonasz1996/homepage/compare/v0.9.0...HEAD
 [0.9.0]: https://github.com/Jonasz1996/homepage/releases/tag/v0.9.0

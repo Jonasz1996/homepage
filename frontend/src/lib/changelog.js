@@ -4,6 +4,28 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 289,
+    datum: '2026-12-13',
+    titel: 'Bugfixes na de testronde van 13 december',
+    items: [
+      'Authentik: de redirect-URI blijft https achter NPM, ook als ClusterForge het verzoek zonder eigen nginx doorgeeft. Nieuw veld Basis-URL bij ⚿ → Authentik (of HOMEPAGE_PUBLIC_URL).',
+      'Sessies en het auditlog tonen het echte IP van de bezoeker in plaats van dat van NPM, als NPM ingesteld is (HOMEPAGE_NPM_IP of HOMEPAGE_TRUSTED_PROXIES). Aandacht meldt het als een onbekende proxy verzoeken doorgeeft.',
+      'De dagelijkse controle van het client secret probeert het één keer opnieuw en geeft geen vals alarm meer zonder bekende redirect-URI.',
+      'ClusterForge: tegels delen hun vragen, onthouden het antwoord 10 s, vragen hoogstens 3 tegelijk en wachten bij HTTP 429 (te veel aanvragen). App-tegels nemen het aantal nodes van hun cluster en laten een versie als local weg.',
+      'Een tegel die down is terwijl de API van de app gezond zegt, toont nu allebei, elk met de bron erbij.',
+      'Wat is er nieuw komt niet meer terug na herladen of een andere taal.',
+      'Meer vertaald: tegels, de regel onder de begroeting, de meldingen over de verbinding en dit venster.',
+      'De versie komt op elke node uit de code zelf, ook zonder /etc/homepage/versie.',
+      'Beveiligingsheaders: Cross-Origin-Opener-Policy erbij, geen versie meer in de Server-header. Zet ze niet nog eens in NPM.',
+      'CSRF: een verzoek dat een andere website startte, gaat nooit meer door (Sec-Fetch-Site), bovenop de bestaande header.',
+    ],
+    instellen: [
+      'Na de update op elke node: sudo cp /opt/homepage/deploy/nginx-headers.conf /etc/nginx/snippets/homepage-headers.conf && sudo nginx -t && sudo systemctl reload nginx (install.sh doet dat zelf).',
+      'In NPM bij de proxy host van het dashboard: geen add_header-regels onder Advanced.',
+      'Zet HOMEPAGE_NPM_IP op het IP van NPM (onder ClusterForge in de specificatie), anders blijft het IP van NPM in sessies en audit staan.',
+    ],
+  },
+  {
     nr: 288,
     datum: '2026-12-13',
     titel: 'Demodata en vertaald startscherm',

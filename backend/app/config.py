@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     syslog_state_file: Path = Path("/var/lib/homepage-syslog/verlies.json")
     # IP van Nginx Proxy Manager (install.sh vraagt het); voor de firewall-lijst in net.
     npm_ip: str = ""
+    # Extra reverse proxy's (IP's of netwerken, komma's) waarvan de API X-Forwarded-For/X-Real-IP gelooft, voor wie de
+    # API niet achter de nginx van de container draait (zie app/proxy.py). NPM_IP en 127.0.0.1 tellen altijd mee.
+    trusted_proxies: str = ""
+    # Het adres van het dashboard zoals de browser het ziet (https://dashboard.example.com), voor de redirect-URI van
+    # Authentik als de proxy het schema niet meegeeft. Leeg = afleiden uit het verzoek.
+    public_url: str = ""
     # Wat nginx rechtstreeks toelaat (install.sh schrijft het): alleen NPM, of het hele LAN (HOMEPAGE_LAN_OPEN=1).
     nginx_file: Path = Path("/etc/homepage/nginx")
     # Elke 5 minuten het publieke IP opvragen bij Cloudflare (1.1.1.1), melding als het verandert.

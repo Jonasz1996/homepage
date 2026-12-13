@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import logring
+from .proxy import ProxyMiddleware
 from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
 from .deps import COOKIE, csrf_guard, secure_cookie, viewer_guard
@@ -85,6 +86,9 @@ app = FastAPI(
     openapi_url=None,
     dependencies=[Depends(csrf_guard), Depends(viewer_guard)],
 )
+
+# Het echte adres van de bezoeker als de API niet achter de nginx van de container draait (app/proxy.py).
+app.add_middleware(ProxyMiddleware)
 
 app.include_router(forwardauth.router)
 app.include_router(auth.router)

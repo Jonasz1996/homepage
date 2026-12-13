@@ -1,5 +1,5 @@
 <script>
-  import { t } from './i18n.js'
+  import { t, dateLocale } from './i18n.js'
   import { value } from './format.js'
   import { iconIsMono, iconUrl } from './icons.js'
   import { dash } from './dash.svelte.js'
@@ -52,21 +52,21 @@
   // Check van buitenaf (Netwerk → check van buitenaf): een bolletje op elke tegel in de lijst. De tekst alleen als de rest
   // van de tegel niets zegt: thuis bereikbaar, of geen check van thuis uit.
   let vb = $derived(status?.vanbuiten)
-  let outText = $derived(vb?.status !== 'down' || maint ? '' : health === 'up' ? 'thuis ok · buiten down'
-    : health === null ? 'buiten down' : '')
+  let outText = $derived(vb?.status !== 'down' || maint ? '' : health === 'up' ? t('tile.thuis_ok_buiten_down')
+    : health === null ? t('tile.buiten_down') : '')
   const pct = (v) => (v >= 99.95 ? '100' : v.toFixed(v >= 99 ? 2 : 1)) + '%'
 
   let certDays = $derived(status?.cert_expires_at ? Math.floor((new Date(status.cert_expires_at) - Date.now()) / 86400000) : null)
-  const until = (ts) => new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
-  let vbTitle = $derived(!vb ? '' : 'van buitenaf: ' + (vb.status === 'down' ? `down sinds ${until(vb.since)}${vb.why ? ` (${vb.why})` : ''}`
-    : vb.status === 'up' ? `bereikbaar${vb.ms != null ? `, ${vb.ms} ms` : ''}${vb.colo ? ` vanuit ${vb.colo}` : ''}` : 'wacht op een check'))
-  const stateLabel = { up: 'bereikbaar', down: 'down', unknown: 'nog geen check', maint: 'onderhoud', paused: 'check gepauzeerd',
-    stale: 'check loopt niet meer', doubt: 'twijfel', lost: 'status onbekend: het dashboard kan ze niet ophalen' }
+  const until = (ts) => new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+  let vbTitle = $derived(!vb ? '' : t('tile.buiten') + ': ' + (vb.status === 'down' ? t('tile.down_sinds', { tijd: until(vb.since) }) + (vb.why ? ` (${vb.why})` : '')
+    : vb.status === 'up' ? t('tile.state.up') + (vb.ms != null ? `, ${vb.ms} ms` : '') + (vb.colo ? ' ' + t('tile.vanuit', { colo: vb.colo }) : '') : t('tile.wacht')))
+  const stateLabel = $derived({ up: t('tile.state.up'), down: t('tile.state.down'), unknown: t('tile.state.unknown'), maint: t('tile.state.maint'),
+    paused: t('tile.state.paused'), stale: t('tile.state.stale'), doubt: t('tile.state.doubt'), lost: t('tile.state.lost') })
   let ms = $derived(status?.latency_ms == null ? '' : status.latency_ms < 10 ? status.latency_ms.toFixed(1) : Math.round(status.latency_ms))
 
   // Zabbix: rood als een host van deze service (of de node waarop ze draait) onbereikbaar is of een ernstig probleem heeft.
   let zbxTitle = $derived(zbx ? 'Zabbix: ' + zbx.hosts.map((h) => `${h.name}${h.role === 'node' ? ' (node)' : ''}: ${
-    h.down ? 'onbereikbaar' : h.problems.length ? h.problems.map((p) => p.name).join(', ') : 'in orde'}`).join(' · ') : '')
+    h.down ? t('tile.onbereikbaar') : h.problems.length ? h.problems.map((p) => p.name).join(', ') : t('tile.in_orde')}`).join(' · ') : '')
 
   function detail(e) {
     e.preventDefault()
@@ -79,13 +79,14 @@
   let backup = $derived.by(() => {
     const b = status?.backup
     if (!b) return null
-    if (b.age == null) return { level: b.level, text: 'geen', age: null }
+    if (b.age == null) return { level: b.level, text: t('tile.geen'), age: null }
     const age = b.age + Math.max(0, (Date.now() - new Date(b.at || Date.now())) / 1000)
-    const text = age < 3600 ? `${Math.round(age / 60)} min` : age < 172800 ? `${Math.round(age / 3600)} u` : `${Math.round(age / 86400)} d`
+    const text = age < 3600 ? `${Math.round(age / 60)} min` : age < 172800 ? t('tile.uur', { n: Math.round(age / 3600) }) : `${Math.round(age / 86400)} d`
     // Ouder dan 2 dagen: oranje, ook als de dekking verder goed is.
     return { level: age > 172800 && b.level === 'ok' ? 'warn' : b.level, text, age }
   })
-  let backupTitle = $derived(status?.backup ? `Laatste back-up van ${status.backup.type} ${status.backup.vmid} (${status.backup.name}): ${backup?.age == null ? 'geen' : backup.text + ' geleden'} · ${status.backup.why}` : '')
+  let backupTitle = $derived(status?.backup ? t('tile.backup.title', { type: status.backup.type, vmid: status.backup.vmid, naam: status.backup.name,
+    leeftijd: backup?.age == null ? t('tile.geen') : t('tile.geleden', { tijd: backup.text }) }) + ` · ${status.backup.why}` : '')
   function star(e) {
     e.preventDefault()
     e.stopPropagation()
@@ -115,8 +116,8 @@
   rel="noopener noreferrer"
   draggable={editing}
   title={[service.description || host || service.name, health && stateLabel[health], status?.last_error,
-          live && `${live.bron}: ${live.level === 'err' ? live.why || 'probleem' : 'in orde'}`,
-          uptime != null && `uptime 24 u ${pct(uptime)}`, status?.redirected_to && `verwijst door naar ${status.redirected_to}`, vbTitle]
+          live && `${live.bron}: ${live.level === 'err' ? live.why || t('tile.probleem') : t('tile.in_orde')}`,
+          uptime != null && t('tile.uptime24', { pct: pct(uptime) }), status?.redirected_to && t('tile.verwijst', { naar: status.redirected_to }), vbTitle]
     .filter(Boolean).join(' · ')}
   onclick={click}
   {...events}
@@ -135,19 +136,19 @@
     <span class="desc">
       <!-- Ronde 26 nr. 5: de stand ook als tekst, niet alleen als kleur (bereikbaar staat anders nergens). -->
       {#if health === 'up' || health === 'unknown'}<span class="sr-only">{stateLabel[health]}, </span>{/if}
-      {#if health === 'lost'}<span class="ps">status onbekend</span>
-      {:else if maint}<span class="mt">{service.config?.cf_onderhoud ? 'onderhoud (ClusterForge)' : `onderhoud tot ${until(status.maintenance_until)}`}</span>
-      {:else if health === 'down'}<span class="downtxt">down</span>{#if liveDown}<span class="cause" title={live.why}>via {live.bron}</span>{:else if status?.cause}<span class="cause">via {status.cause}</span>{/if}
-      {:else if health === 'paused'}<span class="ps">gepauzeerd</span>
-      {:else if health === 'stale'}<span class="ps">check loopt niet</span>
-      {:else if health === 'doubt'}<span class="dt" title={status.last_error}>twijfel ({status.fail_count}/{status.down_after || 3})</span>
+      {#if health === 'lost'}<span class="ps">{t('tile.status_onbekend')}</span>
+      {:else if maint}<span class="mt">{service.config?.cf_onderhoud ? t('tile.onderhoud_cf') : t('tile.onderhoud_tot', { tijd: until(status.maintenance_until) })}</span>
+      {:else if health === 'down'}<span class="downtxt">{t('tile.state.down')}</span>{#if liveDown}<span class="cause" title={live.why}>via {live.bron}</span>{:else if status?.cause}<span class="cause">via {status.cause}</span>{/if}
+      {:else if health === 'paused'}<span class="ps">{t('tile.gepauzeerd')}</span>
+      {:else if health === 'stale'}<span class="ps">{t('tile.check_loopt_niet')}</span>
+      {:else if health === 'doubt'}<span class="dt" title={status.last_error}>{t('tile.twijfel')} ({status.fail_count}/{status.down_after || 3})</span>
       {:else if outText}<span class="od">{outText}</span>
       {:else if ms !== ''}<span class="ms">{ms} ms</span>{/if}
       {#if uptime != null && uptime < 99.9 && (health === 'up' || health === 'doubt')}<span class="ut" class:bad={uptime < 99}>{pct(uptime)}</span>{/if}
       {#if zbx}<span class="zb" class:bad={zbx.level === 'err'} title={zbxTitle}><i></i>zbx</span>{/if}
-      {#if updates?.count}<span class="upd" class:sec={updates.security} title="{updates.count} updates open{updates.security ? `, ${updates.security} beveiliging` : ''}">↑{updates.count}</span>{/if}
-      {#if status?.note && health === 'up'}<span class="nt" class:slow={status.note.includes('traag:') || status.note.includes('verlies:')} title="Gezond, maar: {status.note}">{status.note === 'zelfondertekend certificaat' ? 'zelfondertekend' : status.note}</span>{/if}
-      {#if service.config?.cf_kwijt}<span class="kw" title="ClusterForge kent deze app niet meer (sinds {service.config.cf_kwijt}), maar het adres antwoordt nog">bron kwijt</span>{/if}
+      {#if updates?.count}<span class="upd" class:sec={updates.security} title={t('tile.updates.title', { n: updates.count }) + (updates.security ? ', ' + t('tile.updates.sec', { n: updates.security }) : '')}>↑{updates.count}</span>{/if}
+      {#if status?.note && health === 'up'}<span class="nt" class:slow={status.note.includes('traag:') || status.note.includes('verlies:')} title={t('tile.gezond_maar', { note: status.note })}>{status.note === 'zelfondertekend certificaat' ? t('tile.zelfondertekend') : status.note}</span>{/if}
+      {#if service.config?.cf_kwijt}<span class="kw" title={t('tile.bron_kwijt.title', { sinds: service.config.cf_kwijt })}>{t('tile.bron_kwijt')}</span>{/if}
       {#if backup}<span class="bk lv-{backup.level}" title={backupTitle}>⛁ {backup.text}</span>{/if}
       {#if certDays !== null && certDays <= Math.max(21, service.check?.cert_days || 0)}<span class="cert" class:bad={certDays <= 3} class:warn={certDays <= (service.check?.cert_days || 14)}>cert {certDays} d</span>{/if}
       {#if vb}<span class="vb {vb.status}" role="img" title={vbTitle} aria-label={vbTitle}><i></i></span>{/if}
@@ -155,6 +156,9 @@
     </span>
     {#if widget?.fields?.length}
       <span class="wf">
+        <!-- Testronde 13/12 nr. 6: de check zegt down, de API van de app zegt gezond. Beide tonen, met de bron erbij:
+             eerst waarom de check faalt, dan wat de API zegt. -->
+        {#if health === 'down' && !maint && (status?.last_error || liveDown)}<span class="f lv-err" title={status?.last_error || live?.why}>⚠ {t('tile.check')}: {status?.last_error || live?.why}</span><span class="f src">{t('tile.api_zegt')}</span>{/if}
         {#each widget.fields as f}<span class="f lv-{f.level || 'none'}" title={f.title}><i>{f.label}</i> {value(f.value)}</span>{/each}
       </span>
     {:else if widget?.error}
@@ -163,7 +167,7 @@
       <!-- De reden meteen tonen: "Time-out", "Name or service not known", "HTTP 502", ... -->
       <span class="wf"><span class="f lv-err" title={status.last_error}>⚠ {status.last_error}</span></span>
     {:else if outText && vb.why}
-      <span class="wf"><span class="f lv-err" title={vb.why}>⚠ buiten: {vb.why}</span></span>
+      <span class="wf"><span class="f lv-err" title={vb.why}>⚠ {t('tile.buiten_kort')}: {vb.why}</span></span>
     {/if}
   </span>
   {#if spark}
@@ -205,6 +209,7 @@
   .wf .f { white-space: nowrap }
   .wf i { font-style: normal; color: var(--dim) }
   .wf .lv-warn { color: var(--mid) }
+  .wf .src { color: var(--mid); font-style: italic }
   .wf .lv-err { color: var(--err); overflow: hidden; text-overflow: ellipsis; max-width: 100% }
   .edit { position: absolute; top: 6px; right: 8px; font-size: 11px; color: var(--muted) }
   .tile.up { border-left-color: var(--ok) }

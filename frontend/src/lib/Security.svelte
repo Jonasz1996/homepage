@@ -473,6 +473,8 @@
         <label class="chk"><input type="checkbox" bind:checked={sso.enabled} /> inloggen via Authentik toestaan</label>
         <label class="lbl" for="oi-iss">Issuer (OpenID Configuration Issuer van de provider)</label>
         <input id="oi-iss" bind:value={sso.issuer} placeholder="https://auth.example.com/application/o/homepage/" />
+        <label class="lbl" for="oi-base">Basis-URL van het dashboard (leeg = afleiden uit het verzoek)</label>
+        <input id="oi-base" bind:value={sso.redirect_base} placeholder="https://dashboard.example.com" autocomplete="off" />
         <div class="two">
           <div>
             <label class="lbl" for="oi-id">Client ID</label>

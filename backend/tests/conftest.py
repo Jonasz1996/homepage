@@ -91,6 +91,23 @@ def dashboard_self(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def zonder_git(monkeypatch, tmp_path):
+    """De versie komt anders uit de .git van deze checkout (versie.installed vult aan uit de code): tests zien een
+    machine zonder .git, tenzij ze zelf _git_dir zetten."""
+    from app.routers import overupdates
+    monkeypatch.setattr(overupdates, "_git_dir", lambda: tmp_path / "geen-git")
+
+
+@pytest.fixture(autouse=True)
+def clusterforge_zonder_cache(monkeypatch):
+    """De gedeelde ClusterForge-cache (tegen HTTP 429) leeft per proces: elke test begint zonder en cachet niet, zodat een
+    nagebootste API die halverwege verandert meteen telt. test_clusterforge_429 zet de cache zelf aan."""
+    from app.integrations import clusterforge
+    clusterforge.clear_cache()
+    monkeypatch.setattr(clusterforge, "CACHE_TTL", 0.0)
+
+
+@pytest.fixture(autouse=True)
 def verse_status(monkeypatch):
     """De statuscache (ronde 10 nr. 10) leeft per proces: elke test begint zonder, ook na een lege database."""
     from app.routers import monitoring
