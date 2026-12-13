@@ -101,7 +101,7 @@ async def test_restore_test(authed, monkeypatch):
     world = Pve()
     http = HttpClients(httpx.MockTransport(world))
     g = await _group(authed)
-    await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets={"username": "a@pve!b", "password": "c"}, name="pve")
+    await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets={"username": "a@pve!b", "password": "c"}, name="pve")
     make = _maker()
 
     r = await restoretest.run(make, http, manual=True)
@@ -170,27 +170,27 @@ async def test_netmap(authed, monkeypatch):
     monkeypatch.setattr(netmap, "clients", HttpClients(httpx.MockTransport(world)))
     netmap._cache.clear()
     g = await _group(authed)
-    pve = await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets={"username": "a@pve!b", "password": "c"},
+    pve = await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets={"username": "a@pve!b", "password": "c"},
                      name="pve50")
-    plex = await _svc(authed, g, "", "https://plex.jbogaert.be", name="plex")
-    radarr = await _svc(authed, g, "", "http://192.168.0.105:7878", name="radarr")
+    plex = await _svc(authed, g, "", "https://plex.example.com", name="plex")
+    radarr = await _svc(authed, g, "", "http://192.168.40.105:7878", name="radarr")
     pihole = await _svc(authed, g, "", "http://pihole.lan/admin", name="Pi-hole")
     over = await _svc(authed, g, "", "https://overseerr.example", name="overseerr")
     kuma = await _svc(authed, g, "", "https://kuma.example", name="kuma")
-    nas = await _svc(authed, g, "", "https://192.168.0.60:5001", name="nas")
+    nas = await _svc(authed, g, "", "https://192.168.40.60:5001", name="nas")
     agen, db = await _db()
     (await db.get(Service, over)).parent_id = plex
     (await db.get(Service, kuma)).parent_id = pve
-    db.add(SshHost(name="plex", host="192.168.0.105", username="root", source=f"pve:{pve}:lxc/105"))
+    db.add(SshHost(name="plex", host="192.168.40.105", username="root", source=f"pve:{pve}:lxc/105"))
     db.add(ConfigVersion(item="npm:1", name="NPM-hosts", kind="npm", sha="x", size=1, content=encrypt(json.dumps(
-        {"proxy-hosts": [{"id": 1, "domain_names": ["plex.jbogaert.be"], "forward_host": "192.168.0.105"}]}))))
+        {"proxy-hosts": [{"id": 1, "domain_names": ["plex.example.com"], "forward_host": "192.168.40.105"}]}))))
     await db.commit()
 
     m = (await authed.get("/api/netmap")).json()
     assert [n["name"] for n in m["nodes"]] == ["pve50", "pve51"]
-    assert next(x for x in m["guests"] if x["vmid"] == 105)["ip"] == "192.168.0.105"
+    assert next(x for x in m["guests"] if x["vmid"] == 105)["ip"] == "192.168.40.105"
     by = {s["id"]: s for s in m["services"]}
-    assert by[plex]["guest"] == "lxc/105" and by[plex]["via_npm"] and by[plex]["how"] == "NPM → 192.168.0.105"
+    assert by[plex]["guest"] == "lxc/105" and by[plex]["via_npm"] and by[plex]["how"] == "NPM → 192.168.40.105"
     assert by[radarr]["guest"] == "lxc/105" and by[radarr]["how"] == "ip"
     assert by[pihole]["guest"] == "lxc/110" and by[pihole]["node"] == "pve51"
     assert by[over]["guest"] == "lxc/105" and by[over]["how"] == "draait op plex"

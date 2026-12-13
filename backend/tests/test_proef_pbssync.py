@@ -132,7 +132,7 @@ class FakePbs:
 
 
 def _p(**kw):
-    return {"source_id": 1, "target_id": 2, "host": "192.168.0.70", "port": 8007, "src_store": "backup",
+    return {"source_id": 1, "target_id": 2, "host": "192.168.40.70", "port": 8007, "src_store": "backup",
             "dst_store": "pi", "schedule": "06:00", "fingerprint": FP, "remote": "pbs-vm", "token": "pbs-pi",
             "job": "pbs-vm-naar-pbs-pi", **kw}
 
@@ -242,11 +242,11 @@ def test_proef_op_een_machine_zonder_pbs(tmp_path, fakebin):
 async def _setup(authed, world=None):
     http = HttpClients(httpx.MockTransport(world or Lab()))
     g = await _group(authed)
-    await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets=PX, name="pve50")
+    await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets=PX, name="pve50")
     # Het geheim van de PBS-tegels mag nergens in een proef staan.
     pb = {"username": "a@pbs!b", "password": TILE_PW}
-    vm = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.0.70:8007", secrets=pb, name="PBS-VM")
-    pi = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.0.80:8007", secrets=pb, name="PBS-Pi")
+    vm = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.40.70:8007", secrets=pb, name="PBS-VM")
+    pi = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.40.80:8007", secrets=pb, name="PBS-Pi")
     agen, db = await _db()
     await coverage.run_coverage(db, http)
     await db.commit()
@@ -429,7 +429,7 @@ async def test_sudo_login(authed, tmp_path, fakebin):
 async def test_echte_run_weigert_voor_de_bron(authed, monkeypatch):
     """Wat de proef met ✕ toont, weigert de echte run, nog voor er iets op de bron gebeurt."""
     world = Lab()
-    world.pbs["192.168.0.80"]["avail"] = 100e9  # 400 GB past niet in 100 GB
+    world.pbs["192.168.40.80"]["avail"] = 100e9  # 400 GB past niet in 100 GB
     vm, pi, db, plan, agen = await _setup(authed, world)
     calls = []
 
@@ -437,7 +437,7 @@ async def test_echte_run_weigert_voor_de_bron(authed, monkeypatch):
         calls.append(h.name)
         return 0, '{"value":"x"}'
     monkeypatch.setattr(pbssync, "_run", fake_run)
-    db.add(SshHost(name="pbs-vm", host="192.168.0.70", host_key="ssh-ed25519 AAAA"))
+    db.add(SshHost(name="pbs-vm", host="192.168.40.70", host_key="ssh-ed25519 AAAA"))
     db.add(SshHost(name="pbs-pi", host="10.0.0.9", service_id=pi))
     await db.commit()
 
@@ -460,8 +460,8 @@ async def test_echte_run_weigert_voor_de_bron(authed, monkeypatch):
 
 
 def test_voorcontrole_en_weigeren_vallen_samen():
-    src = {"service_id": 1, "name": "PBS-VM", "host": "192.168.0.70", "fingerprint": FP}
-    dst = {"service_id": 2, "name": "PBS-Pi", "host": "192.168.0.80", "remotes": [], "syncs": []}
+    src = {"service_id": 1, "name": "PBS-VM", "host": "192.168.40.70", "fingerprint": FP}
+    dst = {"service_id": 2, "name": "PBS-Pi", "host": "192.168.40.80", "remotes": [], "syncs": []}
     ok_host = SshHost(id=1, name="a", host="h", port=22, username="root", host_key="k", service_id=1)
     no_key = SshHost(id=2, name="b", host="h", port=22, username="root", host_key=None, service_id=2)
     for fp, level, hs, hd in product((FP, ""), ("ok", "warn", "err"), (ok_host, None), (ok_host, no_key, None)):
@@ -491,8 +491,8 @@ async def test_geen_transactie_open_tijdens_ssh(authed, monkeypatch):
     async def connect(h, login):
         yield Conn()
     monkeypatch.setattr(ssh_exec, "connect", connect)
-    hs = SshHost(name="pbs-vm", host="192.168.0.70", host_key="k")
-    hd = SshHost(name="pbs-pi", host="192.168.0.80", host_key="k")
+    hs = SshHost(name="pbs-vm", host="192.168.40.70", host_key="k")
+    hd = SshHost(name="pbs-pi", host="192.168.40.80", host_key="k")
     db.add_all([hs, hd])
     await db.commit()
     from app.routers.backups import PlanIn, _check
@@ -507,7 +507,7 @@ async def test_geen_transactie_open_tijdens_ssh(authed, monkeypatch):
 
 async def test_doel_faalt_geheim_gemaskeerd(authed, monkeypatch):
     vm, pi, db, plan, agen = await _setup(authed)
-    db.add(SshHost(name="pbs-vm", host="192.168.0.70", host_key="k"))
+    db.add(SshHost(name="pbs-vm", host="192.168.40.70", host_key="k"))
     db.add(SshHost(name="pbs-pi", host="10.0.0.9", service_id=pi, host_key="k"))
     await db.commit()
 

@@ -239,7 +239,7 @@ class CheckIn(BaseModel):
         if self.type == "tcp" and self.target:
             host, _, port = self.target.rpartition(":")
             if not host or not port.isdigit() or not 0 < int(port) < 65536:
-                raise ValueError("Doel voor TCP is host:poort, bv. 192.168.0.10:22")
+                raise ValueError("Doel voor TCP is host:poort, bv. 192.168.40.10:22")
         if self.type in ("ping", "dns") and self.target and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:_\[\]-]*",
                                                                             self.target):
             raise ValueError("Doel is een hostnaam of IP-adres")
@@ -247,7 +247,7 @@ class CheckIn(BaseModel):
             raise ValueError("Doel voor een websocket begint met ws:// of wss://")
         if self.type in PROTOCOL_TYPES and self.type != "websocket" and self.target and not re.fullmatch(
                 r"[A-Za-z0-9][A-Za-z0-9._-]*(:\d{1,5})?|\[[0-9A-Fa-f:.]+\](:\d{1,5})?", self.target):
-            raise ValueError("Doel is een host of host:poort, bv. 192.168.0.30 of 192.168.0.30:6380")
+            raise ValueError("Doel is een host of host:poort, bv. 192.168.40.30 of 192.168.40.30:6380")
         if self.type == "http" and self.target and not self.target.lower().startswith(("http://", "https://")):
             raise ValueError("Doel voor HTTP begint met http:// of https://")
         if self.method == "HEAD" and (self.keyword or self.json_path):

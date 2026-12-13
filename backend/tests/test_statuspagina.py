@@ -19,14 +19,14 @@ async def _fill(db):
     g = Group(page_id=page.id, name="Media", position=0)
     db.add(g)
     await db.flush()
-    plex = Service(group_id=g.id, name="Plex", url="http://192.168.0.50:32400", check={"type": "http"})
-    nas = Service(group_id=g.id, name="NAS", url="http://192.168.0.60", check={"type": "http"},
+    plex = Service(group_id=g.id, name="Plex", url="http://192.168.40.50:32400", check={"type": "http"})
+    nas = Service(group_id=g.id, name="NAS", url="http://192.168.40.60", check={"type": "http"},
                   maintenance_until=datetime.now(timezone.utc) + timedelta(hours=1))
-    geheim = Service(group_id=g.id, name="Geheim", url="http://192.168.0.70", check={"type": "http"})
+    geheim = Service(group_id=g.id, name="Geheim", url="http://192.168.40.70", check={"type": "http"})
     db.add_all([plex, nas, geheim])
     await db.flush()
     now = datetime.now(timezone.utc)
-    db.add_all([ServiceState(service_id=plex.id, status="down", since=now, last_error="ConnectError 192.168.0.50"),
+    db.add_all([ServiceState(service_id=plex.id, status="down", since=now, last_error="ConnectError 192.168.40.50"),
                 ServiceState(service_id=nas.id, status="up", since=now)])
     db.add_all([CheckResult(service_id=plex.id, ts=now - timedelta(minutes=m), ok=m % 2 == 0, latency_ms=5)
                 for m in range(1, 11)])
@@ -138,7 +138,7 @@ async def test_storingen_van_de_week(authed):
 
     def hersteld(sid, days, minutes):
         end = now - timedelta(days=days)
-        return Event(kind="storing", level="ok", title="Plex is weer bereikbaar", body="ConnectError 192.168.0.50",
+        return Event(kind="storing", level="ok", title="Plex is weer bereikbaar", body="ConnectError 192.168.40.50",
                      service_id=sid, ts=end, data={"down_s": minutes * 60,
                                                    "down_at": (end - timedelta(minutes=minutes)).isoformat()})
     db.add_all([hersteld(plex, 1, 5), hersteld(nas, 3, 90), hersteld(plex, 10, 7), hersteld(other.id, 1, 3),
@@ -168,7 +168,7 @@ async def test_feed(authed):
     agen, db = await _db()
     plex, nas = await _fill(db)
     end = datetime.now(timezone.utc) - timedelta(hours=2)
-    db.add(Event(kind="storing", level="ok", title="NAS is weer bereikbaar", body="ConnectError 192.168.0.60",
+    db.add(Event(kind="storing", level="ok", title="NAS is weer bereikbaar", body="ConnectError 192.168.40.60",
                  service_id=nas, ts=end, data={"down_s": 4000, "down_at": (end - timedelta(seconds=4000)).isoformat()}))
     await db.commit()
     await authed.put("/api/statuspagina", json={"enabled": True, "title": "Thuis & co", "bericht": "Onderhoud <zaterdag>",

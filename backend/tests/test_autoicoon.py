@@ -10,8 +10,8 @@ from .test_integrations import _group, _svc
 
 def test_raden():
     assert icoonraden.guess("plex-01") == "plex.png"
-    assert icoonraden.guess("https://home-assistant.jbogaert.be/") == "home-assistant.png"
-    assert icoonraden.guess("pve2.jbogaert.be") == "proxmox.png"
+    assert icoonraden.guess("https://home-assistant.example.com/") == "home-assistant.png"
+    assert icoonraden.guess("pve2.example.com") == "proxmox.png"
     assert icoonraden.guess("iets-onbekends") is None
     assert icoonraden.guess(None, "", "postgresql") == "postgres.png"
 
@@ -31,8 +31,8 @@ def test_clustertegel_krijgt_het_icoon_van_zijn_type():
 
 async def test_tegels_zonder_icoon(authed):
     g = await _group(authed)
-    plex = await _svc(authed, g, "", "https://plex.jbogaert.be", name="Plex")
-    vreemd = await _svc(authed, g, "", "https://iets.jbogaert.be", name="Iets")
+    plex = await _svc(authed, g, "", "https://plex.example.com", name="Plex")
+    vreemd = await _svc(authed, g, "", "https://iets.example.com", name="Iets")
     agen, db = await _db()
     try:
         for sid in (plex, vreemd):

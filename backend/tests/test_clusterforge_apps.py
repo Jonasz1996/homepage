@@ -21,14 +21,14 @@ def layout(*tiles, version="v1"):
     return {"version": version, "managed_by": "clusterforge", "groups": [{"name": g, "tiles": ts} for g, ts in groups.items()]}
 
 
-def tile(key, app, name, icon="plex.png", href="https://plex.jbogaert.be"):
+def tile(key, app, name, icon="plex.png", href="https://plex.example.com"):
     return {"key": key, "app": app, "name": name, "icon": icon, "href": href, "description": "plex1", "api": "", "gone": False}
 
 
 class Fake:
     def __init__(self):
         self.layout = layout(("Media", tile("plex@plex1", "plex", "Plex")),
-                             ("Infrastructuur", tile("homepage@hp", "homepage", "Homepage", "homepage.png", "https://homepage.jbogaert.be")))
+                             ("Infrastructuur", tile("homepage@hp", "homepage", "Homepage", "homepage.png", "https://homepage.example.com")))
         self.calls = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -104,7 +104,7 @@ async def test_sync_maakt_wijzigt_en_verwijdert(client):
     assert arch.name == clusterforge.ARCHIVE and arch.collapsed and s["Homepage"].check["paused"] is True
     # Terug in ClusterForge: terug naar zijn groep, check weer aan.
     fake.layout = layout(("Media", tile("plex@plex1", "plex", "Plex films")),
-                         ("Infrastructuur", tile("homepage@hp", "homepage", "Homepage", "homepage.png", "https://homepage.jbogaert.be")),
+                         ("Infrastructuur", tile("homepage@hp", "homepage", "Homepage", "homepage.png", "https://homepage.example.com")),
                          version="v3")
     await clusterforge.run_sync(db, http)
     await db.commit()
@@ -166,14 +166,14 @@ async def test_check_vraagt_strict():
 
 def test_prepare_namen_dubbels_groepen():
     lay = layout(
-        ("Overig", tile("a@1", "web", "302 Found", "x.png", "http://192.168.10.203")),
-        ("Overig", tile("b@1", "ai", "Ai", "ai.png", "https://ai.jbogaert.be")),
-        ("Infra", tile("c@cl", "authentik", "Authentik (Authentik)", "authentik.png", "https://auth.jbogaert.be/")),
-        ("Overig", tile("d@npm", "authentik", "Authentik (npm)", "authentik.png", "https://auth.jbogaert.be")),
-        ("overig", tile("e@npm", "jellyfin", "Jellyfin (npm)", "jellyfin.png", "https://jellyfin.jbogaert.be")),
-        ("Media", tile("f@1", "plex", "Plex", "plex.png", "https://plex.jbogaert.be")),
-        ("Overig", tile("g@1", "gitea", "Gitea", "gitea.png", "https://git.jbogaert.be")),
-        ("Overig", tile("h@1", "iets", "Iets", "iets.png", "https://iets.jbogaert.be")),
+        ("Overig", tile("a@1", "web", "302 Found", "x.png", "http://192.168.50.203")),
+        ("Overig", tile("b@1", "ai", "Ai", "ai.png", "https://ai.example.com")),
+        ("Infra", tile("c@cl", "authentik", "Authentik (Authentik)", "authentik.png", "https://auth.example.com/")),
+        ("Overig", tile("d@npm", "authentik", "Authentik (npm)", "authentik.png", "https://auth.example.com")),
+        ("overig", tile("e@npm", "jellyfin", "Jellyfin (npm)", "jellyfin.png", "https://jellyfin.example.com")),
+        ("Media", tile("f@1", "plex", "Plex", "plex.png", "https://plex.example.com")),
+        ("Overig", tile("g@1", "gitea", "Gitea", "gitea.png", "https://git.example.com")),
+        ("Overig", tile("h@1", "iets", "Iets", "iets.png", "https://iets.example.com")),
     )
     out = {o["key"]: o for o in clusterforge.prepare(lay)}
     assert set(out) == {"a@1", "b@1", "c@cl", "e@npm", "f@1", "g@1", "h@1"}  # d@npm is een dubbel van c@cl
@@ -186,36 +186,36 @@ def test_prepare_namen_dubbels_groepen():
 
 
 def test_naam_uit_link():
-    assert clusterforge.clean_name("302 Found", "https://ai.jbogaert.be", "web") == "AI"
+    assert clusterforge.clean_name("302 Found", "https://ai.example.com", "web") == "AI"
     assert clusterforge.clean_name("Welcome to nginx!", "https://home-assistant.x.be", "ha") == "Home Assistant"
     assert clusterforge.clean_name("Plex", "https://plex.x", "plex") == "Plex"
 
 
 def test_match_node():
-    pve = [(7, [{"name": "pve50", "ip": "192.168.0.50"}, {"name": "pve100", "ip": "192.168.0.100"}])]
-    assert clusterforge.match_node({"href": "https://proxmox50.jbogaert.be", "name": "Proxmox"}, pve) == (7, "pve50")
-    assert clusterforge.match_node({"href": "https://192.168.0.100:8006", "name": "Proxmox"}, pve) == (7, "pve100")
+    pve = [(7, [{"name": "pve50", "ip": "192.168.40.50"}, {"name": "pve100", "ip": "192.168.40.100"}])]
+    assert clusterforge.match_node({"href": "https://proxmox50.example.com", "name": "Proxmox"}, pve) == (7, "pve50")
+    assert clusterforge.match_node({"href": "https://192.168.40.100:8006", "name": "Proxmox"}, pve) == (7, "pve100")
     assert clusterforge.match_node({"href": "https://x.be", "name": "Proxmox", "description": "pve50"}, pve) == (7, "pve50")
-    assert clusterforge.match_node({"href": "https://proxmox.jbogaert.be", "name": "Proxmox"}, pve) is None
+    assert clusterforge.match_node({"href": "https://proxmox.example.com", "name": "Proxmox"}, pve) is None
     assert clusterforge.is_proxmox("proxmox", "proxmox.png") and not clusterforge.is_proxmox("pbs", "proxmox-backup.png")
 
 
 async def test_proxmox_tegels_aan_proxmox_api(client):
     agen, db, conn = await _setup()
-    pve = ApiConnection(name="Proxmox", kind="proxmox", url="https://192.168.0.50:8006", config={},
+    pve = ApiConnection(name="Proxmox", kind="proxmox", url="https://192.168.40.50:8006", config={},
                         secrets=encrypt_json({"username": "u@pve!t", "password": "x"}))
     db.add(pve)
     await db.commit()
     fake = Fake()
-    fake.layout = layout(("Infrastructuur", tile("pve@50", "proxmox", "Proxmox", "proxmox.png", "https://proxmox50.jbogaert.be")),
-                         ("Infrastructuur", tile("pve@100", "proxmox", "Proxmox 100", "proxmox.png", "https://proxmox100.jbogaert.be")),
-                         ("Infrastructuur", tile("pve@x", "proxmox", "Proxmox X", "proxmox.png", "https://proxmoxx.jbogaert.be")))
+    fake.layout = layout(("Infrastructuur", tile("pve@50", "proxmox", "Proxmox", "proxmox.png", "https://proxmox50.example.com")),
+                         ("Infrastructuur", tile("pve@100", "proxmox", "Proxmox 100", "proxmox.png", "https://proxmox100.example.com")),
+                         ("Infrastructuur", tile("pve@x", "proxmox", "Proxmox X", "proxmox.png", "https://proxmoxx.example.com")))
 
     def handler(request):
         if request.url.path == "/api2/json/cluster/status":
             return httpx.Response(200, json={"data": [{"type": "cluster", "name": "c"},
-                                                      {"type": "node", "name": "pve50", "ip": "192.168.0.50"},
-                                                      {"type": "node", "name": "pve100", "ip": "192.168.0.100"}]})
+                                                      {"type": "node", "name": "pve50", "ip": "192.168.40.50"},
+                                                      {"type": "node", "name": "pve100", "ip": "192.168.40.100"}]})
         return fake(request)
 
     await clusterforge.run_sync(db, HttpClients(httpx.MockTransport(handler)))
@@ -295,11 +295,11 @@ async def test_api_opnieuw_gemaakt_neemt_tegels_over(client):
 
 
 def test_docker_dubbel_op_ip_valt_weg():
-    lay = layout(("Media", tile("plex@docker", "plex", "Plex", "plex.png", "http://192.168.0.151:32400")),
-                 ("Media", tile("plex@npm", "plex", "Plex (npm)", "plex.png", "https://plex.jbogaert.be")),
-                 ("Infra", tile("pve@4", "proxmox", "Proxmox", "proxmox.png", "https://192.168.0.4:8006")),
-                 ("Infra", tile("pve@50", "proxmox", "Proxmox 50", "proxmox.png", "https://proxmox50.jbogaert.be")),
-                 ("Media", tile("tdarr@1", "tdarr", "Tdarr", "tdarr.png", "http://192.168.0.152:8265")))
+    lay = layout(("Media", tile("plex@docker", "plex", "Plex", "plex.png", "http://192.168.40.151:32400")),
+                 ("Media", tile("plex@npm", "plex", "Plex (npm)", "plex.png", "https://plex.example.com")),
+                 ("Infra", tile("pve@4", "proxmox", "Proxmox", "proxmox.png", "https://192.168.40.4:8006")),
+                 ("Infra", tile("pve@50", "proxmox", "Proxmox 50", "proxmox.png", "https://proxmox50.example.com")),
+                 ("Media", tile("tdarr@1", "tdarr", "Tdarr", "tdarr.png", "http://192.168.40.152:8265")))
     out = {o["key"]: o for o in clusterforge.prepare(lay)}
     assert set(out) == {"plex@npm", "pve@4", "pve@50", "tdarr@1"}
     assert out["plex@npm"]["name"] == "Plex"
@@ -321,14 +321,14 @@ async def test_opnieuw_ordenen(authed, monkeypatch):
 
 
 def test_npm_en_docker_van_dezelfde_app_een_tegel():
-    lay = layout(("Media", tile("readarr@npm", "readarr", "Readarr", "readarr.png", "https://readarr.jbogaert.be")),
-                 ("Media", tile("readarr@docker", "readarr", "Readarr (Docker)", "readarr.png", "http://192.168.0.160:8787")),
-                 ("Overig", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.jbogaert.be")),
+    lay = layout(("Media", tile("readarr@npm", "readarr", "Readarr", "readarr.png", "https://readarr.example.com")),
+                 ("Media", tile("readarr@docker", "readarr", "Readarr (Docker)", "readarr.png", "http://192.168.40.160:8787")),
+                 ("Overig", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.example.com")),
                  ("Overig", tile("gokapi@docker", "gokapi", "Gokapi (Docker)", "g.png", "")),
-                 ("Overig", {**tile("old@npm", "semaphore", "Semaphore", "s.png", "https://sem.jbogaert.be"), "gone": True}),
+                 ("Overig", {**tile("old@npm", "semaphore", "Semaphore", "s.png", "https://sem.example.com"), "gone": True}),
                  ("Overig", tile("sem@docker", "semaphore", "Semaphore (Docker)", "s.png", "")),
-                 ("Media", tile("wp@a", "wordpress", "Wordpress", "w.png", "https://blog1.jbogaert.be")),
-                 ("Media", tile("wp@b", "wordpress", "Wordpress", "w.png", "https://blog2.jbogaert.be")))
+                 ("Media", tile("wp@a", "wordpress", "Wordpress", "w.png", "https://blog1.example.com")),
+                 ("Media", tile("wp@b", "wordpress", "Wordpress", "w.png", "https://blog2.example.com")))
     out = {o["key"]: o for o in clusterforge.prepare(lay)}
     assert set(out) == {"readarr@npm", "gokapi@npm", "sem@docker", "wp@a", "wp@b"}
     assert out["sem@docker"]["name"] == "Semaphore"  # "(Docker)" weg, de naam is vrij
@@ -337,15 +337,15 @@ def test_npm_en_docker_van_dezelfde_app_een_tegel():
 async def test_sleutel_verandert_zelfde_tegel(client):
     agen, db, conn = await _setup()
     fake = Fake()
-    fake.layout = layout(("Media", tile("readarr@npm", "readarr", "Readarr", "r.png", "https://readarr.jbogaert.be")),
-                         ("Media", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.jbogaert.be")),
+    fake.layout = layout(("Media", tile("readarr@npm", "readarr", "Readarr", "r.png", "https://readarr.example.com")),
+                         ("Media", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.example.com")),
                          ("Media", tile("gokapi@docker", "gokapi", "Gokapi (Docker)", "g.png", "")))
     http = HttpClients(httpx.MockTransport(fake))
     await clusterforge.run_sync(db, http)
     await db.commit()
     before = {n: s.id for n, s in (await _services(db)).items()}
     assert set(before) == {"Eigen tegel", "Readarr", "Gokapi"}
-    fake.layout = layout(("Media", tile("readarr@docker", "readarr", "Readarr (Docker)", "r.png", "https://readarr.jbogaert.be")),
+    fake.layout = layout(("Media", tile("readarr@docker", "readarr", "Readarr (Docker)", "r.png", "https://readarr.example.com")),
                          ("Media", tile("gokapi@docker", "gokapi", "Gokapi (Docker)", "g.png", "")), version="v2")
     await clusterforge.run_sync(db, http)
     await db.commit()

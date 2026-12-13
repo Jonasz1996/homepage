@@ -80,9 +80,9 @@ async def test_gecomprimeerde_metingen(authed):
         pytest.skip("TimescaleDB niet beschikbaar")
     page = (await authed.post("/api/pages", json={"name": "Thuis"})).json()["id"]
     g = (await authed.post("/api/groups", json={"page_id": page, "name": "Infra"})).json()["id"]
-    sid = (await authed.post("/api/services", json={"group_id": g, "name": "pve50", "url": "https://192.168.0.50:8006",
+    sid = (await authed.post("/api/services", json={"group_id": g, "name": "pve50", "url": "https://192.168.40.50:8006",
                                                     "type": "link"})).json()["id"]
-    keep = (await authed.post("/api/services", json={"group_id": g, "name": "nas", "url": "https://192.168.0.60",
+    keep = (await authed.post("/api/services", json={"group_id": g, "name": "nas", "url": "https://192.168.40.60",
                                                      "type": "link"})).json()["id"]
     now = datetime.now(timezone.utc).replace(microsecond=0)
     for d in range(30):
@@ -140,7 +140,7 @@ async def test_migratie_telt_bestaande_checks_op(authed):
     agen, db = await _db()
     page = (await authed.post("/api/pages", json={"name": "Thuis"})).json()["id"]
     g = (await authed.post("/api/groups", json={"page_id": page, "name": "Infra"})).json()["id"]
-    sid = (await authed.post("/api/services", json={"group_id": g, "name": "nas", "url": "https://192.168.0.60",
+    sid = (await authed.post("/api/services", json={"group_id": g, "name": "nas", "url": "https://192.168.40.60",
                                                     "type": "link"})).json()["id"]
     now = datetime.now(timezone.utc).replace(microsecond=0)
     for i in range(0, 200 * 24, 5):  # 200 dagen, om de 5 uur een paar checks

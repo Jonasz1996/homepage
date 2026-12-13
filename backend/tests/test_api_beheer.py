@@ -26,7 +26,7 @@ class Apps:
     def __call__(self, req: httpx.Request) -> httpx.Response:
         self.calls.append(req)
         host, p = req.url.host, req.url.path
-        if host == "radarr.jbogaert.be":
+        if host == "radarr.example.com":
             if req.headers.get("x-api-key") != KEY:
                 return httpx.Response(401)
             if p == "/api/v3/queue":
@@ -48,10 +48,10 @@ class Apps:
             if p == "/api/v3/command" and req.method == "POST":
                 assert json.loads(req.content) == {"name": "MissingMoviesSearch"}
                 return httpx.Response(201, json={"id": 1})
-        if host == "jellyfin.jbogaert.be" and p == "/Sessions":
+        if host == "jellyfin.example.com" and p == "/Sessions":
             assert req.headers["x-emby-token"] == "jf"
             return httpx.Response(200, json=[{"UserName": "jonas", "NowPlayingItem": {"Name": "Dune"}}, {"UserName": "tv"}])
-        if host == "192.168.0.50":
+        if host == "192.168.40.50":
             assert req.headers["authorization"] == "PVEAPIToken=a@pve!b=c"
             if p == "/api2/json/nodes/pve50/disks/list":
                 return httpx.Response(200, json={"data": [{"devpath": "/dev/sda", "health": "PASSED", "wearout": 97},
@@ -69,8 +69,8 @@ def apps(monkeypatch):
 
 async def test_rest_api_from_template_on_a_tile(authed, apps):
     g = await _group(authed)
-    tile = await _svc(authed, g, "", "https://radarr.jbogaert.be", name="Radarr")
-    r = await authed.post("/api/apis", json={"name": "Radarr", "category": "Downloads", "url": "https://radarr.jbogaert.be",
+    tile = await _svc(authed, g, "", "https://radarr.example.com", name="Radarr")
+    r = await authed.post("/api/apis", json={"name": "Radarr", "category": "Downloads", "url": "https://radarr.example.com",
                                              "template": "radarr", "config": {}, "secrets": {"token": KEY}})
     assert r.status_code == 201, r.text
     api = r.json()["id"]
@@ -105,7 +105,7 @@ async def test_rest_api_from_template_on_a_tile(authed, apps):
 
 
 async def test_calls_try_and_validation(authed, apps):
-    r = await authed.post("/api/apis", json={"name": "Radarr", "url": "https://radarr.jbogaert.be",
+    r = await authed.post("/api/apis", json={"name": "Radarr", "url": "https://radarr.example.com",
                                              "config": {"auth": {"type": "header", "name": "X-Api-Key"}}, "secrets": {"token": KEY}})
     api = r.json()["id"]
     draft = {"name": "wachtrij", "path": "/api/v3/queue", "query": {"pageSize": "50"},
@@ -146,7 +146,7 @@ async def test_calls_try_and_validation(authed, apps):
 async def test_shared_builtin_api_with_variables_and_2fa(authed, apps):
     g = await _group(authed)
     r = await authed.post("/api/apis", json={"name": "Cluster", "category": "Proxmox en back-up", "kind": "proxmox",
-                                             "url": "https://192.168.0.50:8006", "config": {"insecure": True},
+                                             "url": "https://192.168.40.50:8006", "config": {"insecure": True},
                                              "secrets": {"username": "a@pve!b", "password": "c"}})
     api = r.json()["id"]
     # Een eigen endpoint op de ingebouwde Proxmox, met {node} uit de tegel.
@@ -154,16 +154,16 @@ async def test_shared_builtin_api_with_variables_and_2fa(authed, apps):
         "name": "schijven", "path": "/nodes/{node}/disks/list",
         "fields": [{"label": "kapot", "path": "data.*.health", "format": "count", "equals": "FAILED", "err": 1},
                    {"label": "slijtage", "path": "data.*.wearout", "format": "min", "suffix": "%", "warn": 30, "err": 10}]})).status_code == 201
-    n50 = await _svc(authed, g, "link", "https://pve50.jbogaert.be", config={"node": "pve50", "url": "https://evil.example"},
+    n50 = await _svc(authed, g, "link", "https://pve50.example.com", config={"node": "pve50", "url": "https://evil.example"},
                      name="pve50")
-    n51 = await _svc(authed, g, "link", "https://pve51.jbogaert.be", config={"node": "pve51"}, name="pve51")
+    n51 = await _svc(authed, g, "link", "https://pve51.example.com", config={"node": "pve51"}, name="pve51")
     assert (await authed.post(f"/api/apis/{api}/tiles", json={"service_ids": [n50, n51]})).json()["changed"] == 2
 
     agen, db = await _db()
     s50 = await db.get(Service, n50)
     assert s50.type == "proxmox"
     integ = build(s50, router.clients)
-    assert integ.base == "https://192.168.0.50:8006"  # niet de url uit de tegel
+    assert integ.base == "https://192.168.40.50:8006"  # niet de url uit de tegel
     from app.integrations import calls
     assert [(f["label"], f["value"], f["level"]) for f in await calls.tile_fields(integ)] == [
         ("kapot", 1, "err"), ("slijtage", "40%", "ok")]
@@ -176,7 +176,7 @@ async def test_shared_builtin_api_with_variables_and_2fa(authed, apps):
     await db.commit()
     r = await authed.patch(f"/api/apis/{api}", json=body)
     assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
-    assert (await authed.patch(f"/api/apis/{api}", json={**body, "url": "https://192.168.0.50:8006",
+    assert (await authed.patch(f"/api/apis/{api}", json={**body, "url": "https://192.168.40.50:8006",
                                                          "category": "Proxmox"})).status_code == 200
     assert (await authed.post("/api/auth/reauth", json={"code": pyotp.TOTP(authed.totp_secret).now()})).status_code == 200
     assert (await authed.patch(f"/api/apis/{api}", json=body)).status_code == 200
@@ -189,12 +189,12 @@ async def test_shared_builtin_api_with_variables_and_2fa(authed, apps):
 
 async def test_suggest_bulk_and_adopt(authed, apps):
     g = await _group(authed)
-    radarr = await _svc(authed, g, "", "https://radarr.jbogaert.be", name="Radarr")
-    jf = await _svc(authed, g, "", "https://jellyfin.jbogaert.be", name="Films")  # herkend aan het adres
-    await _svc(authed, g, "", "https://iets.jbogaert.be", name="iets")
-    p1 = await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", config={"node": "pve50", "insecure": True},
+    radarr = await _svc(authed, g, "", "https://radarr.example.com", name="Radarr")
+    jf = await _svc(authed, g, "", "https://jellyfin.example.com", name="Films")  # herkend aan het adres
+    await _svc(authed, g, "", "https://iets.example.com", name="iets")
+    p1 = await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", config={"node": "pve50", "insecure": True},
                     secrets={"username": "a@pve!b", "password": "c"}, name="pve50")
-    p2 = await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", config={"node": "pve51", "insecure": True},
+    p2 = await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", config={"node": "pve51", "insecure": True},
                     secrets={"username": "a@pve!b", "password": "c"}, name="pve51")
 
     sug = (await authed.get("/api/apis/suggest")).json()

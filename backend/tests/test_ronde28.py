@@ -175,13 +175,13 @@ async def test_token_nieuw_ip_melding(authed, monkeypatch):
     await gebruik(LAN)
     await gebruik(LAN)
     assert await meldingen() == []  # eerste gebruik en hetzelfde IP: niets
-    await gebruik("192.168.0.77")
+    await gebruik("192.168.40.77")
     (body,) = await meldingen()
-    assert "gsm" in body and "192.168.0.77" in body and LAN in body
-    assert (await authed.get("/api/tokens")).json()[0]["last_ip"] == "192.168.0.77"  # meteen, niet na 5 minuten
+    assert "gsm" in body and "192.168.40.77" in body and LAN in body
+    assert (await authed.get("/api/tokens")).json()[0]["last_ip"] == "192.168.40.77"  # meteen, niet na 5 minuten
     # Heen en weer tussen twee IP's: in de audit telkens, als melding hoogstens eens per dag per IP.
     await gebruik(LAN)
-    await gebruik("192.168.0.77")
+    await gebruik("192.168.40.77")
     assert len(await meldingen()) == 2
     agen, db = await _db()
     n = len(list((await db.execute(select(AuditLog).where(AuditLog.action == "api_token_nieuw_ip"))).scalars()))

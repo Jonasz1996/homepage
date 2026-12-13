@@ -53,9 +53,9 @@ async def _seed(authed) -> dict:
     """Van elk deel iets: tegels (een met en een zonder geheim), een service die down is met checks, Zabbix, updates,
     het publieke IP, een mislukte cronjob, een worker die stilviel, meldingen en een genegeerd punt dat weg is."""
     g = await _group(authed)
-    pve = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be", name="pve",
+    pve = await _svc(authed, g, "proxmox", "https://pve.example.com", name="pve",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"})
-    ag = await _svc(authed, g, "adguard", "https://adguard.jbogaert.be", name="AdGuard")  # geheim ontbreekt
+    ag = await _svc(authed, g, "adguard", "https://adguard.example.com", name="AdGuard")  # geheim ontbreekt
     r = await authed.post("/api/services", json={"group_id": g, "name": "web", "url": "https://web.lan",
                                                  "check": {"type": "http"}, "config": {"mac": "AA:BB:CC:DD:EE:FF"}})
     assert r.status_code == 201, r.text
@@ -72,7 +72,7 @@ async def _seed(authed) -> dict:
         db.add(CheckResult(service_id=pve, ts=now - timedelta(minutes=50 - i * 5), ok=True, latency_ms=10.0 + i))
     db.add(AppState(key=zmon.STATE_KEY, value={
         "service_id": pve, "at": now.isoformat(), "url": "https://zabbix.lan", "error": None,
-        "hosts": [{"id": "1", "name": "pve50", "host": "pve50", "down": False, "ips": ["192.168.0.50"]},
+        "hosts": [{"id": "1", "name": "pve50", "host": "pve50", "down": False, "ips": ["192.168.40.50"]},
                   {"id": "2", "name": "nas", "host": "nas", "down": True, "ips": []}],
         "map": {str(pve): [{"id": "1", "role": "eigen"}, {"id": "2", "role": "node"}]},
         "problems": [{"host_id": "1", "name": "Hoge CPU op pve50", "severity": 4}]}))
@@ -287,7 +287,7 @@ async def test_trage_tegels(authed, nep, monkeypatch):
     """Tegels trager dan het budget: antwoord zonder, de berekening loopt verder en vult de cache. Zolang ze loopt,
     start er geen tweede; de vraag daarna krijgt de tegels uit de cache."""
     g = await _group(authed)
-    sid = await _svc(authed, g, "adguard", "https://adguard.jbogaert.be", secrets={"username": "a", "password": "b"})
+    sid = await _svc(authed, g, "adguard", "https://adguard.example.com", secrets={"username": "a", "password": "b"})
     monkeypatch.setattr(overzicht, "WIDGETS_BUDGET", 0.3)
     los = asyncio.Event()
     started = []
@@ -326,7 +326,7 @@ async def test_vers_na_een_wijziging(authed, nep, monkeypatch):
     loopt (die las de tegel van vóór de wijziging), maar opnieuw rekenen. De oude berekening die pas daarna afloopt,
     overschrijft de nieuwe vorige stand niet."""
     g = await _group(authed)
-    sid = await _svc(authed, g, "adguard", "https://oud.jbogaert.be", secrets={"username": "a", "password": "b"})
+    sid = await _svc(authed, g, "adguard", "https://oud.example.com", secrets={"username": "a", "password": "b"})
     los = asyncio.Event()
     echt = integrations_router._fields
 
@@ -343,7 +343,7 @@ async def test_vers_na_een_wijziging(authed, nep, monkeypatch):
     oud = overzicht._tegels_taak
     assert not oud.done()
 
-    r = await authed.patch(f"/api/services/{sid}", json={"group_id": g, "name": "X", "url": "https://adguard.jbogaert.be", "type": "adguard", "config": {}})
+    r = await authed.patch(f"/api/services/{sid}", json={"group_id": g, "name": "X", "url": "https://adguard.example.com", "type": "adguard", "config": {}})
     assert r.status_code == 200, r.text
     monkeypatch.setattr(overzicht, "WIDGETS_BUDGET", 2)
     # Zonder vers: dezelfde (oude) berekening, die nog loopt.
@@ -369,8 +369,8 @@ async def test_trage_kapotte_tegel_geeft_de_vorige_stand(authed, nep, monkeypatc
     berekening mist het budget. Het overzicht antwoordt dan met de vorige stand (de berekening van de vraag ervoor, die
     op de achtergrond afliep), ook met de gezonde tegels erin, in plaats van nooit meer tegels te geven."""
     g = await _group(authed)
-    goed = await _svc(authed, g, "adguard", "https://adguard.jbogaert.be", secrets={"username": "a", "password": "b"})
-    dood = await _svc(authed, g, "adguard", "https://dood.jbogaert.be", secrets={"username": "a", "password": "b"})
+    goed = await _svc(authed, g, "adguard", "https://adguard.example.com", secrets={"username": "a", "password": "b"})
+    dood = await _svc(authed, g, "adguard", "https://dood.example.com", secrets={"username": "a", "password": "b"})
     monkeypatch.setattr(overzicht, "WIDGETS_BUDGET", 0.3)
     # De klok van de cache van de tegels: zo ligt er een minuut tussen twee vragen, zonder te wachten.
     klok = [0.0]

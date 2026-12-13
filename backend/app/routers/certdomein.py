@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api/certdomein", tags=["certdomein"], dependencies=[
 
 PLUGIN = "certdomein"
 TTL = 6 * 3600
-DEFAULT = {"domeinen": ["jbogaert.be"], "uitgevers": ["Let's Encrypt", "Google Trust Services", "Cloudflare", "ZeroSSL",
+DEFAULT = {"domeinen": [], "uitgevers": ["Let's Encrypt", "Google Trust Services", "Cloudflare", "ZeroSSL",
                                                      "SSL.com"], "melden": True}
 MAX_NEW = 10
 
@@ -90,10 +90,20 @@ async def ensure_rdap(db: AsyncSession, domeinen: list[str]) -> None:
         st.value = {**(st.value or {}), "domains": [*(cfg.get("domains") or []), *({"name": d} for d in missing)]}
 
 
+async def load(db: AsyncSession) -> dict:
+    """Zonder ingestelde domeinen: het domein van de meeste https-tegels (niets vast in de code)."""
+    from ..monitoring.buitencheck import default_suffixes
+
+    cfg = await secapi.load_cfg(db, PLUGIN, DEFAULT)
+    if not cfg["domeinen"]:
+        cfg = {**cfg, "domeinen": await default_suffixes(db)}
+    return cfg
+
+
 async def run(db: AsyncSession, now: datetime | None = None, force: bool = False) -> None:
     if not await plugins.enabled(db, PLUGIN):
         return
-    cfg = await secapi.load_cfg(db, PLUGIN, DEFAULT)
+    cfg = await load(db)
     for domein in cfg["domeinen"]:
         name = f"crt:{domein}"
         old = await secapi.cached_value(db, name)
@@ -133,7 +143,7 @@ async def worker_round(db: AsyncSession) -> None:
 
 
 async def _out(db: AsyncSession) -> dict:
-    cfg = await secapi.load_cfg(db, PLUGIN, DEFAULT)
+    cfg = await load(db)
     st = await db.get(AppState, dom.STATE_KEY)
     rdap = {d["name"]: d for d in ((st.value or {}).get("items") or [])} if st else {}
     out = []

@@ -82,7 +82,7 @@ async def vul(conn: AsyncConnection, now: datetime) -> dict[str, int]:
     d = lambda **kw: now - timedelta(**kw)
     await _ins(conn, "users", dict(id=1, username="jonas", password_hash=hash_password(PASSWORD),
                                    totp_secret=encrypt(TOTP), totp_enabled=True, created_at=d(days=200),
-                                   last_login_at=d(days=1), last_login_ip="192.168.0.10", totp_last_step=None))
+                                   last_login_at=d(days=1), last_login_ip="192.168.40.10", totp_last_step=None))
     await _ins(conn, "pages", dict(id=1, name="Thuis", icon=None, position=0), dict(id=2, name="Media", icon="mdi-tv",
                                                                                      position=1))
     await _ins(conn, "groups", dict(id=1, page_id=1, name="Infra", icon=None, position=0, collapsed=False),
@@ -95,10 +95,10 @@ async def vul(conn: AsyncConnection, now: datetime) -> dict[str, int]:
                parent_id=None, maintenance_until=None, notes=None, api_id=None)
     http = {"type": "http", "interval": 60}
     await _ins(conn, "services",
-               {**svc, "id": 1, "group_id": 1, "name": "pve50", "url": "https://192.168.0.50:8006", "position": 0,
+               {**svc, "id": 1, "group_id": 1, "name": "pve50", "url": "https://192.168.40.50:8006", "position": 0,
                 "type": "proxmox", "check": http, "config": {"node": "pve50"}, "secrets": encrypt_json(PVE),
                 "notes": "de hoofdnode"},
-               {**svc, "id": 2, "group_id": 1, "name": "plex", "url": "http://192.168.0.60:32400", "position": 1,
+               {**svc, "id": 2, "group_id": 1, "name": "plex", "url": "http://192.168.40.60:32400", "position": 1,
                 "type": "link", "check": http, "parent_id": 1},
                {**svc, "id": 3, "group_id": 1, "name": "nas", "url": "https://nas.lan:5001", "position": 2,
                 "type": "link", "check": {"type": "ping", "interval": 120}, "api_id": 1},
@@ -123,7 +123,7 @@ async def vul(conn: AsyncConnection, now: datetime) -> dict[str, int]:
         "INTERVAL '1 hour') g"), {"now": now})
     await conn.execute(text(
         "INSERT INTO log_entries (ts, host, source_ip, facility, severity, app, msg) "
-        "SELECT g, 'pve50', '192.168.0.50', 4, 6, 'sshd', 'Accepted publickey for root' "
+        "SELECT g, 'pve50', '192.168.40.50', 4, 6, 'sshd', 'Accepted publickey for root' "
         "FROM generate_series(CAST(:now AS timestamptz) - INTERVAL '3 days', CAST(:now AS timestamptz), "
         "INTERVAL '10 minutes') g"), {"now": now})
     await conn.execute(text(
@@ -149,17 +149,17 @@ async def vul(conn: AsyncConnection, now: datetime) -> dict[str, int]:
                                     service_id=2, data={}, note="router herstart", note_at=d(minutes=5)),
                dict(ts=d(days=4), kind="backup", level="ok", title="Back-up gelukt", body=None, service_id=None,
                     data={"vmid": 101}, note=None, note_at=None))
-    await _ins(conn, "audit_log", dict(ts=d(days=1), user_id=1, action="login", detail={}, ip="192.168.0.10"),
-               dict(ts=d(hours=5), user_id=1, action="service_update", detail={"id": 2}, ip="192.168.0.10"))
+    await _ins(conn, "audit_log", dict(ts=d(days=1), user_id=1, action="login", detail={}, ip="192.168.40.10"),
+               dict(ts=d(hours=5), user_id=1, action="service_update", detail={"id": 2}, ip="192.168.40.10"))
     await _ins(conn, "revisions", dict(created_at=d(days=2), user_id=1, summary="Tegel plex gewijzigd",
                                        snapshot={"pages": [], "groups": [], "services": []}))
     await _ins(conn, "sessions", dict(id=hashlib.sha256(b"oude-sessie").hexdigest(), user_id=1, mfa_ok=True,
                                       created_at=d(days=30), expires_at=d(days=16), auth_at=d(days=30),
-                                      ip="192.168.0.10", user_agent="Firefox", country=None, last_seen_at=d(days=20)))
+                                      ip="192.168.40.10", user_agent="Firefox", country=None, last_seen_at=d(days=20)))
     await _ins(conn, "ssh_keys", dict(id=1, name="homepage", public_key=SSH_KEY.export_public_key().decode(),
                                       private_key=encrypt(SSH_KEY.export_private_key().decode()),
                                       created_at=d(days=90)))
-    await _ins(conn, "ssh_hosts", dict(id=1, name="pve50", host="192.168.0.50", port=22, username="root", key_id=1,
+    await _ins(conn, "ssh_hosts", dict(id=1, name="pve50", host="192.168.40.50", port=22, username="root", key_id=1,
                                        password=None, host_key=None, service_id=1, position=0, created_at=d(days=90),
                                        last_used_at=d(days=1), updates="", folder="", source=None))
     await _ins(conn, "cron_jobs", dict(
@@ -181,10 +181,10 @@ async def vul(conn: AsyncConnection, now: datetime) -> dict[str, int]:
                                         fired=[], last_at=None, last_result=None, created_at=d(days=10)))
     await _ins(conn, "config_versions", dict(item="opnsense:1", name="config.xml", kind="opnsense", ts=d(days=1),
                                              sha="a" * 64, size=11, added=1, removed=0, content=encrypt("<opnsense/>")))
-    dev = dict(name=None, vendor="Raspberry Pi", hostname=None, ip="192.168.0.80", intf="lan", note=None, known=True,
+    dev = dict(name=None, vendor="Raspberry Pi", hostname=None, ip="192.168.40.80", intf="lan", note=None, known=True,
                scan=False, ports=None, ports_at=None, first_seen=d(days=50), last_seen=d(minutes=5))
     await _ins(conn, "devices", {**dev, "mac": "dc:a6:32:00:00:01", "name": "pi"},
-               {**dev, "mac": "aa:bb:cc:dd:ee:ff", "known": False, "vendor": None, "ip": "192.168.0.99"})
+               {**dev, "mac": "aa:bb:cc:dd:ee:ff", "known": False, "vendor": None, "ip": "192.168.40.99"})
     await _ins(conn, "maintenance_windows", dict(name="Back-up venster", service_id=1, group_id=None, repeat="weekly",
                                                  start=d(days=7), minutes=60, weekdays=[6], enabled=True,
                                                  created_at=d(days=7)))

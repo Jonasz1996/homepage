@@ -101,7 +101,7 @@ dashboard antwoordt dan 304 zonder inhoud.
 #!/bin/sh
 # Zet in /etc/homepage-token: hp_... (alleen leesbaar voor jou: chmod 600)
 TOKEN=$(cat /etc/homepage-token)
-URL=https://homepage.jbogaert.be
+URL=https://homepage.example.com
 curl -sf -H "Authorization: Bearer $TOKEN" "$URL/api/overzicht?delen=status" \
   | jq -r '.delen.status | to_entries[] | select(.value.status == "down") | .key' \
   | while read -r id; do
@@ -116,7 +116,7 @@ Een badge met het aantal storingen. Bewaar het token in de opslag van de extensi
 code, en geef de extensie alleen toegang tot het adres van je dashboard (`host_permissions`).
 
 ```js
-const URL = 'https://homepage.jbogaert.be'
+const URL = 'https://homepage.example.com'
 let etag = null
 let down = 0
 

@@ -166,9 +166,9 @@ async def test_websocket():
 # --- doel, poorten, fouten ---------------------------------------------------------------------------------
 
 def test_doel():
-    assert target_for({"type": "redis"}, "https://cache.jbogaert.be/x") == "cache.jbogaert.be:6379"
+    assert target_for({"type": "redis"}, "https://cache.example.com/x") == "cache.example.com:6379"
     assert target_for({"type": "postgres"}, "http://[fd00::5]:8080") == "[fd00::5]:5432"
-    assert target_for({"type": "websocket"}, "https://ha.jbogaert.be") == "wss://ha.jbogaert.be/"
+    assert target_for({"type": "websocket"}, "https://ha.example.com") == "wss://ha.example.com/"
     assert target_for({"type": "minecraft", "target": "mc:25566"}, None) == "mc:25566"
     assert protocols.split_target("mqtt", "broker", tls=True) == ("broker", 8883)
     assert protocols.split_target("mqtt", "[fd00::1]:1884") == ("fd00::1", 1884)
@@ -199,8 +199,8 @@ async def test_omgekeerd():
 # --- schema ------------------------------------------------------------------------------------------------
 
 def test_schema():
-    assert clean_check({"type": "redis", "target": "192.168.0.30", "tls": True, "starttls": "smtp"}) == {
-        "type": "redis", "target": "192.168.0.30", "tls": True, "interval": 60}
+    assert clean_check({"type": "redis", "target": "192.168.40.30", "tls": True, "starttls": "smtp"}) == {
+        "type": "redis", "target": "192.168.40.30", "tls": True, "interval": 60}
     assert clean_check({"type": "mysql", "target": "[fd00::1]:3307"})["target"] == "[fd00::1]:3307"
     assert "tls" not in clean_check({"type": "postgres", "tls": True})
     for bad in ({"type": "redis", "target": "redis://x"}, {"type": "websocket", "target": "https://x"},
@@ -213,8 +213,8 @@ def test_schema():
 
 
 def test_kuma():
-    assert kuma_check({"type": "redis", "databaseConnectionString": "redis://:geheim@192.168.0.40:6380"}) == {
-        "interval": 60, "down_after": 1, "type": "redis", "target": "192.168.0.40:6380"}
+    assert kuma_check({"type": "redis", "databaseConnectionString": "redis://:geheim@192.168.40.40:6380"}) == {
+        "interval": 60, "down_after": 1, "type": "redis", "target": "192.168.40.40:6380"}
     pg = kuma_check({"type": "postgres", "databaseConnectionString": "postgres://u:p@db.lan/x"})
     assert pg["target"] == "db.lan" and "p@" not in json.dumps(pg)
     assert kuma_check({"type": "mqtt", "hostname": "broker", "port": 1883})["target"] == "broker:1883"
@@ -224,7 +224,7 @@ def test_kuma():
     assert ws["type"] == "websocket" and ws["insecure"] is True
     assert kuma_check({"type": "port", "hostname": "x", "port": 23, "upsideDown": True})["invert"] is True
     assert kuma_check({"type": "radius", "hostname": "x"}) is None
-    for m in ({"type": "redis", "databaseConnectionString": "redis://:geheim@192.168.0.40:6380"},
+    for m in ({"type": "redis", "databaseConnectionString": "redis://:geheim@192.168.40.40:6380"},
               {"type": "gamedig", "game": "minecraft", "hostname": "mc", "port": 25565}):
         assert clean_check(kuma_check(m))
 
@@ -349,7 +349,7 @@ def test_webhook_geen_link_local():
                 "http://[::1]/x", "http://0.0.0.0/x", "http://[fe80::1]/x", "http://[::ffff:169.254.1.1]/x"):
         with pytest.raises(ValueError, match="link-local"):
             clean_check({"type": "ping", "webhook": bad})
-    assert clean_check({"type": "ping", "webhook": "http://192.168.0.50:8123/api/webhook/x"})["webhook"]
+    assert clean_check({"type": "ping", "webhook": "http://192.168.40.50:8123/api/webhook/x"})["webhook"]
 
 
 async def test_webhook_naam_naar_link_local(monkeypatch):

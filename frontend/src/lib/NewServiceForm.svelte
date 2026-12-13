@@ -60,7 +60,7 @@
 
   function invalid(b) {
     if (!LABEL.test(b.name)) return 'Naam: één woord met kleine letters, cijfers of -, bv. jellyfin.'
-    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(b.ip)) return 'IP-adres: bv. 192.168.0.27.'
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(b.ip)) return 'IP-adres: bv. 192.168.40.27.'
     if (!(b.port >= 1 && b.port <= 65535)) return 'Poort: een getal van 1 tot 65535.'
     return ''
   }
@@ -153,7 +153,7 @@
         zone, of een wildcardcertificaat in NPM.</p>
     {/if}
     <div class="full backend">
-      <label>IP-adres<input id="ns-ip" bind:value={f.ip} placeholder="192.168.0.27" inputmode="decimal" autocomplete="off" /></label>
+      <label>IP-adres<input id="ns-ip" bind:value={f.ip} placeholder="192.168.40.27" inputmode="decimal" autocomplete="off" /></label>
       <label>Poort<input id="ns-port" bind:value={f.port} placeholder="8096" inputmode="numeric" autocomplete="off" /></label>
       <label>Protocol<select id="ns-scheme" bind:value={f.scheme}><option value="http">http</option><option value="https">https</option></select></label>
     </div>

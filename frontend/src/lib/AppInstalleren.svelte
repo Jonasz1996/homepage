@@ -18,7 +18,7 @@
   {#if pwa.installed}
     <p>Je gebruikt het dashboard al als app.</p>
   {:else if !secure}
-    <p>Installeren kan alleen via <b>https</b>, dus via je adres achter NPM (bv. <code>https://homepage.jbogaert.be</code>),
+    <p>Installeren kan alleen via <b>https</b>, dus via je adres achter NPM (bv. <code>https://homepage.example.com</code>),
       niet via <code>http://</code> en het IP-adres.</p>
   {:else if pwa.prompt}
     <p>Installeer het dashboard als app: een eigen icoon op je beginscherm of in je startmenu, zonder adresbalk, en

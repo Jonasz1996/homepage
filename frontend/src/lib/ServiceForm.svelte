@@ -75,15 +75,15 @@
     snmp: 'SNMP v2c (UDP): vraagt sysUpTime of je eigen OID. Een verkeerde community krijgt geen antwoord: dan een time-out.',
     websocket: 'Websocket: gezond als de server de verbinding omzet naar een websocket (101).',
   }
-  const targetHint = (t) => t === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.0.10:22'
-    : t === 'ping' ? 'leeg = host uit de URL, of 192.168.0.10'
+  const targetHint = (t) => t === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.40.10:22'
+    : t === 'ping' ? 'leeg = host uit de URL, of 192.168.40.10'
     : t === 'dns' ? 'leeg = naam uit de URL'
-    : t === 'websocket' ? 'leeg = de URL als ws(s)://, of wss://ha.jbogaert.be/api/websocket'
-    : PROTOCOLS[t] ? `leeg = host uit de URL op ${PROTOCOLS[t][1]}, of 192.168.0.30:${PROTOCOLS[t][1]}`
+    : t === 'websocket' ? 'leeg = de URL als ws(s)://, of wss://ha.example.com/api/websocket'
+    : PROTOCOLS[t] ? `leeg = host uit de URL op ${PROTOCOLS[t][1]}, of 192.168.40.30:${PROTOCOLS[t][1]}`
     : 'leeg = de URL hierboven'
   // Ronde 9 nr. 3: wat je bij elk soort record als verwacht antwoord invult.
-  const DNS_HINT = { AAAA: 'fd00::245', CNAME: 'jbogaert.be', MX: 'mail.jbogaert.be', TXT: 'v=spf1', NS: 'ns1.cloudflare.com',
-    SRV: '5060 pbx.jbogaert.be', CAA: 'letsencrypt.org', PTR: 'npm.jbogaert.be', SOA: 'ns1.cloudflare.com' }
+  const DNS_HINT = { AAAA: 'fd00::245', CNAME: 'example.com', MX: 'mail.example.com', TXT: 'v=spf1', NS: 'ns1.cloudflare.com',
+    SRV: '5060 pbx.example.com', CAA: 'letsencrypt.org', PTR: 'npm.example.com', SOA: 'ns1.cloudflare.com' }
   // Wanneer down, hoe melden, en de HTTP-opties (wat Uptime Kuma ook kon).
   const baseDown = (t) => (t === 'push' ? 1 : 3)
   let downAfter = $state(c0.down_after || baseDown(c0.type))
@@ -361,7 +361,7 @@
       </div>
       <div class="full">
         <label class="lbl" for="sf-url">URL</label>
-        <input id="sf-url" type="url" bind:value={url} placeholder="https://proxmox50.jbogaert.be" />
+        <input id="sf-url" type="url" bind:value={url} placeholder="https://proxmox50.example.com" />
       </div>
       <div class="full">
         <label class="lbl" for="sf-desc">Omschrijving</label>
@@ -430,7 +430,7 @@
           <div class="grid">
             <div>
               <label class="lbl" for="sf-tlsname">Naam op het certificaat (optioneel)</label>
-              <input id="sf-tlsname" bind:value={tlsName} placeholder="leeg = de host van het doel, bv. ldap.jbogaert.be" />
+              <input id="sf-tlsname" bind:value={tlsName} placeholder="leeg = de host van het doel, bv. ldap.example.com" />
             </div>
             <div>
               <label class="lbl" for="sf-starttls">Eerst STARTTLS</label>
@@ -548,7 +548,7 @@
           </div>
           <div>
             <label class="lbl" for="sf-exp">Verwacht antwoord (optioneel)</label>
-            <input id="sf-exp" bind:value={dnsExpect} placeholder={DNS_HINT[dnsRecord] || '192.168.0.245'} />
+            <input id="sf-exp" bind:value={dnsExpect} placeholder={DNS_HINT[dnsRecord] || '192.168.40.245'} />
           </div>
           <div>
             <label class="lbl" for="sf-rec">Record</label>
@@ -654,7 +654,7 @@
         <div class="full hook">
           <label class="lbl" for="sf-hook">Webhook bij een melding (optioneel)</label>
           <div class="row">
-            <input id="sf-hook" bind:value={webhook} placeholder="https://discord.com/api/webhooks/... of http://192.168.0.50:8123/api/webhook/..." autocomplete="off" />
+            <input id="sf-hook" bind:value={webhook} placeholder="https://discord.com/api/webhooks/... of http://192.168.40.50:8123/api/webhook/..." autocomplete="off" />
             <button type="button" class="mini" onclick={testWebhook} disabled={!webhook.trim() || hookTest?.busy}>{hookTest?.busy ? 'bezig...' : 'test'}</button>
           </div>
           {#if hookTest && !hookTest.busy}<span class:ok={hookTest.ok} class:bad={!hookTest.ok} role="status">{hookTest.ok ? '✓ aangekomen' : `✕ ${hookTest.error || 'mislukt'}`}</span>{/if}
@@ -731,7 +731,7 @@
         {/if}
         <div class="full">
           <label class="lbl" for="sf-config">Instellingen (JSON, niet geheim)</label>
-          <textarea id="sf-config" bind:value={configText} placeholder={'{\n  "url": "https://192.168.0.50:8006",\n  "node": "pve50"\n}'}></textarea>
+          <textarea id="sf-config" bind:value={configText} placeholder={'{\n  "url": "https://192.168.40.50:8006",\n  "node": "pve50"\n}'}></textarea>
         </div>
       </div>
       {#if !apiId}

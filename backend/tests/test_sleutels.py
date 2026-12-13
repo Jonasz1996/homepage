@@ -30,7 +30,7 @@ async def _setup(now: datetime, *, ab_used: int = 3, cs_refused: bool = False, e
     a = ApiConnection(name="Cloudflare", kind="cloudflared", url="https://api.cloudflare.com/client/v4",
                       secrets=encrypt_json({"token": "cf-tunnel-token-abcd", "password": "wachtwoord-geheim"}))
     db.add(a)
-    db.add(ApiConnection(name="Zonder sleutel", kind="rest", url="http://192.168.0.9"))
+    db.add(ApiConnection(name="Zonder sleutel", kind="rest", url="http://192.168.40.9"))
     await db.flush()
     st = await ensure_state(db, "token_expiry", {})
     st.value = {"at": now.isoformat(), "apis": {str(a.id): {"name": "Cloudflare", "kind": "cloudflared", "told": {},
@@ -151,7 +151,7 @@ def cloud_handler(req: httpx.Request) -> httpx.Response:
     assert req.method in ("GET", "HEAD")
     if CLOUD["mode"] == "down":
         raise httpx.ConnectError("weg")
-    if host == "192.168.0.60":
+    if host == "192.168.40.60":
         assert "authorization" not in req.headers and "api-key" not in req.headers
         return httpx.Response(200, json={"opensubtitles": {"remaining_downloads": 15, "allowed_downloads": 20,
                                                            "reset_time_utc": "2026-12-09T00:00:00Z"}})
@@ -215,7 +215,7 @@ async def test_acht_extra_metingen(authed, cloud):
     await db.commit()
     await agen.aclose()
     r = await authed.put("/api/sleutels/settings", json={
-        "opensubtitles_url": "http://192.168.0.60:8080/api/status/opensubtitles", "brevo_quotum": 300,
+        "opensubtitles_url": "http://192.168.40.60:8080/api/status/opensubtitles", "brevo_quotum": 300,
         "anthropic_budget_usd": 50, "brevo_key": "brevo-geheim-1111", "tmdb_key": "tmdb-geheim-2222",
         "anthropic_admin_key": "sk-ant-admin-geheim-3333"})
     assert r.status_code == 200

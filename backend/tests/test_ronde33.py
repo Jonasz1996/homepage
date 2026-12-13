@@ -86,7 +86,7 @@ def test_vip_houder_gemarkeerd():
     now = datetime.now(timezone.utc)
     at = now.isoformat()
     nodes = {"node1": {"at": at, "code": "a"}, "node2": {"at": at, "code": "a"}}
-    vip = nodesleutel.vip_houders({"vip": {"c1": "Node2.jbogaert.be", "c2": "", "c3": 5}})
+    vip = nodesleutel.vip_houders({"vip": {"c1": "Node2.example.com", "c2": "", "c3": 5}})
     assert vip == {"node2"}
     rows = {r["name"]: r["vip"] for r in nodesleutel.overzicht(nodes, now, {}, vip=vip)["nodes"]}
     assert rows == {"node1": False, "node2": True}

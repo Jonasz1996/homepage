@@ -33,7 +33,7 @@ def test_forecast():
 
 async def test_sample_and_capacity_api(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"}, name="PVE")
     agen, db = await _db()
     n = await sample(db, HttpClients(httpx.MockTransport(Fake())))
@@ -53,7 +53,7 @@ async def test_sample_and_capacity_api(authed):
 
 async def test_disk_full_forecast_notifies_once_per_level(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be", name="PVE")
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com", name="PVE")
     agen, db = await _db()
     now = datetime.now(timezone.utc)
     # 3 dagen lang elke 2 uur meten, 20 GB per dag erbij, 100 GB schijf: nu 80 GB → vol over ~1 dag
@@ -93,7 +93,7 @@ async def test_disk_full_forecast_notifies_once_per_level(authed):
 
 async def test_pbs_watch(authed):
     g = await _group(authed)
-    await _svc(authed, g, "proxmoxbackupserver", "https://pbs.jbogaert.be",
+    await _svc(authed, g, "proxmoxbackupserver", "https://pbs.example.com",
                secrets={"username": "homepage@pbs!dash", "password": "geheim"}, name="PBS")
     agen, db = await _db()
     clients = HttpClients(httpx.MockTransport(Fake()))

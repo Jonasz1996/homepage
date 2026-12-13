@@ -125,7 +125,7 @@ def world(monkeypatch):
 async def _tiles(authed, n, prefix="t", check=None, group=None) -> list[int]:
     group = group or await _group(authed)
     agen, db = await _db()
-    svcs = [Service(group_id=group, name=f"{prefix}{i}", url=f"https://{prefix}{i}.jbogaert.be/",
+    svcs = [Service(group_id=group, name=f"{prefix}{i}", url=f"https://{prefix}{i}.example.com/",
                     check=dict(check or {}), position=i) for i in range(n)]
     db.add_all(svcs)
     await db.commit()
@@ -138,7 +138,7 @@ async def _config(ids, **kw):
     agen, db = await _db()
     st = await ensure_state(db, bc.CONFIG_KEY, {})
     st.value = {"enabled": True, "name": NAME, "worker_url": WORKER, "token": encrypt(SECRET_A),
-                "token_at": bc.iso(T0 - timedelta(days=1)), "suffixes": ["jbogaert.be"], "services": ids,
+                "token_at": bc.iso(T0 - timedelta(days=1)), "suffixes": ["example.com"], "services": ids,
                 "how": "api", **kw}
     await db.commit()
     await agen.aclose()
@@ -206,16 +206,16 @@ async def _rounds(world, first, count, maker=None):
 
 
 def _url(prefix, i):
-    return f"https://{prefix}{i}.jbogaert.be/"
+    return f"https://{prefix}{i}.example.com/"
 
 
 # --- 1, 2, 3, 25: de losse onderdelen ----------------------------------------------------------------------------
 
 def test_judge():
-    plain = bc.Target("https://jelly.jbogaert.be/", {}, False)
-    tile = bc.Target("https://jelly.jbogaert.be/", {}, True)
-    same = bc.Target("https://jelly.jbogaert.be/", {"same_host": True}, False)
-    rule = bc.Target("https://jelly.jbogaert.be/", {"accept": "200-299,401"}, False)
+    plain = bc.Target("https://jelly.example.com/", {}, False)
+    tile = bc.Target("https://jelly.example.com/", {}, True)
+    same = bc.Target("https://jelly.example.com/", {"same_host": True}, False)
+    rule = bc.Target("https://jelly.example.com/", {"accept": "200-299,401"}, False)
 
     def j(r, t=plain, npm=False):
         return bc.judge({"c": 0, "e": None, "loc": None, "cfm": None, "cfe": None, "srv": None, **r}, t, npm)
@@ -223,9 +223,9 @@ def test_judge():
     assert j({"c": 200}) == (True, None, None, None)
     v = j({"c": 302, "loc": "https://x.cloudflareaccess.com/cdn-cgi/access/login"})
     assert v.ok and v.note.startswith("achter Cloudflare Access")
-    v = j({"c": 302, "loc": "https://auth.jbogaert.be/flow"}, same)
-    assert not v.ok and v.why == "Doorverwezen naar auth.jbogaert.be (loginpagina?)" and v.cause == "redirect:auth.jbogaert.be"
-    assert j({"c": 302, "loc": "https://auth.jbogaert.be/flow"}).note == "verwijst door naar auth.jbogaert.be"
+    v = j({"c": 302, "loc": "https://auth.example.com/flow"}, same)
+    assert not v.ok and v.why == "Doorverwezen naar auth.example.com (loginpagina?)" and v.cause == "redirect:auth.example.com"
+    assert j({"c": 302, "loc": "https://auth.example.com/flow"}).note == "verwijst door naar auth.example.com"
     assert j({"c": 301, "loc": "/web/"}) == (True, None, None, None)
     v = j({"c": 530, "cfe": 1033})
     assert v == (False, "de Cloudflare Tunnel is niet verbonden (1033)", None, "cfe:1033")
@@ -258,26 +258,26 @@ def test_judge():
 
 
 def test_target():
-    def svc(url="https://jelly.jbogaert.be", **check):
+    def svc(url="https://jelly.example.com", **check):
         return SimpleNamespace(url=url, check=check, name="Jelly")
 
-    t = bc.target(svc(type="http", target="https://jelly.jbogaert.be/health#x", accept="200,401"))
-    assert t == ("https://jelly.jbogaert.be/health", {"type": "http", "target": "https://jelly.jbogaert.be/health#x",
+    t = bc.target(svc(type="http", target="https://jelly.example.com/health#x", accept="200,401"))
+    assert t == ("https://jelly.example.com/health", {"type": "http", "target": "https://jelly.example.com/health#x",
                                                        "accept": "200,401"}, False)
-    assert bc.target(svc(type="http")).url == "https://jelly.jbogaert.be/"
+    assert bc.target(svc(type="http")).url == "https://jelly.example.com/"
     for extra in ({"method": "POST"}, {"method": "HEAD"}, {"headers": {"X-Api-Key": "x"}},
                   {"method": "POST", "body": "{}"}):
-        t = bc.target(svc(type="http", target="https://jelly.jbogaert.be/api", **extra))
-        assert t == ("https://jelly.jbogaert.be/", {}, True), extra
-    assert bc.target(svc(type="http", target="https://192.168.0.5")) == ("https://jelly.jbogaert.be/", {}, True)
+        t = bc.target(svc(type="http", target="https://jelly.example.com/api", **extra))
+        assert t == ("https://jelly.example.com/", {}, True), extra
+    assert bc.target(svc(type="http", target="https://192.168.40.5")) == ("https://jelly.example.com/", {}, True)
     assert bc.target(svc(type="http", target="http://jelly.lan:8096")).login_ok
     assert bc.target(svc(type="tcp")).login_ok
-    assert bc.target(svc()).url == "https://jelly.jbogaert.be/"
-    assert bc.eligible(svc("http://jelly.jbogaert.be"), ["jbogaert.be"]) == (None, "geen https-adres")
-    assert bc.eligible(svc("https://192.168.0.5"), ["jbogaert.be"]) == (None, "IP-adres")
-    assert bc.eligible(svc(None), ["jbogaert.be"]) == (None, "geen adres")
-    assert bc.eligible(svc("https://plex.example.org"), ["jbogaert.be"]) == (None, "niet onder jbogaert.be")
-    assert bc.eligible(svc(), ["jbogaert.be"])[0].url == "https://jelly.jbogaert.be/"
+    assert bc.target(svc()).url == "https://jelly.example.com/"
+    assert bc.eligible(svc("http://jelly.example.com"), ["example.com"]) == (None, "geen https-adres")
+    assert bc.eligible(svc("https://192.168.40.5"), ["example.com"]) == (None, "IP-adres")
+    assert bc.eligible(svc(None), ["example.com"]) == (None, "geen adres")
+    assert bc.eligible(svc("https://plex.example.org"), ["example.com"]) == (None, "niet onder example.com")
+    assert bc.eligible(svc(), ["example.com"])[0].url == "https://jelly.example.com/"
 
 
 def test_oudste_eerst():
@@ -734,10 +734,10 @@ async def test_ander_adres_begint_opnieuw(authed, world):
     await _config([x])
     world.results[_url("t", 0)] = TUNNEL
     await _rounds(world, 0, 1)
-    await _edit(x, url="https://nieuw.jbogaert.be")
+    await _edit(x, url="https://nieuw.example.com")
     await _rounds(world, 1, 1)
     e = (await _tiles_state())[str(x)]
-    assert e["url"] == "https://nieuw.jbogaert.be/" and e["status"] == "up" and e["fail"] == 0
+    assert e["url"] == "https://nieuw.example.com/" and e["status"] == "up" and e["fail"] == 0
 
 
 # --- 12-16, 19-21, 26: het venster en Cloudflare ------------------------------------------------------------------
@@ -936,7 +936,7 @@ async def test_deploy(authed, world):
     ids = await _tiles(authed, 3)
     aid = await _api()
     assert (await authed.put("/api/buitencheck/tiles", json={"add": ids[:1]})).json() == {"count": 1}
-    body = {"api_id": aid, "suffixes": ["jbogaert.be"]}
+    body = {"api_id": aid, "suffixes": ["example.com"]}
     await _auth(hours=1)
     r = await authed.post("/api/buitencheck/deploy", json=body)
     assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
@@ -951,7 +951,7 @@ async def test_deploy(authed, world):
     assert put.url.path.startswith(f"/client/v4/accounts/{ACCOUNT}/")
     assert put.headers["content-type"].startswith("multipart/form-data")
     secret = bc._decrypt((await _value(bc.CONFIG_KEY))["token"])
-    for part in (b'"secret_text"', b'"HOMEPAGE_TOKEN"', secret.encode(), b'"ALLOWED_SUFFIXES"', b'"jbogaert.be"',
+    for part in (b'"secret_text"', b'"HOMEPAGE_TOKEN"', secret.encode(), b'"ALLOWED_SUFFIXES"', b'"example.com"',
                  b'"main_module": "worker.js"', b'filename="worker.js"', bc.SCRIPT.encode()):
         assert part in put.content, part
     sub = next(q for q in world.cf if q.method == "POST")
@@ -995,7 +995,7 @@ async def test_worker_url_en_domeinen(authed, world):
     r = await put({"worker_url": WORKER + "/"})
     assert r.status_code == 200, r.text
     assert (r.json()["worker_url"], r.json()["how"]) == (WORKER, "plakken")
-    for bad in ("https://check.jbogaert.be", "https://x.workers.dev", WORKER + "/check", f"http://{NAME}.jonas.workers.dev",
+    for bad in ("https://check.example.com", "https://x.workers.dev", WORKER + "/check", f"http://{NAME}.jonas.workers.dev",
                 f"https://{NAME}.jonas.workers.dev.evil.be"):
         r = await put({"worker_url": bad})
         assert r.status_code == 422 and "workers.dev" in r.json()["detail"], bad
@@ -1003,7 +1003,7 @@ async def test_worker_url_en_domeinen(authed, world):
     assert r.status_code == 422 and r.json()["detail"].startswith("Geen geldig domein")
     r = await put({"suffixes": ["example.org"]})
     assert r.status_code == 422 and r.json()["detail"] == "Geen tegel onder example.org"
-    assert (await put({"suffixes": ["JBogaert.be", "jbogaert.be"]})).json()["suffixes"] == ["jbogaert.be"]
+    assert (await put({"suffixes": ["Example.com", "example.com"]})).json()["suffixes"] == ["example.com"]
     # Een ander adres (of uitzetten) legt de bewaking stil: 2FA, een regel in de auditlog en een melding.
     await _auth(hours=1)
     r = await put({"worker_url": "https://homepage-buitencheck-ffff0000.jonas.workers.dev"})
@@ -1025,14 +1025,14 @@ async def test_worker_url_en_domeinen(authed, world):
 async def test_voorstel(authed, world):
     group = await _group(authed)
     agen, db = await _db()
-    for name, url in (("Jelly", "https://jelly.jbogaert.be"), ("Lan", "https://lan.jbogaert.be/"),
-                      ("Oud", "https://oud.jbogaert.be/"), ("Nieuw", "https://nieuw.jbogaert.be/"),
-                      ("Router", "https://192.168.0.5"), ("Thuis", "http://nas.jbogaert.be/")):
+    for name, url in (("Jelly", "https://jelly.example.com"), ("Lan", "https://lan.example.com/"),
+                      ("Oud", "https://oud.example.com/"), ("Nieuw", "https://nieuw.example.com/"),
+                      ("Router", "https://192.168.40.5"), ("Thuis", "http://nas.example.com/")):
         db.add(Service(group_id=group, name=name, url=url, check={}, position=0))
     st = await ensure_state(db, "npm_routes", {})
-    st.value = {"hosts": {"jelly.jbogaert.be": {"scheme": "http", "host": "192.168.0.20", "port": 8096},
-                          "lan.jbogaert.be": {"access_list": True, "why": "eigen nginx-configuratie in NPM"},
-                          "oud.jbogaert.be": {"why": "staat uit in NPM"}}}
+    st.value = {"hosts": {"jelly.example.com": {"scheme": "http", "host": "192.168.40.20", "port": 8096},
+                          "lan.example.com": {"access_list": True, "why": "eigen nginx-configuratie in NPM"},
+                          "oud.example.com": {"why": "staat uit in NPM"}}}
     await db.commit()
     await agen.aclose()
     r = (await authed.get("/api/buitencheck/voorstel")).json()
@@ -1046,7 +1046,7 @@ async def test_voorstel(authed, world):
 async def test_tegels_toevoegen_en_weghalen(authed, world):
     ids = await _tiles(authed, 3)
     [plain] = await _tiles(authed, 1, prefix="h")
-    await _edit(plain, url="http://h0.jbogaert.be")
+    await _edit(plain, url="http://h0.example.com")
     await _auth(hours=1)
     # Toevoegen is meer bewaking: geen 2FA nodig.
     r = await authed.put("/api/buitencheck/tiles", json={"add": ids})
@@ -1102,7 +1102,7 @@ async def test_geheim_nooit_terug(authed, world):
     s = await authed.get("/api/buitencheck/script")
     assert s.json()["name"] == name and s.json()["script"] == bc.SCRIPT and SECRET_B not in s.text
     assert s.json()["bindings"] == [{"name": "HOMEPAGE_TOKEN", "kind": "secret", "value": None},
-                                    {"name": "ALLOWED_SUFFIXES", "kind": "text", "value": "jbogaert.be"}]
+                                    {"name": "ALLOWED_SUFFIXES", "kind": "text", "value": "example.com"}]
     o = await authed.get("/api/buitencheck")
     assert SECRET_B not in o.text and o.json()["token_next_at"] and not o.json()["token_set"]
     # Een wachtend geheim alleen laat nog niets draaien.
@@ -1117,7 +1117,7 @@ async def test_workers_token_niet_naar_een_ander_adres(authed, world):
     integ = from_api(await db.get(ApiConnection, aid), None, world.http)
     await agen.aclose()
     for call in (integ.token_id(), integ.worker_scripts(), integ.workers_subdomain(),
-                 integ.run_worker_calls(bc.worker_calls(ACCOUNT, NAME, ["jbogaert.be"]), SECRET_A, bc.SCRIPT)):
+                 integ.run_worker_calls(bc.worker_calls(ACCOUNT, NAME, ["example.com"]), SECRET_A, bc.SCRIPT)):
         with pytest.raises(IntegrationError, match=f"^Zet het adres van deze API op {re.escape(API)}$"):
             await call
     # Ook niet zonder gecontroleerd certificaat (zelfondertekend toestaan).
@@ -1141,7 +1141,7 @@ async def test_workers_token_niet_naar_een_ander_adres(authed, world):
 
 def _entry(now, **kw) -> dict:
     """Een tegel die van buitenaf down is, met een vers resultaat."""
-    return {"url": "https://x.jbogaert.be/", "status": "down", "since": bc.iso(now - timedelta(minutes=20)),
+    return {"url": "https://x.example.com/", "status": "down", "since": bc.iso(now - timedelta(minutes=20)),
             "at": bc.iso(now - timedelta(minutes=1)), "fail": 3, "why": "de Cloudflare Tunnel is niet verbonden (1033)",
             "note": None, "cause": "cfe:1033", "code": 530, "ms": 41, "colo": "BRU", "quiet": None, "notified": True,
             "reset_at": None, **kw}
@@ -1171,7 +1171,7 @@ async def test_api_overzicht_en_status(authed, world):
     d = r.json()
     assert (d["enabled"], d["ready"], d["name"], d["worker_url"], d["how"], d["token_set"]) == (
         True, True, NAME, WORKER, "api", True)
-    assert d["token_next_at"] == bc.iso(T0) and d["suffixes"] == ["jbogaert.be"] and d["script_version"] == 1
+    assert d["token_next_at"] == bc.iso(T0) and d["suffixes"] == ["example.com"] and d["script_version"] == 1
     assert d["api"] == {"id": aid, "name": "Cloudflare", "workers_token": True, "account": True} and d["apis"] == [d["api"]]
     assert d["worker"]["colo"] == "BRU" and d["worker"]["fail"] == 0 and d["mass"] is None
     assert d["groups"] == [{"cause": "cfe:1033", "why": "tunnel", "since": bc.iso(now), "count": 1}]

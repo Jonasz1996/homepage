@@ -1,8 +1,8 @@
 """Checks rechtstreeks naar de server achter Nginx Proxy Manager, zonder DNS.
 
-Bijna elke tegel heet <naam>.jbogaert.be, en die naam wijst via DNS naar NPM. Een check op de naam vraagt dus elke
+Bijna elke tegel heet <naam>.example.com, en die naam wijst via DNS naar NPM. Een check op de naam vraagt dus elke
 keer DNS (A en AAAA) en gaat door NPM. Met de proxy hosts van NPM gaat de check rechtstreeks naar het doel dat NPM zelf
-gebruikt (bv. http://192.168.0.27:8096), met dezelfde Host- en X-Forwarded-headers als NPM stuurt: voor de app ziet
+gebruikt (bv. http://192.168.40.27:8096), met dezelfde Host- en X-Forwarded-headers als NPM stuurt: voor de app ziet
 het eruit alsof het via NPM komt. De link van de tegel blijft de naam.
 
 - Elke 5 minuten (worker) de proxy hosts en certificaten uit NPM: naam → doel, plus de vervaldatum van het
@@ -246,7 +246,7 @@ class Table:
         name = _norm(name)
         if name in self.hosts:
             return self.hosts[name]
-        # Een wildcard in NPM (*.lab.jbogaert.be): de langste die past, zoals nginx.
+        # Een wildcard in NPM (*.lab.example.com): de langste die past, zoals nginx.
         parts = name.split(".")
         for i in range(1, len(parts) - 1):
             hit = self.hosts.get("*." + ".".join(parts[i:]))

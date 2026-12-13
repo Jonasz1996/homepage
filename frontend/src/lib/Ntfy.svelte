@@ -76,11 +76,11 @@
         Wijzigen doe je in ClusterForge.</p>
     {:else}
       <label class="lbl" for="nt-url">server</label>
-      <input id="nt-url" type="url" placeholder="http://192.168.109.10" bind:value={cfg.url} />
+      <input id="nt-url" type="url" placeholder="http://192.168.61.10" bind:value={cfg.url} />
       <label class="lbl" for="nt-topic">topic</label>
       <input id="nt-topic" placeholder="homepage" bind:value={cfg.topic} autocomplete="off" />
       {#if cfg.oude_server}<p class="err small">Dit is de oude ntfy-server, die wordt uitgefaseerd. Gebruik
-        http://192.168.109.10 met topic homepage (of laat ClusterForge het instellen).</p>{/if}
+        http://192.168.61.10 met topic homepage (of laat ClusterForge het instellen).</p>{/if}
       <p class="hint small">Standaard de centrale ntfy van het homelab (ClusterForge, cluster Mailrelay). Normaal zet
         ClusterForge server, topic en token zelf; vul ze hier alleen in voor een homepage buiten ClusterForge.</p>
       <label class="lbl" for="nt-token">token {cfg.token ? '(ingevuld)' : '(optioneel)'}</label>
@@ -136,7 +136,7 @@
       <label class="chk"><input type="checkbox" bind:checked={cfg.rustig} /> ook op een rustige dag</label>
     {/if}
     <label class="lbl" for="nt-link">link in het bericht (optioneel)</label>
-    <input id="nt-link" type="url" placeholder="https://homepage.jbogaert.be" bind:value={cfg.link} />
+    <input id="nt-link" type="url" placeholder="https://homepage.example.com" bind:value={cfg.link} />
     <p class="hint small">Leeg: het adres waarop je het dashboard nu opent. Komt hetzelfde probleem terug terwijl het
       open is, dan wordt dat gebundeld (één herinnering per dag, met hoe vaak); erger komt wel meteen.</p>
 

@@ -196,7 +196,7 @@ CASES = {
     "Cloudflare na XFF van de bezoeker": ({"X-Forwarded-For": "10.0.0.1, 81.82.83.84, 162.158.5.6",
                                            "CF-Connecting-IP": "81.82.83.84"}, NPM, _want("81.82.83.84", via="1")),
     # Cloudflare Tunnel: cloudflared komt van een privé-adres bij NPM.
-    "tunnel": ({"X-Forwarded-For": "192.168.0.50", "CF-Connecting-IP": "81.82.83.84"}, NPM,
+    "tunnel": ({"X-Forwarded-For": "192.168.40.50", "CF-Connecting-IP": "81.82.83.84"}, NPM,
                _want("81.82.83.84", via="1")),
     "tunnel IPv6": ({"X-Forwarded-For": "fd00::50", "CF-Connecting-IP": "81.82.83.84"}, NPM,
                     _want("81.82.83.84", via="1")),
@@ -209,7 +209,7 @@ CASES = {
                                           _want("81.82.83.84", via="1", country="BE", access="cloudflare-access")),
     "NPM van zichzelf, zonder Cloudflare": ({"X-Forwarded-For": f"203.0.113.9, {NPM}"}, NPM, _want(NPM)),
     # Gewoon via NPM, zonder Cloudflare (bv. thuis via de eigen DNS).
-    "NPM zonder Cloudflare": ({"X-Forwarded-For": "192.168.0.20"}, NPM, _want("192.168.0.20")),
+    "NPM zonder Cloudflare": ({"X-Forwarded-For": "192.168.40.20"}, NPM, _want("192.168.40.20")),
     "NPM publiek zonder Cloudflare": ({"X-Forwarded-For": "81.82.83.84"}, NPM, _want("81.82.83.84")),
     # Niet via NPM (rechtstreeks op poort 80): X-Forwarded-For telt niet, CF-headers zijn vervalst.
     "niet van NPM": ({"X-Forwarded-For": "172.70.1.2", **CF_IP}, OTHER, _want(OTHER, forged="1")),
@@ -287,7 +287,7 @@ def gate(request, tmp_path_factory):
 def _request(port: int, source: str, path: str) -> tuple[int, str]:
     conn = http.client.HTTPConnection(G_SELF, port, timeout=5, source_address=(source, 0))
     try:
-        conn.request("GET", path, headers={"X-Forwarded-For": "192.168.0.20"})
+        conn.request("GET", path, headers={"X-Forwarded-For": "192.168.40.20"})
         r = conn.getresponse()
         return r.status, r.read().decode(errors="replace")
     finally:

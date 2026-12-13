@@ -149,7 +149,7 @@ def _says_something(word: str | None) -> bool:
 
 
 def name_from_href(href: str | None, slug: str, key: str = "", description: str | None = None) -> str | None:
-    """Een naam uit de link: ai.jbogaert.be → AI, home-assistant.x → Home Assistant; een IP → de app, de sleutel
+    """Een naam uit de link: ai.example.com → AI, home-assistant.x → Home Assistant; een IP → de app, de sleutel
     (truenas@npm) of de omschrijving, en pas als niets iets zegt het IP zelf."""
     host = _host(href)
     if not host:

@@ -56,7 +56,7 @@ async def test_privs_at_telt_propagate_0_mee():
 
     def handler(req):
         return httpx.Response(200, json={"data": {"/storage/pbs": {"Datastore.AllocateSpace": 0, "Datastore.Audit": 1}}})
-    px = Proxmox("https://192.168.0.50:8006", {}, {"username": "a@pve!b", "password": "c",
+    px = Proxmox("https://192.168.40.50:8006", {}, {"username": "a@pve!b", "password": "c",
                                                     "action_username": "d@pve!e", "action_password": "f"},
                  httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     assert await px.privs_at("/storage/pbs") == {"Datastore.AllocateSpace", "Datastore.Audit"}

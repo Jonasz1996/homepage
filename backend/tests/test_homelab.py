@@ -45,7 +45,7 @@ class Cluster4:
 async def test_cluster_versies_en_qdevice(authed):
     world = Cluster4()
     http = HttpClients(httpx.MockTransport(world))
-    await _svc(authed, await _group(authed), "proxmox", "https://192.168.0.50:8006", secrets=PX, name="pve50")
+    await _svc(authed, await _group(authed), "proxmox", "https://192.168.40.50:8006", secrets=PX, name="pve50")
     agen, db = await _db()
     v = await cluster.run_cluster(db, http)
     await db.commit()
@@ -66,7 +66,7 @@ async def test_cluster_versies_en_qdevice(authed):
 
     # Alles op 8.3, alleen de patch verschilt nog; de QDevice staat er maar is niet verbonden.
     world.versions = {"pve50": "8.3.1", "pve51": "8.3.1", "pve52": "8.3.2", "pi": "8.3.1"}
-    world.qdevice = {"QNetd host": "192.168.0.80:5403", "State": "Connect failed", "Algorithm": "Fifty-Fifty split"}
+    world.qdevice = {"QNetd host": "192.168.40.80:5403", "State": "Connect failed", "Algorithm": "Fifty-Fifty split"}
     v = await cluster.run_cluster(db, http)
     await db.commit()
     assert set(v["alerts"]) == {"thuis|version:patch", "thuis|qdevice:state"}
@@ -97,9 +97,9 @@ class Lab:
             {"type": "qemu", "vmid": 9000, "name": "debian-sjabloon", "node": "pve50", "template": 1},
         ]
         self.pbs = {
-            "192.168.0.70": {"store": "backup", "used": 400e9, "total": 2e12, "avail": 1.6e12, "ns": None, "groups": {
+            "192.168.40.70": {"store": "backup", "used": 400e9, "total": 2e12, "avail": 1.6e12, "ns": None, "groups": {
                 "": [("ct", "100", now - 3600), ("vm", "101", now - 7200), ("ct", "102", now - 40 * 86400)]}},
-            "192.168.0.80": {"store": "pi", "used": 50e9, "total": 1e12, "avail": 950e9, "ns": ["", "kopie"], "groups": {
+            "192.168.40.80": {"store": "pi", "used": 50e9, "total": 1e12, "avail": 950e9, "ns": ["", "kopie"], "groups": {
                 "": [], "kopie": [("ct", "100", now - 5 * 3600)]}},
         }
         self.syncs = []
@@ -116,7 +116,7 @@ class Lab:
                            {"id": "media", "pool": "media", "storage": "pbs-vm", "schedule": "sun 02:30"},
                            {"id": "uit", "all": 1, "enabled": 0, "storage": "pbs-vm"}])
             if p == "/storage":
-                return ok([{"storage": "pbs-vm", "type": "pbs", "server": "192.168.0.70", "datastore": "backup"},
+                return ok([{"storage": "pbs-vm", "type": "pbs", "server": "192.168.40.70", "datastore": "backup"},
                            {"storage": "local", "type": "dir"}])
             return httpx.Response(404)
         s = self.pbs[host]
@@ -131,9 +131,9 @@ class Lab:
         if p == "/admin/sync":
             if req.url.params.get("sync-direction"):
                 return httpx.Response(400)
-            return ok(self.syncs if host == "192.168.0.80" else [])
+            return ok(self.syncs if host == "192.168.40.80" else [])
         if p == "/config/remote":
-            return ok([{"name": "pbs-vm", "host": "192.168.0.70"}] if self.syncs and host == "192.168.0.80" else [])
+            return ok([{"name": "pbs-vm", "host": "192.168.40.70"}] if self.syncs and host == "192.168.40.80" else [])
         if p == "/nodes/localhost/certificates/info":
             return ok([{"filename": "proxy.pem", "fingerprint": FP}])
         return ok([])
@@ -141,9 +141,9 @@ class Lab:
 
 async def _lab(authed):
     g = await _group(authed)
-    await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets=PX, name="pve50")
-    vm = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.0.70:8007", secrets=PB, name="PBS-VM")
-    pi = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.0.80:8007", secrets=PB, name="PBS-Pi")
+    await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets=PX, name="pve50")
+    vm = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.40.70:8007", secrets=PB, name="PBS-VM")
+    pi = await _svc(authed, g, "proxmoxbackupserver", "https://192.168.40.80:8007", secrets=PB, name="PBS-Pi")
     return vm, pi
 
 
@@ -181,7 +181,7 @@ async def test_backupdekking(authed):
     assert r["counts"]["total"] == 5 and r["ssh"] == {str(vm): None, str(pi): None}
     s = r["sync"]
     assert s["state"] == "voorstel" and s["links"] == []
-    assert s["plan"] == {"source_id": vm, "target_id": pi, "host": "192.168.0.70", "port": 8007, "src_store": "backup",
+    assert s["plan"] == {"source_id": vm, "target_id": pi, "host": "192.168.40.70", "port": 8007, "src_store": "backup",
                          "dst_store": "pi", "schedule": "06:00", "fingerprint": FP}
     row = (await setupcheck.homelab_rows(db, True))[0]
     assert row["state"] == "half" and "PBS-Pi laat elke nacht om 06:00 een kopie ophalen van PBS-VM" in row["todo"][0]
@@ -218,7 +218,7 @@ async def test_sync_plan_en_aanmaken(authed, monkeypatch):
     assert r["plan"]["job"] == "pbs-vm-naar-pbs-pi" and r["plan"]["remote"] == "pbs-vm"
     src, dst = r["commands"]["source"], r["commands"]["target"]
     assert "acl update /datastore/backup DatastoreReader --auth-id 'homepage-sync@pbs!pbs-pi'" in src[3]
-    assert "--host 192.168.0.70 --port 8007 --auth-id 'homepage-sync@pbs!pbs-pi'" in dst[0] and FP in dst[0]
+    assert "--host 192.168.40.70 --port 8007 --auth-id 'homepage-sync@pbs!pbs-pi'" in dst[0] and FP in dst[0]
     assert "--store pi --remote pbs-vm --remote-store backup --schedule '06:00'" in dst[1]
     assert r["ssh"] == {"source": None, "target": None}
 
@@ -233,7 +233,7 @@ async def test_sync_plan_en_aanmaken(authed, monkeypatch):
     r = await authed.post("/api/backups/sync/create", json=plan)
     assert r.status_code == 422 and "PBS-VM en PBS-Pi" in r.json()["detail"]
 
-    db.add(SshHost(name="pbs-vm", host="192.168.0.70", host_key="ssh-ed25519 AAAA"))
+    db.add(SshHost(name="pbs-vm", host="192.168.40.70", host_key="ssh-ed25519 AAAA"))
     db.add(SshHost(name="pbs-pi", host="10.0.0.9", service_id=pi, host_key="ssh-ed25519 AAAA"))
     await db.commit()
     assert (await authed.get("/api/backups")).json()["ssh"] == {str(vm): "pbs-vm", str(pi): "pbs-pi"}

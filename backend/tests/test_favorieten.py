@@ -6,8 +6,8 @@ from .test_overzicht import _group, _svc
 
 async def test_favorieten(authed):
     g = await _group(authed)
-    a = await _svc(authed, g, "", "https://plex.jbogaert.be", name="Plex")
-    b = await _svc(authed, g, "", "https://jellyfin.jbogaert.be", name="Jellyfin")
+    a = await _svc(authed, g, "", "https://plex.example.com", name="Plex")
+    b = await _svc(authed, g, "", "https://jellyfin.example.com", name="Jellyfin")
     assert (await authed.get("/api/favorieten")).json() == {"ids": []}
     r = await authed.put("/api/favorieten", json={"ids": [b, a, b, 99999]})
     assert r.json() == {"ids": [b, a]}  # volgorde blijft, dubbels en onbekende weg

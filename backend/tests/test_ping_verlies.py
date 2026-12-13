@@ -4,11 +4,11 @@ import pytest
 from app.monitoring import checks
 from app.schemas import CheckIn
 
-IPUTILS = """PING 192.168.0.10 (192.168.0.10) 56(84) bytes of data.
-64 bytes from 192.168.0.10: icmp_seq=1 ttl=64 time=0.512 ms
-64 bytes from 192.168.0.10: icmp_seq=3 ttl=64 time=0.734 ms
+IPUTILS = """PING 192.168.40.10 (192.168.40.10) 56(84) bytes of data.
+64 bytes from 192.168.40.10: icmp_seq=1 ttl=64 time=0.512 ms
+64 bytes from 192.168.40.10: icmp_seq=3 ttl=64 time=0.734 ms
 
---- 192.168.0.10 ping statistics ---
+--- 192.168.40.10 ping statistics ---
 3 packets transmitted, 2 received, 33.3333% packet loss, time 405ms
 rtt min/avg/max/mdev = 0.512/0.623/0.734/0.111 ms
 """
@@ -74,6 +74,6 @@ async def test_check_ping_geeft_check_door(monkeypatch):
         seen["args"] = args
         return Proc()
     monkeypatch.setattr(checks.asyncio, "create_subprocess_exec", fake_exec)
-    out = await checks.run_check({"type": "ping", "target": "192.168.0.10", "ping_count": 4, "loss_pct": 10}, None)
+    out = await checks.run_check({"type": "ping", "target": "192.168.40.10", "ping_count": 4, "loss_pct": 10}, None)
     assert seen["args"][:3] == ("ping", "-c", "4")
     assert out.ok and out.note == "verlies: 33 %"

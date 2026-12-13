@@ -49,7 +49,7 @@ async def _service(authed, **check):
     page = (await authed.post("/api/pages", json={"name": "P"})).json()["id"]
     group = (await authed.post("/api/groups", json={"page_id": page, "name": "G"})).json()["id"]
     return (await authed.post("/api/services", json={
-        "group_id": group, "name": "AdGuard", "url": "https://adguard.jbogaert.be", "check": check,
+        "group_id": group, "name": "AdGuard", "url": "https://adguard.example.com", "check": check,
     })).json()["id"]
 
 

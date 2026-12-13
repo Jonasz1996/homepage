@@ -69,7 +69,7 @@
       </div>
       <div>
         <label class="lbl" for="hf-host">Host of IP</label>
-        <input id="hf-host" bind:value={addr} maxlength="255" required placeholder="192.168.0.50" />
+        <input id="hf-host" bind:value={addr} maxlength="255" required placeholder="192.168.40.50" />
       </div>
       <div>
         <label class="lbl" for="hf-port">Poort</label>

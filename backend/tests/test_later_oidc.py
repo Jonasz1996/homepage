@@ -21,7 +21,7 @@ from app.routers import oidc as oidc_router
 from .conftest import PASSWORD
 from .test_capacity import _db
 
-ISSUER = "https://auth.jbogaert.be/application/o/homepage/"
+ISSUER = "https://auth.example.com/application/o/homepage/"
 # Subject mode "Based on the User's hashed ID" in Authentik: een vaste hash, los van naam en e-mail.
 SUB = hashlib.sha256(b"authentik-gebruiker-jonas").hexdigest()
 
@@ -65,16 +65,16 @@ class Provider:
 
     def id_token(self) -> str:
         c = {"iss": self.issuer, "sub": SUB, "aud": "homepage", "exp": time.time() + 300, "iat": time.time(),
-             "nonce": self.nonce, "preferred_username": "Jonas", "email": "jonas@jbogaert.be", "amr": ["pwd", "mfa"],
+             "nonce": self.nonce, "preferred_username": "Jonas", "email": "admin@example.com", "amr": ["pwd", "mfa"],
              **self.claims}
         return jwt({k: v for k, v in c.items() if v is not None}, self.token_key, self.token_alg, secret="geheim")
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         p = req.url.path
         if p.endswith("/.well-known/openid-configuration"):
-            return httpx.Response(200, json={"issuer": self.issuer, "authorization_endpoint": "https://auth.jbogaert.be/application/o/authorize/",
-                                             "token_endpoint": "https://auth.jbogaert.be/application/o/token/",
-                                             "jwks_uri": "https://auth.jbogaert.be/application/o/homepage/jwks/"})
+            return httpx.Response(200, json={"issuer": self.issuer, "authorization_endpoint": "https://auth.example.com/application/o/authorize/",
+                                             "token_endpoint": "https://auth.example.com/application/o/token/",
+                                             "jwks_uri": "https://auth.example.com/application/o/homepage/jwks/"})
         if p.endswith("/jwks/"):
             return httpx.Response(200, json={"keys": [rsa_jwk(self.key)]})
         if p.endswith("/token/"):
@@ -282,7 +282,7 @@ async def test_oidc_issuer_veranderd(authed, provider):
     assert (s["linked"], s["link_stale"]) == (True, False)
     assert (await _authentik_row(authed))["state"] == "ok"
 
-    new = "https://auth.jbogaert.be/application/o/dashboard/"
+    new = "https://auth.example.com/application/o/dashboard/"
     provider.issuer = new
     oidc._cache.clear()
     r = await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "issuer": new})
@@ -307,7 +307,7 @@ async def test_oidc_issuer_veranderd(authed, provider):
 
     # Authentik meldt een andere issuer zonder dat de instellingen opnieuw opgeslagen worden (bv. Issuer mode op
     # global): na opnieuw koppelen staat het weer goed, zoals het inloggen.
-    provider.issuer = "https://auth.jbogaert.be/"
+    provider.issuer = "https://auth.example.com/"
     oidc._cache.clear()
     await _link(authed, provider)
     s = (await authed.get("/api/auth/oidc/settings")).json()
@@ -418,8 +418,8 @@ async def test_oidc_link_needs_recent_2fa_and_a_session(authed, provider):
 
 @pytest.mark.parametrize("claims", [
     {"sub": "Jonas"},  # Subject mode: op gebruikersnaam
-    {"sub": "jonas@jbogaert.be"},  # op e-mailadres
-    {"sub": "JONAS@jbogaert.be", "email": "jonas@jbogaert.be"},
+    {"sub": "admin@example.com"},  # op e-mailadres
+    {"sub": "ADMIN@example.com", "email": "admin@example.com"},
 ])
 async def test_oidc_link_refuses_name_as_sub(authed, provider, claims):
     await authed.put("/api/auth/oidc/settings", json=SETTINGS)

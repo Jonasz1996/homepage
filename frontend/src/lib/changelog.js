@@ -4,6 +4,16 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 286,
+    datum: '2026-12-13',
+    titel: 'Geen eigen adressen meer in de code',
+    items: [
+      'Voorbereiding op de publieke release: voorbeelden gebruiken example.com en algemene IP-adressen, en de terminaltitel heet naar het adres waarop je het dashboard opent (root@homepage).',
+      'Geen vaste standaarden meer voor je eigen netwerk: de ntfy-server (in het venster of NTFY_URL van ClusterForge), het ICS-adres van de agenda in de widgetrij, en het domein voor Certificaten en domein (zonder instelling: het domein van de meeste https-tegels).',
+    ],
+    instellen: ['Was het agendakaartje leeg na de update: vul het ICS-adres in onder Instellingen → Widgets. Op ClusterForge komt ntfy uit de omgeving, daar verandert niets.'],
+  },
+  {
     nr: 285,
     datum: '2026-12-13',
     titel: 'Meertalig: Engels en Nederlands',
@@ -165,7 +175,7 @@ export const CHANGELOG = [
     datum: '2026-12-07',
     titel: 'Widgets: taken, alarmen, back-ups, NAS, weer en agenda (plugin)',
     items: ['Nieuwe plugin Widgets: een rij kaartjes bovenaan met lopende ClusterForge-taken en incidenten, open Zabbix-alarmen, de back-updekking, het schijfgebruik van je NAS, het weer en je agenda (ICS). Klik een kaartje open voor details; wat nog niet ingesteld is, blijft weg; kiezen via Instellingen → Widgets, aan/uit onder Huisstijl.'],
-    instellen: ['Instellingen → Widgets: controleer het agenda-adres (standaard http://192.168.105.172:5269/ics) en zet bij NAS een stuk van de naam van de opslag in Proxmox.'],
+    instellen: ['Instellingen → Widgets: controleer het agenda-adres (standaard http://192.168.60.172:5269/ics) en zet bij NAS een stuk van de naam van de opslag in Proxmox.'],
   },
   {
     nr: 263,
@@ -1396,7 +1406,7 @@ export const CHANGELOG = [
     datum: '2026-11-30',
     titel: 'Transmission',
     items: ['Nieuw sjabloon in API-beheer: Transmission, met snelheid, actieve torrents en fouten op de tegel en de lijst met torrents in het mini dashboard. Het dashboard doet zelf de sessie-handdruk van Transmission (409).'],
-    instellen: ['API-beheer → nieuw → Transmission, adres bv. http://192.168.0.50:9091. Zet het IP van de homepage in rpc-whitelist van Transmission.'],
+    instellen: ['API-beheer → nieuw → Transmission, adres bv. http://192.168.40.50:9091. Zet het IP van de homepage in rpc-whitelist van Transmission.'],
   },
   {
     nr: 88,
@@ -1717,7 +1727,7 @@ export const CHANGELOG = [
     items: [
       'Instellingen → ntfy-samenvatting: elke dag op het uur dat je kiest één bericht in de ntfy-app met alles sinds de vorige samenvatting, per storing samengevat ("NAS down (14:02, 2×), hersteld 14:20"), open storingen bovenaan. Kies of er alleen storingen, ook waarschuwingen of alles in komt, en of er op een rustige dag ook een bericht komt.',
       'Kritieke diensten (vink ze aan in hetzelfde venster): een storing en het herstel komen meteen op ntfy, met hoge prioriteit. Ook beveiligingsmeldingen kunnen meteen. Een stortvloed wordt hoogstens vijf berichten.',
-      'Standaard je eigen ntfy-server (http://192.168.105.172:8093, topic jonas-alerts), zoals de rest van het homelab; een andere server kan ook, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
+      'Standaard je eigen ntfy-server (http://192.168.60.172:8093, topic jonas-alerts), zoals de rest van het homelab; een andere server kan ook, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
     ],
     instellen: ['Instellingen → ntfy-samenvatting: server en topic staan al ingevuld (eventueel een token toevoegen), ntfy gebruiken aanvinken, Bewaren, dan Testbericht. Abonneer je in de ntfy-app op hetzelfde topic.'],
   },
@@ -1729,7 +1739,7 @@ export const CHANGELOG = [
       'Instellingen → Weergave → Thema uit cssthema: het dashboard neemt de kleuren, randen, vormen en het lettertype over van een thema dat cssthema publiceert (een kleurvariant zoals Nord of Dracula, alg-kern, of /host/<naam>.css om te volgen wat je op de pagina Hosts koppelt). Ook de zwevende punten krijgen het accent van het thema.',
       'De container haalt het thema op en kijkt elk uur opnieuw, zodat een nieuwe versie in cssthema vanzelf doorkomt. Is cssthema even weg, dan blijven de laatste kleuren staan. Je eigen achtergrond en de effecten blijven werken zoals voordien.',
     ],
-    instellen: ['Instellingen → Weergave → vul het adres van het thema in (bv. https://css.jbogaert.be/alg-var-nord.css) en klik Aanzetten.'],
+    instellen: ['Instellingen → Weergave → vul het adres van het thema in (bv. https://css.example.com/alg-var-nord.css) en klik Aanzetten.'],
   },
   {
     nr: 55,
@@ -1742,7 +1752,7 @@ export const CHANGELOG = [
     ],
     instellen: [
       'Op GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token, kies je repo\'s en geef enkel Read-only op Metadata, Contents, Pull requests, Deployments en Actions.',
-      'Hier: api → + API → sjabloon Projectstatus (GitHub), instelling repos = bv. Jonasz1996/homepage, Jonasz1996/vaultx, geheim token = het nieuwe token. Maak er een tegel mee en zet de check op api.',
+      'Hier: api → + API → sjabloon Projectstatus (GitHub), instelling repos = bv. Jonasz1996/homepage, acme/vaultx, geheim token = het nieuwe token. Maak er een tegel mee en zet de check op api.',
     ],
   },
   {
@@ -1763,7 +1773,7 @@ export const CHANGELOG = [
     titel: 'Je agenda op het dashboard (ICS-feed)',
     items: [
       'Nieuw tegeltype "Agenda (ICS)", zoals de kalender van homepage.dev: de tegel toont wat nu bezig is, je volgende afspraak en hoeveel er vandaag en deze week zijn; het mini dashboard de komende afspraken met wanneer, wat en waar.',
-      'Werkt met je eigen agenda (agenda.jbogaert.be/ics) en met elke iCal-link (Nextcloud, Google, Outlook). Herhalingen, uitzonderingen, verplaatste en geannuleerde afspraken tellen mee.',
+      'Werkt met je eigen agenda (agenda.example.com/ics) en met elke iCal-link (Nextcloud, Google, Outlook). Herhalingen, uitzonderingen, verplaatste en geannuleerde afspraken tellen mee.',
       'De feed wordt om de 15 minuten opgehaald, niet bij elke verversing. Is hij even weg, dan blijft de vorige kopie staan met een oranje waarschuwing.',
     ],
     instellen: ['Nieuwe tegel → type ics (of API-beheer → sjabloon Agenda (ICS)) met als adres de url van je ICS-feed.'],
@@ -1837,7 +1847,7 @@ export const CHANGELOG = [
       'De check van de VaultX-tegel wordt rood als de database van VaultX weg is, de API-sleutel verlopen of ingetrokken is, of een NPM-sync in VaultX mislukt; je krijgt dan een melding zoals bij elke check.',
     ],
     instellen: [
-      'In VaultX: klik rechtsboven op je naam → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…, best als beheerder voor de cijfers van heel VaultX). Hier: api → + API → VaultX, adres http://<IP van VaultX> (op IP; poort 80 op de Debian-container, 8080 met Docker), token = de vxk_-sleutel. Maak een tegel van soort vaultx met die API en zet de check op api. Laat in OPNsense de container (192.168.10.156) toe naar VaultX op die poort.',
+      'In VaultX: klik rechtsboven op je naam → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…, best als beheerder voor de cijfers van heel VaultX). Hier: api → + API → VaultX, adres http://<IP van VaultX> (op IP; poort 80 op de Debian-container, 8080 met Docker), token = de vxk_-sleutel. Maak een tegel van soort vaultx met die API en zet de check op api. Laat in OPNsense de container (192.168.50.156) toe naar VaultX op die poort.',
     ],
   },
   {
@@ -1850,7 +1860,7 @@ export const CHANGELOG = [
       'Een tegel met soc = true toont het beveiligingsoverzicht van ClusterForge (niveau, score, aanvallen, bans) en wordt rood vanaf "verhoogd".',
     ],
     instellen: [
-      'In ClusterForge: Instellingen → Dashboard-API (homepage) → Token maken (niets aanvinken = alle clusters). Hier: api → + API → ClusterForge, adres http://<IP van ClusterForge>:8080 (op IP, zonder /api), token = het cfa_-token. Maak een tegel van soort clusterforge met die API en open zijn mini dashboard voor de tegels per cluster. Laat in OPNsense de container (192.168.10.156) toe naar ClusterForge op poort 8080.',
+      'In ClusterForge: Instellingen → Dashboard-API (homepage) → Token maken (niets aanvinken = alle clusters). Hier: api → + API → ClusterForge, adres http://<IP van ClusterForge>:8080 (op IP, zonder /api), token = het cfa_-token. Maak een tegel van soort clusterforge met die API en open zijn mini dashboard voor de tegels per cluster. Laat in OPNsense de container (192.168.50.156) toe naar ClusterForge op poort 8080.',
     ],
   },
   {
@@ -1885,7 +1895,7 @@ export const CHANGELOG = [
     items: [
       'Het dashboard vraagt geen wachtwoord en geen 2FA-code meer, thuis en van buitenaf, tot Authentik ervoor staat. Je bent dan je eigen account; bovenaan staat "zonder login". Ben je nog aangemeld van vroeger, dan blijft die sessie werken (ook zonder 2FA-code) en kan je ze nog uitloggen; anders staat Uitloggen er niet meer bij.',
       'Van buitenaf blijven terminal, updates, acties en downloads zonder login altijd dicht, ook als ze op "altijd" stonden, en ze gaan dan ook niet aan. Met een echte login gaan ze van buitenaf zoals vroeger: aan zetten en gebruiken vraagt je 2FA-code, zodat een gestolen cookie niet volstaat. Ook Authentik instellen of koppelen en je wachtwoord wijzigen gaan van buitenaf alleen met een echte login en je 2FA-code. Thuis werkt alles zonder login, behalve een Authentik-account koppelen: zet daarvoor ⚿ → van buitenaf → Aanmelden even op altijd met 2FA, meld je aan, koppel, en zet het daarna terug (je sessie blijft werken).',
-      'Zonder login werkt op een IP-adres en op elke naam waarop je al eens aanmeldde (bv. homepage.jbogaert.be). Op een nieuwe naam vraagt het één keer je login, daarna niet meer. Zo kan een vreemde website die je thuis opent het dashboard niet bedienen. Checks en API\'s van het dashboard zelf tellen nooit als bezoeker: een check kan de headers van je browser niet meer meesturen (X-Requested-With, Sec-Fetch-…).',
+      'Zonder login werkt op een IP-adres en op elke naam waarop je al eens aanmeldde (bv. homepage.example.com). Op een nieuwe naam vraagt het één keer je login, daarna niet meer. Zo kan een vreemde website die je thuis opent het dashboard niet bedienen. Checks en API\'s van het dashboard zelf tellen nooit als bezoeker: een check kan de headers van je browser niet meer meesturen (X-Requested-With, Sec-Fetch-…).',
       'Terug aanzetten: ⚿ → van buitenaf → Aanmelden (altijd met 2FA, thuis zonder, of overal zonder). Losser zetten kan alleen thuis, strenger overal (van buitenaf bv. terug naar altijd met 2FA). Elke wijziging komt in de meldingen en de auditlog.',
     ],
     instellen: [],
@@ -1953,7 +1963,7 @@ export const CHANGELOG = [
     ],
     instellen: [
       'NPM: een tweede gebruiker "dashboard-acties" met een echt e-mailadres, geen Administrator, Item Visibility All Items en Proxy Hosts en Certificates op Manage. Vul die in als action_username en action_password bij de NPM-API (README → Nieuwe service in één keer).',
-      'Cloudflare: een token met Zone Read en DNS Edit op jbogaert.be (plus Cloudflare Tunnel Edit als je namen via de tunnel gaan), als nieuwe API van soort Cloudflare DNS met zone = jbogaert.be.',
+      'Cloudflare: een token met Zone Read en DNS Edit op example.com (plus Cloudflare Tunnel Edit als je namen via de tunnel gaan), als nieuwe API van soort Cloudflare DNS met zone = example.com.',
       'Proxmox, voor de back-up: liefst een back-upjob op een pool en Pool.Allocate op die pool voor homepage-acties@pve; of, voor een job met een lijst VMID\'s, Sys.Modify op / en Datastore.Allocate op de opslag van de job (README zegt wat die rechten nog meer toelaten).',
       'Voor "alleen thuis": een toegangslijst in NPM met alleen je LAN en VPN (bv. allow 192.168.0.0/16), satisfy all, die ook het dashboard toelaat.',
     ],
@@ -1975,13 +1985,13 @@ export const CHANGELOG = [
     datum: '2026-10-11',
     titel: 'Wat is publiek',
     items: [
-      'Netwerk heeft een tabblad publiek: per naam onder jbogaert.be of iemand op internet erbij kan, en of er een login voor staat (Cloudflare Access, Authentik of een toegangslijst in NPM). Rood = van buitenaf bereikbaar zonder login ervoor. Het tabblad toont het aantal rode namen.',
+      'Netwerk heeft een tabblad publiek: per naam onder example.com of iemand op internet erbij kan, en of er een login voor staat (Cloudflare Access, Authentik of een toegangslijst in NPM). Rood = van buitenaf bereikbaar zonder login ervoor. Het tabblad toont het aantal rode namen.',
       'Het dashboard volgt elke weg naar binnen: de tunnel, de oranje en de grijze wolk, en rechtstreeks via je thuis-IP als poort 443 daar voor iedereen naar NPM gaat. Dan is Cloudflare Access te omzeilen, en dat zegt het ook. Een IP-lijst die je LAN toelaat, telt via de tunnel niet: cloudflared komt zelf van je LAN.',
       'Ook records die iemand kan overnemen (naar een vroeger thuis-IP, of naar een naam die niet meer bestaat), records waar NPM niets mee doet en wildcards. Heeft een app zijn eigen login, of gebruik je een record voor je VPN, markeer het dan als bewust (met je 2FA-code en een reden).',
       'Elk uur nagekeken. Een naam die nieuw open staat, geeft een melding, en ! toont de rode namen. Het dashboard leest alleen: het verandert niets in Cloudflare, NPM of OPNsense. Welke calls het doet, zie je met "welke calls?".',
     ],
     instellen: [
-      'Cloudflare → My Profile → API Tokens → het token van API-beheer (of van de tegel Cloudflare Tunnel) → Edit: voeg Zone → Zone → Read, Zone → DNS → Read en Account → Access: Apps and Policies → Read toe, met bij Zone Resources je zone jbogaert.be. Optioneel ook Zone → Zone Settings → Read. Krijg je een nieuw token, zet het dan in API-beheer.',
+      'Cloudflare → My Profile → API Tokens → het token van API-beheer (of van de tegel Cloudflare Tunnel) → Edit: voeg Zone → Zone → Read, Zone → DNS → Read en Account → Access: Apps and Policies → Read toe, met bij Zone Resources je zone example.com. Optioneel ook Zone → Zone Settings → Read. Krijg je een nieuw token, zet het dan in API-beheer.',
       'NPM → Users → de gebruiker van het dashboard → Permissions: Item visibility All Items, en View op Proxy Hosts, Redirection Hosts, 404 Hosts, Access Lists en SSL Certificates. Bereikt cloudflared NPM met een Docker-naam (bv. http://npm:80), zet die naam dan bij de NPM-API in npm_names.',
       'Zet de nachtelijke kopie van OPNsense aan (Beheer → Configuratiewijzigingen): zo weet het dashboard of poort 443 van je thuis-IP voor iedereen openstaat.',
       'Open Infrastructuur → Netwerk → publiek en klik op vernieuwen. Lees eerst "hoe het binnenkomt", werk dan de rode namen af, ruim records die over te nemen zijn op en beslis over de wildcard.',

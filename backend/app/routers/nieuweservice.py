@@ -93,7 +93,7 @@ class NieuwIn(BaseModel):
     @classmethod
     def _ip(cls, v: IPv4Address) -> IPv4Address:
         if not v.is_private or v.is_loopback or v.is_link_local or v.is_unspecified or v.is_multicast:
-            raise ValueError("Alleen een IP-adres op je eigen netwerk (bv. 192.168.0.27)")
+            raise ValueError("Alleen een IP-adres op je eigen netwerk (bv. 192.168.40.27)")
         return v
 
 

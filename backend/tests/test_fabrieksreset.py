@@ -25,7 +25,7 @@ async def _db():
 
 
 async def _fill(authed) -> None:
-    r = await authed.post("/api/import", json={"yaml": "- Infra:\n    - Proxmox:\n        href: http://192.168.0.10:8006\n"})
+    r = await authed.post("/api/import", json={"yaml": "- Infra:\n    - Proxmox:\n        href: http://192.168.40.10:8006\n"})
     assert r.status_code == 200, r.text
     r = await authed.post("/api/achtergrond/beeld", content=PNG, headers={"Content-Type": "application/octet-stream"})
     assert r.status_code == 200, r.text

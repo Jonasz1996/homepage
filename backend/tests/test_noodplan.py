@@ -27,22 +27,22 @@ from .test_meldingen_onderhoud import _db
 def _value(**data):
     guest = {"vmid": 101, "type": "lxc", "name": "homepage", "node": "pve50", "status": "running", "onboot": True,
              "order": 3, "nets": [{"if": "net0", "mac": "bc:24:11:00:00:01", "bridge": "vmbr0", "tag": 10,
-                                   "ip": "192.168.10.156/24"}],
-             "ip": "192.168.10.156", "ip_from": "vast",
+                                   "ip": "192.168.50.156/24"}],
+             "ip": "192.168.50.156", "ip_from": "vast",
              "disks": [{"key": "rootfs", "storage": "local-lvm", "size": "32G", "in_backup": True},
                        {"key": "mp0", "bind": "/mnt/tank/media", "mp": "/media", "in_backup": False, "why": "bind mount"}],
              "bound": [], "config_from": "api", "backups": [{"pbs": "PBS pi", "last": "2026-10-12T01:00:05+00:00"}],
              "volids": {"pbs-pi": "pbs-pi:backup/ct/101/2026-10-12T01:00:05Z"},
-             "coverage": {"level": "ok", "why": "2 kopieën"}, "services": [{"name": "Homepage", "url": "https://home.jbogaert.be"}],
+             "coverage": {"level": "ok", "why": "2 kopieën"}, "services": [{"name": "Homepage", "url": "https://home.example.com"}],
              "roles": ["dashboard"]}
-    base = {"dashboard": {"versie": "v1.4.0", "ip": "192.168.10.156", "guest": guest, "domains": ["home.jbogaert.be"],
+    base = {"dashboard": {"versie": "v1.4.0", "ip": "192.168.50.156", "guest": guest, "domains": ["home.example.com"],
                           "offsite_on": True, "offsite_dir": "/mnt/homepage-backup", "backup_dir": "/var/backups/homepage",
                           "versions": {"postgresql": "17.6", "timescaledb": "2.22.1"}},
-            "clusters": [{"key": "pve:3", "service": "PVE", "name": "thuis", "qdevice": "192.168.0.60",
-                          "nodes": [{"name": "pve50", "ip": "192.168.0.50", "ip_from": "netwerk",
+            "clusters": [{"key": "pve:3", "service": "PVE", "name": "thuis", "qdevice": "192.168.40.60",
+                          "nodes": [{"name": "pve50", "ip": "192.168.40.50", "ip_from": "netwerk",
                                      "corosync_ip": "10.10.10.50", "online": True, "arch": "x86_64"}],
                           "guests": [guest],
-                          "pbs_storages": [{"storage": "pbs-pi", "server": "192.168.0.60", "datastore": "backup",
+                          "pbs_storages": [{"storage": "pbs-pi", "server": "192.168.40.60", "datastore": "backup",
                                             "username": "pve@pbs", "encrypted": "12:34:56"}],
                           "jobs": [{"id": "backup-nacht", "schedule": "01:00", "storage": "pbs-pi", "enabled": True,
                                     "all": True, "targets": [101], "except": [9000]}]}],
@@ -61,10 +61,10 @@ def test_document_html_en_md():
                   "7. Sleutels: welke je nodig hebt en waar ze staan", "8. Het dashboard zelf terugzetten"):
         assert f"## {title}" in md and f">{title}</h2>" in html
     # De rij van de CT, met de schijf die niet in de back-up zit in het rood.
-    assert "192.168.10.156 (corosync 10.10.10.50)" not in md and "pve50 · 192.168.0.50 (corosync 10.10.10.50)" in md
+    assert "192.168.50.156 (corosync 10.10.10.50)" not in md and "pve50 · 192.168.40.50 (corosync 10.10.10.50)" in md
     assert "mp0 bind /mnt/tank/media op /media **niet in de back-up**" in md
     assert '<strong class="bad">niet in de back-up</strong>' in html
-    assert "| ↳ diensten: Homepage (<https://home.jbogaert.be>) · dit is het dashboard |" in md
+    assert "| ↳ diensten: Homepage (<https://home.example.com>) · dit is het dashboard |" in md
     assert '<tr class="svc"><td colspan="7">' in html
     assert "`pct restore 101 pbs-pi:backup/ct/101/2026-10-12T01:00:05Z --storage local-lvm`" in md
     assert "alle behalve 9000" in md and "ja, vingerafdruk 12:34:56" in md
@@ -115,39 +115,39 @@ def test_leestoken_ziet_geen_backups():
 def test_escape():
     bad = {"name": "<script>alert(1)</script>", "url": "javascript:alert(1)"}
     v = _value()
-    v["data"]["clusters"][0]["guests"][0]["services"] = [bad, {"name": "Jellyfin", "url": "https://jf.jbogaert.be/?a=1&b=2"}]
+    v["data"]["clusters"][0]["guests"][0]["services"] = [bad, {"name": "Jellyfin", "url": "https://jf.example.com/?a=1&b=2"}]
     bl = doc.blocks(v)
     html, md = doc.to_html(bl, "Noodplan"), doc.to_md(bl)
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html and "<script>" not in html
     assert "<script>alert(1)</script>" in md
     assert "javascript:alert(1)" in html and 'href="javascript' not in html
-    assert 'href="https://jf.jbogaert.be/?a=1&amp;b=2"' in html
+    assert 'href="https://jf.example.com/?a=1&amp;b=2"' in html
     links = re.findall(r"<a [^>]*>", html)
     assert links and all('target="_blank"' in a and 'rel="noopener noreferrer"' in a for a in links)
 
 
 def test_pick_config_en_parsers():
-    cfg = {"net0": "virtio=BC:24:11:00:00:02,bridge=vmbr0,firewall=1", "ipconfig0": "ip=192.168.0.30/24,gw=192.168.0.1",
-           "scsi0": "local-lvm:vm-100-disk-0,size=32G", "hostpci0": "0000:01:00.0,pcie=1", "nameserver": "192.168.0.1",
+    cfg = {"net0": "virtio=BC:24:11:00:00:02,bridge=vmbr0,firewall=1", "ipconfig0": "ip=192.168.40.30/24,gw=192.168.40.1",
+           "scsi0": "local-lvm:vm-100-disk-0,size=32G", "hostpci0": "0000:01:00.0,pcie=1", "nameserver": "192.168.40.1",
            "description": "wachtwoord=hunter2", "cipassword": "x", "sshkeys": "ssh-rsa%20AAA", "hookscript": "local:snippets/x",
            "arch": "amd64", "onboot": 1, "startup": "order=2,up=30", "agent": "enabled=1,fstrim_cloned_disks=1"}
     p = nood.pick_config(cfg, "qemu", "pve50")
     flat = repr(p)
     assert "hunter2" not in flat and "ssh-rsa" not in flat and "snippets" not in flat and "'x'" not in flat
     assert p["nets"] == [{"if": "net0", "mac": "bc:24:11:00:00:02", "bridge": "vmbr0", "tag": None,
-                          "ip": "192.168.0.30/24", "gw": "192.168.0.1", "model": "virtio", "cloudinit": True}]
-    assert p["arch"] == "amd64" and p["dns"]["nameserver"] == "192.168.0.1" and p["onboot"] and p["order"] == 2
+                          "ip": "192.168.40.30/24", "gw": "192.168.40.1", "model": "virtio", "cloudinit": True}]
+    assert p["arch"] == "amd64" and p["dns"]["nameserver"] == "192.168.40.1" and p["onboot"] and p["order"] == 2
     assert p["agent"] and p["bound"] == [{"key": "hostpci0", "what": "PCI 0000:01:00.0", "node": "pve50"}]
-    assert nood.static_ip(p["nets"]) == ("192.168.0.30", "vast (cloud-init)")
+    assert nood.static_ip(p["nets"]) == ("192.168.40.30", "vast (cloud-init)")
 
-    lxc = nood.parse_net("net0", "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:01,ip=192.168.10.156/24,gw=192.168.10.1,"
+    lxc = nood.parse_net("net0", "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:01,ip=192.168.50.156/24,gw=192.168.50.1,"
                                  "tag=10,type=veth", "lxc")
     assert (lxc["mac"], lxc["ip"], lxc["gw"], lxc["bridge"], lxc["tag"]) == \
-        ("bc:24:11:00:00:01", "192.168.10.156/24", "192.168.10.1", "vmbr0", 10)
+        ("bc:24:11:00:00:01", "192.168.50.156/24", "192.168.50.1", "vmbr0", 10)
     assert nood.parse_net("net0", "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:04,ip=dhcp", "lxc")["ip"] == "dhcp"
     q = nood.parse_net("net1", "virtio=BC:24:11:00:00:03,bridge=vmbr1,tag=20", "qemu")
     assert (q["model"], q["mac"], q["tag"]) == ("virtio", "bc:24:11:00:00:03", 20)
-    assert nood.parse_ipconfig("ip=192.168.0.30/24,gw=192.168.0.1") == {"ip": "192.168.0.30/24", "gw": "192.168.0.1"}
+    assert nood.parse_ipconfig("ip=192.168.40.30/24,gw=192.168.40.1") == {"ip": "192.168.40.30/24", "gw": "192.168.40.1"}
     assert nood.parse_ipconfig("ip=dhcp,ip6=auto")["ip"] == "dhcp"
 
     d = nood.parse_disk
@@ -183,8 +183,8 @@ def test_pick_config_en_parsers():
     assert nood.job_targets({"id": "nacht", "all": True, "enabled": False}, rows, guests)["targets"] == []
 
     net = [{"iface": "vmbr1", "type": "bridge", "address": "10.10.10.50", "active": 1},
-           {"iface": "vmbr0", "type": "bridge", "address": "192.168.0.50", "gateway": "192.168.0.1", "active": 1}]
-    assert nood.node_ip(net, "10.10.10.50") == ("192.168.0.50", "netwerk")
+           {"iface": "vmbr0", "type": "bridge", "address": "192.168.40.50", "gateway": "192.168.40.1", "active": 1}]
+    assert nood.node_ip(net, "10.10.10.50") == ("192.168.40.50", "netwerk")
     assert nood.node_ip(None, "10.10.10.50") == ("10.10.10.50", "corosync")
     assert nood.node_arch({"current-kernel": {"machine": "x86_64"}}, []) == "x86_64"
     assert nood.node_arch({}, [None, "arm64"]) == "aarch64" and nood.node_arch(None, []) is None
@@ -224,7 +224,7 @@ def test_pick_config_en_parsers():
 
 # --- een cluster met twee nodes, een PBS, OPNsense en NPM -------------------------------------------------------------
 
-PVE_URL, PBS_URL = "https://192.168.0.50:8006", "https://192.168.0.60:8007"
+PVE_URL, PBS_URL = "https://192.168.40.50:8006", "https://192.168.40.60:8007"
 T0 = datetime(2026, 10, 12, 4, 2, 11, tzinfo=timezone.utc)
 # Geheimen die nooit in het noodplan mogen staan (willekeurig, zodat ze nergens toevallig in de tekst voorkomen).
 SECRETS = ("Xq7-pve-9Zt", "Kd2-pbs-4Wm", "Opn-key-7Rk", "Opn-sec-3Vb", "Npm-pw-8Lc", "hunter2", "cloudgeheim-Q1", "Cmt-x9",
@@ -236,7 +236,7 @@ RES = [{"type": "node", "node": "pve50", "status": "online"}, {"type": "node", "
        {"type": "qemu", "vmid": 9000, "name": "sjabloon", "node": "pve50", "status": "stopped", "template": 1}]
 CONF = {
     "/api2/json/nodes/pve50/lxc/101/config": {
-        "net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:01,ip=192.168.10.156/24,gw=192.168.10.1,tag=10,type=veth",
+        "net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:01,ip=192.168.50.156/24,gw=192.168.50.1,tag=10,type=veth",
         "rootfs": "local-lvm:vm-101-disk-0,size=32G", "mp0": "/mnt/tank/media,mp=/media",
         "mp1": "local-lvm:vm-101-disk-1,mp=/data,size=8G", "mp2": "local-lvm:vm-101-disk-2,mp=/srv,size=4G,backup=1",
         "arch": "amd64", "onboot": 1, "startup": "order=3", "description": "wachtwoord=hunter2", "digest": "abc"},
@@ -264,9 +264,9 @@ class World:
     def __call__(self, req: httpx.Request) -> httpx.Response:
         p = req.url.path
         self.seen.append(p)
-        if req.url.host == "192.168.0.99":
+        if req.url.host == "192.168.40.99":
             raise httpx.ConnectError("geen route naar de host", request=req)
-        if req.url.host == "192.168.0.60":
+        if req.url.host == "192.168.40.60":
             if p == "/api2/json/config/datastore":
                 if self.redirect_pbs:
                     return httpx.Response(302, headers={"Location": self.redirect_pbs})
@@ -277,14 +277,14 @@ class World:
         if p == "/api2/json/cluster/resources":
             return _ok(RES)
         if p == "/api2/json/storage":
-            return _ok([{"storage": "pbs-pi", "type": "pbs", "server": "192.168.0.60", "datastore": "backup",
+            return _ok([{"storage": "pbs-pi", "type": "pbs", "server": "192.168.40.60", "datastore": "backup",
                          "fingerprint": "ab:cd", "username": "pve@pbs", "encryption-key": "12:34:56"},
                         {"storage": "local-lvm", "type": "lvmthin"}])
         if p == "/api2/json/nodes/pve50/status":
             return _ok({"current-kernel": {"machine": "x86_64"}, "cpuinfo": {"model": "Intel i5", "cpus": 6},
                         "memory": {"total": 34359738368}})
         if p == "/api2/json/nodes/pve50/network":
-            return _ok([{"iface": "vmbr0", "type": "bridge", "address": "192.168.0.50", "gateway": "192.168.0.1",
+            return _ok([{"iface": "vmbr0", "type": "bridge", "address": "192.168.40.50", "gateway": "192.168.40.1",
                          "active": 1}, {"iface": "vmbr1", "type": "bridge", "address": "10.10.10.50", "active": 1}])
         if p in CONF:
             return _ok(CONF[p])
@@ -297,20 +297,20 @@ class World:
 
 async def _setup(authed, monkeypatch, tmp_path, npm_pw="Npm-pw-8Lc", extra_tile=None):
     s = get_settings()
-    monkeypatch.setattr(s, "syslog_target", "192.168.10.156")
+    monkeypatch.setattr(s, "syslog_target", "192.168.50.156")
     monkeypatch.setattr(s, "offsite_dir", tmp_path / "offsite")
-    (tmp_path / "nginx").write_text("lan=dicht\nnpm=192.168.0.245\n")
+    (tmp_path / "nginx").write_text("lan=dicht\nnpm=192.168.40.245\n")
     monkeypatch.setattr(s, "nginx_file", tmp_path / "nginx")
     g = await _group(authed)
     pve = await _svc(authed, g, "proxmox", PVE_URL, {"insecure": True},
                      {"username": "homepage@pve!dash", "password": "Xq7-pve-9Zt"}, name="PVE")
     pbs = await _svc(authed, g, "proxmoxbackupserver", PBS_URL, {"insecure": True},
                      {"username": "homepage@pbs!dash", "password": "Kd2-pbs-4Wm"}, name="PBS pi")
-    await _svc(authed, g, "opnsense", "https://192.168.0.20", secrets={"key": "Opn-key-7Rk", "secret": "Opn-sec-3Vb"},
+    await _svc(authed, g, "opnsense", "https://192.168.40.20", secrets={"key": "Opn-key-7Rk", "secret": "Opn-sec-3Vb"},
                name="OPNsense")
-    await _svc(authed, g, "npm", "http://192.168.0.245:81", secrets={"username": "jonas@jbogaert.be", "password": npm_pw},
+    await _svc(authed, g, "npm", "http://192.168.40.245:81", secrets={"username": "admin@example.com", "password": npm_pw},
                name="NPM")
-    await _svc(authed, g, "link", "https://home.jbogaert.be", name=extra_tile or "Homepage")
+    await _svc(authed, g, "link", "https://home.example.com", name=extra_tile or "Homepage")
     agen, db = await _db()
     states = {
         "coverage": {"at": "2026-10-12T04:00:00+00:00", "clusters": [{
@@ -327,16 +327,16 @@ async def _setup(authed, monkeypatch, tmp_path, npm_pw="Npm-pw-8Lc", extra_tile=
                       "copies": [], "level": "err",
                       "why": "zit in geen enkele back-upjob"}],
             "jobs": [{"id": "backup-nacht", "storage": "pbs-pi", "schedule": "01:00", "enabled": True, "all": True,
-                      "node": None, "pool": None, "comment": "Cmt-x9", "pbs": True, "server": "192.168.0.60",
+                      "node": None, "pool": None, "comment": "Cmt-x9", "pbs": True, "server": "192.168.40.60",
                       "datastore": "backup"}]}],
-            "pbs": [{"service_id": pbs, "name": "PBS pi", "host": "192.168.0.60", "port": 8007, "fingerprint": "ab:cd",
+            "pbs": [{"service_id": pbs, "name": "PBS pi", "host": "192.168.40.60", "port": 8007, "fingerprint": "ab:cd",
                      "stores": [{"store": "backup", "used": 812e9, "total": 1.8e12, "groups": 34}], "syncs": [],
                      "remotes": [], "error": None}]},
         "cluster": {"items": [{"service_id": pve, "cluster": "thuis", "quorate": True,
-                               "qdevice": {"host": "192.168.0.61", "state": "Connected"},
+                               "qdevice": {"host": "192.168.40.61", "state": "Connected"},
                                "nodes": [{"name": "pve50", "online": True, "ip": "10.10.10.50", "version": "8.4.1"},
                                          {"name": "pve51", "online": False, "ip": "10.10.10.51"}]}]},
-        "npm_routes": {"hosts": {"home.jbogaert.be": {"host": "192.168.10.156", "port": 80, "scheme": "http"}}},
+        "npm_routes": {"hosts": {"home.example.com": {"host": "192.168.50.156", "port": 80, "scheme": "http"}}},
         "selfcheck": {"backups": [{"name": "homepage-2026-10-12.dump", "at": "2026-10-12T01:30:00+00:00", "size": 9}],
                       "verified": {"ok": True, "why": "93 tabellen"},
                       "offsite": {"enabled": True, "dir": "/mnt/homepage-backup", "error": None, "count": 3,
@@ -346,8 +346,8 @@ async def _setup(authed, monkeypatch, tmp_path, npm_pw="Npm-pw-8Lc", extra_tile=
     }
     for key, value in states.items():
         (await ensure_state(db, key, {})).value = value
-    db.add(Device(mac="bc:24:11:00:00:02", ip="192.168.0.20", last_seen=T0 - timedelta(hours=1)))
-    db.add(Device(mac="a0:8c:fd:11:22:33", ip="192.168.0.50", last_seen=T0 - timedelta(hours=1)))
+    db.add(Device(mac="bc:24:11:00:00:02", ip="192.168.40.20", last_seen=T0 - timedelta(hours=1)))
+    db.add(Device(mac="a0:8c:fd:11:22:33", ip="192.168.40.50", last_seen=T0 - timedelta(hours=1)))
     db.add(ConfigVersion(item=f"pve:{pve}:102", name="CT 102 media · 102.conf", kind="pve", ts=T0 - timedelta(days=1),
                          sha="0" * 64, size=len(CONF_102), content=encrypt(CONF_102)))
     await db.commit()
@@ -372,21 +372,21 @@ async def test_noodplan_inhoud(authed, monkeypatch, tmp_path):
     html, masked, kinds = await nood.render(db, value, "html")
     md = (await nood.render(db, value, "md"))[0]
     assert value["trigger"] == "knop" and value["by"] == "jonas" and value["running"] is None
-    assert "https://192.168.0.50:8006" in html and "pve50 · 192.168.0.50 (corosync 10.10.10.50) · x86_64" in md
+    assert "https://192.168.40.50:8006" in html and "pve50 · 192.168.40.50 (corosync 10.10.10.50) · x86_64" in md
     assert "Proxmox 8.4.1 · online" in md and "MAC a0:8c:fd:11:22:33 (Wake-on-LAN) · Intel i5 · 6 cpu · 32 GB" in md
     # pve51 is offline en had nog nooit een noodplan: het corosync-IP, en de architectuur uit de kopie van CT 102.
     assert "pve51 · 10.10.10.51 (corosync-IP) · x86_64" in md and "offline" in md
     row101 = next(line for line in md.splitlines() if line.startswith("| 101 |"))
-    assert "192.168.10.156 (vast)" in row101 and "bc:24:11:00:00:01 vmbr0 VLAN 10" in row101
+    assert "192.168.50.156 (vast)" in row101 and "bc:24:11:00:00:01 vmbr0 VLAN 10" in row101
     assert "rootfs local-lvm 32G" in row101 and "mp0 bind /mnt/tank/media op /media **niet in de back-up**" in row101
     assert "| rootfs local-lvm 32G; mp0 bind" in row101 and "mp1 local-lvm 8G /data **niet in de back-up**" in row101
     assert "mp2 local-lvm 4G /srv |" in row101
     assert row101.rstrip(" |").endswith("PBS pi 12/10 01:00") and "autostart 3" in row101
     row100 = next(line for line in md.splitlines() if line.startswith("| 100 |"))
-    assert "192.168.0.20 (ARP/DHCP (OPNsense), gezien 12/10)" in row100 and "net1 bc:24:11:00:00:03 vmbr1 VLAN 20" in row100
+    assert "192.168.40.20 (ARP/DHCP (OPNsense), gezien 12/10)" in row100 and "net1 bc:24:11:00:00:03 vmbr1 VLAN 20" in row100
     assert "scsi1 local-lvm 100G **niet in de back-up**" in row100
     assert "**gebonden aan pve50** (PCI 0000:01:00.0)" in md and "dit is OPNsense" in md
-    assert "↳ diensten: Homepage (<https://home.jbogaert.be>) · dit is het dashboard" in md
+    assert "↳ diensten: Homepage (<https://home.example.com>) · dit is het dashboard" in md
     assert "`pct restore 101 pbs-pi:backup/ct/101/2026-10-11T01:00:05Z --storage local-lvm`" in md
     assert "`qmrestore pbs-pi:backup/vm/100/2026-10-11T01:10:00Z 100`" in md
     assert "`pct restore 102 pbs-pi:backup/ct/102/<tijd uit pvesm list> --storage local-lvm` | **geen back-up** |" in md
@@ -396,10 +396,10 @@ async def test_noodplan_inhoud(authed, monkeypatch, tmp_path):
     assert "met ID pbs-pi (dezelfde naam" in md and "fingerprint ab:cd" in md and "ja, vingerafdruk 12:34:56" in md
     assert "key paperkey /etc/pve/priv/storage/pbs-pi.enc --output-format text" in md
     assert "`proxmox-backup-manager datastore create backup /mnt/datastore/backup --reuse-datastore true`" in md
-    assert "| backup-nacht | 01:00 | pbs-pi (PBS 192.168.0.60, datastore backup) | alle behalve 102 |" in md
-    assert "cluster thuis, QDevice op 192.168.0.61" in md and "Nginx Proxy Manager" in md
-    assert "| OPNsense | <https://192.168.0.20> | IP in de tegel | VM 100 op pve50 |" in md
-    assert "| Dit dashboard | <https://home.jbogaert.be> | alleen via NPM" in md and "pct enter 101 op pve50" in md
+    assert "| backup-nacht | 01:00 | pbs-pi (PBS 192.168.40.60, datastore backup) | alle behalve 102 |" in md
+    assert "cluster thuis, QDevice op 192.168.40.61" in md and "Nginx Proxy Manager" in md
+    assert "| OPNsense | <https://192.168.40.20> | IP in de tegel | VM 100 op pve50 |" in md
+    assert "| Dit dashboard | <https://home.example.com> | alleen via NPM" in md and "pct enter 101 op pve50" in md
     assert "homepage-terugzetten" in md and "pg_restore -d homepage" in md and "homepage-diagnose" in md
     assert "versleuteld in /mnt/homepage-backup/secret.key.enc (wachtzin ingesteld 3/9)" in md
     stored = json.dumps(value)
@@ -425,11 +425,11 @@ async def test_live_ip():
             if isinstance(self.answer, Exception):
                 raise self.answer
             return self.answer
-    ct = Px([{"name": "lo", "inet": "127.0.0.1/8"}, {"name": "eth0", "inet": "192.168.0.31/24"}])
-    assert await nood._live_ip(ct, "pve50", "lxc", 103) == ("192.168.0.31", "CT-interfaces", None)
+    ct = Px([{"name": "lo", "inet": "127.0.0.1/8"}, {"name": "eth0", "inet": "192.168.40.31/24"}])
+    assert await nood._live_ip(ct, "pve50", "lxc", 103) == ("192.168.40.31", "CT-interfaces", None)
     assert ct.seen == ["/nodes/pve50/lxc/103/interfaces"]
-    vm = Px({"result": [{"name": "ens18", "ip-addresses": [{"ip-address-type": "ipv4", "ip-address": "192.168.0.32"}]}]})
-    assert await nood._live_ip(vm, "pve50", "qemu", 104) == ("192.168.0.32", "guest agent", None)
+    vm = Px({"result": [{"name": "ens18", "ip-addresses": [{"ip-address-type": "ipv4", "ip-address": "192.168.40.32"}]}]})
+    assert await nood._live_ip(vm, "pve50", "qemu", 104) == ("192.168.40.32", "guest agent", None)
     assert vm.seen == ["/nodes/pve50/qemu/104/agent/network-get-interfaces"]
     no = Px(Forbidden("Geweigerd (HTTP 403)"))
     assert (await nood._live_ip(no, "pve50", "qemu", 104))[2] == "geen rechten (VM.GuestAgent.Audit)"
@@ -444,13 +444,13 @@ async def test_dns_alleen_lan(monkeypatch):
     async def resolve(name):
         return answer.get(name)
     monkeypatch.setattr(nood, "_resolve", resolve)
-    answer.update({"ha.jbogaert.be": "104.21.3.4", "pbs.jbogaert.be": "192.168.0.60", "lo.jbogaert.be": "127.0.0.1",
-                   "npm.jbogaert.be": "192.168.0.245"})
-    assert await nood.ip_from_url("https://ha.jbogaert.be", {}, "192.168.0.245") == (None, "onbekend", None)
-    assert await nood.ip_from_url("https://lo.jbogaert.be", {}, None) == (None, "onbekend", None)
-    assert await nood.ip_from_url("https://npm.jbogaert.be", {}, "192.168.0.245") == (None, "onbekend", None)
-    assert await nood.ip_from_url("https://pbs.jbogaert.be:8007", {}, "192.168.0.245") == \
-        ("192.168.0.60", "dns", "https://192.168.0.60:8007")
+    answer.update({"ha.example.com": "104.21.3.4", "pbs.example.com": "192.168.40.60", "lo.example.com": "127.0.0.1",
+                   "npm.example.com": "192.168.40.245"})
+    assert await nood.ip_from_url("https://ha.example.com", {}, "192.168.40.245") == (None, "onbekend", None)
+    assert await nood.ip_from_url("https://lo.example.com", {}, None) == (None, "onbekend", None)
+    assert await nood.ip_from_url("https://npm.example.com", {}, "192.168.40.245") == (None, "onbekend", None)
+    assert await nood.ip_from_url("https://pbs.example.com:8007", {}, "192.168.40.245") == \
+        ("192.168.40.60", "dns", "https://192.168.40.60:8007")
 
 
 async def test_masker_vangnet(authed, monkeypatch, tmp_path):
@@ -490,7 +490,7 @@ async def test_vorige_versie_bij_fout(authed, monkeypatch, tmp_path):
     assert (await _run(world, T0))["ok"]
     agen, db = await _db()
     first = (await _plan(db))["data"]["pbs"]
-    assert first[0]["stores"][0]["path"] == "/mnt/datastore/backup" and first[0]["ip"] == "192.168.0.60"
+    assert first[0]["stores"][0]["path"] == "/mnt/datastore/backup" and first[0]["ip"] == "192.168.40.60"
     world.broken_pbs = True
     for days in (7, 15):
         now = T0 + timedelta(days=days)
@@ -552,9 +552,9 @@ async def test_nooit_gelukt_en_dubbele_tegel(authed, monkeypatch, tmp_path):
     pve, _ = await _setup(authed, monkeypatch, tmp_path)
     g = await _group(authed)
     # Een tweede tegel naar dezelfde cluster, en een die nog nooit lukte.
-    two = await _svc(authed, g, "proxmox", "https://192.168.0.51:8006", {"insecure": True},
+    two = await _svc(authed, g, "proxmox", "https://192.168.40.51:8006", {"insecure": True},
                      {"username": "homepage@pve!dash", "password": "Xq7-pve-9Zt"}, name="PVE 2")
-    bad = await _svc(authed, g, "proxmox", "https://192.168.0.99:8006", {"insecure": True},
+    bad = await _svc(authed, g, "proxmox", "https://192.168.40.99:8006", {"insecure": True},
                      {"username": "homepage@pve!dash", "password": "Xq7-pve-9Zt"}, name="Oud")
     assert (await _run(World()))["ok"]
     agen, db = await _db()
@@ -570,7 +570,7 @@ async def test_nooit_gelukt_en_dubbele_tegel(authed, monkeypatch, tmp_path):
     world = World()
 
     def down(req):
-        if req.url.host == "192.168.0.51":
+        if req.url.host == "192.168.40.51":
             raise httpx.ConnectError("geen route naar de host", request=req)
         return world(req)
     for days in (7, 14):
@@ -722,7 +722,7 @@ async def test_api(authed, monkeypatch, tmp_path):
     assert len(world.seen) == before and plan["proef"] is True and plan["title"] == "Noodplan bijwerken"
     first = plan["steps"][0]
     assert first["via"] == "proxmox-api" and first["who"] == "API-token homepage@pve!dash"
-    assert first["machine"] == "PVE (https://192.168.0.50:8006)"
+    assert first["machine"] == "PVE (https://192.168.40.50:8006)"
     assert "GET /api2/json/cluster/resources" in first["call"] and "/nodes/{node}/network" in first["call"]
     assert "(pve50, pve51)" in first["call"] and "(3 keer, één per VM/CT)" in first["call"]
     assert "GET /api2/json/nodes/pve50/storage/pbs-pi/content?content=backup" in first["call"]

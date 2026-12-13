@@ -102,13 +102,13 @@ async def _clean_suffixes(db: AsyncSession, raw: list[str]) -> list[str]:
         # Minstens twee labels (domains.clean): de Worker mag nooit een heel topdomein ophalen.
         n = domains.clean(x)
         if not n:
-            raise HTTPException(422, f"Geen geldig domein: {str(x)[:60]} (bv. jbogaert.be)")
+            raise HTTPException(422, f"Geen geldig domein: {str(x)[:60]} (bv. example.com)")
         if not any(bc.under(h, [n]) for h in hosts):
             raise HTTPException(422, f"Geen tegel onder {n}")
         if n not in out:
             out.append(n)
     if not out:
-        raise HTTPException(422, "Geef minstens één domein (bv. jbogaert.be)")
+        raise HTTPException(422, "Geef minstens één domein (bv. example.com)")
     return out
 
 
@@ -511,7 +511,7 @@ async def deploy(body: DeployIn, request: Request, sess: Session = Depends(curre
                                 "geheim workers_token")
         suffixes = await _clean_suffixes(db, body.suffixes) if body.suffixes is not None else cfg["suffixes"]
         if not suffixes:
-            raise HTTPException(422, "Geef minstens één domein (bv. jbogaert.be)")
+            raise HTTPException(422, "Geef minstens één domein (bv. example.com)")
         await _still_eligible(db, cfg["services"], suffixes)
         integ = from_api(conn, None, integrations_router.clients)
         try:

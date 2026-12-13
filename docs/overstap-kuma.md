@@ -68,9 +68,9 @@ en kopieer het adres; in je script of cronjob verander je alleen de host en het 
 
 ```
 # was
-curl -fsS "https://kuma.jbogaert.be/api/push/AbC123?status=up&msg=OK&ping="
+curl -fsS "https://kuma.example.com/api/push/AbC123?status=up&msg=OK&ping="
 # wordt
-curl -fsS "https://homepage.jbogaert.be/api/push/<nieuw token>?status=up&msg=OK&ping="
+curl -fsS "https://homepage.example.com/api/push/<nieuw token>?status=up&msg=OK&ping="
 ```
 
 Achter Authentik (forward-auth) heeft `/api/push/` een uitzondering nodig in NPM; zie [Openbare adressen](api.md).

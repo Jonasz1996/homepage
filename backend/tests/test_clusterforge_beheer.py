@@ -21,7 +21,7 @@ CL = {"databasecluster": "00000000-0000-0000-0000-00000000000d", "homepage": "00
 def _node(i, host, cluster=None, **kw):
     n = {"id": f"00000000-0000-0000-0000-0000000000{i:02d}", "hostname": host, "cluster_id": CL.get(cluster),
          "cluster_slug": cluster, "cluster_name": cluster and cluster.title(), "role": "db" if cluster else "",
-         "description": "", "lifecycle": "active", "primary_ip": f"192.168.113.{20 + i}", "tags": [],
+         "description": "", "lifecycle": "active", "primary_ip": f"192.168.62.{20 + i}", "tags": [],
          "status": "healthy", "status_label": "Gezond", "status_reason": "", "online": True, "maintenance": False,
          "updates": 0, "updates_security": 0, "reboot_required": False,
          "proxmox": {"host": "pve50", "vmid": 100 + i, "type": "lxc", "name": host},
@@ -87,7 +87,7 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
     assert {gr.page_id for gr in (await db.execute(select(Group).where(Group.name != "G"))).scalars()} == {page.id}
     hp3 = next(t for t in tiles if t.name == "hp3")
     assert hp3.api_id == api and hp3.parent_id == src and hp3.check == {"type": "api", "interval": 60}
-    assert hp3.url == f"{BASE}/nodes/detail?id=n4" and hp3.description == "db · 192.168.113.24"
+    assert hp3.url == f"{BASE}/nodes/detail?id=n4" and hp3.description == "db · 192.168.62.24"
     # De check van een node: rood als hij offline is, groen in onderhoud.
     out = await ic.check_api(db, hp3, {"type": "api"}, http)
     assert not out.ok and "hp3: Down" in out.error and "geen heartbeat" in out.error
@@ -100,7 +100,7 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
 
     w = (await authed.get("/api/widgets")).json()
     f = {x["label"]: x for x in w[str(db1_id)]["fields"]}
-    assert f["IP"]["value"] == "192.168.113.21" and f["online"]["value"] == "ja"
+    assert f["IP"]["value"] == "192.168.62.21" and f["online"]["value"] == "ja"
     d = (await authed.get(f"/api/services/{hp3_id}/integration")).json()
     assert d["sections"][0]["title"] == "hp3" and d["sections"][0]["href"].endswith("id=n4")
 
@@ -111,7 +111,7 @@ async def test_beheer_builds_and_keeps_the_dashboard_in_sync(authed, cfn):
     gid = db1.group_id
     await db.commit()
     await db.close()
-    own = await _svc(authed, gid, "link", "https://pma.jbogaert.be", name="phpMyAdmin")
+    own = await _svc(authed, gid, "link", "https://pma.example.com", name="phpMyAdmin")
 
     # ClusterForge verandert: db2 weg, nieuwe node db3, hp1 naar het databasecluster, cluster hernoemd,
     # het homepage-cluster weg (met zijn laatste node hp3).

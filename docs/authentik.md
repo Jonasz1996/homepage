@@ -23,7 +23,7 @@ koppelen).
 
 1. **Authentik → Applications → Providers → Create → OAuth2/OpenID Provider**
    - Client type: *Confidential*. Kies een *Signing key* (anders zijn de tokens niet ondertekend).
-   - Redirect URI: `https://homepage.jbogaert.be/api/auth/oidc/callback` (het dashboard toont het exacte adres onder ⚿
+   - Redirect URI: `https://homepage.example.com/api/auth/oidc/callback` (het dashboard toont het exacte adres onder ⚿
      → authentik). Achter NPM is dat https: het dashboard neemt het schema over uit X-Forwarded-Proto (van NPM, via
      de nginx in de container). Staat er toch http, dan zegt *Authentik nu testen* het; vul dan de basis-URL in.
    - **Subject mode: Based on the User's hashed ID.** Met username of e-mail weigert het dashboard te koppelen: een
@@ -32,8 +32,8 @@ koppelen).
      *Authenticator validation stage* in je login-flow. Dan staat `amr` met `mfa` in het ID-token.
 2. **Applications → Create**: naam *homepage*, slug `homepage`, provider van stap 1.
    Bestaat de applicatie al (bij Jonas: `homepageoidc`), dan is de issuer
-   `https://auth.jbogaert.be/application/o/homepageoidc/` en de client-id die van de provider van die applicatie.
-3. **Dashboard → ⚿ → authentik**: issuer `https://auth.jbogaert.be/application/o/homepage/`, client-id, client secret,
+   `https://auth.example.com/application/o/homepageoidc/` en de client-id die van de provider van die applicatie.
+3. **Dashboard → ⚿ → authentik**: issuer `https://auth.example.com/application/o/homepage/`, client-id, client secret,
    aanzetten, opslaan.
 Het loginscherm toont dan je eigen formulier (gebruiker, wachtwoord, 2FA) en de knop *Inloggen met Authentik*. Met de
 plugin *Loginscherm* (Instellingen → Huisstijl) staan je logo, naam en accentkleur erbij.
@@ -63,7 +63,7 @@ Het dashboard meldt je daarna vanzelf aan met de naam die Authentik doorgeeft. H
 een geheim dat alleen NPM kent; wie NPM overslaat (bv. rechtstreeks op het IP) moet gewoon inloggen.
 
 1. **Authentik → Providers → Create → Proxy Provider**, *Forward auth (single application)*, external host
-   `https://homepage.jbogaert.be`. Maak er een application bij en zet die in je outpost (de *embedded outpost* is
+   `https://homepage.example.com`. Maak er een application bij en zet die in je outpost (de *embedded outpost* is
    goed).
 2. **Dashboard → ⚿ → authentik → forward-auth via NPM**: aanvinken, opslaan. Je krijgt één keer een geheim en een
    stukje nginx. Kwijt? *nieuw geheim* (het oude werkt dan niet meer).
@@ -200,7 +200,7 @@ Een browserextensie of script kan niet via Authentik aanmelden en heeft geen 2FA
 
 ## Jezelf buitengesloten?
 
-- **Authentik plat of fout ingesteld**: ga naar `https://homepage.jbogaert.be/?lokaal` (geen doorsturen naar
+- **Authentik plat of fout ingesteld**: ga naar `https://homepage.example.com/?lokaal` (geen doorsturen naar
   Authentik) en log in met je wachtwoord en 2FA. Laat NPM je niet door omdat forward-auth faalt: zet in NPM het
   Advanced-blok van de proxy host even leeg (rechtstreeks op het IP laat het dashboard alleen de container zelf toe).
 - **Wachtwoord of 2FA-app kwijt**: op de container als root

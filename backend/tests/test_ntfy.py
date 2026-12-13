@@ -99,8 +99,8 @@ def _at(hour: int, day: int = 0) -> datetime:
 async def test_settings_hide_token_and_validate(authed):
     r = await authed.get("/api/ntfy")
     assert r.json()["aan"] is False and r.json()["token"] is False
-    # 8/12: de centrale ntfy van ClusterForge (cluster Mailrelay), topic homepage.
-    assert r.json()["url"] == "http://192.168.109.10" and r.json()["topic"] == "homepage"
+    # Geen server vast in de code (13/12): in het venster of NTFY_URL van ClusterForge. Topic homepage.
+    assert r.json()["url"] == "" and r.json()["topic"] == "homepage"
     assert r.json()["bron"] == "eigen" and r.json()["oude_server"] is False
     out = await _enable(authed)
     assert out["token"] is True and "tk_geheim" not in json.dumps(out)
@@ -349,11 +349,11 @@ async def test_minimale_prioriteit(authed):
 async def test_clusterforge_omgeving(authed, monkeypatch):
     """ClusterForge zet NTFY_URL/NTFY_TOKEN/NTFY_TOPIC: die gaan voor, het token komt nooit in de database of terug."""
     monkeypatch.setenv("NTFY_TOKEN", "tk_vancf")
-    monkeypatch.setenv("NTFY_URL", "")
+    monkeypatch.setenv("NTFY_URL", "http://192.168.61.10/")
     monkeypatch.delenv("NTFY_TOPIC", raising=False)
     out = (await authed.get("/api/ntfy")).json()
     assert out["bron"] == "clusterforge" and out["aan"] is True and out["token"] is True
-    assert out["url"] == "http://192.168.109.10" and out["topic"] == "homepage" and "tk_vancf" not in json.dumps(out)
+    assert out["url"] == "http://192.168.61.10" and out["topic"] == "homepage" and "tk_vancf" not in json.dumps(out)
     fake = FakeNtfy()
     await _run(fake)
     await _notify(title="IP op lijst", level="err", source="beveiliging", key="a")
@@ -362,7 +362,7 @@ async def test_clusterforge_omgeving(authed, monkeypatch):
     assert fake.headers[0]["authorization"] == "Bearer tk_vancf"
     # Server en topic uit het venster tellen niet; uitzetten wel.
     r = await authed.put("/api/ntfy", json={"aan": False, "url": "https://elders.example", "topic": "x"})
-    assert r.status_code == 200 and r.json()["aan"] is False and r.json()["url"] == "http://192.168.109.10"
+    assert r.status_code == 200 and r.json()["aan"] is False and r.json()["url"] == "http://192.168.61.10"
     st = await _state()
     assert "tk_vancf" not in json.dumps(st)
     await _notify(title="IP op andere lijst", level="err", source="beveiliging", key="c")

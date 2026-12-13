@@ -1,6 +1,6 @@
 """Home Assistant: stroomverbruik per node uit slimme stekkers of energiemeters.
 
-config: {"url": "http://192.168.0.30:8123", "price": 0.30,
+config: {"url": "http://192.168.40.30:8123", "price": 0.30,
          "nodes": {"pve50": {"power": "sensor.pve50_power", "energy": "sensor.pve50_energy"},
                    "pve51": "sensor.pve51_power"}}
 "power" (W) is verplicht, "energy" (kWh, oplopend totaal) optioneel: zonder rekent het dashboard
@@ -47,7 +47,7 @@ class HomeAssistant(Integration):
     name = "homeassistant"
     label = "Home Assistant (stroom)"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "http://192.168.0.30:8123",
+        "url": "http://192.168.40.30:8123",
         "nodes": '{"pve50": {"power": "sensor.pve50_power", "energy": "sensor.pve50_energy"}, ...}; energy is optioneel',
         "price": "prijs per kWh in euro, bv. 0.30",
         "insecure": "true bij een zelfondertekend certificaat",

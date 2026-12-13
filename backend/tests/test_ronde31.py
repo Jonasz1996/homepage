@@ -120,7 +120,7 @@ async def test_aandacht_bij_een_redirect_uri_over_http(authed, provider):  # noq
     assert (await authed.get("/api/auth/oidc/start")).status_code == 303  # de testclient: http://test
     got = await items()
     assert len(got) == 1 and "http://test/api/auth/oidc/callback" in got[0]["text"]
-    s = {**SETTINGS, "redirect_base": "https://homepage.jbogaert.be"}
+    s = {**SETTINGS, "redirect_base": "https://homepage.example.com"}
     assert (await authed.put("/api/auth/oidc/settings", json=s)).status_code == 200
     assert (await authed.get("/api/auth/oidc/start")).status_code == 303
     assert await items() == []

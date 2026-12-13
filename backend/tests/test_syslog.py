@@ -32,14 +32,14 @@ OOM = b"<14>Oct  3 20:00:01 pve50 kernel: Out of memory: Killed process 1234 (ja
 
 
 def test_parse_rfc3164_with_tag_and_pid():
-    p = parse(b"<30>Oct  3 19:59:01 pve50 systemd[1]: Started Daily apt upgrade.\n", "192.168.0.50", NOW)
+    p = parse(b"<30>Oct  3 19:59:01 pve50 systemd[1]: Started Daily apt upgrade.\n", "192.168.40.50", NOW)
     assert (p.host, p.app, p.facility, p.severity) == ("pve50", "systemd", 3, 6)
     assert p.msg == "Started Daily apt upgrade." and p.ts == NOW
 
 
 def test_parse_rfc5424():
     raw = b'<11>1 2026-10-03T17:59:58.123Z ct101 nginx 4242 - [meta x="1"] upstream timed out'
-    p = parse(raw, "192.168.0.101", NOW)
+    p = parse(raw, "192.168.40.101", NOW)
     assert (p.host, p.app, p.severity) == ("ct101", "nginx", 3)
     assert p.msg == "upstream timed out" and p.ts.minute == 59
 
@@ -68,9 +68,9 @@ async def test_receiver_stores_and_rules_notify(receiver, authed):
     # Zoals de migratie ze aanmaakt.
     db.add(LogRule(name="Kritieke meldingen", max_severity=2, level="err", cooldown_minutes=10))
     await db.commit()
-    rx.accept(b"<14>Oct  3 20:00:01 pve50 kernel: Out of memory: Killed process 1234 (java)", "192.168.0.50")
-    rx.accept(b"<14>Oct  3 20:00:02 pve50 kernel: Out of memory: Killed process 99 (x)", "192.168.0.50")   # cooldown
-    rx.accept(b"<10>Oct  3 20:00:03 pve51 smartd[3]: Device /dev/sda failed", "192.168.0.51")             # standaardregel crit
+    rx.accept(b"<14>Oct  3 20:00:01 pve50 kernel: Out of memory: Killed process 1234 (java)", "192.168.40.50")
+    rx.accept(b"<14>Oct  3 20:00:02 pve50 kernel: Out of memory: Killed process 99 (x)", "192.168.40.50")   # cooldown
+    rx.accept(b"<10>Oct  3 20:00:03 pve51 smartd[3]: Device /dev/sda failed", "192.168.40.51")             # standaardregel crit
     rx.accept(b"<14>internet zegt hallo", "8.8.8.8")                                       # niet toegelaten
     items = []
     while not rx.queue.empty():
@@ -144,9 +144,9 @@ async def test_writer_keeps_every_line_while_the_database_is_away(receiver, monk
     real = rx.maker
     await rx.reload_rules()
     rx.maker = flaky = Flaky(real, 4)
-    rx.accept(OOM, "192.168.0.50")
-    rx.accept(b"<14>Oct  3 20:00:02 pve50 cron[1]: twee", "192.168.0.50")
-    rx.accept(b"<14>Oct  3 20:00:03 pve51 cron[1]: drie", "192.168.0.51")
+    rx.accept(OOM, "192.168.40.50")
+    rx.accept(b"<14>Oct  3 20:00:02 pve50 cron[1]: twee", "192.168.40.50")
+    rx.accept(b"<14>Oct  3 20:00:03 pve51 cron[1]: drie", "192.168.40.51")
     task = asyncio.create_task(rx.writer())
     try:
         await _until(lambda: rx.stored == 3)
@@ -158,7 +158,7 @@ async def test_writer_keeps_every_line_while_the_database_is_away(receiver, monk
     assert await _titles(real) == ["pve50: OOM"]
     assert rx.down_since is None and rx.last_error["until"] and rx.last_error["error"]
     # Nu pas telt de cooldown: een nieuwe OOM-regel geeft geen tweede melding.
-    assert (await rx.prepare([(OOM, "192.168.0.50", time.time(), False)])).notes == []
+    assert (await rx.prepare([(OOM, "192.168.40.50", time.time(), False)])).notes == []
 
 
 async def test_cooldown_only_after_the_batch_is_stored(receiver):
@@ -167,7 +167,7 @@ async def test_cooldown_only_after_the_batch_is_stored(receiver):
     await db.commit()
     await rx.reload_rules()
     real = rx.maker
-    line = (OOM, "192.168.0.50", time.time(), False)
+    line = (OOM, "192.168.40.50", time.time(), False)
     first = await rx.prepare([line])
     assert [n["title"] for n in first.notes] == ["pve50: OOM"]
     rx.maker = flaky = Flaky(real, 1)
@@ -185,7 +185,7 @@ async def test_cooldown_only_after_the_batch_is_stored(receiver):
 async def test_receive_time_is_kept_until_written(receiver):
     rx, _ = receiver
     before = time.time()
-    rx.accept(b"<14>Oct  3 20:00:01 pve50 cron[1]: zonder jaar of tijdzone", "192.168.0.50")
+    rx.accept(b"<14>Oct  3 20:00:01 pve50 cron[1]: zonder jaar of tijdzone", "192.168.40.50")
     data, ip, at, held = rx.queue.get_nowait()
     assert before <= at <= time.time()
     # Pas tien minuten later weggeschreven (na een storing): de regel houdt zijn ontvangsttijd.
@@ -247,14 +247,14 @@ async def test_clock_hours_behind_gets_the_receive_time(receiver, monkeypatch):
 
     await tcp("net verbonden")
     await take()
-    rx.accept(line("udp"), "192.168.0.50")
+    rx.accept(line("udp"), "192.168.40.50")
     await take()
     await asyncio.sleep(0.6)
     await tcp("al even verbonden")
     await take()
     # Wachtrij vol (de database is weg): de verbinding leest niet verder, rsyslog houdt de regels vast.
-    rx.accept(line("vol 1"), "192.168.0.50")
-    rx.accept(line("vol 2"), "192.168.0.50")
+    rx.accept(line("vol 1"), "192.168.40.50")
+    rx.accept(line("vol 2"), "192.168.40.50")
     await tcp("wachtte op plaats")
     await _until(lambda: rx.received == 6)
     await take(2)
@@ -286,7 +286,7 @@ async def test_long_host_and_rule_name_cut_to_the_title_column(receiver):
     db.add(LogRule(name="r" * 80, max_severity=7, level="warn", cooldown_minutes=0))
     await db.commit()
     host = "h" * 255
-    await rx.flush([(f"<14>1 2026-10-03T18:00:00Z {host} app - - - hallo".encode(), "192.168.0.9", time.time(), False)])
+    await rx.flush([(f"<14>1 2026-10-03T18:00:00Z {host} app - - - hallo".encode(), "192.168.40.9", time.time(), False)])
     [title] = await _titles(rx.maker)
     assert len(title) == 200 and title.startswith(host[:100])
     async with rx.maker() as s:
@@ -307,11 +307,11 @@ async def test_rejected_row_does_not_block_the_rest(receiver, monkeypatch):
     event.listen(db.bind.sync_engine, "before_cursor_execute", refuse)
     try:
         for word in ("een", "gif", "drie"):
-            rx.accept(f"<14>app: {word}".encode(), "192.168.0.9")
+            rx.accept(f"<14>app: {word}".encode(), "192.168.40.9")
         task = asyncio.create_task(rx.writer())
         await _until(lambda: rx.stored == 2 and rx.lost == 1)
         # Niet opnieuw geprobeerd: de schrijver neemt gewoon de volgende batch.
-        rx.accept(b"<14>app: vier", "192.168.0.9")
+        rx.accept(b"<14>app: vier", "192.168.40.9")
         await _until(lambda: rx.stored == 3)
         task.cancel()
     finally:
@@ -325,7 +325,7 @@ async def test_udp_drops_the_newest_and_tcp_waits(authed, monkeypatch):
     monkeypatch.setattr(server, "QUEUE_MAX", 4)
     rx = Receiver(None)
     for i in range(6):
-        rx.accept(f"<14>udp {i}".encode(), "192.168.0.9")
+        rx.accept(f"<14>udp {i}".encode(), "192.168.40.9")
     assert (rx.received, rx.lost, rx.queue.qsize()) == (6, 2, 4)
     assert [rx.queue.get_nowait()[0] for _ in range(4)] == [f"<14>udp {i}".encode() for i in range(4)]
 
@@ -344,7 +344,7 @@ async def test_udp_drops_the_newest_and_tcp_waits(authed, monkeypatch):
     got += [rx.queue.get_nowait()[0] for _ in range(2)]
     assert got == [f"<14>tcp {i}\n".encode() for i in range(6)] and rx.lost == 2
     # Hoe lang een regel ook is: in de wachtrij hoogstens MAX_RAW bytes.
-    rx.accept(b"<14>x " + b"a" * 100_000, "192.168.0.9")
+    rx.accept(b"<14>x " + b"a" * 100_000, "192.168.40.9")
     assert len(rx.queue.get_nowait()[0]) == server.MAX_RAW
     w.close()
     srv.close()
@@ -361,7 +361,7 @@ async def test_udp_never_pushes_out_tcp_lines(authed, monkeypatch):
     await w.drain()
     await _until(lambda: rx.queue.qsize() == 4 and rx.received == 5)
     for i in range(3):
-        rx.accept(f"<14>udp {i}".encode(), "192.168.0.9")
+        rx.accept(f"<14>udp {i}".encode(), "192.168.40.9")
     assert (rx.lost, rx._loss["n"], rx._loss["why"]) == (3, 3, server.FULL)
     got = [rx.queue.get_nowait()[0] for _ in range(4)]
     await _until(lambda: rx.queue.qsize() == 2)
@@ -376,7 +376,7 @@ async def test_status_with_counters_and_loss(receiver, authed, monkeypatch):
     monkeypatch.setattr(server, "QUEUE_MAX", 2)
     first = Receiver(rx.maker)
     for i in range(5):
-        first.accept(f"<14>udp {i}".encode(), "192.168.0.9")
+        first.accept(f"<14>udp {i}".encode(), "192.168.40.9")
     assert await first.save_status()
     async with rx.maker() as s:
         v = (await s.get(AppState, server.STATE_KEY)).value
@@ -387,7 +387,7 @@ async def test_status_with_counters_and_loss(receiver, authed, monkeypatch):
     # Na een herstart: het verlies van daarnet blijft staan en telt op.
     second = Receiver(rx.maker)
     for i in range(3):
-        second.accept(f"<14>udp {i}".encode(), "192.168.0.9")
+        second.accept(f"<14>udp {i}".encode(), "192.168.40.9")
     assert await second.save_status()
     async with rx.maker() as s:
         v2 = (await s.get(AppState, server.STATE_KEY)).value
@@ -483,7 +483,7 @@ async def test_loss_survives_a_stop_while_the_database_is_away(receiver, monkeyp
     try:
         await asyncio.sleep(0.1)
         for i in range(5):
-            first.accept(f"<14>udp {i}".encode(), "192.168.0.9")  # 3 in de wachtrij, 2 vallen weg
+            first.accept(f"<14>udp {i}".encode(), "192.168.40.9")  # 3 in de wachtrij, 2 vallen weg
         await _until(lambda: first.down_since is not None)
     finally:
         stop.set()
@@ -694,7 +694,7 @@ async def test_rollout_over_ssh(authed, monkeypatch):
                                                      "password": "pw"})).json()["id"]
     body = {"host_id": hid, "containers": True}
     assert "HOMEPAGE_SYSLOG_TARGET" in (await authed.post("/api/logs/rollout", json=body)).json()["detail"]
-    monkeypatch.setattr(get_settings(), "syslog_target", "192.168.0.80")
+    monkeypatch.setattr(get_settings(), "syslog_target", "192.168.40.80")
     assert "hostsleutel" in (await authed.post("/api/logs/rollout", json=body)).json()["detail"]
 
     agen = app.dependency_overrides[get_db]()
@@ -707,8 +707,8 @@ async def test_rollout_over_ssh(authed, monkeypatch):
     assert r.status_code == 200, r.text
     assert r.json() == {"exit_status": 0, "output": "ok pve50\n--- CT 101\nok ct101\n"}
     assert got["command"] == "sh -s"
-    assert "sh /tmp/hp-rsyslog.sh 192.168.0.80 514" in got["script"]
+    assert "sh /tmp/hp-rsyslog.sh 192.168.40.80 514" in got["script"]
     assert 'if [ "1" = 1 ]' in got["script"]
     setup = (await authed.get("/api/logs/setup")).json()
-    assert setup["target"] == "192.168.0.80" and "omfwd" in setup["manual"]
+    assert setup["target"] == "192.168.40.80" and "omfwd" in setup["manual"]
     server.close()

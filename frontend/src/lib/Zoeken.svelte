@@ -96,7 +96,7 @@
       {/if}
       {#if cfg.bronnen.includes('searxng')}
         <label class="lbl" for="zk-sx">adres van je SearXNG (met format=json aan)</label>
-        <input id="zk-sx" type="url" bind:value={cfg.searxng} placeholder="https://zoek.jbogaert.be" />
+        <input id="zk-sx" type="url" bind:value={cfg.searxng} placeholder="https://zoek.example.com" />
       {/if}
       <p class="hint small">De homepage vraagt de bronnen tegelijk en voegt de resultaten samen. DuckDuckGo stuurt een
         server soms een botcontrole: dan valt de homepage terug op Bing en Mojeek. Google weigert vaak zoekopdrachten zonder

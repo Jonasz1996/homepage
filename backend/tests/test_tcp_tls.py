@@ -68,8 +68,8 @@ async def test_tls_op_een_poort_zonder_tls():
 
 
 def test_schema():
-    c = CheckIn(type="tcp", target="192.168.0.5:636", tls=True, tls_name="ldap.jbogaert.be")
-    assert c.tls and c.tls_name == "ldap.jbogaert.be"
+    c = CheckIn(type="tcp", target="192.168.40.5:636", tls=True, tls_name="ldap.example.com")
+    assert c.tls and c.tls_name == "ldap.example.com"
     assert CheckIn(type="http", tls=True, tls_name="x.be").tls is None
     with pytest.raises(ValidationError):
         CheckIn(type="tcp", target="a:1", tls=True, tls_name="geen spaties")

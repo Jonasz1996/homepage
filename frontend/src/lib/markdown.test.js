@@ -17,7 +17,7 @@ function links(html) {
 }
 
 test('[tekst](url)', () => {
-  assert.equal(markdown('[de wiki](https://wiki.jbogaert.be/a)'), `<p>${a('https://wiki.jbogaert.be/a', 'de wiki')}</p>`)
+  assert.equal(markdown('[de wiki](https://wiki.example.com/a)'), `<p>${a('https://wiki.example.com/a', 'de wiki')}</p>`)
 })
 
 test('los adres', () => {

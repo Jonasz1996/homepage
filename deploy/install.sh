@@ -27,7 +27,8 @@ TLS_TMPFS=/dev/shm
 NPM_IP="${NPM_IP:-$(sed -n 's/^HOMEPAGE_NPM_IP=//p' "$CONF_DIR/homepage.env" 2>/dev/null | tail -1 || true)}"
 # Niet opgegeven en nog niet bewaard: dan is de standaard een gok, en blijft het LAN open (zie nginx hieronder).
 NPM_GOK=""
-[ -n "$NPM_IP" ] || { NPM_IP=192.168.0.245; NPM_GOK=1; }
+# Een adres dat nooit bestaat (TEST-NET): tot het echte IP opgegeven is, blijft het LAN open (zie NPM_GOK).
+[ -n "$NPM_IP" ] || { NPM_IP=192.0.2.1; NPM_GOK=1; }
 
 say() { printf '\n\033[1;37m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!! %s\033[0m\n' "$*"; }
@@ -855,7 +856,7 @@ diensten_nakijken
 IP=$(hostname -I | awk '{print $1}')
 say "Klaar (versie $VERSIE, ${KANAAL:-nieuwste})"
 cat <<EOF
-Dashboard: open het via zijn naam in Nginx Proxy Manager (bv. https://home.jbogaert.be): een HTTPS-host naar
+Dashboard: open het via zijn naam in Nginx Proxy Manager (bv. https://home.example.com): een HTTPS-host naar
 http://$IP:80 met "Websockets Support" aan.
 EOF
 if [ -n "$HTTPS_AAN" ]; then

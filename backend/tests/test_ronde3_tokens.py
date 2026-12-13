@@ -63,12 +63,12 @@ async def test_ronde_meldt_en_toont(authed, monkeypatch):
     assert cloudflare.API.startswith("https://api.cloudflare.com")
     agen, db = await _db()
     db.add_all([
-        _api("pve", "proxmox", "https://192.168.0.50:8006",
+        _api("pve", "proxmox", "https://192.168.40.50:8006",
              {"username": "lees@pve!r", "password": "a", "action_username": "actie@pve!w", "action_password": "b"}),
-        _api("pbs", "proxmoxbackupserver", "https://192.168.0.60:8007", {"username": "backup@pbs!d", "password": "c"}),
+        _api("pbs", "proxmoxbackupserver", "https://192.168.40.60:8007", {"username": "backup@pbs!d", "password": "c"}),
         _api("cf", "cloudflare", "https://api.cloudflare.com/client/v4",
              {"token": "gebruiker", "workers_token": "account"}, {"account": "a" * 32}),
-        _api("ha", "homeassistant", "http://192.168.0.70:8123", {"token": _jwt({"exp": int((NOW - timedelta(days=1)).timestamp())})}),
+        _api("ha", "homeassistant", "http://192.168.40.70:8123", {"token": _jwt({"exp": int((NOW - timedelta(days=1)).timestamp())})}),
         _api("gh", "projectstatus", "https://api.github.com", {"token": "ghp_x"}, {"owner": "jonas"}),
         _api("npm", "npm", "https://npm", {"email": "a", "password": "b"}),
     ])
@@ -120,7 +120,7 @@ async def test_meteen_nagaan_na_een_nieuw_token(authed, monkeypatch):
 
     monkeypatch.setattr(integrations_router, "clients", HttpClients(httpx.MockTransport(_handler)))
     agen, db = await _db()
-    pve = _api("pve", "proxmox", "https://192.168.0.50:8006", {"username": "lees@pve!r", "password": "a"})
+    pve = _api("pve", "proxmox", "https://192.168.40.50:8006", {"username": "lees@pve!r", "password": "a"})
     npm = _api("npm", "npm", "https://npm", {"email": "a", "password": "b"})
     db.add_all([pve, npm, AppState(key=tokens.STATE_KEY, value={"at": "2026-12-01T00:00:00+00:00", "apis": {
         "999": {"name": "ander", "kind": "cloudflare", "tokens": [{"label": "API-token"}], "told": {}}}})])

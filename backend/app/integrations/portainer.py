@@ -12,7 +12,7 @@ class Portainer(Integration):
     name = "portainer"
     label = "Portainer"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "https://portainer.jbogaert.be",
+        "url": "https://portainer.example.com",
         "env": "optioneel: id van één omgeving (endpoint), anders alle",
         "insecure": "true bij een zelfondertekend certificaat",
         "logs": "true om de containerlogs in de logviewer op te halen (standaard uit: ze nemen veel schijf in)",

@@ -18,24 +18,24 @@ from .test_later_oidc import SETTINGS, provider  # noqa: F401
 
 def _req(headers: dict, client=("127.0.0.1", 5000), scheme="http") -> Request:
     return Request({"type": "http", "method": "GET", "path": "/", "query_string": b"", "scheme": scheme,
-                    "server": ("dash.jbogaert.be", 80), "client": client,
-                    "headers": [(k.lower().encode(), v.encode()) for k, v in {"host": "dash.jbogaert.be", **headers}.items()]})
+                    "server": ("dash.example.com", 80), "client": client,
+                    "headers": [(k.lower().encode(), v.encode()) for k, v in {"host": "dash.example.com", **headers}.items()]})
 
 
 def test_redirect_uri_volgt_x_forwarded_proto_van_de_lokale_nginx():
     assert oidc_router._redirect_uri(_req({"X-Forwarded-Proto": "https"}), {}) == \
-        "https://dash.jbogaert.be/api/auth/oidc/callback"
+        "https://dash.example.com/api/auth/oidc/callback"
     # Een lijst (meer proxies): de eerste.
     assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https, http"})).startswith("https://")
     # Zonder header: wat het verzoek zelf is.
     assert oidc_router._base_url(_req({})).startswith("http://")
     # Van een ander adres dan de lokale nginx geloven we de header niet.
-    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, client=("192.168.0.50", 1))).startswith("http://")
+    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, client=("192.168.40.50", 1))).startswith("http://")
     # Rommel telt niet.
     assert oidc_router._base_url(_req({"X-Forwarded-Proto": "javascript"})).startswith("http://")
     # Een ingevulde basis-URL wint altijd.
-    assert oidc_router._redirect_uri(_req({}), {"redirect_base": "https://home.jbogaert.be/"}) == \
-        "https://home.jbogaert.be/api/auth/oidc/callback"
+    assert oidc_router._redirect_uri(_req({}), {"redirect_base": "https://home.example.com/"}) == \
+        "https://home.example.com/api/auth/oidc/callback"
     # uvicorn met --proxy-headers zette het schema al: niets te veranderen.
     assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, scheme="https")).startswith("https://")
 

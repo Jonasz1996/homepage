@@ -38,7 +38,7 @@ class FakeGitHub:
                 "deployments": [{"id": 7, "environment": "production", "ref": "main",
                                  "created_at": "2026-11-28T12:05:00Z"}],
             },
-            "Jonasz1996/vaultx": {"release": None, "closed": [_pr(9, "Stats", "2026-11-22T09:00:00Z")], "open": [],
+            "acme/vaultx": {"release": None, "closed": [_pr(9, "Stats", "2026-11-22T09:00:00Z")], "open": [],
                                   "deployments": []},
         }
 
@@ -74,7 +74,7 @@ class FakeGitHub:
             assert req.url.params["branch"] == "main"
             return httpx.Response(200, json={"workflow_runs": [{
                 "name": "CI", "status": "completed", "conclusion": self.run_conclusion, "head_branch": "main",
-                "updated_at": "2026-11-22T09:10:00Z", "html_url": "https://github.com/Jonasz1996/vaultx/actions/runs/2"}]})
+                "updated_at": "2026-11-22T09:10:00Z", "html_url": "https://github.com/acme/vaultx/actions/runs/2"}]})
         return httpx.Response(404, json={"message": "Not Found"})
 
 
@@ -89,7 +89,7 @@ def gh(monkeypatch):
     ps._CACHE.clear()
 
 
-async def _api(authed, repos="Jonasz1996/homepage, https://github.com/Jonasz1996/vaultx.git", token=TOKEN, **config) -> int:
+async def _api(authed, repos="Jonasz1996/homepage, https://github.com/acme/vaultx.git", token=TOKEN, **config) -> int:
     r = await authed.post("/api/apis", json={"name": "GitHub", "category": "Overig", "kind": "projectstatus",
                                              "url": "https://api.github.com", "config": {"repos": repos, **config},
                                              "secrets": {"token": token} if token else {}})
@@ -191,7 +191,7 @@ async def test_alert_failed_off_and_unknown_repo(authed, gh):
     fake, http = gh
     fake.run_conclusion = "failure"
     g = await _group(authed)
-    sid = await _tile(authed, g, await _api(authed, repos="Jonasz1996/vaultx, Jonasz1996/bestaatniet",
+    sid = await _tile(authed, g, await _api(authed, repos="acme/vaultx, Jonasz1996/bestaatniet",
                                              alert_failed="false"))
     f = _fields((await authed.get("/api/widgets")).json()[str(sid)])
     assert f["vaultx"]["level"] == "err" and "mislukt" in f["vaultx"]["value"]
@@ -205,7 +205,7 @@ async def test_alert_failed_off_and_unknown_repo(authed, gh):
 
 async def test_stale_copy_when_github_is_away(gh):
     fake, http = gh
-    i = ProjectStatus("https://api.github.com", {"repos": "Jonasz1996/vaultx"}, {"token": TOKEN}, http.get(False))
+    i = ProjectStatus("https://api.github.com", {"repos": "acme/vaultx"}, {"token": TOKEN}, http.get(False))
     data, _, warn = await i.fetch()
     assert warn is None and data[0]["merge"]["nr"] == 9
     fake.revoked = True

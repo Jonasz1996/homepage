@@ -18,7 +18,7 @@ from .test_capacity import _db
 COPY = (
     "--\n-- Data for Name: api_connections\n--\n\n"
     "COPY public.api_connections (id, name, category, kind, template, url, config, secrets, created_at, updated_at) FROM stdin;\n"
-    "3\tNPM\tInfrastructuur\tnpm\tnpm\thttp://192.168.0.245:81\t{\"insecure\": true}\tSECRET\t2026-11-01 10:00:00+00\t2026-11-01 10:00:00+00\n"
+    "3\tNPM\tInfrastructuur\tnpm\tnpm\thttp://192.168.40.245:81\t{\"insecure\": true}\tSECRET\t2026-11-01 10:00:00+00\t2026-11-01 10:00:00+00\n"
     "4\tEigen\\tAPI\toverig\trest\t\\N\thttp://x.lan\t{}\t\\N\t2026-11-01 10:00:00+00\t2026-11-01 10:00:00+00\n"
     "\\.\n\n"
     "COPY public.api_calls (id, connection_id, name, method, path, query, headers, body, show, fields, \"table\", confirm, position) FROM stdin;\n"
@@ -37,10 +37,10 @@ def test_copy_lezen():
 
 async def test_terugzetten_slaat_bestaande_over_en_leest_sleutels(client):
     agen, db = await _db()
-    db.add(ApiConnection(name="NPM nu", kind="npm", url="http://192.168.0.245:81/"))
+    db.add(ApiConnection(name="NPM nu", kind="npm", url="http://192.168.40.245:81/"))
     await db.commit()
     good = encrypt_json({"token": "abc"})
-    tables = apiherstel.parse_copy(COPY.replace("SECRET", good).replace("http://192.168.0.245:81", "http://npm.lan:81"))
+    tables = apiherstel.parse_copy(COPY.replace("SECRET", good).replace("http://192.168.40.245:81", "http://npm.lan:81"))
     tables["api_connections"].append({**tables["api_connections"][0], "id": "5", "url": "http://other:81",
                                       "secrets": "gAAAAkapot"})
     r = await apiherstel.restore(db, tables)
@@ -60,7 +60,7 @@ async def test_terugzetten_slaat_bestaande_over_en_leest_sleutels(client):
 @pytest.mark.skipif(TEST_DB.startswith("sqlite") or not shutil.which("pg_dump"), reason="pg_dump en PostgreSQL nodig")
 async def test_van_echte_dump_via_upload(authed, tmp_path):
     agen, db = await _db()
-    a = ApiConnection(name="Proxmox", category="Infrastructuur", kind="proxmox", url="https://192.168.0.50:8006",
+    a = ApiConnection(name="Proxmox", category="Infrastructuur", kind="proxmox", url="https://192.168.40.50:8006",
                       config={"insecure": "true"}, secrets=encrypt_json({"username": "u@pve!t", "password": "p\tq\\r"}))
     a.calls.append(ApiCall(name="versie", path="/version", fields=[{"label": "v", "path": "data.version"}]))
     db.add(a)

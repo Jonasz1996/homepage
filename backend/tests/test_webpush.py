@@ -125,17 +125,17 @@ def _verify_vapid(header: str, endpoint: str) -> dict:
 
 def test_vapid_jwt():
     key = ec.generate_private_key(ec.SECP256R1())
-    jwt = webpush.vapid_jwt("https://web.push.apple.com/QGuQyavXutnMH", key, "https://homepage.jbogaert.be")
+    jwt = webpush.vapid_jwt("https://web.push.apple.com/QGuQyavXutnMH", key, "https://homepage.example.com")
     header = f"vapid t={jwt}, k={b64u(_pub(key))}"
     claims = _verify_vapid(header, "https://web.push.apple.com/QGuQyavXutnMH")
-    assert claims["aud"] == "https://web.push.apple.com" and claims["sub"] == "https://homepage.jbogaert.be"
+    assert claims["aud"] == "https://web.push.apple.com" and claims["sub"] == "https://homepage.example.com"
     assert abs(claims["exp"] - (time.time() + 12 * 3600)) < 60
 
 
 def test_endpoint_allowlist():
     ok = ["https://fcm.googleapis.com/fcm/send/abc:def", "https://web.push.apple.com/QGuQ",
           "https://updates.push.services.mozilla.com/wpush/v2/gAAA", "https://wns2-par02p.notify.windows.com/w/?token=AB%2b"]
-    bad = ["http://fcm.googleapis.com/fcm/send/abc", "https://192.168.0.10/push", "https://nas.lan/push",
+    bad = ["http://fcm.googleapis.com/fcm/send/abc", "https://192.168.40.10/push", "https://nas.lan/push",
            "https://fcm.googleapis.com.evil.com/x", "https://evilpush.apple.com/x", "https://push.apple.com.evil/x",
            "https://fcm.googleapis.com:8443/x", "https://user@fcm.googleapis.com/x", "ftp://fcm.googleapis.com/x",
            "https://fcm.googleapis.com/" + "a" * 1000, "", None, "https://localhost/x"]
@@ -187,7 +187,7 @@ C = "https://updates.push.services.mozilla.com/wpush/v2/toestel-c"
 
 async def _subscribe(authed, phone: Phone, label: str, level: str = "err") -> dict:
     r = await authed.post("/api/webpush/subscriptions", json=phone.sub(label=label, min_level=level),
-                          headers={"Origin": "https://homepage.jbogaert.be"})
+                          headers={"Origin": "https://homepage.example.com"})
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -241,7 +241,7 @@ async def test_subscribe_needs_recent_auth_and_hides_secrets(authed):
     assert decrypt_json(sub.data)["endpoint"] == A and sub.renew_hash == hashlib.sha256(again["renew"].encode()).hexdigest()
     agen, db = await _db()
     st = await db.get(AppState, "webpush")
-    assert st.value["sub"] == "https://homepage.jbogaert.be" and st.value["public"] == key
+    assert st.value["sub"] == "https://homepage.example.com" and st.value["public"] == key
     assert "private" in st.value and len(st.value["private"]) > 60  # versleuteld
     await agen.aclose()
     assert [a.action for a in await _rows(AuditLog, AuditLog.action.like("webpush%"))] == ["webpush_added", "webpush_added"]
@@ -258,7 +258,7 @@ async def test_subscribe_needs_recent_auth_and_hides_secrets(authed):
 
 
 async def test_subscribe_rejects_bad_endpoints_and_keys(authed):
-    for endpoint in ("http://fcm.googleapis.com/fcm/send/x", "https://192.168.0.10/push", "https://nas.lan/wpush"):
+    for endpoint in ("http://fcm.googleapis.com/fcm/send/x", "https://192.168.40.10/push", "https://nas.lan/wpush"):
         r = await authed.post("/api/webpush/subscriptions", json=Phone(endpoint).sub(label="x"))
         assert r.status_code == 422, endpoint
     good = Phone(A).sub(label="x")
@@ -312,7 +312,7 @@ async def test_level_filter_and_payload(authed):
     assert h["ttl"] == "86400" and h["content-encoding"] == "aes128gcm" and h["urgency"] == "high"
     assert h["topic"] == webpush.topic_for(key) and len(h["topic"]) <= 32
     claims = _verify_vapid(h["authorization"], A)
-    assert claims["sub"] == "https://homepage.jbogaert.be"
+    assert claims["sub"] == "https://homepage.example.com"
     assert claims["k"] == (await authed.get("/api/webpush/key")).json()["public_key"]
     report = next(g for g in svc.got if g["to"] == A and g["msg"]["title"] == "Weekrapport")
     assert report["headers"]["urgency"] == "normal" and "topic" not in report["headers"]

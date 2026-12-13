@@ -17,11 +17,11 @@ from .test_meldingen_onderhoud import _db
 
 HOSTS = [
     {"hostid": "1", "host": "pve50", "name": "pve50", "status": "0", "available": "1",
-     "interfaces": [{"ip": "192.168.0.50", "dns": "", "available": "1", "type": "1"}]},
+     "interfaces": [{"ip": "192.168.40.50", "dns": "", "available": "1", "type": "1"}]},
     {"hostid": "2", "host": "plex-ct", "name": "Plex", "status": "0", "available": "1",
-     "interfaces": [{"ip": "192.168.0.105", "dns": "", "available": "1", "type": "1"}]},
+     "interfaces": [{"ip": "192.168.40.105", "dns": "", "available": "1", "type": "1"}]},
     {"hostid": "3", "host": "nas", "name": "Synology", "status": "0", "available": "2",
-     "interfaces": [{"ip": "192.168.0.60", "dns": "nas.lan", "available": "2", "type": "2"}]},
+     "interfaces": [{"ip": "192.168.40.60", "dns": "nas.lan", "available": "2", "type": "2"}]},
     {"hostid": "4", "host": "radarr", "name": "radarr", "status": "0", "available": "0",
      "interfaces": [{"ip": "127.0.0.1", "dns": "", "available": "0", "type": "1"}], "active_available": "1"},
 ]
@@ -75,20 +75,20 @@ def zab(monkeypatch):
 async def test_zabbix_per_tile(authed, zab):
     z, http = zab
     g = await _group(authed)
-    zs = await _svc(authed, g, "zabbix", "https://zabbix.jbogaert.be", secrets={"token": "zbx-token"}, name="Zabbix")
-    pve = await _svc(authed, g, "", "https://192.168.0.50:8006", name="pve50")
-    plex = await _svc(authed, g, "", "https://plex.jbogaert.be", name="Plex")  # via NPM → 192.168.0.105
-    over = await _svc(authed, g, "", "https://overseerr.jbogaert.be", name="overseerr")  # draait op plex
-    radarr = await _svc(authed, g, "", "http://192.168.0.106:7878", name="Radarr")  # zelfde naam; node via ⟳ pve
+    zs = await _svc(authed, g, "zabbix", "https://zabbix.example.com", secrets={"token": "zbx-token"}, name="Zabbix")
+    pve = await _svc(authed, g, "", "https://192.168.40.50:8006", name="pve50")
+    plex = await _svc(authed, g, "", "https://plex.example.com", name="Plex")  # via NPM → 192.168.40.105
+    over = await _svc(authed, g, "", "https://overseerr.example.com", name="overseerr")  # draait op plex
+    radarr = await _svc(authed, g, "", "http://192.168.40.106:7878", name="Radarr")  # zelfde naam; node via ⟳ pve
     nas = await _svc(authed, g, "", "https://nas.lan:5001", name="Opslag")  # via DNS-naam
     manual = await _svc(authed, g, "", "https://x.example", config={"zabbix": "pve50"}, name="iets")
-    off = await _svc(authed, g, "", "https://192.168.0.50:8443", config={"zabbix": "-"}, name="uit")
+    off = await _svc(authed, g, "", "https://192.168.40.50:8443", config={"zabbix": "-"}, name="uit")
     lone = await _svc(authed, g, "", "https://y.example", name="los")
     agen, db = await _db()
     (await db.get(Service, over)).parent_id = plex
-    db.add(SshHost(name="radarr", host="192.168.0.106", username="root", folder="pve50"))
+    db.add(SshHost(name="radarr", host="192.168.40.106", username="root", folder="pve50"))
     db.add(ConfigVersion(item="npm:1", name="NPM-hosts", kind="npm", sha="x", size=1, content=encrypt(json.dumps(
-        {"proxy-hosts": [{"id": 1, "domain_names": ["plex.jbogaert.be"], "forward_host": "192.168.0.105"}]}))))
+        {"proxy-hosts": [{"id": 1, "domain_names": ["plex.example.com"], "forward_host": "192.168.40.105"}]}))))
     await db.commit()
 
     r = await zmon.run_zabbix(db, http)
@@ -134,7 +134,7 @@ async def test_zabbix_tile_and_old_auth(authed, monkeypatch):
     router._cache.clear()
     zint._auth_in_body.clear()
     g = await _group(authed)
-    zs = await _svc(authed, g, "zabbix", "https://zabbix.jbogaert.be", secrets={"token": "zbx-token"}, name="Zabbix")
+    zs = await _svc(authed, g, "zabbix", "https://zabbix.example.com", secrets={"token": "zbx-token"}, name="Zabbix")
     w = (await authed.get("/api/widgets")).json()[str(zs)]["fields"]
     assert [(f["label"], f["value"], f["level"]) for f in w] == [("hosts", 4, None), ("problemen", 2, "err"),
                                                                 ("onbereikbaar", 1, "err")]

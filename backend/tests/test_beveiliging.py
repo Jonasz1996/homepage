@@ -209,7 +209,7 @@ async def test_failed_logins_from_one_ip_do_not_lock_out_owner(authed):
     for _ in range(6):
         await attacker.post("/api/auth/login", json={"username": "jonas", "password": "fout-wachtwoord"})
     assert (await attacker.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD})).status_code == 429
-    owner = AsyncClient(transport=ASGITransport(app=app, client=("192.168.0.10", 1234)), base_url="http://test",
+    owner = AsyncClient(transport=ASGITransport(app=app, client=("192.168.40.10", 1234)), base_url="http://test",
                         headers=H)
     r = await owner.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
                                                   "code": pyotp.TOTP(secret).now()})
@@ -321,7 +321,7 @@ async def test_known_device_has_room_when_queue_full(authed, monkeypatch):
     """Wie de wachtrij vult met verzoeken zonder toestelcookie (nieuwe IP's, willekeurige namen), houdt een bekend
     toestel niet buiten: dat heeft KNOWN_EXTRA plaatsen extra."""
     secret = authed.totp_secret
-    owner = _client("192.168.0.10")
+    owner = _client("192.168.40.10")
     assert (await _login(owner, code=pyotp.TOTP(secret).now())).status_code == 200
     device = owner.cookies.get(DEVICE_COOKIE)
     await owner.post("/api/auth/logout")
@@ -341,7 +341,7 @@ async def test_known_device_has_room_when_queue_full(authed, monkeypatch):
 
 async def test_known_device_not_locked_by_username_limit(authed):
     secret = authed.totp_secret
-    owner = _client("192.168.0.10")
+    owner = _client("192.168.40.10")
     assert (await _login(owner, code=pyotp.TOTP(secret).now())).status_code == 200
     device = owner.cookies.get(DEVICE_COOKIE)
     assert device
@@ -386,7 +386,7 @@ async def test_known_device_not_locked_by_username_limit(authed):
 
 async def test_device_cookie_tampered_or_other_name_ignored(authed):
     secret = authed.totp_secret
-    owner = _client("192.168.0.10")
+    owner = _client("192.168.40.10")
     assert (await _login(owner, code=pyotp.TOTP(secret).now())).status_code == 200
     device = owner.cookies.get(DEVICE_COOKIE)
     i = len(device) // 2
@@ -404,7 +404,7 @@ async def test_device_cookie_tampered_or_other_name_ignored(authed):
 async def test_known_device_has_own_limit(authed):
     """Een gekopieerd toestelcookie geeft geen eindeloze pogingen: 5 per toestel, over alle IP's samen."""
     secret = authed.totp_secret
-    owner = _client("192.168.0.10")
+    owner = _client("192.168.40.10")
     assert (await _login(owner, code=pyotp.TOTP(secret).now())).status_code == 200
     device = owner.cookies.get(DEVICE_COOKIE)
     for i, n in ((1, 3), (2, 2)):
@@ -477,12 +477,12 @@ async def test_session_device_is_never_the_owners_device(authed):
         # De dief vult de teller van zijn ID: de eigenaar logt op zijn toestel gewoon in.
         for _ in range(5):
             assert (await _login(thief, password="fout")).status_code == 401
-        async with _client("192.168.0.20", authed.cookies.get(DEVICE_COOKIE)) as owner:
+        async with _client("192.168.40.20", authed.cookies.get(DEVICE_COOKIE)) as owner:
             assert (await _login(owner, code=pyotp.TOTP(authed.totp_secret).now())).status_code == 200
 
 async def test_new_ip_alert_mentions_known_device(authed):
     secret = authed.totp_secret
-    home = _client("192.168.0.10")
+    home = _client("192.168.40.10")
     assert (await _login(home, code=pyotp.TOTP(secret).now())).status_code == 200
     async with _client("198.51.100.7", home.cookies.get(DEVICE_COOKIE)) as known:
         assert (await _login(known, code=pyotp.TOTP(secret).now())).status_code == 200
@@ -524,7 +524,7 @@ def test_limiter_prune_keeps_no_empty_entries():
 async def test_ssh_host_and_snippet_changes_need_reauth(authed):
     agen, db = await _db()
     await _age_auth(db)
-    host = {"name": "pve", "host": "192.168.0.50"}
+    host = {"name": "pve", "host": "192.168.40.50"}
     for method, path, body in (("POST", "/api/ssh/hosts", host), ("PUT", "/api/ssh/snippets", []),
                                ("POST", "/api/ssh/import", [])):
         r = await authed.request(method, path, json=body)
@@ -578,7 +578,7 @@ async def test_totp_older_step_refused(authed, totp_clock):
 
 async def test_install_refuses_unknown_targets_and_wildcards(authed):
     agen, db = await _db()
-    db.add(SshHost(name="pve50", host="192.168.0.50", port=22, username=""))
+    db.add(SshHost(name="pve50", host="192.168.40.50", port=22, username=""))
     db.add(AppState(key="updates", value={"targets": []}))
     await db.commit()
     r = await authed.post("/api/updates/install", json={"targets": ["pve:1:%"]})

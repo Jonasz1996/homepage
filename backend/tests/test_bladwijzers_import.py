@@ -12,14 +12,14 @@ HTML = """<!DOCTYPE NETSCAPE-Bookmark-file-1>
 <DL><p>
     <DT><H3 ADD_DATE="1700000000" PERSONAL_TOOLBAR_FOLDER="true">Bladwijzerbalk</H3>
     <DL><p>
-        <DT><A HREF="https://proxmox.jbogaert.be:8006/" ADD_DATE="1700000000" ICON="data:image/png;base64,AAAA">Proxmox</A>
+        <DT><A HREF="https://proxmox.example.com:8006/" ADD_DATE="1700000000" ICON="data:image/png;base64,AAAA">Proxmox</A>
         <DT><H3>Homelab &amp; co</H3>
         <DL><p>
             <DT><A HREF="https://plex.example/web" ICON_URI="https://plex.example/favicon.ico">Plex</A>
             <DT><A HREF="javascript:alert(1)">Bookmarklet</A>
             <DT><A HREF="place:sort=8">Recent</A>
         </DL><p>
-        <DT><A HREF="http://192.168.0.10/">  </A>
+        <DT><A HREF="http://192.168.40.10/">  </A>
     </DL><p>
     <DT><A HREF="https://nieuws.example/">Nieuws</A>
     <DT><H3>Leeg</H3>
@@ -38,7 +38,7 @@ def test_omzetten():
     parsed = parse_import(HTML)
     assert parsed[0][0] == ""
     assert _names(parsed) == [
-        ("Bladwijzerbalk", [("Proxmox", "https://proxmox.jbogaert.be:8006/"), ("192.168.0.10", "http://192.168.0.10/")]),
+        ("Bladwijzerbalk", [("Proxmox", "https://proxmox.example.com:8006/"), ("192.168.40.10", "http://192.168.40.10/")]),
         ("Bladwijzerbalk / Homelab & co", [("Plex", "https://plex.example/web")]),
         ("Bladwijzers", [("Nieuws", "https://nieuws.example/")]),
     ]

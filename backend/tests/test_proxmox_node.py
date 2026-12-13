@@ -16,7 +16,7 @@ def _px(resources, status=None, calls=None):
             return httpx.Response(200, json={"data": status[node]})
         return httpx.Response(595, text="no route to host")
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    return Proxmox("https://192.168.0.50:8006", {"node": "z2mini"}, {"username": "h@pve!d", "password": "x"}, client)
+    return Proxmox("https://192.168.40.50:8006", {"node": "z2mini"}, {"username": "h@pve!d", "password": "x"}, client)
 
 
 def _fields(out):

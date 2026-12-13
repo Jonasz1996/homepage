@@ -20,7 +20,7 @@ class ProxmoxBackupServer(Integration):
     name = "proxmoxbackupserver"
     label = "Proxmox Backup Server"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "https://pbs.jbogaert.be (of https://192.168.0.60:8007)",
+        "url": "https://pbs.example.com (of https://192.168.40.60:8007)",
         "datastore": "optioneel: alleen deze datastore",
         "insecure": "true bij een zelfondertekend certificaat",
     }

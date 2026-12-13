@@ -4,13 +4,13 @@ import { test } from 'node:test'
 import { inZone } from './nieuweservice.js'
 
 test('alleen <label>.<domein>', () => {
-  assert.equal(inZone('https://jellyfin.jbogaert.be', 'jbogaert.be'), true)
-  assert.equal(inZone('http://Jellyfin.JBOGAERT.be:8096/web/', 'jbogaert.be'), true)
-  assert.equal(inZone('https://jbogaert.be', 'jbogaert.be'), false)
-  assert.equal(inZone('https://a.b.jbogaert.be', 'jbogaert.be'), false)
-  assert.equal(inZone('https://x.example.com', 'jbogaert.be'), false)
-  assert.equal(inZone('https://192.168.0.5:8006', 'jbogaert.be'), false)
-  assert.equal(inZone('https://-x.jbogaert.be', 'jbogaert.be'), false)
-  assert.equal(inZone('geen url', 'jbogaert.be'), false)
-  assert.equal(inZone('https://jellyfin.jbogaert.be', null), false)
+  assert.equal(inZone('https://jellyfin.example.com', 'example.com'), true)
+  assert.equal(inZone('http://Jellyfin.Example.com:8096/web/', 'example.com'), true)
+  assert.equal(inZone('https://example.com', 'example.com'), false)
+  assert.equal(inZone('https://a.b.example.com', 'example.com'), false)
+  assert.equal(inZone('https://x.example.org', 'example.com'), false)
+  assert.equal(inZone('https://192.168.40.5:8006', 'example.com'), false)
+  assert.equal(inZone('https://-x.example.com', 'example.com'), false)
+  assert.equal(inZone('geen url', 'example.com'), false)
+  assert.equal(inZone('https://jellyfin.example.com', null), false)
 })

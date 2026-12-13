@@ -51,7 +51,7 @@
   {/if}
   {#if !last?.access}
     <p class="hint">Zet er een slot voor, zodat een aanvaller {bare ? 'niet eens bij het dashboard komt' : 'het loginscherm niet eens ziet'}: <b>Cloudflare Access</b>
-      (Zero Trust → Access → Applications → Self-hosted, voor home.jbogaert.be, met je e-mailadres als regel) of de
+      (Zero Trust → Access → Applications → Self-hosted, voor home.example.com, met je e-mailadres als regel) of de
       <b>forward-auth van Authentik</b> in NPM (Advanced bij de proxy host, met de nginx-config uit Authentik). Het dashboard
       herkent ze aan de headers <code>Cf-Access-Jwt-Assertion</code> en <code>X-authentik-username</code>.</p>
   {/if}

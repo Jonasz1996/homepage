@@ -4,22 +4,22 @@ HOMEPAGE_YAML = """
 - Proxmox:
     - pve50:
         icon: proxmox.png
-        href: https://proxmox50.jbogaert.be
+        href: https://proxmox50.example.com
         description: HP node
-        siteMonitor: https://proxmox50.jbogaert.be
+        siteMonitor: https://proxmox50.example.com
         widget:
           type: proxmox
-          url: https://192.168.0.50:8006
+          url: https://192.168.40.50:8006
           username: api@pam!homepage
           password: geheim-token
           node: pve50
     - Backups:
         - pbs:
-            href: https://proxmoxbackup.jbogaert.be
-            ping: 192.168.0.60
+            href: https://proxmoxbackup.example.com
+            ping: 192.168.40.60
 - Media:
     - Plex:
-        href: https://plex.jbogaert.be
+        href: https://plex.example.com
         icon: plex.png
 """
 
@@ -29,7 +29,7 @@ async def _make_basic(c):
     g1 = (await c.post("/api/groups", json={"page_id": page, "name": "Netwerk"})).json()["id"]
     g2 = (await c.post("/api/groups", json={"page_id": page, "name": "Media"})).json()["id"]
     s1 = (await c.post("/api/services", json={
-        "group_id": g1, "name": "AdGuard", "url": "https://adguard.jbogaert.be",
+        "group_id": g1, "name": "AdGuard", "url": "https://adguard.example.com",
         "type": "adguard", "secrets": {"password": "s3cret"},
     })).json()["id"]
     s2 = (await c.post("/api/services", json={"group_id": g1, "name": "NPM"})).json()["id"]
@@ -105,8 +105,8 @@ async def test_import_homepage_dev(authed):
     assert names == ["Proxmox", "Proxmox / Backups", "Media"]
     pve = page["groups"][0]["services"][0]
     assert pve["type"] == "proxmox"
-    assert pve["check"] == {"type": "http", "target": "https://proxmox50.jbogaert.be", "interval": 60}
-    assert pve["config"] == {"url": "https://192.168.0.50:8006", "node": "pve50"}
+    assert pve["check"] == {"type": "http", "target": "https://proxmox50.example.com", "interval": 60}
+    assert pve["config"] == {"url": "https://192.168.40.50:8006", "node": "pve50"}
     assert pve["secret_keys"] == ["password", "username"]
     assert page["groups"][1]["services"][0]["check"]["type"] == "ping"
 

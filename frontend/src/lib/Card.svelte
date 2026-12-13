@@ -1,6 +1,7 @@
 <script>
+  import { PROMPT } from './prompt.js'
   // Terminal-venster zoals in aiverslag: drie bolletjes en een prompt in de titelbalk.
-  let { title = '', prompt = 'root@jbogaert:~#', glow = false, children, right = null, class: cls = '' } = $props()
+  let { title = '', prompt = PROMPT, glow = false, children, right = null, class: cls = '' } = $props()
 </script>
 
 <section class="card {cls}" class:glow>

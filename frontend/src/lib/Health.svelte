@@ -313,7 +313,7 @@
         <span class="lbl">domeinen</span>
         {#each form.domains as d, i}
           <div class="row">
-            <input bind:value={d.name} placeholder="jbogaert.be" />
+            <input bind:value={d.name} placeholder="example.com" />
             <input type="date" bind:value={d.expires} title="Alleen als RDAP geen vervaldatum geeft" />
             <button class="mini" onclick={() => form.domains.splice(i, 1)} aria-label="Domein weghalen">✕</button>
           </div>

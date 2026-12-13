@@ -63,7 +63,7 @@ async def _out(db: AsyncSession) -> dict:
     cfg = ntfy.settings(st.value)
     local = datetime.now(timezone.utc).astimezone(ntfy.TZ)
     return {**{k: cfg.get(k) for k in PUBLIC}, "token": bool(cfg.get("token") or cfg.get("_token")),
-            "oude_server": cfg.get("url", "").rstrip("/") == ntfy.OLD_URL,
+            "oude_server": bool(ntfy.OLD_URL) and cfg.get("url", "").rstrip("/") == ntfy.OLD_URL,
             "bronnen": [{"bron": k, "uitleg": v} for k, v in ntfy.FUNCTIONEEL.items()],
             "open": ntfy.open_problems(st.value)[:50],
             "volgende": None if not cfg.get("aan") or not cfg.get("dagoverzicht") else
@@ -88,8 +88,9 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
     url = data.url.strip().rstrip("/")
     topic = data.topic.strip()
     link = data.link.strip().rstrip("/")
-    if not ntfy.url_ok(url):
-        raise HTTPException(422, "De server moet een http(s)-adres zijn, bv. http://192.168.105.172:8093")
+    # Leeg mag zolang ntfy uit staat of ClusterForge de server levert (geen vaste server in de code).
+    if (url or (data.aan and not env)) and not ntfy.url_ok(url):
+        raise HTTPException(422, "De server moet een http(s)-adres zijn, bv. http://ntfy.example.com")
     if topic and not ntfy.TOPIC_RE.match(topic):
         raise HTTPException(422, "Een topic is 1 tot 64 letters, cijfers, - of _")
     if data.aan and not topic and not env:

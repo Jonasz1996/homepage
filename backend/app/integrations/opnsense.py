@@ -27,7 +27,7 @@ class OPNsense(Integration):
     name = "opnsense"
     label = "OPNsense"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "https://192.168.0.1 (of https://opnsense.jbogaert.be)",
+        "url": "https://192.168.40.1 (of https://opnsense.example.com)",
         "gateway": "optioneel: naam van de WAN-gateway voor op de tegel (anders de eerste)",
         "insecure": "true bij een zelfondertekend certificaat",
     }

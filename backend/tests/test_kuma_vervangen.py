@@ -369,7 +369,7 @@ async def test_vastgelopen_checks(authed):
 
 def _zabbix() -> httpx.AsyncClient:
     """Zonder login, van een andere machine op het LAN (zoals Zabbix): de testclient zelf komt van 127.0.0.1."""
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=("192.168.0.60", 40000)),
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=("192.168.40.60", 40000)),
                              base_url="http://test", headers=H)
 
 
@@ -394,7 +394,7 @@ async def test_healthz(authed, monkeypatch):
         # Van buitenaf bestaat hij niet, en zonder login.
         assert (await zabbix.get("/api/healthz", headers={"X-Homepage-Via-Cf": "1"})).status_code == 404
     seen = await db.get(AppState, watchdog.SEEN_KEY)
-    assert seen and seen.value["at"] and seen.value["ip"] == "192.168.0.60"
+    assert seen and seen.value["at"] and seen.value["ip"] == "192.168.40.60"
     rows = {r["key"]: r for grp in (await authed.get("/api/attention/setup")).json()["groups"] for r in grp["rows"]}
     assert rows["wachter"]["state"] == "ok"
     await agen.aclose()
@@ -414,7 +414,7 @@ async def test_healthz_vanuit_de_container_is_geen_wachter(authed, monkeypatch):
     await agen.aclose()
     for host in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
         assert watchdog._zelf(type("C", (), {"client": type("A", (), {"host": host})()})())
-    assert not watchdog._zelf(type("C", (), {"client": type("A", (), {"host": "192.168.0.60"})()})())
+    assert not watchdog._zelf(type("C", (), {"client": type("A", (), {"host": "192.168.40.60"})()})())
 
 
 async def test_healthz_kort_na_het_opstarten(authed, monkeypatch):

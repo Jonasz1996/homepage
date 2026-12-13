@@ -164,7 +164,7 @@
       <label>naar <select value={plan.target_id} onchange={(e) => pick('dst', +e.target.value)}>
         {#each pbs as p (p.service_id)}<option value={p.service_id}>{p.name}</option>{/each}</select></label>
       <label>datastore <select bind:value={plan.dst_store}>{#each storesOf(plan.target_id) as s (s)}<option>{s}</option>{/each}</select></label>
-      <label>adres van de bron <input bind:value={plan.host} placeholder="192.168.0.70" /></label>
+      <label>adres van de bron <input bind:value={plan.host} placeholder="192.168.40.70" /></label>
       <label>poort <input bind:value={plan.port} inputmode="numeric" maxlength="5" /></label>
       <label>elke dag om <input bind:value={plan.schedule} placeholder="06:00" maxlength="5" /></label>
       <label class="wide">vingerafdruk van de bron <input bind:value={plan.fingerprint} placeholder="AB:CD:…" /></label>

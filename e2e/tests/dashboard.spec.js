@@ -372,7 +372,7 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   await page.selectOption('#sf-ct', 'tcp')
   await page.fill('#sf-target', '192.0.2.25:587')
   await page.getByRole('checkbox', { name: /^TLS \(LDAPS/ }).check()
-  await page.fill('#sf-tlsname', 'mail.jbogaert.be')
+  await page.fill('#sf-tlsname', 'mail.example.com')
   await page.selectOption('#sf-starttls', 'smtp')
   await page.getByRole('button', { name: 'Opslaan' }).click()
   await expect(page.locator('#sf-name')).toHaveCount(0)
@@ -380,7 +380,7 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   const H = { 'X-Requested-With': 'homepage' }
   const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
     .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'Mail')
-  expect(svc.check).toMatchObject({ type: 'tcp', target: '192.0.2.25:587', tls: true, tls_name: 'mail.jbogaert.be',
+  expect(svc.check).toMatchObject({ type: 'tcp', target: '192.0.2.25:587', tls: true, tls_name: 'mail.example.com',
     starttls: 'smtp' })
   // Opnieuw openen: alles staat er nog.
   await page.getByRole('button', { name: '✓ klaar' }).click()
@@ -389,7 +389,7 @@ test('TCP-check met TLS: opslaan en terugzien', async () => {
   await page.getByRole('dialog').getByRole('button', { name: '✎ bewerken' }).click()
   if (!(await page.locator('#sf-tlsname').isVisible())) await page.locator('summary', { hasText: 'Monitoring' }).click()
   await expect(page.getByRole('checkbox', { name: /^TLS \(LDAPS/ })).toBeChecked()
-  await expect(page.locator('#sf-tlsname')).toHaveValue('mail.jbogaert.be')
+  await expect(page.locator('#sf-tlsname')).toHaveValue('mail.example.com')
   await expect(page.locator('#sf-starttls')).toHaveValue('smtp')
   await page.reload()
   await page.request.delete(`/api/services/${svc.id}`, { headers: H })
@@ -442,7 +442,7 @@ test('DNS-check met TXT: opslaan en terugzien', async () => {
   await page.fill('#sf-name', 'SPF')
   await page.locator('summary', { hasText: 'Monitoring' }).click()
   await page.selectOption('#sf-ct', 'dns')
-  await page.fill('#sf-target', 'jbogaert.be')
+  await page.fill('#sf-target', 'example.com')
   await page.selectOption('#sf-rec', 'TXT')
   await expect(page.locator('#sf-exp')).toHaveAttribute('placeholder', 'v=spf1')
   await page.fill('#sf-exp', 'v=spf1 include:_spf.example')
@@ -452,7 +452,7 @@ test('DNS-check met TXT: opslaan en terugzien', async () => {
   const H = { 'X-Requested-With': 'homepage' }
   const svc = (await (await page.request.get('/api/layout', { headers: H })).json()).pages
     .flatMap((p) => p.groups.flatMap((g) => g.services)).find((x) => x.name === 'SPF')
-  expect(svc.check).toMatchObject({ type: 'dns', target: 'jbogaert.be', record: 'TXT',
+  expect(svc.check).toMatchObject({ type: 'dns', target: 'example.com', record: 'TXT',
     expect: 'v=spf1 include:_spf.example', dns_server: '192.0.2.53' })
   await page.getByRole('button', { name: '✓ klaar' }).click()
   await page.locator('.tile', { hasText: 'SPF' }).hover()
@@ -808,14 +808,14 @@ const VB_NOW = new Date().toISOString()
 const VB_FIXTURE = {
   enabled: true, ready: true, name: 'homepage-buitencheck-1a2b3c4d',
   worker_url: 'https://homepage-buitencheck-1a2b3c4d.jonas.workers.dev', how: 'api', token_set: true,
-  token_at: VB_NOW, token_next_at: null, suffixes: ['jbogaert.be'],
+  token_at: VB_NOW, token_next_at: null, suffixes: ['example.com'],
   api: { id: 3, name: 'Cloudflare', workers_token: true, account: true },
   apis: [{ id: 3, name: 'Cloudflare', workers_token: true, account: true }],
   deployed: { at: VB_NOW, by: 'jonas', version: 1 }, script_version: 1,
   worker: { ok_at: VB_NOW, colo: 'BRU', script: 1, error: null, error_at: null, fail: 0 },
   mass: null, groups: [],
   limits: { per_call: 45, rounds: 5, max: 225, calls_per_day: 1440 },
-  tiles: [{ id: 12, name: 'Jellyfin', url: 'https://jellyfin.jbogaert.be/', inside: 'up', problem: null,
+  tiles: [{ id: 12, name: 'Jellyfin', url: 'https://jellyfin.example.com/', inside: 'up', problem: null,
             vanbuiten: { status: 'down', since: VB_NOW, at: VB_NOW, why: 'de Cloudflare Tunnel is niet verbonden (1033)',
                          note: null, colo: 'BRU', ms: 41, code: 530, quiet: null } }],
 }
@@ -882,9 +882,9 @@ function pubRow(name, state, level, base = state) {
     why: state === 'bewust' ? 'Bewust zo: publieke mediaserver met eigen login'
       : slot ? 'Login ervoor: Authentik.' : 'Van buitenaf bereikbaar zonder login ervoor.',
     paths: [{ path: 'tunnel', state: base, login: slot ? ['Authentik'] : [] }],
-    dns: [{ type: 'CNAME', to: 'tunnel thuis', proxied: true, wildcard: null, zone: 'jbogaert.be' }],
-    tunnel: { name: 'thuis', service: 'https://192.168.0.245:443', target: 'npm', managed: 'cloudflare' },
-    npm: { source: 'NPM', kind: 'proxy', enabled: true, target: 'http://192.168.0.20:8096', cert: true, forced: true,
+    dns: [{ type: 'CNAME', to: 'tunnel thuis', proxied: true, wildcard: null, zone: 'example.com' }],
+    tunnel: { name: 'thuis', service: 'https://192.168.40.245:443', target: 'npm', managed: 'cloudflare' },
+    npm: { source: 'NPM', kind: 'proxy', enabled: true, target: 'http://192.168.40.20:8096', cert: true, forced: true,
            hsts: false, access_list: null, config_login: slot ? 'Authentik' : null },
     login: slot ? ['Authentik'] : [], https_forced: true, notes: [], undecided: false, sig: 'abc123def456',
     intended: state === 'bewust' ? { reason: 'publieke mediaserver met eigen login', by: USER, at: new Date().toISOString() } : null,
@@ -918,15 +918,15 @@ test('netwerk: tab publiek zonder Cloudflare', async () => {
 })
 
 test('netwerk: publiek met 120 namen, bewust open, gsm', async () => {
-  const rows = Array.from({ length: 120 }, (_, i) => pubRow(`app${i}.jbogaert.be`, 'slot', 'ok'))
-  rows[0] = pubRow('jellyfin.jbogaert.be', 'open', 'err')
+  const rows = Array.from({ length: 120 }, (_, i) => pubRow(`app${i}.example.com`, 'slot', 'ok'))
+  rows[0] = pubRow('jellyfin.example.com', 'open', 'err')
   let base = pubBody(rows), puts = 0
   await page.route('**/api/exposure', (r) => r.fulfill({ json: base }))
   await page.route('**/api/exposure/intended', async (r) => {
     // De eerste keer vraagt de server een verse 2FA-code (zoals na 15 minuten), daarna lukt het.
     if (++puts === 1) return r.fulfill({ status: 403, json: { detail: 'reauth_required' } })
-    expect(r.request().postDataJSON()).toEqual({ name: 'jellyfin.jbogaert.be', reason: 'publieke mediaserver met eigen login' })
-    base = pubBody([pubRow('jellyfin.jbogaert.be', 'bewust', 'info', 'open'), ...rows.slice(1)])
+    expect(r.request().postDataJSON()).toEqual({ name: 'jellyfin.example.com', reason: 'publieke mediaserver met eigen login' })
+    base = pubBody([pubRow('jellyfin.example.com', 'bewust', 'info', 'open'), ...rows.slice(1)])
     return r.fulfill({ json: base })
   })
   await menu('Infrastructuur', 'Netwerk')
@@ -945,7 +945,7 @@ test('netwerk: publiek met 120 namen, bewust open, gsm', async () => {
   await page.getByRole('button', { name: 'Bevestigen' }).click()
   await expect(win.getByText('Niets in deze lijst.')).toBeVisible()
   await win.getByRole('button', { name: /^bewust/ }).click()
-  await expect(win.getByText('jellyfin.jbogaert.be')).toBeVisible()
+  await expect(win.getByText('jellyfin.example.com')).toBeVisible()
   await expect(win.locator('.row')).toHaveCount(1)
   expect(puts).toBe(2)
   await win.getByRole('button', { name: /^alles/ }).click()
@@ -961,11 +961,11 @@ test('netwerk: publiek met 120 namen, bewust open, gsm', async () => {
 
 test('netwerk: publiek, eerste ronde mislukt', async () => {
   await page.route('**/api/exposure', (r) => r.fulfill({ json: { ...pubBody([]), at: null,
-    errors: ['Het Cloudflare-token ziet geen zone jbogaert.be: geef Zone → Zone → Read en Zone → DNS → Read, met Zone Resources → jbogaert.be.'] } }))
+    errors: ['Het Cloudflare-token ziet geen zone example.com: geef Zone → Zone → Read en Zone → DNS → Read, met Zone Resources → example.com.'] } }))
   await menu('Infrastructuur', 'Netwerk')
   const win = page.getByRole('dialog')
   await win.getByRole('tab', { name: /^publiek/ }).click()
-  await expect(win.getByText(/ziet geen zone jbogaert.be/)).toBeVisible()
+  await expect(win.getByText(/ziet geen zone example.com/)).toBeVisible()
   await expect(win.getByText(/Nog niet gelukt/)).toBeVisible()
   await expect(win.getByRole('button', { name: 'nu nagaan' })).toBeVisible()
   await page.unroute('**/api/exposure')
@@ -988,7 +988,7 @@ test('nieuwe service: proef zegt wat ontbreekt', async () => {
   await menu('Beheer', 'Nieuwe service')
   const win = page.getByRole('dialog', { name: 'service new' })
   await page.fill('#ns-name', 'test')
-  await page.fill('#ns-ip', '192.168.0.50')
+  await page.fill('#ns-ip', '192.168.40.50')
   await page.fill('#ns-port', '8080')
   await page.check('#ns-lan')
   await win.getByRole('button', { name: 'proef', exact: true }).click()
@@ -1070,10 +1070,10 @@ test('nieuwe service op de gsm', async () => {
 test('tegel: opruimen… alleen voor namen in het domein', async () => {
   // Een Cloudflare DNS-API met alleen de zone: het domein komt uit de database, zonder call naar buiten.
   const r = await page.request.post('/api/apis', { headers: { 'X-Requested-With': 'homepage' },
-    data: { name: 'Cloudflare DNS', kind: 'cloudflare', url: 'https://api.cloudflare.com/client/v4', config: { zone: 'jbogaert.be' } } })
+    data: { name: 'Cloudflare DNS', kind: 'cloudflare', url: 'https://api.cloudflare.com/client/v4', config: { zone: 'example.com' } } })
   expect(r.status()).toBe(201)
   await menu('Beheer', 'Dashboard bewerken')
-  for (const [name, url] of [['Test', 'https://test.jbogaert.be'], ['PVE', 'https://192.168.0.5:8006']]) {
+  for (const [name, url] of [['Test', 'https://test.example.com'], ['PVE', 'https://192.168.40.5:8006']]) {
     await page.getByRole('button', { name: 'Service toevoegen aan Infra' }).click()
     await page.fill('#sf-name', name)
     await page.fill('#sf-url', url)
@@ -1263,7 +1263,7 @@ test('alleen-lezen account: aanmaken, eerste login, alleen de tegels', async ({ 
 
 test('runbook: maken, proef zonder bevestigde hostsleutel', async () => {
   const r = await page.request.post('/api/ssh/hosts', { headers: { 'X-Requested-With': 'homepage' },
-    data: { name: 'pve-test', host: '192.168.0.99', port: 22, username: 'root' } })
+    data: { name: 'pve-test', host: '192.168.40.99', port: 22, username: 'root' } })
   expect(r.status()).toBe(201)
   await menu('Beheer', 'Runbooks')
   const win = page.getByRole('dialog', { name: 'runbook' })
@@ -1341,7 +1341,7 @@ test('tegels opruimen: dubbele link aanvinken, bevestigen, weg', async () => {
   const layout = await (await page.request.get('/api/layout', { headers: h })).json()
   const gid = layout.pages[0].groups[0].id
   for (const name of ['Dubbel een', 'Dubbel twee']) {
-    const r = await page.request.post('/api/services', { headers: h, data: { group_id: gid, name, url: 'http://192.168.0.199:8080' } })
+    const r = await page.request.post('/api/services', { headers: h, data: { group_id: gid, name, url: 'http://192.168.40.199:8080' } })
     expect(r.status(), await r.text()).toBe(201)
   }
   await page.reload()
@@ -1828,7 +1828,7 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   const backup = JSON.stringify({ version: '1.23.16', monitorList: [
     { id: 1, name: 'Kuma-groep', type: 'group' },
     { id: 2, name: 'Kuma-web', type: 'http', url: 'https://kuma-web.example', interval: 60, maxretries: 2, parent: 1 },
-    { id: 3, name: 'Kuma-ssh', type: 'port', hostname: '192.168.0.20', port: 22, interval: 120 },
+    { id: 3, name: 'Kuma-ssh', type: 'port', hostname: '192.168.40.20', port: 22, interval: 120 },
     { id: 4, name: 'Kuma-spel', type: 'gamedig', hostname: 'mc' },
   ] })
   await menu('Beheer', 'Dashboard bewerken')
@@ -1845,7 +1845,7 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   await win.getByRole('button', { name: 'Voorvertoning' }).click()
   const pv = win.getByLabel('voorvertoning')
   await expect(pv).toContainText('3 tegels, 2 met een check, 1 zonder check')
-  await expect(pv.locator('li', { hasText: 'Kuma-ssh' })).toContainText('tcp 192.168.0.20:22')
+  await expect(pv.locator('li', { hasText: 'Kuma-ssh' })).toContainText('tcp 192.168.40.20:22')
   await expect(pv.locator('li', { hasText: 'Kuma-spel' })).toContainText('gamedig')
   // De voorvertoning bewaart niets.
   expect((await (await page.request.get('/api/layout')).json()).pages.map((p) => p.name)).not.toContain('Uptime Kuma')
@@ -1869,7 +1869,7 @@ test('importeren: een back-up van Uptime Kuma, eerst de voorvertoning', async ()
   const kuma = layout.pages.find((p) => p.name === 'Uptime Kuma')
   const checks = Object.fromEntries(kuma.groups.flatMap((g) => g.services).map((s) => [s.name, s.check]))
   expect(checks['Kuma-web'].type).toBe('http')
-  expect(checks['Kuma-ssh']).toMatchObject({ type: 'tcp', target: '192.168.0.20:22' })
+  expect(checks['Kuma-ssh']).toMatchObject({ type: 'tcp', target: '192.168.40.20:22' })
   expect(checks).not.toHaveProperty('Kuma-spel')
   // Ronde 15 nr. 3: het dashboard staat meteen op de nieuwe pagina.
   await expect(page.locator('nav button.on', { hasText: 'Uptime Kuma' })).toBeVisible()
@@ -2140,7 +2140,7 @@ test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
   // meldingsysteem (#445) gaan de prioriteiten 2 t/m 4.
   await page.goto('/?open=ntfy')
   const win = page.getByRole('dialog', { name: 'ntfy' })
-  await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.109.10')
+  await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.61.10')
   await expect(win.locator('#nt-topic')).toHaveValue('homepage')
   await win.locator('#nt-prio').selectOption('4')
   await win.getByRole('button', { name: 'Bewaren' }).click()
@@ -2243,16 +2243,16 @@ test('dreigingsfeeds: tellers per feed en je eigen IP op een lijst', async () =>
 test('certificaten en domein: CT-logs, onbekende uitgever en vervaldatum', async () => {
   // Plugin Certificaten en domein (Jonas, 2026-12-08). crt.sh is hier niet bereikbaar: het antwoord nagebootst.
   const c = (id, naam, uitgever) => ({ id, naam, uitgever, vanaf: '2026-12-01', tot: '2027-03-01', url: `https://crt.sh/?id=${id}` })
-  await page.route('**/api/certdomein', (r) => r.fulfill({ json: { instellingen: { domeinen: ['jbogaert.be'], uitgevers: ["Let's Encrypt"], melden: true },
-    domeinen: [{ domein: 'jbogaert.be', ts: new Date().toISOString(), verouderd: false, fout: null, fout_ts: null,
+  await page.route('**/api/certdomein', (r) => r.fulfill({ json: { instellingen: { domeinen: ['example.com'], uitgevers: ["Let's Encrypt"], melden: true },
+    domeinen: [{ domein: 'example.com', ts: new Date().toISOString(), verouderd: false, fout: null, fout_ts: null,
       rdap: { expires: '2027-05-01', days_left: 144, registrar: 'Registrar BV', nameservers: [], source: 'rdap', error: null },
       data: { aantal: 2, aantal_namen: 3, namen: [], uitgevers: [{ naam: "Let's Encrypt", n: 1 }, { naam: 'Rare CA', n: 1 }],
-        nieuwste: [c(1, 'jbogaert.be', "Let's Encrypt"), c(2, 'vpn.jbogaert.be', 'Rare CA')], vreemd: [c(2, 'vpn.jbogaert.be', 'Rare CA')],
-        eerst_verloopt: c(1, 'jbogaert.be', "Let's Encrypt") } }] } }))
+        nieuwste: [c(1, 'example.com', "Let's Encrypt"), c(2, 'vpn.example.com', 'Rare CA')], vreemd: [c(2, 'vpn.example.com', 'Rare CA')],
+        eerst_verloopt: c(1, 'example.com', "Let's Encrypt") } }] } }))
   await page.goto('/?open=certdomein')
   const win = page.getByRole('dialog', { name: 'certificaten en domein' })
   await expect(win.getByText('Onbekende uitgever:')).toBeVisible()
-  await expect(win.locator('.lst.bad').getByRole('link', { name: 'vpn.jbogaert.be' })).toHaveAttribute('href', 'https://crt.sh/?id=2')
+  await expect(win.locator('.lst.bad').getByRole('link', { name: 'vpn.example.com' })).toHaveAttribute('href', 'https://crt.sh/?id=2')
   await expect(win.getByText(/op 2027-05-01 \(over 144 dagen\)/)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(win).toHaveCount(0)

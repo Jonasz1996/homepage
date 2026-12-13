@@ -217,7 +217,7 @@
             <button class="mini" onclick={() => dash.open('apis')}>API-beheer openen</button></p>
         {/if}
         <label class="lbl" for="bc-dom">Domeinen</label>
-        <input id="bc-dom" type="text" bind:value={domains} placeholder="jbogaert.be" autocomplete="off" />
+        <input id="bc-dom" type="text" bind:value={domains} placeholder="example.com" autocomplete="off" />
         <div class="btns">
           <button class="mini" disabled={!!busy} onclick={() => proef()}>{busy === 'proef' ? 'bezig…' : 'proef'}</button>
           <button class="mini" disabled={!!busy || !withToken.length} onclick={() => deploy()}>{busy === 'deploy' ? 'bezig…' : 'In Cloudflare zetten'}</button>
@@ -242,7 +242,7 @@
             </details>
           </li>
           <li>Settings → Variables and Secrets: voeg HOMEPAGE_TOKEN toe als Secret (het geheim van stap 1) en
-            ALLOWED_SUFFIXES als Text (<b>{data.suffixes.join(',') || 'jbogaert.be'}</b>).</li>
+            ALLOWED_SUFFIXES als Text (<b>{data.suffixes.join(',') || 'example.com'}</b>).</li>
           <li>Kopieer het adres van de Worker (…workers.dev), plak het hieronder en klik testen en aanzetten.
             <label class="lbl" for="bc-url">Adres van je Worker</label>
             <input id="bc-url" type="url" bind:value={workerUrl} autocomplete="off"

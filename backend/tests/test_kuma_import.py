@@ -5,14 +5,14 @@ from app.routers.importexport import kuma_check, parse_import
 
 BACKUP = {"version": "1.23.16", "notificationList": [], "monitorList": [
     {"id": 1, "name": "Servers", "type": "group"},
-    {"id": 2, "name": "Jellyfin", "type": "http", "url": "https://jelly.jbogaert.be", "interval": 60, "maxretries": 2,
+    {"id": 2, "name": "Jellyfin", "type": "http", "url": "https://jelly.example.com", "interval": 60, "maxretries": 2,
      "parent": 1, "accepted_statuscodes": ["200-299"], "ignoreTls": True, "method": "GET", "active": True},
-    {"id": 3, "name": "Login", "type": "keyword", "url": "https://auth.jbogaert.be", "keyword": "authentik",
+    {"id": 3, "name": "Login", "type": "keyword", "url": "https://auth.example.com", "keyword": "authentik",
      "invertKeyword": True, "interval": 30, "maxretries": 0, "accepted_statuscodes": ["200-299", "302"]},
-    {"id": 4, "name": "SSH NAS", "type": "port", "hostname": "192.168.0.20", "port": 22, "interval": 120,
+    {"id": 4, "name": "SSH NAS", "type": "port", "hostname": "192.168.40.20", "port": 22, "interval": 120,
      "maxretries": 1, "parent": 1},
-    {"id": 5, "name": "Switch", "type": "ping", "hostname": "192.168.0.2", "interval": 5, "active": False},
-    {"id": 6, "name": "MX", "type": "dns", "hostname": "jbogaert.be", "dns_resolve_type": "MX",
+    {"id": 5, "name": "Switch", "type": "ping", "hostname": "192.168.40.2", "interval": 5, "active": False},
+    {"id": 6, "name": "MX", "type": "dns", "hostname": "example.com", "dns_resolve_type": "MX",
      "dns_resolve_server": "1.1.1.1, 8.8.8.8"},
     {"id": 7, "name": "Back-up script", "type": "push", "interval": 3600, "pushToken": "geheim"},
     {"id": 8, "name": "Minecraft", "type": "gamedig", "hostname": "mc"},
@@ -25,12 +25,12 @@ def test_omzetten():
     by = {g: {s["name"]: s for s in svcs} for g, svcs in groups}
     assert set(by) == {"Servers", "Uptime Kuma"}
     jf = by["Servers"]["Jellyfin"]
-    assert jf["url"] == "https://jelly.jbogaert.be"
-    assert jf["check"] == {"type": "http", "target": "https://jelly.jbogaert.be", "interval": 60, "down_after": 3,
+    assert jf["url"] == "https://jelly.example.com"
+    assert jf["check"] == {"type": "http", "target": "https://jelly.example.com", "interval": 60, "down_after": 3,
                            "insecure": True, "method": "GET"}
     login = by["Uptime Kuma"]["Login"]["check"]
     assert login["keyword"] == "authentik" and login["keyword_absent"] and login["accept"] == "302"
-    assert by["Servers"]["SSH NAS"]["check"]["target"] == "192.168.0.20:22"
+    assert by["Servers"]["SSH NAS"]["check"]["target"] == "192.168.40.20:22"
     sw = by["Uptime Kuma"]["Switch"]["check"]
     assert sw["type"] == "ping" and sw["interval"] == 15 and sw["paused"] is True
     mx = by["Uptime Kuma"]["MX"]["check"]
@@ -77,7 +77,7 @@ async def test_voorvertoning_zonder_db():
     [page] = out["pages"]
     assert page["name"] == "Uptime Kuma"
     rows = {s["name"]: s for g in page["groups"] for s in g["services"]}
-    assert rows["SSH NAS"]["check"] == "tcp 192.168.0.20:22" and rows["SSH NAS"]["skip"] is None
+    assert rows["SSH NAS"]["check"] == "tcp 192.168.40.20:22" and rows["SSH NAS"]["skip"] is None
     assert rows["Minecraft"]["check"] is None and "gamedig" in rows["Minecraft"]["skip"]
 
 

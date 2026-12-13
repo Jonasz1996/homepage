@@ -74,7 +74,7 @@ zoekmachines* aan. De badges, de feed en de rest van het dashboard (loginpagina,
 ## Wat er nooit op komt
 
 - Adressen, IP's, poorten of URL's van tegels.
-- Foutmeldingen (bv. `ConnectError 192.168.0.50`), notities, groepen en pagina's.
+- Foutmeldingen (bv. `ConnectError 192.168.40.50`), notities, groepen en pagina's.
 - Tegels die je niet aanvinkte, ook niet in de storingen.
 - Responstijden (behalve op de ping-badge, als je die zelf ergens plaatst).
 

@@ -217,7 +217,7 @@ proxmox-backup-manager acl update / Audit --auth-id 'homepage@pbs!dashboard'
 wildcardcertificaat of een eigen Let's Encrypt-certificaat), het record in Cloudflare (of een regel in de tunnel), de
 naam in AdGuard, een tegel met check en Zabbix, en zet de CT/VM in een back-upjob van PBS. Eerst een proef die zegt
 wat er zou gebeuren en wat ontbreekt; uitvoeren vraagt je 2FA. Stopt het halverwege, dan haalt **ongedaan maken**
-weg wat de run al maakte. Het tabblad **opruimen** (of **opruimen…** bij een tegel op `<naam>.jbogaert.be`) doet het
+weg wat de run al maakte. Het tabblad **opruimen** (of **opruimen…** bij een tegel op `<naam>.example.com`) doet het
 omgekeerde: DNS eerst, de tegel als laatste, en alleen records en rewrites die naar NPM wijzen of van dit dashboard
 komen. Moet je na een run nog iets zelf doen (bv. de hostname in `config.yml` van een lokaal beheerde tunnel), dan
 zegt het venster dat in plaats van "werkt". Dit stel je één keer in:
@@ -231,10 +231,10 @@ zegt het venster dat in plaats van "werkt". Dit stel je één keer in:
    `username`/`password`; geef die ook Item Visibility **All Items** (anders mist hw → routes de nieuwe hosts; de
    proef waarschuwt).
 2. **Cloudflare, een DNS-token.** My Profile → API Tokens → Create Token → Custom token `homepage-dns`: Zone → Zone →
-   **Read**, Zone → DNS → **Edit**, Zone Resources: Include → Specific zone → `jbogaert.be`. Gaan de namen via een
+   **Read**, Zone → DNS → **Edit**, Zone Resources: Include → Specific zone → `example.com`. Gaan de namen via een
    Cloudflare Tunnel (de proef zegt dan "CNAME → ….cfargotunnel.com"), dan ook Account → Cloudflare Tunnel → **Edit**
    (dat geldt voor elke tunnel van het account). Is je publieke IP thuis vast, zet dan Client IP Address Filtering op
-   dat IP. In API-beheer: nieuwe API, soort **Cloudflare DNS**, config `zone = jbogaert.be` (plus `account = <32
+   dat IP. In API-beheer: nieuwe API, soort **Cloudflare DNS**, config `zone = example.com` (plus `account = <32
    tekens>` voor de tunnel), geheim `token`. Het adres maakt niet uit: dit token gaat alleen naar
    `api.cloudflare.com`. Het token van `cloudflared` blijft alleen-lezen.
 3. **Proxmox, alleen voor de back-up.** Twee manieren; de proef zegt welke een job nodig heeft.
@@ -263,15 +263,15 @@ zegt het venster dat in plaats van "werkt". Dit stel je één keer in:
    - Jobs met een `dumpdir` kan alleen root@pam wijzigen; die slaat het dashboard over. Zonder deze rechten slaat het
      de stap over en zegt het welk recht ontbreekt; de service wordt wel gemaakt.
 4. **AdGuard, PBS en Zabbix**: niets nieuws.
-5. **Certificaten**: heeft NPM nog geen wildcard `*.jbogaert.be`, maak die dan één keer zelf in NPM met de
+5. **Certificaten**: heeft NPM nog geen wildcard `*.example.com`, maak die dan één keer zelf in NPM met de
    DNS-challenge (Cloudflare); het dashboard geeft zijn token niet aan NPM.
 6. **"Alleen thuis"**: een toegangslijst in NPM (bv. "LAN") met `allow 192.168.0.0/16` (plus het bereik van de VPN) en
-   verder niets, satisfy all. Ze moet ook het dashboard toelaten (het IP van de container, bv. 192.168.10.156), anders
-   kleurt de check van de tegel rood. Gaat `*.jbogaert.be` via de tunnel naar NPM, dan kan "alleen thuis" niet: elke
+   verder niets, satisfy all. Ze moet ook het dashboard toelaten (het IP van de container, bv. 192.168.50.156), anders
+   kleurt de check van de tegel rood. Gaat `*.example.com` via de tunnel naar NPM, dan kan "alleen thuis" niet: elke
    naam is dan publiek, en een toegangslijst helpt niet (dat verkeer komt van `cloudflared` op je LAN). Is dat niet na
    te gaan (een lokaal beheerde tunnel, of een vangregel naar een naam die het dashboard niet kent), dan rekent het op
    het ergste; zet de Docker-naam van NPM bij `npm_names` (API-beheer, NPM). Een toegangslijst is niet nodig als alle
-   namen via de tunnel gaan zonder wildcard; wijst er één (of `*.jbogaert.be`) naar je thuis-IP, dan wel.
+   namen via de tunnel gaan zonder wildcard; wijst er één (of `*.example.com`) naar je thuis-IP, dan wel.
 7. **Van buitenaf**: niets; het volgt ⚿ → van buitenaf → acties.
 8. **Echt uitvoeren**: staat standaard uit, ook na een update van een bestaande installatie. Tot dan werkt alleen de
    proef (maken, opruimen en ongedaan maken weigeren, ! → instellingen zegt "alleen als proef"). Klopt een proef op
@@ -360,7 +360,7 @@ Knop `logs` in de titelbalk.
   labels:
     homepage.name: Jellyfin
     homepage.group: Media
-    homepage.href: http://192.168.0.80:8096
+    homepage.href: http://192.168.40.80:8096
   ```
 
 ### Back-ups en capaciteit
@@ -444,7 +444,7 @@ Stap voor stap: [docs/backups.md](docs/backups.md).
   van de check van buitenaf (zie *Uptime Kuma vervangen*). Voor **wat is publiek**
   (hieronder) krijgt het gewone token meer leesrechten
 - **wat is publiek** (Infrastructuur → Netwerk → tabblad *publiek*, of `Ctrl+K` → "publiek"): per naam
-  `<x>.jbogaert.be` of iemand op internet erbij kan, en of er een login voor staat: Cloudflare Access, Authentik (of
+  `<x>.example.com` of iemand op internet erbij kan, en of er een login voor staat: Cloudflare Access, Authentik (of
   een andere forward-auth) in NPM, of een access list van NPM. Rood = van buitenaf bereikbaar zonder login ervoor. Het
   dashboard volgt elke weg naar binnen: een Cloudflare Tunnel, de oranje wolk, de grijze wolk, en rechtstreeks via je
   thuis-IP als poort 443 daar voor iedereen naar NPM gaat (dan is Cloudflare Access te omzeilen: wie het thuis-IP
@@ -458,9 +458,9 @@ Stap voor stap: [docs/backups.md](docs/backups.md).
      API Tokens → dat token → Edit. Rechten: *Account → Cloudflare Tunnel → Read* (had je al), **Account → Access:
      Apps and Policies → Read**, **Zone → Zone → Read**, **Zone → DNS → Read**, en optioneel *Zone → Zone Settings →
      Read* ("Always Use HTTPS") en *Zone → Access: Apps and Policies → Read* (alleen voor oude Access-apps op
-     zoneniveau). Zone Resources: *Include → Specific zone → jbogaert.be* (en elke andere zone); Account Resources:
+     zoneniveau). Zone Resources: *Include → Specific zone → example.com* (en elke andere zone); Account Resources:
      je account. Zonder zone ziet het token niets, en dat zegt het tabblad dan ook. Krijg je een nieuw token, zet het
-     dan in API-beheer. Wil je maar een paar zones nakijken: instelling `zones` = `jbogaert.be,andere.be`
+     dan in API-beheer. Wil je maar een paar zones nakijken: instelling `zones` = `example.com,andere.be`
   2. **NPM-gebruiker** van het dashboard: NPM → Users → die gebruiker → Permissions: *Item visibility: All Items*,
      *View* op Proxy Hosts, Redirection Hosts, 404 Hosts, **Access Lists** en SSL Certificates, nergens *Manage*.
      Bereikt cloudflared NPM met een Docker-naam (`http://npm:80`), zet die naam dan bij de NPM-API in `npm_names`;
@@ -478,7 +478,7 @@ Stap voor stap: [docs/backups.md](docs/backups.md).
 - **Wake-on-LAN**: zet bij een service (bv. een HP-node) onder bewerken → Monitoring het MAC-adres. Wekken kan dan
   vanuit het mini dashboard, het netwerkoverzicht of met `Ctrl+K` → "wekken"; het vraagt je 2FA als je langer dan 15
   minuten niet bevestigd hebt. Werkt niet het standaard-broadcastadres in jouw netwerk, zet dan `"wol_broadcast":
-  "192.168.0.255"` in de instellingen van die service. De machine moet WoL aan hebben in het BIOS
+  "192.168.40.255"` in de instellingen van die service. De machine moet WoL aan hebben in het BIOS
 - **stroomverbruik** (type `homeassistant`, geheim `token` = long-lived access token): per node een sensor met het
   vermogen in W, en als je die hebt een energiesensor in kWh. Instellingen bv.
   `{"price": 0.30, "nodes": {"pve50": {"power": "sensor.pve50_power", "energy": "sensor.pve50_energy"}, "pve51": "sensor.pve51_power"}}`.
@@ -490,9 +490,9 @@ Later, deel 3 (Authentik en gsm). Stap voor stap, met forward-auth in NPM, groep
 buitensluit: [docs/authentik.md](docs/authentik.md).
 
 - **inloggen met Authentik**: maak in Authentik een *OAuth2/OpenID Provider* (type confidential, signing key
-  ingesteld) met als redirect-URI `https://homepage.jbogaert.be/api/auth/oidc/callback`, en een application met slug
+  ingesteld) met als redirect-URI `https://homepage.example.com/api/auth/oidc/callback`, en een application met slug
   bv. `homepage`. Vul in het dashboard bij ⚿ → *authentik* de issuer in
-  (`https://auth.jbogaert.be/application/o/homepage/`), de client-id en het client secret en zet het aan; het
+  (`https://auth.example.com/application/o/homepage/`), de client-id en het client secret en zet het aan; het
   dashboard toont daar ook de exacte redirect-URI. Alleen bestaande gebruikers met 2FA kunnen zo binnen, en
   alleen met het Authentik-account dat ze zelf gekoppeld hebben: log in met wachtwoord en 2FA en kies ⚿ →
   *authentik* → *Koppel Authentik-account* (vraagt je 2FA-code, en Authentik vraagt opnieuw wie je bent). Het
@@ -509,7 +509,7 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
     overschrijven onder ✎
   - selecteren = kopiëren, rechtsklik = plakken, middenklik = laatste selectie plakken, Ctrl+Shift+C/V. Over gewoon
     http mag de browser het klembord niet lezen: dan plakt rechtsklik je laatste selectie en Ctrl+V het klembord
-  - snel verbinden (`root@192.168.0.50:22`), zoeken in de hosts, snippets (opgeslagen commando's), typen in alle tabs
+  - snel verbinden (`root@192.168.40.50:22`), zoeken in de hosts, snippets (opgeslagen commando's), typen in alle tabs
     tegelijk, zoeken in de uitvoer (Ctrl+Shift+F), lettergrootte (Ctrl+scroll), tab dupliceren (Ctrl+Shift+D), van tab
     wisselen (Ctrl+Shift+←/→), klikbare links, de uitvoer opslaan als .log, bevestiging bij het plakken van meerdere
     regels, keepalive zodat een stille sessie niet wegvalt
@@ -747,7 +747,7 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   of met dezelfde naam, plus de node waarop hij draait (de map uit ⟳ pve in de terminal, en "hangt af van"). Zelf
   kiezen of uitzetten kan onder **bewerken → Monitoring → Zabbix-hosts**. Nodig: een API-token in Zabbix
   (Gebruikers → API-tokens, voor een gebruiker die alle hosts mag lezen, bv. een eigen gebruiker in een groep met
-  leesrechten op alle hostgroepen) en als adres de webinterface (`https://zabbix.jbogaert.be`, zonder
+  leesrechten op alle hostgroepen) en als adres de webinterface (`https://zabbix.example.com`, zonder
   `/api_jsonrpc.php`). Gebruikt alleen lezen: host.get, trigger.get, item.get en trend.get
 - **clusterforge** (een tegel of API van soort `clusterforge`): de HA-clusters uit ClusterForge, via zijn
   alleen-lezen dashboard-API (`/api/dashboard/v1`). Adres: dat van ClusterForge zonder `/api`, bv.
@@ -761,7 +761,7 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
     gezond is of een open incident heeft, met de reden erbij, dus je krijgt een melding zoals bij elke andere check
   - met `soc` = true: het beveiligingsoverzicht (niveau, score, aanvallen, bans, geblokkeerd verkeer, mislukte
     logins); alleen met een token voor alle clusters. Rood vanaf "verhoogd"
-  - `link` (optioneel): het adres waarmee je ClusterForge in de browser opent (bv. `https://clusterforge.jbogaert.be`);
+  - `link` (optioneel): het adres waarmee je ClusterForge in de browser opent (bv. `https://clusterforge.example.com`);
     de namen in het mini dashboard linken dan daarheen in plaats van naar het IP
   - met `node` = id of hostname: één node (status, online, IP, rol, updates, herstart); de check wordt rood als de
     node offline of down is, nooit in onderhoud. Nodes komen van `/api/dashboard/v1/nodes` (nieuwere ClusterForge)
@@ -780,7 +780,7 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   - **token testen** (in het beheer, en *test verbinding* in API-beheer): welke clusters het token ziet en of `/nodes`
     werkt, zonder iets te veranderen. Bij 401 of 403 zegt het waar je een nieuw token maakt
 - **vaultx** (een tegel of API van soort `vaultx`): je wachtwoordkluis VaultX, via zijn lees-API voor dashboards
-  (`GET /api/v1/stats`). Adres: rechtstreeks op IP, bv. `http://192.168.0.50` (Debian-container, nginx op poort 80) of
+  (`GET /api/v1/stats`). Adres: rechtstreeks op IP, bv. `http://192.168.40.50` (Debian-container, nginx op poort 80) of
   `http://<IP>:8080` met Docker, zonder `/api`; `insecure` = true als je https met het zelfondertekende certificaat van
   VaultX gebruikt. Geheim `token`: een API-sleutel `vxk_…` (VaultX: klik rechtsboven op je naam → **API-sleutels voor je
   dashboard → Sleutel aanmaken**). Met een sleutel van een beheerder zie je heel VaultX, anders enkel je eigen account.
@@ -789,12 +789,12 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   de apps uit de catalogus (oranje bij onbeschermd of offline); het mini dashboard ook de kluis per soort, toestellen
   per soort, gebruikers, appcatalogus, NPM-koppelingen, notities en links. De check (soort **api**) wordt rood als de
   database van VaultX weg is, de sleutel verlopen of ingetrokken is, of een NPM-sync in VaultX mislukt.
-  `link` (optioneel): het adres waarmee je VaultX in de browser opent (bv. `https://vaultx.jbogaert.be`)
+  `link` (optioneel): het adres waarmee je VaultX in de browser opent (bv. `https://vaultx.example.com`)
 - **projectstatus** (een tegel of API van soort `projectstatus`, sjabloon *Projectstatus (GitHub)*): per GitHub-repo
   de laatste release (of zonder release de laatste merge), het aantal open pull requests en de laatste uitrol. Adres
   `https://api.github.com` (een adres `https://github.com/<eigenaar>` of `…/<eigenaar>/<repo>` mag ook; GitHub
   Enterprise: `https://<server>/api/v3`). `repos`: `eigenaar/naam`, gescheiden door komma's (bv.
-  `Jonasz1996/homepage, Jonasz1996/vaultx`, hoogstens 20); of `owner` zonder `repos`: de laatst bijgewerkte repo's van
+  `Jonasz1996/homepage, acme/vaultx`, hoogstens 20); of `owner` zonder `repos`: de laatst bijgewerkte repo's van
   die gebruiker of organisatie. Geheim `token`: een read-only token van GitHub (Settings → Developer settings →
   **Fine-grained tokens**, repository access = de gekozen repo's, enkel **Read-only** op Metadata, Contents, Pull
   requests, Deployments en Actions; of een klassiek token zonder scopes voor publieke repo's). Zonder token werkt het
@@ -814,7 +814,7 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   rood als het token niet werkt, er geen worker loopt of een outpost niet verbonden is (dan laten de apps achter
   forward-auth niemand meer binnen). Alleen lezen
 - **ics** (een tegel of API van soort `ics`, sjabloon *Agenda (ICS)*): een agenda uit een ICS-feed, zoals de
-  kalender-widget van homepage.dev: de eigen agenda op `https://agenda.jbogaert.be/ics`, of een iCal-link van
+  kalender-widget van homepage.dev: de eigen agenda op `https://agenda.example.com/ics`, of een iCal-link van
   Nextcloud, Google of Outlook. Adres: de url van de feed (`webcal://` mag ook; een sleutel in de url, `?token=…`,
   blijft staan). De feed wordt niet bij elke verversing opgehaald maar om de `refresh` minuten (standaard 15); is hij
   even weg, dan toont de tegel tot een dag lang de vorige kopie met een oranje waarschuwing. De tegel toont wat nu
@@ -825,7 +825,7 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
   tijdzone. Geheimen alleen als de feed een login vraagt: `token` (Bearer) of `username`/`password` (basic). De check
   (soort **api**) wordt rood als de feed niet te halen is of geen agenda is (bv. een loginpagina van Authentik).
   Meer feeds in één tegel: `feeds` met extra adressen, één per regel (of als lijst) als `naam = url`, bv.
-  `Sonarr = https://sonarr.jbogaert.be/feed/calendar/Sonarr.ics?apikey=…`, en `name` voor de eerste feed. De
+  `Sonarr = https://sonarr.example.com/feed/calendar/Sonarr.ics?apikey=…`, en `name` voor de eerste feed. De
   geheimen gelden alleen voor de eerste feed; een extra feed heeft zijn sleutel in de url. Het mini dashboard krijgt
   een kolom *agenda* met per feed een kleur; een extra feed die niet lukt geeft een waarschuwing
 - **van buitenaf** (⚿ → van buitenaf): komt een bezoek via Cloudflare (NPM kreeg het met een `CF-Connecting-IP` van
@@ -999,11 +999,11 @@ buitensluit: [docs/authentik.md](docs/authentik.md).
 - **als app**: in Chrome op Android *Toevoegen aan startscherm* (op iOS via Delen). Eigen icoon, opent zonder
   adresbalk, met snelkoppelingen (lang drukken op het icoon) naar history, updates, net en terminal. Een service
   worker houdt de vormgeving offline beschikbaar; gegevens van `/api` worden nooit bewaard
-- **Android-app (WebView)**: laad `https://homepage.jbogaert.be/` en zet `javaScriptEnabled`, `domStorageEnabled` en
+- **Android-app (WebView)**: laad `https://homepage.example.com/` en zet `javaScriptEnabled`, `domStorageEnabled` en
   cookies aan (`CookieManager.setAcceptCookie(true)`). Third-party cookies zijn niet nodig:
   alles blijft op dezelfde site als Authentik op een subdomein staat. Rechtstreeks openen kan met
   `/?open=history`, `updates`, `network`, `devices`, `configs`, `webhooks`, `planned`, `api`, `cron`, `health` of `terminal`. Links naar andere services kan de app in dezelfde WebView
-  openen (`shouldOverrideUrlLoading` false teruggeven voor `*.jbogaert.be`)
+  openen (`shouldOverrideUrlLoading` false teruggeven voor `*.example.com`)
 
 Optimalisaties:
 
@@ -1109,11 +1109,11 @@ antwoordt 200 als database, worker en checks lopen, anders 503):
 3. Laat de firewall Zabbix toe naar de container op poort 80. In **! → instellingen** staat de rij *Iemand die het
    dashboard zelf bewaakt* op groen zodra Zabbix het adres opvraagt
 
-**Checks rechtstreeks, zonder DNS.** Een tegel als `https://jelly.jbogaert.be` wijst via DNS naar NPM. Zou elke
+**Checks rechtstreeks, zonder DNS.** Een tegel als `https://jelly.example.com` wijst via DNS naar NPM. Zou elke
 check die naam opvragen, dan stelt het dashboard elke minuut honderden DNS-vragen, en test het eigenlijk NPM in
-plaats van de app. Met een NPM-tegel (type npm, adres `http://192.168.0.245:81`) haalt de worker daarom elke 5
+plaats van de app. Met een NPM-tegel (type npm, adres `http://192.168.40.245:81`) haalt de worker daarom elke 5
 minuten de proxy hosts op, en stuurt hij de checks rechtstreeks naar de server die NPM erachter gebruikt (bv.
-`http://192.168.0.27:8096`). Hij stuurt dezelfde headers mee als NPM (`Host`, `X-Forwarded-Proto`), zodat de app
+`http://192.168.40.27:8096`). Hij stuurt dezelfde headers mee als NPM (`Host`, `X-Forwarded-Proto`), zodat de app
 het niet merkt. Klik je op een tegel, dan opent nog altijd de naam.
 
 - **HTTP** gaat zo rechtstreeks. Een doorverwijzing naar een andere naam achter NPM gaat ook rechtstreeks; een
@@ -1139,7 +1139,7 @@ het niet merkt. Klik je op een tegel, dan opent nog altijd de naam.
   Staat er *weigert de verbinding*, dan staat de service meestal uit (of luistert ze op een andere poort dan in
   NPM); alleen een firewallregel met *reject* geeft hetzelfde
 - **NPM zelf**: een check die rechtstreeks gaat, ziet een storing van NPM niet meer. Geef de NPM-tegel daarom zijn
-  eigen check (http op `http://192.168.0.245:81`)
+  eigen check (http op `http://192.168.40.245:81`)
 - **uitzetten**: per tegel onder **✎ bewerken → Monitoring** (*zonder DNS*), of voor
   alles samen op de NPM-tegel. Uit = via de naam, met DNS, zoals vroeger. API-koppelingen (Zabbix, Portainer, ...)
   gebruiken altijd het adres dat je zelf invulde: zet daar een IP als je DNS wil sparen
@@ -1161,7 +1161,7 @@ Instellen in **Infrastructuur → Netwerk → check van buitenaf**, op een van t
   certificaat toestaan*, instelling `account` = account-id) als geheim `workers_token`, naast het leestoken voor de
   tunnels. Gebruikte je nog nooit Workers, open
   dan in Cloudflare één keer *Workers & Pages* en kies een naam onder workers.dev (bv. `jonas`). Vul in het venster
-  de domeinen in (`jbogaert.be`), kies onder *voorstel* de tegels (aangevinkt zijn de namen die NPM kent zonder
+  de domeinen in (`example.com`), kies onder *voorstel* de tegels (aangevinkt zijn de namen die NPM kent zonder
   toegangslijst), bekijk de **proef** (welke calls, met welk token, het volledige script) en klik **In Cloudflare
   zetten** (2FA). Daarna kan het token weg (*token weghalen*): het is alleen nodig om de Worker opnieuw te zetten.
   Zolang het er staat, staat de rij *Check van buitenaf* in de instellingen-checklist op half
@@ -1220,12 +1220,12 @@ Zolang er nog geen release is, neemt het `nieuwste` zonder te vragen. Wisselen k
 `KANAAL=nieuwste` voor `bash <(curl ...)`. Hetzelfde commando opnieuw uitvoeren werkt alles bij.
 
 Het script toont op het einde de **setup-code** voor het eerste account.
-Maak daarna in Nginx Proxy Manager een proxy host (bv. `home.jbogaert.be` → `http://<IP van de container>:80`)
+Maak daarna in Nginx Proxy Manager een proxy host (bv. `home.example.com` → `http://<IP van de container>:80`)
 met SSL en "Websockets Support" aan.
 
 Open het dashboard via zijn naam in NPM. Via NPM met HTTPS is de sessiecookie automatisch `Secure`
 (`HOMEPAGE_COOKIE_SECURE=auto`). Geef bij de eerste installatie het IP van NPM mee:
-`NPM_IP=192.168.0.245 bash <(curl ...)`; het komt in `/etc/homepage/homepage.env` (`HOMEPAGE_NPM_IP`).
+`NPM_IP=192.168.40.245 bash <(curl ...)`; het komt in `/etc/homepage/homepage.env` (`HOMEPAGE_NPM_IP`).
 
 nginx laat zelf alleen dit binnen: van NPM en van de container zelf alles, van je LAN alleen `/api/push/`,
 `/api/hooks/` en `/api/healthz`, en de rest krijgt een 403 met uitleg. LAN zijn de privé-adressen, het IPv6-netwerk
@@ -1236,7 +1236,7 @@ onversleuteld over het LAN tussen je toestel en het dashboard. Alleen tussen NPM
 http: zet ze in hetzelfde VLAN als dat voor jou telt. In **! → instellingen** staat dat als *Dashboard alleen via
 NPM*. Eerst testen op `http://<IP>` voor er een host in NPM is: zet `HOMEPAGE_LAN_OPEN=1` in
 `/etc/homepage/homepage.env`, voer `bash /opt/homepage/deploy/install.sh` uit, en zet het daarna terug op 0. Gaf je
-bij de eerste installatie geen `NPM_IP` mee, dan neemt het script 192.168.0.245 en laat het het LAN open tot jij
+bij de eerste installatie geen `NPM_IP` mee, dan neemt het script 192.168.40.245 en laat het het LAN open tot jij
 `HOMEPAGE_LAN_OPEN=0` zet. Een update van een installatie van voor deze regel laat het LAN ook open, want het IP van
 NPM is dan nooit nagekeken: open het dashboard via zijn naam in NPM, en werkt dat, zet dan `HOMEPAGE_LAN_OPEN=0` en
 voer `install.sh` opnieuw uit. Krijg je ook via NPM een 403, dan klopt `HOMEPAGE_NPM_IP` niet: zet het juiste IP en

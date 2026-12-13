@@ -86,7 +86,7 @@ def days_left(expires: str | None, today: date) -> int | None:
 
 
 async def run_domains(db: AsyncSession, http, domains: list[dict]) -> dict:
-    """domains: [{"name": "jbogaert.be", "expires": "2027-05-01" (optioneel, zelf ingevuld)}]."""
+    """domains: [{"name": "example.com", "expires": "2027-05-01" (optioneel, zelf ingevuld)}]."""
     now = datetime.now(timezone.utc).replace(microsecond=0)
     state = await db.get(AppState, STATE_KEY)
     prev = {d["name"]: d for d in (state.value.get("items", []) if state else [])}

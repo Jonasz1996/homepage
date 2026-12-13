@@ -12,26 +12,26 @@ zonder op te slaan.
 
 | Soort | Voor | Doel (leeg = uit de URL van de tegel) |
 |---|---|---|
-| **HTTP(S)** | een website of web-app | `https://plex.jbogaert.be` |
-| **TCP** | een poort die open moet staan (SSH, een database) | `192.168.0.10:22` |
-| **TCP met TLS** | LDAPS, SMTPS, IMAPS (636, 465, 993), of mail met STARTTLS (587, 143, 110) | `192.168.0.12:636` |
-| **ping** | een toestel zonder dienst (switch, printer) | `192.168.0.2` |
-| **DNS** | geeft je DNS-server (AdGuard) het juiste antwoord? A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR of SOA | `nas.jbogaert.be` |
+| **HTTP(S)** | een website of web-app | `https://plex.example.com` |
+| **TCP** | een poort die open moet staan (SSH, een database) | `192.168.40.10:22` |
+| **TCP met TLS** | LDAPS, SMTPS, IMAPS (636, 465, 993), of mail met STARTTLS (587, 143, 110) | `192.168.40.12:636` |
+| **ping** | een toestel zonder dienst (switch, printer) | `192.168.40.2` |
+| **DNS** | geeft je DNS-server (AdGuard) het juiste antwoord? A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, PTR of SOA | `nas.example.com` |
 | **push** | een script of back-up meldt zich zelf | (een push-adres) |
 | **Docker-container** | draait een container, en is hij niet *unhealthy*? | (via je Portainer-tegel) |
 | **API van de tegel** | een app achter een login, met de sleutels van de integratie | een pad en een JSON-veld |
-| **Redis** | antwoordt Redis op `PING`? | `192.168.0.30` (poort 6379) |
-| **PostgreSQL** | antwoordt de database? | `192.168.0.31` (poort 5432) |
-| **MySQL / MariaDB** | stuurt de database zijn begroeting? | `192.168.0.32` (poort 3306) |
-| **MongoDB** | antwoordt de database op `hello`? Bij een replicaset staat primary of secondary op de tegel | `192.168.0.35` (poort 27017) |
-| **RabbitMQ** | antwoordt de broker op de AMQP-kop met Connection.Start? Product en versie staan op de tegel | `192.168.0.36` (poort 5672) |
-| **SQL Server** | antwoordt de server op PRELOGIN? De versie (bv. SQL Server 2022) staat op de tegel | `192.168.0.37` (poort 1433) |
-| **Kafka** | antwoordt de broker op ApiVersions? | `192.168.0.38` (poort 9092) |
-| **Gameserver** | antwoordt een Steam/Source-server op A2S_INFO (UDP)? Spelers en map staan op de tegel | `192.168.0.39` (poort 27015) |
-| **SNMP** | antwoordt het toestel op een SNMP v2c GET? Standaard sysUpTime (de uptime staat op de tegel), of een eigen OID met een verwachte waarde | `192.168.0.2` (poort 161) |
-| **MQTT** | aanvaardt de broker (Mosquitto) een verbinding? | `192.168.0.33` (poort 1883, met TLS 8883) |
-| **Minecraft-server** | antwoordt de server, en hoeveel spelers zijn er? | `192.168.0.34` (poort 25565) |
-| **websocket** | zet de server een verbinding om naar een websocket (Home Assistant, een chat)? | `wss://ha.jbogaert.be/api/websocket` |
+| **Redis** | antwoordt Redis op `PING`? | `192.168.40.30` (poort 6379) |
+| **PostgreSQL** | antwoordt de database? | `192.168.40.31` (poort 5432) |
+| **MySQL / MariaDB** | stuurt de database zijn begroeting? | `192.168.40.32` (poort 3306) |
+| **MongoDB** | antwoordt de database op `hello`? Bij een replicaset staat primary of secondary op de tegel | `192.168.40.35` (poort 27017) |
+| **RabbitMQ** | antwoordt de broker op de AMQP-kop met Connection.Start? Product en versie staan op de tegel | `192.168.40.36` (poort 5672) |
+| **SQL Server** | antwoordt de server op PRELOGIN? De versie (bv. SQL Server 2022) staat op de tegel | `192.168.40.37` (poort 1433) |
+| **Kafka** | antwoordt de broker op ApiVersions? | `192.168.40.38` (poort 9092) |
+| **Gameserver** | antwoordt een Steam/Source-server op A2S_INFO (UDP)? Spelers en map staan op de tegel | `192.168.40.39` (poort 27015) |
+| **SNMP** | antwoordt het toestel op een SNMP v2c GET? Standaard sysUpTime (de uptime staat op de tegel), of een eigen OID met een verwachte waarde | `192.168.40.2` (poort 161) |
+| **MQTT** | aanvaardt de broker (Mosquitto) een verbinding? | `192.168.40.33` (poort 1883, met TLS 8883) |
+| **Minecraft-server** | antwoordt de server, en hoeveel spelers zijn er? | `192.168.40.34` (poort 25565) |
+| **websocket** | zet de server een verbinding om naar een websocket (Home Assistant, een chat)? | `wss://ha.example.com/api/websocket` |
 
 Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
 
@@ -61,12 +61,12 @@ Twijfel je: HTTP voor alles met een webpagina, TCP voor de rest.
 ## DNS
 
 Kies het **record** en eventueel het **verwachte antwoord**: een IP bij A en AAAA, een naam bij CNAME en NS, de
-mailserver bij MX (met of zonder voorrang: `mail.jbogaert.be` of `10 mail.jbogaert.be`), en bij TXT een stuk tekst dat
+mailserver bij MX (met of zonder voorrang: `mail.example.com` of `10 mail.example.com`), en bij TXT een stuk tekst dat
 erin moet staan (bv. `v=spf1`). Bestaat de naam wel maar zonder zo'n record, dan is de check down.
 
-Ook zoals Uptime Kuma: **SRV** (doel `_sip._tcp.jbogaert.be`; verwacht de naam, `5060 pbx.jbogaert.be` of de hele regel
-`10 5 5060 pbx.jbogaert.be`), **CAA** (verwacht wat erin moet staan, bv. `letsencrypt.org`), **PTR** (het doel mag
-een IP zijn, bv. `192.168.0.245`; verwacht de naam) en **SOA** (verwacht de naamserver of het serienummer).
+Ook zoals Uptime Kuma: **SRV** (doel `_sip._tcp.example.com`; verwacht de naam, `5060 pbx.example.com` of de hele regel
+`10 5 5060 pbx.example.com`), **CAA** (verwacht wat erin moet staan, bv. `letsencrypt.org`), **PTR** (het doel mag
+een IP zijn, bv. `192.168.40.245`; verwacht de naam) en **SOA** (verwacht de naamserver of het serienummer).
 
 ---
 
@@ -78,7 +78,7 @@ Vink bij een TCP-check **TLS** aan. Dan kijkt hij ook:
 - of het certificaat klopt, tenzij je *certificaatfouten negeren* aanvinkt;
 - hoe lang het certificaat nog geldt.
 
-Check je op IP, vul dan de **naam op het certificaat** in (bv. `ldap.jbogaert.be`). Voor mail die TLS pas na de
+Check je op IP, vul dan de **naam op het certificaat** in (bv. `ldap.example.com`). Voor mail die TLS pas na de
 begroeting start, kies **Eerst STARTTLS**: SMTP (587, 25), IMAP (143) of POP3 (110).
 
 ---
@@ -178,7 +178,7 @@ meteen ongeldig.
 
 ## Zonder DNS
 
-Een check op `https://jelly.jbogaert.be` zou via DNS bij NPM uitkomen. Met een NPM-tegel stuurt het dashboard HTTP-
+Een check op `https://jelly.example.com` zou via DNS bij NPM uitkomen. Met een NPM-tegel stuurt het dashboard HTTP-
 checks rechtstreeks naar de server achter NPM (met dezelfde headers), en anders naar het IP van NPM met de naam erbij.
 Klik je op de tegel, dan opent nog altijd de naam. Ping en TCP testen de naam (dus NPM): vul het IP van de server in
 als doel als je de server zelf wil. Meer in de README, [Checks rechtstreeks, zonder DNS](../README.md#uptime-kuma-vervangen).
