@@ -1409,7 +1409,9 @@ het opnieuw uit: het gaat verder met dezelfde bewaarde kopie. Het werkt vanaf de
 het script. Het keurt een teruggezette database af bij elke fout van `pg_restore` behalve de onschuldige over de
 extensie timescaledb (`homepage-herstelfouten`), en toont die fouten.
 
-Een release maken (voor `stabiel`): een tag `vX.Y.Z` op `main`, bv. `git tag v1.1.0 && git push origin v1.1.0`.
+Een release maken (voor `stabiel`): zet de releasenotes in `docs/releases/vX.Y.Z.md` en de datum bij `## [X.Y.Z]` in
+`CHANGELOG.md`, en duw daarna een tag `vX.Y.Z` op `main`, bv. `git tag v0.9.0 && git push origin v0.9.0`. De workflow
+`release` maakt dan de release op GitHub met die notes, en `docker` bouwt de images voor die tag.
 
 ## Draaiboeken
 

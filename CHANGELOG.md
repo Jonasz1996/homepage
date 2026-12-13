@@ -8,10 +8,17 @@ All notable changes to this project are documented here. The format follows
 - **MINOR** for new features and plugins,
 - **PATCH** for fixes.
 
-Each release on GitHub copies its section from this file as release notes; the dashboard shows them under
+Each release on GitHub uses `docs/releases/vX.Y.Z.md` (or else its section in this file) as release notes, made by
+`.github/workflows/release.yml` when the tag is pushed; the dashboard shows them under
 *Manage → About & updates*. A detailed per-feature history (in Dutch) is shown in the app under *What's new*.
 
 ## [Unreleased]
+
+## [0.9.0] - unreleased
+
+First public release. Release notes: [docs/releases/v0.9.0.md](docs/releases/v0.9.0.md). Everything built before
+this version (dashboard, monitoring, integrations, operations, alerts, security; see the README) is part of it; the
+lists below are what changed while preparing the public release.
 
 ### Added
 - About & updates plugin: running version, GitHub releases with notes, one-click self-update with backup, health
@@ -31,3 +38,6 @@ Each release on GitHub copies its section from this file as release notes; the d
 - No personal domains, IP addresses or homelab defaults in the code; examples use `example.com`. The ntfy server, the
   calendar (ICS) address and the certificate-monitoring domain are now configuration.
 - The full Dutch manual moved from README.md to docs/handleiding.md.
+
+[Unreleased]: https://github.com/Jonasz1996/homepage/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Jonasz1996/homepage/releases/tag/v0.9.0
