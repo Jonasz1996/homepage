@@ -4,6 +4,15 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 288,
+    datum: '2026-12-13',
+    titel: 'Demodata en vertaald startscherm',
+    items: [
+      'Demodata om eerst rond te kijken: python -m app.demo maakt op een lege installatie twee pagina\'s met verzonnen diensten, een week checks en één tegel die down is. Daarmee zijn ook de screenshots en de rondleiding in de README gemaakt.',
+      'Het startscherm volgt nu ook je taal: begroeting, datum, de statusregel, het zoekveld, Meldingen en de knoppen tegels en alleen problemen.',
+    ],
+  },
+  {
     nr: 287,
     datum: '2026-12-13',
     titel: 'Installeren met Docker',

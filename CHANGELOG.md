@@ -22,6 +22,8 @@ Each release on GitHub copies its section from this file as release notes; the d
 - Docker Compose installation with images on GHCR (`homepage` and `homepage-web`, amd64 and arm64), a one-line
   installer (`deploy/docker/install.sh`) and a workflow that publishes images for `main` and every `v*` tag. About &
   updates shows the `docker compose pull` command on Docker installations.
+- Demo data (`python -m app.demo`) and `e2e/demo/run.sh`, which makes the README screenshots and the demo GIF from it.
+- The start screen (greeting, date, status line, search, notifications, page buttons) is translated.
 
 ### Changed
 - No personal domains, IP addresses or homelab defaults in the code; examples use `example.com`. The ntfy server, the

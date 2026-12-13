@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
@@ -26,7 +27,7 @@
 </script>
 
 <form class="web" role="search" onsubmit={go}>
-  <input class="search" type="search" bind:value={term} placeholder={plug.zoeken ? 'Op het web zoeken (via de homepage)' : `Op het web zoeken (${engine.naam})`}
+  <input class="search" type="search" bind:value={term} placeholder={plug.zoeken ? t('dash.web.homepage') : t('dash.web.engine', { naam: engine.naam })}
     aria-label="Webzoekbalk" autocomplete="off" enterkeyhint="search" />
 </form>
 

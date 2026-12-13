@@ -232,6 +232,7 @@
 </script>
 
 <script>
+  import { t } from './i18n.js'
   import Card from './Card.svelte'
   import NameForm from './NameForm.svelte'
   import ServiceTile from './ServiceTile.svelte'
@@ -268,10 +269,10 @@
     {/if}
     <span class="sp"></span>
     <button class="mini lst" class:on={dash.compact} onclick={() => dash.setCompact(!dash.compact)} aria-pressed={dash.compact}
-            title="Compacte lijst: één regel per tegel (handig op de gsm)">{dash.compact ? '☰ lijst' : '▦ tegels'}</button>
+            title={t('dash.lijst.title')}>{dash.compact ? t('dash.lijst') : t('dash.tegels')}</button>
     <button class="mini prob" class:on={dash.problemsOnly} class:e={v.problemCount} onclick={() => (dash.problemsOnly = !dash.problemsOnly)}
-            aria-pressed={dash.problemsOnly} title="Alleen de tegels die down zijn, twijfelen of niet meer gecheckt worden, van alle pagina's">
-      alleen problemen{#if v.problemCount}<b>{v.problemCount}</b>{/if}</button>
+            aria-pressed={dash.problemsOnly} title={t('dash.problemen.title')}>
+      {t('dash.problemen')}{#if v.problemCount}<b>{v.problemCount}</b>{/if}</button>
   </nav>
 {/if}
 {#if part === 'tabs' && dash.editing}

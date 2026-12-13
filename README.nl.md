@@ -5,6 +5,12 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
 
 ![Dashboard met voorbeeldgegevens](docs/screenshots/dashboard.png)
 
+<details><summary>Korte rondleiding (GIF, 18 s)</summary>
+
+![Rondleiding: tegels, een tweede pagina met een tegel die down is, alleen problemen, zoeken op tag](docs/screenshots/demo.gif)
+
+</details>
+
 - **Volledige handleiding**: [docs/handleiding.md](docs/handleiding.md) (elke functie, installeren, bijwerken,
   draaiboeken).
 - **Snel installeren** op een lege Debian 12/13-container, als root:
@@ -21,6 +27,9 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
 
   Maakt `./homepage` met `docker-compose.yml` en een `.env` met een willekeurig databasewachtwoord, start alles en
   toont het adres en de setup-code. Bijwerken: `docker compose pull && docker compose up -d`.
+- **Demodata** om eerst rond te kijken (op een lege installatie): `docker compose exec api python -m app.demo
+  --target http://api:8000/api/ping`, of in de container `cd /opt/homepage/backend && sudo -u homepage ../.venv/bin/python -m app.demo`.
+  Twee pagina's met verzonnen diensten, een week checks en één tegel die down is.
 - **Bijwerken**: Beheer → Over & updates → Bijwerken (eerst een back-up, automatisch terug als de healthcheck faalt).
   Beheerd door ClusterForge: bijwerken in ClusterForge, het venster toont de stappen.
 - **Taal**: Engels (standaard) en Nederlands, per gebruiker te kiezen in Instellingen → Weergave → Taal.

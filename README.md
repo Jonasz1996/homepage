@@ -6,7 +6,13 @@ Inspired by homepage.dev, but everything is edited in the GUI instead of YAML.
 
 ![Dashboard with demo data](docs/screenshots/dashboard.png)
 
-*Demo data, no real infrastructure. The interface is available in English and Dutch; not every window is translated
+<details><summary>Short tour (GIF, 18 s)</summary>
+
+![Tour: tiles, a second page with a tile that is down, problems only, search by tag](docs/screenshots/demo.gif)
+
+</details>
+
+*Demo data, no real infrastructure (`python -m app.demo`, see [Demo data](#demo-data)). The interface is available in English and Dutch; not every window is translated
 yet (see [Languages](#languages)).*
 
 ## Features
@@ -80,6 +86,19 @@ one file: copy `frontend/src/lib/i18n/en.json` to `<code>.json` and translate it
   [public endpoints and API tokens](docs/api.md), [importing](docs/importeren.md),
   [ClusterForge](docs/clusterforge.md).
 - English documentation is being written alongside the translation of the app.
+
+## Demo data
+
+Want to look around before adding your own services? On an empty installation:
+
+```bash
+docker compose exec api python -m app.demo --target http://api:8000/api/ping     # Docker
+cd /opt/homepage/backend && sudo -u homepage ../.venv/bin/python -m app.demo       # Debian container
+```
+
+It adds two pages with made-up services (`example.com`), a week of check history and one tile that is down. Delete
+the pages when you are done. The screenshots and the GIF above are made from this data with
+[`e2e/demo/run.sh`](e2e/demo/run.sh).
 
 ## Privacy
 
