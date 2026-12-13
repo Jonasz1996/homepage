@@ -18,6 +18,8 @@ ProtectHome=true
 ReadOnlyPaths=/opt/homepage /etc/homepage
 # De knop "nu controleren" onder hw → homepage zelf maakt ook de kopie buiten de container.
 ReadWritePaths=-/mnt/homepage-backup
+# Beheer → Over & updates legt hier alleen een aanvraag neer; homepage-zelfupdate (root) voert ze uit.
+ReadWritePaths=-/var/lib/homepage-zelfupdate/aanvraag.d
 CapabilityBoundingSet=
 ProtectKernelTunables=true
 ProtectKernelModules=true

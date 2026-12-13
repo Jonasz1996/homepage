@@ -16,6 +16,7 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       netmap, nieuweservice, noodplan, npmroutes, oidc, outside, overzicht, planning, restoretest, search, securitycheck, ssh, timeline, upgrade, versie,
                       webpush, zabbix)
 from .routers import push
+from .routers import overupdates
 from .routers import bans as bans_router
 from .routers import sleutels as sleutels_router
 from .routers import certdomein as certdomein_router
@@ -149,6 +150,7 @@ app.include_router(statuspagina.router)
 app.include_router(klokweer.router)
 app.include_router(zoekmachine.router)
 app.include_router(apitokens_router.router)
+app.include_router(overupdates.router)
 
 
 @app.middleware("http")

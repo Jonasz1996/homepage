@@ -1,0 +1,10 @@
+[Unit]
+Description=homepage zelfupdate: wacht op een aanvraag van Beheer → Over & updates
+
+[Path]
+# De API legt de aanvraag (alleen een tag) hier neer; homepage-zelfupdate.service voert ze als root uit.
+PathExists=/var/lib/homepage-zelfupdate/aanvraag.d/aanvraag
+Unit=homepage-zelfupdate.service
+
+[Install]
+WantedBy=multi-user.target

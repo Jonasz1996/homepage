@@ -61,6 +61,17 @@ class Settings(BaseSettings):
     # Welke versie er draait (install.sh schrijft het): voor "wat is er nieuw" en homepage-terugzetten.
     version_file: Path = Path("/etc/homepage/versie")
     offsite_dir: Path = Path("/mnt/homepage-backup")
+    # Over & updates (plugin overupdates): waar releases gecontroleerd worden (owner/repo of https://github.com/owner/repo,
+    # leeg = de origin van de git-repository van de code zelf), de documentatie en een eventuele "Buy me a coffee"-link.
+    # Wat in het venster ingesteld wordt, gaat voor. Niets staat vast in de code.
+    release_repo: str = ""
+    docs_url: str = ""
+    koffie_url: str = ""
+    # De zelfupdate (homepage-zelfupdate, als root): de API legt een aanvraag in aanvraag.d, systemd
+    # (homepage-zelfupdate.path) start dan de update; status.json en log schrijft alleen root.
+    zelfupdate_dir: Path = Path("/var/lib/homepage-zelfupdate")
+    # "clusterforge" als deze installatie door ClusterForge bijgewerkt wordt (wordt ook herkend aan /etc/cf-homepage).
+    beheerd_door: str = ""
     # Waar de worker de API bereikt, om te merken dat die niet meer antwoordt.
     api_url: str = "http://127.0.0.1:8000"
     # De API kijkt elke minuut of de worker leeft (en stuurt dan zelf de meldingen naar de gsm). Uit in de tests.

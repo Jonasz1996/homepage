@@ -55,6 +55,9 @@ PLUGINS: dict[str, tuple[str, str, bool]] = {
                  "tekens), of hij geldig is, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum; "
                  "en alle externe diensten per app (inventaris van ClusterForge).",
                  True),
+    "overupdates": ("Over & updates", "Beheer → Over & updates: welke versie draait, nieuwe releases met hun notes, "
+                    "bijwerken met één knop (met back-up en automatisch terug bij een fout; niet op ClusterForge), de "
+                    "documentatie en een instelbare Buy me a coffee-link.", True),
 }
 
 

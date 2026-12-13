@@ -4,6 +4,16 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 284,
+    datum: '2026-12-13',
+    titel: 'Over & updates (plugin)',
+    items: [
+      'Beheer → Over & updates toont welke versie draait (versie, commit, kanaal, wanneer gebouwd) en de nieuwe releases van GitHub met hun release-notes. Welke repository, de documentatie en een Buy me a coffee-link stel je daar zelf in.',
+      'Bijwerken met één knop op een gewone installatie: eerst een kopie van /etc/homepage en van de database, dan de update, en wordt de homepage daarna niet gezond, dan gaat alles automatisch terug naar de vorige versie. Op een cluster van ClusterForge staat er "Beheerd door ClusterForge" en blijft bijwerken daar gebeuren.',
+    ],
+    instellen: ['Niets op ClusterForge. Op een gewone installatie verschijnt de knop na één keer bijwerken met het bootstrap-commando.'],
+  },
+  {
     nr: 283,
     datum: '2026-12-08',
     titel: 'Cloudservices per app (plugin API-sleutels en verbruik)',

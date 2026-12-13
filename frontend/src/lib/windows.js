@@ -39,6 +39,8 @@ export const WINDOWS = [
     load: () => import('./Opruimen.svelte') },
   { id: 'restoretest', menu: 'beheer', label: 'Hersteltest', hint: 'back-ups maandelijks echt terugzetten (PBS)',
     load: () => import('./RestoreTestWindow.svelte') },
+  { id: 'overupdates', menu: 'beheer', label: 'Over & updates', plugin: 'overupdates', hint: 'versie, nieuwe releases, bijwerken met één knop, documentatie',
+    load: () => import('./OverUpdates.svelte') },
 
   { id: 'security', menu: 'instellingen', label: 'Beveiliging', code: '⚿', hint: 'sessies, auditlog, wachtwoord, van buitenaf, Authentik, alleen-lezen accounts',
     load: () => import('./Security.svelte') },
@@ -123,6 +125,8 @@ const ALIASES = {
   edit: { id: 'service' },
   achtergrond: { id: 'weergave' },
   reset: { id: 'fabrieksreset' },
+  over: { id: 'overupdates' },
+  versie: { id: 'overupdates' },
   // Niet "opruimen": dat is het venster Tegels opruimen.
   'service-opruimen': { id: 'nieuweservice', tab: 'opruimen' },
 }
