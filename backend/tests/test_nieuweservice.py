@@ -924,7 +924,7 @@ async def test_checklist_rij(lab, authed):
     await authed.delete(f"/api/apis/{lab.apis['adguard']}")
     row = await _checklist(authed)
     assert row["state"] == "half"
-    assert any("README → Nieuwe service" in t for t in row["todo"])
+    assert any("handleiding → Nieuwe service" in t for t in row["todo"])
     assert any("LAN-DNS" in t for t in row["todo"])
     for kind in ("npm", "cloudflare", "proxmox"):
         await authed.delete(f"/api/apis/{lab.apis[kind]}")

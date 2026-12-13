@@ -26,7 +26,7 @@ def _anchors(text: str) -> set[str]:
 
 
 def test_readme_links():
-    for name in ("README.md", "docs/authentik.md", "docs/clusterforge.md", "docs/statuspagina.md",
+    for name in ("README.md", "README.nl.md", "docs/handleiding.md", "SECURITY.md", "CHANGELOG.md", "docs/authentik.md", "docs/clusterforge.md", "docs/statuspagina.md",
                  "docs/meldingen.md", "docs/backups.md", "docs/checks.md", "docs/integraties.md",
                  "docs/api.md", "docs/overstap-kuma.md"):
         path = ROOT / name
@@ -41,8 +41,12 @@ def test_readme_links():
             if anchor:
                 assert anchor in (anchors if dest == path else _anchors(dest.read_text(encoding="utf-8"))), \
                     f"{name}: geen kop voor #{anchor}"
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "## Inhoud" in readme[:3000] and "docs/authentik.md" in readme[:3000] and "docs/clusterforge.md" in readme[:3500]
-    assert "docs/statuspagina.md" in readme[:3500] and "docs/meldingen.md" in readme[:3500]
-    assert "docs/backups.md" in readme[:3500] and "docs/checks.md" in readme[:3800]
-    assert "docs/integraties.md" in readme[:4000]
+    readme = (ROOT / "docs" / "handleiding.md").read_text(encoding="utf-8")
+    assert "## Inhoud" in readme[:3000] and "(authentik.md)" in readme[:3000] and "(clusterforge.md)" in readme[:3500]
+    assert "(statuspagina.md)" in readme[:3500] and "(meldingen.md)" in readme[:3500]
+    assert "(backups.md)" in readme[:3500] and "(checks.md)" in readme[:3800]
+    assert "(integraties.md)" in readme[:4000]
+    # De publieke README (Engels) en de Nederlandse wijzen naar de handleiding, SECURITY.md en de privacy.
+    for name in ("README.md", "README.nl.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert "docs/handleiding.md" in text and "SECURITY.md" in text and "telemet" in text.lower()

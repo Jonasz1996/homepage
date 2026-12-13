@@ -696,7 +696,7 @@ def _keys(value: dict, d: dict) -> list[tuple]:
                          f"/etc/pve/priv/storage/{sid}.pw, gebruiker {s.get('username') or '?'}", "in je wachtwoordkluis"])
     rows += [["Root-wachtwoorden van nodes, PBS en OPNsense", "aanmelden", "niet in het dashboard", "in je wachtwoordkluis"],
              ["API-tokens en -sleutels van de tegels", "het dashboard leest er Proxmox, PBS, OPNsense, NPM … mee",
-              "versleuteld in de database van het dashboard (API-beheer)", "opnieuw maken: README, Fase 4"],
+              "versleuteld in de database van het dashboard (API-beheer)", "opnieuw maken: handleiding, Fase 4"],
              ["SSH-sleutel van het dashboard", "de terminal en de scans", "privé deel versleuteld in de database",
               "de publieke sleutel staat in authorized_keys op elke host"],
              ["Aanmelden op het dashboard", login, "—", "2FA-app op je gsm"]]

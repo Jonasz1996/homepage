@@ -407,7 +407,7 @@ class CloudflareDns(Integration):
     config_help: ClassVar[dict[str, str]] = {"zone": "je domein, bv. example.com",
                    "account": "optioneel: account-id (32 tekens), alleen nodig als je namen via een Cloudflare Tunnel lopen"}
     secret_help: ClassVar[dict[str, str]] = {"token": "API-token: Zone → Zone → Read en Zone → DNS → Edit voor dit domein, "
-                            "plus Account → Cloudflare Tunnel → Edit bij een tunnel (README)"}
+                            "plus Account → Cloudflare Tunnel → Edit bij een tunnel (handleiding)"}
 
     def __init__(self, url: str | None, config: dict, secrets: dict, client: httpx.AsyncClient):
         super().__init__(API, config, secrets, client)
