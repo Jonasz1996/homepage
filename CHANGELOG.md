@@ -57,6 +57,7 @@ lists below are what changed while preparing the public release.
 - The running version comes from the code on every node, also without `/etc/homepage/versie`.
 
 ### Security
+- `Strict-Transport-Security` (one year) from the dashboard itself, only on visits over https; turn HSTS off in NPM.
 - `Cross-Origin-Opener-Policy: same-origin`; no version in the `Server` header (nginx and uvicorn). Security headers
   are set only by the dashboard: don't add them again on the reverse proxy.
 - The API can refuse direct (non-proxy) access over plain http (`HOMEPAGE_ALLEEN_VIA_PROXY=1`); *Attention* warns

@@ -349,3 +349,21 @@ def test_geweigerd_met_uitleg(gate):
         assert "HOMEPAGE_LAN_NETS" in body
     else:
         assert status == 200
+
+
+def _hsts(port: int, proto: str | None) -> str | None:
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5, source_address=(NPM, 0))
+    try:
+        conn.request("GET", "/", headers={"X-Forwarded-Proto": proto} if proto else {})
+        r = conn.getresponse()
+        r.read()
+        return r.getheader("Strict-Transport-Security")
+    finally:
+        conn.close()
+
+
+def test_hsts_alleen_over_https(nginx):
+    """Security-bundel 13/12, aanvulling 3: HSTS van het dashboard zelf, alleen als het bezoek over https kwam."""
+    assert _hsts(nginx, "https") == "max-age=31536000"
+    assert _hsts(nginx, "http") is None
+    assert _hsts(nginx, None) is None
