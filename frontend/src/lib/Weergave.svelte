@@ -3,6 +3,7 @@
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
   import Modal from './Modal.svelte'
+  import TaalKeuze from './TaalKeuze.svelte'
   import { applyWall, shrink } from './wall.js'
   import { applyThema } from './thema.js'
 
@@ -141,7 +142,8 @@
 </script>
 
 <Modal title="weergave" {onclose}>
-  <h3 class="h">Achtergrond</h3>
+  <TaalKeuze />
+  <h3 class="h th">Achtergrond</h3>
   <p class="hint">Een eigen foto of afbeelding achter het dashboard, op elk toestel. Kies of de effecten van aiverslag
     (de radiale gloed, scanlijnen en zwevende punten) erboven komen of niet.</p>
 

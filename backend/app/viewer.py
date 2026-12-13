@@ -37,6 +37,9 @@ ALLOWED = [
     ("GET", re.compile(r"^/api/huisstijl(/logo/[0-9a-f]+)?$")),
     ("GET", re.compile(r"^/api/plugins$")),
     ("GET", re.compile(r"^/api/klokweer$")),
+    # Zijn eigen taal (niet de standaard van de installatie).
+    ("GET", re.compile(r"^/api/taal$")),
+    ("PUT", re.compile(r"^/api/taal$")),
     # Eigen favorieten (alleen tegels die hij toch al ziet).
     ("GET", re.compile(r"^/api/favorieten$")),
     ("PUT", re.compile(r"^/api/favorieten$")),

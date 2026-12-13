@@ -7,6 +7,7 @@
   import { plug } from './plugins.svelte.js'
   import { pwa } from './pwa.svelte.js'
   import Notifications from './Notifications.svelte'
+  import { t } from './i18n.js'
 
   // De titelbalk: Aandacht (wat nu mis is, het enige getal dat telt), Meldingen (gebeurtenissen) en drie menu's met
   // leesbare namen. Op de gsm staan de drie menu's samen achter ☰.
@@ -31,8 +32,8 @@
     const h = dash.health, c = dash.cron, u = dash.updates
     return {
       health: h.err + h.warn ? { n: h.err + h.warn, lv: h.err ? 'err' : 'warn' } : null,
-      cron: c.fout + c.gemist ? { n: c.fout + c.gemist, lv: c.fout ? 'err' : 'warn', title: `${c.fout} mislukt, ${c.gemist} niet gelopen` } : null,
-      updates: u.total ? { n: u.total, lv: u.security ? 'warn' : '', title: u.security ? `${u.security} beveiligingsupdates` : '' } : null,
+      cron: c.fout + c.gemist ? { n: c.fout + c.gemist, lv: c.fout ? 'err' : 'warn', title: t('top.cron.title', { fout: c.fout, gemist: c.gemist }) } : null,
+      updates: u.total ? { n: u.total, lv: u.security ? 'warn' : '', title: u.security ? t('top.updates.title', { n: u.security }) : '' } : null,
       network: netLevel ? { dot: netLevel } : null,
     }
   })
@@ -107,18 +108,18 @@
   {#each items(id) as w (w.id)}{@render entry(w)}{/each}
   {#if id === 'beheer'}
     <button class="it" role="menuitem" class:sel={dash.editing} onclick={toggleEdit}>
-      <span class="nm">{dash.editing ? '✓ Bewerken stoppen' : 'Dashboard bewerken'}</span><code>✎</code>
-      <small>tegels, groepen en pagina's; importeren, exporteren, versies</small>
+      <span class="nm">{dash.editing ? t('top.bewerken_stoppen') : t('top.bewerken')}</span><code>✎</code>
+      <small>{t('top.bewerken.hint')}</small>
     </button>
   {:else if id === 'instellingen'}
     <button class="it" role="menuitemcheckbox" onclick={toggleFx} aria-checked={dash.fx}>
-      <span class="nm">Effecten: {dash.fx ? 'aan' : 'uit'}</span>
-      <small>bewegende achtergrond, gloed, scanlijnen, vuur en bliksem</small>
+      <span class="nm">{t('top.effecten', { stand: t(dash.fx ? 'top.aan' : 'top.uit') })}</span>
+      <small>{t('top.effecten.hint')}</small>
     </button>
     {#if uitloggen}
-      <button class="it" role="menuitem" onclick={logout} title="Uitloggen">
-        <span class="nm">Uitloggen</span><code>⏻</code>
-        <small>deze sessie beëindigen</small>
+      <button class="it" role="menuitem" onclick={logout} title={t('top.uitloggen')}>
+        <span class="nm">{t('top.uitloggen')}</span><code>⏻</code>
+        <small>{t('top.uitloggen.hint')}</small>
       </button>
     {/if}
   {/if}
@@ -128,34 +129,34 @@
 <span class="clock">{clock}</span>
 {#if dash.viewer}
   <!-- Alleen-lezen account: geen Aandacht, meldingen of menu's, alleen uitloggen. -->
-  <span class="ro" title="Je ziet de tegels en hun status. Acties, terminal en instellingen zijn voor de beheerder.">alleen lezen</span>
-  {#if uitloggen}<button class="mini" onclick={logout}>uitloggen</button>{/if}
+  <span class="ro" title={t('top.alleen_lezen.title')}>{t('top.alleen_lezen')}</span>
+  {#if uitloggen}<button class="mini" onclick={logout}>{t('top.uitloggen_kort')}</button>{/if}
 {:else}
 {#if dash.where?.outside}
   <button class="mini buiten" onclick={() => dash.open('security', { tab: 'outside' })}
           title={zonder
-            ? `Je bent van buitenaf verbonden (${dash.where.why}), zonder login: terminal, updates, acties en downloads gaan niet, ook niet als ze op altijd staan. Thuis wel.`
-            : `Je bent van buitenaf verbonden (${dash.where.why}): terminal, updates, acties en downloads staan uit, tenzij je ze aanzet`}>buiten</button>
+            ? t('top.buiten.zonder', { why: dash.where.why })
+            : t('top.buiten.met', { why: dash.where.why })}>{t('top.buiten')}</button>
 {/if}
 <!-- Plugin App installeren: zolang de browser installeren aanbiedt en de app er nog niet is. -->
-{#if plug.pwa && pwa.prompt && !pwa.installed}<button class="mini" onclick={() => dash.open('app')} title="Het dashboard als app installeren">app</button>{/if}
+{#if plug.pwa && pwa.prompt && !pwa.installed}<button class="mini" onclick={() => dash.open('app')} title={t('top.app.title')}>{t('top.app')}</button>{/if}
 <button class="mini att" class:bad={dash.att.counts.err} class:warn={!dash.att.counts.err && att} onclick={() => dash.open('attention')}
-        title="Aandacht: alles wat nu mis is, en welke functies nog ingesteld moeten worden">!<span class="ml">Aandacht</span>{#if att}<b class="n">{att}</b>{/if}</button>
+        title={t('top.aandacht.title')}>!<span class="ml">{byId.attention.label}</span>{#if att}<b class="n">{att}</b>{/if}</button>
 <Notifications />
 {#each MENUS as m (m.id)}
   <button class="mini mbtn wide" class:on={open === m.id} onclick={(e) => toggle(e, m.id)} aria-haspopup="menu" aria-expanded={open === m.id}
           title="{m.label}: {m.hint}">{m.label} <span class="car">▾</span></button>
 {/each}
-<button class="mini mbtn burger" class:on={open === 'alles'} onclick={(e) => toggle(e, 'alles')} aria-label="Menu" aria-haspopup="menu"
+<button class="mini mbtn burger" class:on={open === 'alles'} onclick={(e) => toggle(e, 'alles')} aria-label={t('top.menu')} aria-haspopup="menu"
         aria-expanded={open === 'alles'}>☰</button>
 {#if dash.editing}
-  <button class="mini on" onclick={() => (dash.editing = false)} title="Bewerken stoppen">✓ klaar</button>
+  <button class="mini on" onclick={() => (dash.editing = false)} title={t('top.klaar.title')}>{t('top.klaar')}</button>
 {/if}
 {/if}
 
 {#if open}
   <div class="dd card" class:all={open === 'alles'} style:top="{place.top}px" style:right="{place.right}px" role="menu"
-       aria-label={open === 'alles' ? 'Menu' : MENUS.find((m) => m.id === open)?.label}>
+       aria-label={open === 'alles' ? t('top.menu') : MENUS.find((m) => m.id === open)?.label}>
     {#if open === 'alles'}
       {#each MENUS as m (m.id)}
         <span class="sec">{m.label}</span>

@@ -72,6 +72,8 @@ class Settings(BaseSettings):
     zelfupdate_dir: Path = Path("/var/lib/homepage-zelfupdate")
     # "clusterforge" als deze installatie door ClusterForge bijgewerkt wordt (wordt ook herkend aan /etc/cf-homepage).
     beheerd_door: str = ""
+    # Standaardtaal van deze installatie (en, nl, ...: de bestanden in frontend/src/lib/i18n). Weergave → Taal gaat voor.
+    taal: str = "en"
     # Waar de worker de API bereikt, om te merken dat die niet meer antwoordt.
     api_url: str = "http://127.0.0.1:8000"
     # De API kijkt elke minuut of de worker leeft (en stuurt dan zelf de meldingen naar de gsm). Uit in de tests.
