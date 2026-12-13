@@ -19,6 +19,9 @@ Each release on GitHub copies its section from this file as release notes; the d
 - Multilingual interface (English and Dutch) with translation files, a language per user and a default per
   installation.
 - Public README, Dutch README, SECURITY.md, issue templates and this changelog.
+- Docker Compose installation with images on GHCR (`homepage` and `homepage-web`, amd64 and arm64), a one-line
+  installer (`deploy/docker/install.sh`) and a workflow that publishes images for `main` and every `v*` tag. About &
+  updates shows the `docker compose pull` command on Docker installations.
 
 ### Changed
 - No personal domains, IP addresses or homelab defaults in the code; examples use `example.com`. The ntfy server, the

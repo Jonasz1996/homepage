@@ -4,6 +4,15 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 287,
+    datum: '2026-12-13',
+    titel: 'Installeren met Docker',
+    items: [
+      'Nieuw: installeren met Docker Compose, met images op GHCR (amd64 en arm64) en een installscript van één regel dat een .env met een willekeurig databasewachtwoord maakt.',
+      'Over & updates herkent een Docker-installatie en toont daar het commando docker compose pull && docker compose up -d in plaats van de knop.',
+    ],
+  },
+  {
     nr: 286,
     datum: '2026-12-13',
     titel: 'Geen eigen adressen meer in de code',

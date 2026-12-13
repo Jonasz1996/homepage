@@ -69,6 +69,7 @@
   const st = $derived(upd?.status || d?.zelfupdate?.status)
   const zu = $derived(d?.zelfupdate)
   const cf = $derived(d?.versie?.beheerd_door === 'clusterforge')
+  const docker = $derived(d?.versie?.beheerd_door === 'docker')
   // De stappen voor ClusterForge: de nieuwste nieuwe release (anders de nieuwste), en de branch waar ze van komt.
   const cfRel = $derived(d ? (d.releases.find((r) => r.nieuwer) || d.laatste) : null)
   const cfTag = $derived(cfRel?.tag || '')
@@ -121,6 +122,15 @@
         </div>
       {/if}
 
+      {#if docker}
+        <div class="cf dk">
+          <b>{t('over.docker_titel')}</b>
+          <p class="small">{t('over.docker_uitleg')}</p>
+          <CopyCmd cmd="docker compose pull && docker compose up -d" />
+          <p class="hint small">{t('over.docker_vast', { tag: d.laatste?.tag || 'v1.2.3' })}</p>
+        </div>
+      {/if}
+
       {#if st && (upd || st.toestand === 'bezig' || (st.eind && Date.now() - new Date(st.eind) < 86400000))}
         <div class="upd" class:fout={st.toestand === 'mislukt'} class:terug={st.toestand === 'teruggezet'} class:klaar={st.toestand === 'klaar'}>
           <b>{t('over.zelfupdate', { tag: st.tag })}</b>
@@ -164,7 +174,7 @@
         </div>
       {/each}
 
-      {#if d.update_beschikbaar && !zu?.kan && zu?.reden !== 'clusterforge'}
+      {#if d.update_beschikbaar && !zu?.kan && zu?.reden !== 'clusterforge' && zu?.reden !== 'docker'}
         <p class="hint small">{t('over.kan_niet', { reden: zu?.reden === 'geen_rechten' ? t('over.geen_rechten') : '' })}</p>
         <CopyCmd cmd="KANAAL=stabiel bash /opt/homepage/deploy/bootstrap.sh" />
       {/if}
@@ -229,6 +239,7 @@
   .links { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 13px }
   .koffie { opacity: .75; font-size: 12px; margin: 0 0 12px }
   .cf { border-color: var(--warn, #d29922) }
+  .cf.dk { border-color: var(--line-2) }
   .stappen { margin: 6px 0 0; padding-left: 20px }
   .stappen li { margin: 3px 0 }
   .row { margin-top: 8px }
