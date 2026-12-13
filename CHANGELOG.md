@@ -24,6 +24,8 @@ Each release on GitHub copies its section from this file as release notes; the d
   updates shows the `docker compose pull` command on Docker installations.
 - Demo data (`python -m app.demo`) and `e2e/demo/run.sh`, which makes the README screenshots and the demo GIF from it.
 - The start screen (greeting, date, status line, search, notifications, page buttons) is translated.
+- Documentation site in English and Dutch (`website/`, MkDocs): installation, configuration, backup, updating and
+  FAQ, with a GitHub Pages workflow that publishes it once Pages is switched on.
 
 ### Changed
 - No personal domains, IP addresses or homelab defaults in the code; examples use `example.com`. The ntfy server, the

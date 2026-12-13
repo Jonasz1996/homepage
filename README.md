@@ -85,7 +85,8 @@ one file: copy `frontend/src/lib/i18n/en.json` to `<code>.json` and translate it
   [Authentik](docs/authentik.md), [backups](docs/backups.md), [status page](docs/statuspagina.md),
   [public endpoints and API tokens](docs/api.md), [importing](docs/importeren.md),
   [ClusterForge](docs/clusterforge.md).
-- English documentation is being written alongside the translation of the app.
+- Documentation site in English and Dutch (installation, configuration, backup, updating, FAQ): source in
+  [`website/`](website/), built with MkDocs and published on GitHub Pages by `.github/workflows/docs.yml`.
 
 ## Demo data
 

@@ -1,0 +1,66 @@
+# Documentation site (GitHub Pages), English and Dutch (page.md + page.nl.md). Locally:
+#   pip install -r website/requirements.txt && cp docs/screenshots/dashboard.png website/assets/ && mkdocs serve
+site_name: homepage
+site_description: Self-hosted homelab dashboard
+repo_url: https://github.com/Jonasz1996/homepage
+edit_uri: edit/main/website/
+docs_dir: website
+site_dir: site
+strict: true
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: material
+  palette:
+    scheme: slate
+    primary: black
+    accent: green
+  font: false
+  features:
+    - navigation.sections
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: nl
+          name: Nederlands
+          build: true
+          site_description: Self-hosted homelab-dashboard
+          nav_translations:
+            Home: Start
+            Installation: Installatie
+            Configuration: Configuratie
+            Backup: Back-up
+            Updating: Bijwerken
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Installation: install.md
+  - Configuration: configuration.md
+  - Backup: backup.md
+  - Updating: updating.md
+  - FAQ: faq.md
+
+extra:
+  generator: false
