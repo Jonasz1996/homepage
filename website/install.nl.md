@@ -57,6 +57,10 @@ buitenaf blijven terminal, updates, acties en downloads dicht zonder volledige l
   `Server: openresty` verberg je met `more_clear_headers Server;` onder *Advanced*.
 - **Aanmelden met Authentik.** Vul *Basis-URL* in bij *Beveiliging → Authentik* met het adres dat je opent
   (`https://homepage.example.com`), of zet `HOMEPAGE_PUBLIC_URL`; dan is de redirect-URI altijd https.
+- **Een eigen `location /` in NPM.** Een eigen `location /` onder *Advanced* vervangt de proxy-headers van NPM. Zet
+  er `proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;` in, anders toont elke sessie het adres van NPM (Aandacht meldt het).
+  `HOMEPAGE_NPM_IP` mag meer adressen bevatten voor een NPM-paar (`192.0.2.5,192.0.2.6`).
 - **Meer proxy's** (een load balancer, een tweede NPM): zet ze in `HOMEPAGE_TRUSTED_PROXIES` (IP's of netwerken,
   met komma's), zodat sessies en het auditlog het adres van de bezoeker tonen en niet dat van de proxy.
 

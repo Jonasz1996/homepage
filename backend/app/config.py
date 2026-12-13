@@ -57,6 +57,14 @@ class Settings(BaseSettings):
     # Het adres van het dashboard zoals de browser het ziet (https://dashboard.example.com), voor de redirect-URI van
     # Authentik als de proxy het schema niet meegeeft. Leeg = afleiden uit het verzoek.
     public_url: str = ""
+    # Security-bundel 13/12: alleen verzoeken van loopback en de vertrouwde proxy's (HOMEPAGE_NPM_IP,
+    # HOMEPAGE_TRUSTED_PROXIES) door de API; van elders alleen /api/healthz, /api/ping, push en webhooks. Voor een API
+    # die zelf op het netwerk luistert (ClusterForge); de nginx van install.sh doet dit al (HOMEPAGE_LAN_OPEN=0).
+    alleen_via_proxy: bool = False
+    # Uitrolbug 13/12: het slot van de checks van ClusterForge (homepage-ctl.sh worker) en of de API een verweesd slot
+    # mag vrijgeven (app/werkerslot.py).
+    worker_slot_key: int = 7316222
+    worker_slot_vrijgeven: bool = True
     # Wat nginx rechtstreeks toelaat (install.sh schrijft het): alleen NPM, of het hele LAN (HOMEPAGE_LAN_OPEN=1).
     nginx_file: Path = Path("/etc/homepage/nginx")
     # Elke 5 minuten het publieke IP opvragen bij Cloudflare (1.1.1.1), melding als het verandert.
@@ -71,6 +79,8 @@ class Settings(BaseSettings):
     # leeg = de origin van de git-repository van de code zelf), de documentatie en een eventuele "Buy me a coffee"-link.
     # Wat in het venster ingesteld wordt, gaat voor. Niets staat vast in de code.
     release_repo: str = ""
+    # Security-bundel 13/12: Contact in /.well-known/security.txt (mailto:… of https://…); leeg = de repository.
+    security_contact: str = ""
     docs_url: str = ""
     koffie_url: str = ""
     # De zelfupdate (homepage-zelfupdate, als root): de API legt een aanvraag in aanvraag.d, systemd

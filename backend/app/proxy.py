@@ -52,7 +52,8 @@ def trusted_networks() -> list:
     if _cache and _cache[0] == key:
         return _cache[1]
     nets = []
-    for raw in [*LOOPBACK, s.npm_ip, *s.trusted_proxies.split(",")]:
+    # HOMEPAGE_NPM_IP mag ook een lijst zijn (een NPM-paar met failover: "192.168.1.5,192.168.1.6" of een netwerk).
+    for raw in [*LOOPBACK, *s.npm_ip.split(","), *s.trusted_proxies.split(",")]:
         raw = raw.strip()
         if not raw:
             continue
@@ -101,6 +102,56 @@ def untrusted_hint() -> dict | None:
     return dict(h) if h and time.time() - h["at"] < HINT_TTL else None
 
 
+# Altijd rechtstreeks, ook met HOMEPAGE_ALLEEN_VIA_PROXY: monitoring (Zabbix, ClusterForge), push-monitors, webhooks.
+OPEN_PATHS = ("/api/healthz", "/api/ping")
+OPEN_PREFIXES = ("/api/push/", "/api/hooks/")
+DENIED = (b"Rechtstreeks op dit adres werkt het dashboard niet (geen TLS). Open het via je reverse proxy (https).\n"
+          b"Direct access is disabled (no TLS). Open the dashboard through your reverse proxy (https).\n")
+# {"proxy": ip, "at": epoch}: het laatste verzoek van een vertrouwde proxy die het adres van de bezoeker niet meegaf.
+last_no_xff: dict | None = None
+# {"peer": ip, "path": pad, "at": epoch}: het laatste verzoek dat rechtstreeks (zonder proxy) binnenkwam.
+last_direct: dict | None = None
+
+
+def _direct(scope) -> bool:
+    """Kwam dit verzoek rechtstreeks, niet via loopback of een vertrouwde proxy, en niet van deze machine zelf?"""
+    peer = scope["client"][0]
+    ip = _ip(peer)
+    if ip is None or is_trusted(ip):
+        return False
+    server = (scope.get("server") or (None,))[0]
+    return not (server and _ip(server) == ip)
+
+
+def _open_path(path: str) -> bool:
+    return path in OPEN_PATHS or path.startswith(OPEN_PREFIXES)
+
+
+def guard_on() -> bool:
+    """Alleen aan met minstens één proxy naast loopback: anders zou niemand er nog bij kunnen."""
+    s = get_settings()
+    return bool(s.alleen_via_proxy) and len(trusted_networks()) > len(LOOPBACK)
+
+
+def no_xff_hint() -> dict | None:
+    h = last_no_xff
+    return dict(h) if h and time.time() - h["at"] < HINT_TTL else None
+
+
+def _note_no_xff(peer: str | None, real: str | None) -> None:
+    """Uitrolbug 13/12: een NPM-host met een eigen `location /` onder Advanced zet geen X-Forwarded-For/X-Real-IP;
+    dan blijft het adres van NPM zelf staan, ook al is NPM vertrouwd."""
+    global last_no_xff
+    ip = _ip(peer)
+    if real is None and ip is not None and not ip.is_loopback and is_trusted(ip):
+        last_no_xff = {"proxy": str(ip), "at": time.time()}
+
+
+def direct_hint() -> dict | None:
+    h = last_direct
+    return dict(h) if h and time.time() - h["at"] < HINT_TTL else None
+
+
 class ProxyMiddleware:
     """ASGI: zet scope["client"] op de bezoeker als het verzoek van een vertrouwde proxy kwam (zie boven)."""
 
@@ -108,9 +159,27 @@ class ProxyMiddleware:
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        global last_direct
+        if (scope["type"] in ("http", "websocket") and scope.get("client") and not _open_path(scope.get("path", ""))
+                and _direct(scope)):
+            if guard_on():
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1008})
+                    return
+                await send({"type": "http.response.start", "status": 403,
+                            "headers": [(b"content-type", b"text/plain; charset=utf-8")]})
+                await send({"type": "http.response.body", "body": DENIED})
+                return
+            # Zonder X-Forwarded-For kwam het niet via een proxy: een toestel dat het dashboard over gewone http
+            # opent. Met een proxy ingesteld is dat het lek uit de pentest (VIP zonder TLS): Aandacht meldt het.
+            names = {k.lower() for k, _ in scope.get("headers") or []}
+            if len(trusted_networks()) > len(LOOPBACK) and b"x-forwarded-for" not in names and b"x-real-ip" not in names:
+                last_direct = {"peer": scope["client"][0], "path": scope.get("path", "")[:80], "at": time.time()}
         if scope["type"] in ("http", "websocket") and scope.get("client"):
             headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []
                        if k.lower() in (b"x-forwarded-for", b"x-real-ip")}
+            if not _open_path(scope.get("path", "")):
+                _note_no_xff(scope["client"][0], real_client(scope["client"][0], headers) if headers else None)
             if headers:
                 peer, port = scope["client"][0], scope["client"][1]
                 real = real_client(peer, headers)

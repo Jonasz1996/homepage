@@ -1318,6 +1318,18 @@ volgende update overschrijft dat bestand weer).
 header. NPM geeft hem op een host zonder forward-auth ook van de bezoeker door, dus het dashboard gebruikt hem
 alleen voor de veiligheidscheck "slot voor het dashboard".
 
+### Echt IP van de bezoeker achter NPM
+
+Het dashboard neemt het adres van de bezoeker over van de proxy's in `HOMEPAGE_NPM_IP` (een lijst mag, bv. een
+NPM-paar met failover: `192.168.1.5,192.168.1.6`) en `HOMEPAGE_TRUSTED_PROXIES`. Onder ClusterForge hoort
+`HOMEPAGE_NPM_IP` in de homepage.env van de template (`/opt/cf-homepage/files/.cf/homepage.env` op elke node), niet in
+de specificatie. Heeft de proxy host in NPM een eigen `location /` onder *Advanced*, dan zet NPM daar zijn eigen
+proxy-headers niet meer: voeg `proxy_set_header X-Real-IP $remote_addr;`,
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` en `proxy_set_header X-Forwarded-Proto $scheme;` toe.
+Anders toont elke sessie en elke regel in het auditlog het adres van NPM; Aandacht meldt dat. Met
+`HOMEPAGE_ALLEEN_VIA_PROXY=1` antwoordt de API rechtstreeks (zonder proxy, dus zonder TLS) alleen nog op
+`/api/healthz`, `/api/ping`, push en webhooks.
+
 ### Beveiligingsheaders
 
 De nginx van het dashboard zet de beveiligingsheaders zelf (`deploy/nginx-headers.conf`): `Content-Security-Policy`,

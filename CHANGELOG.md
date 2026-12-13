@@ -51,11 +51,19 @@ lists below are what changed while preparing the public release.
 - A tile that is down while its API reports healthy shows both, each with its source.
 - *What's new* no longer comes back after a reload or a language switch.
 - More of the dashboard follows the language (tiles, greeting line, connection banners, *What's new*).
+- A worker slot held by an idle database session with no worker alive is released (ClusterForge); *Attention* and
+  `/api/healthz` say when the worker waits for it.
+- *Attention* warns when the reverse proxy does not pass the visitor's address; `HOMEPAGE_NPM_IP` accepts a list.
 - The running version comes from the code on every node, also without `/etc/homepage/versie`.
 
 ### Security
 - `Cross-Origin-Opener-Policy: same-origin`; no version in the `Server` header (nginx and uvicorn). Security headers
   are set only by the dashboard: don't add them again on the reverse proxy.
+- The API can refuse direct (non-proxy) access over plain http (`HOMEPAGE_ALLEEN_VIA_PROXY=1`); *Attention* warns
+  when the dashboard is opened directly without TLS while a proxy is configured.
+- `/.well-known/security.txt` (RFC 9116) with the repository's private advisory form or `HOMEPAGE_SECURITY_CONTACT`.
+- Syslog over TCP closes connections from senders outside `HOMEPAGE_SYSLOG_ALLOW` immediately (they used to stay
+  open), and accepts at most 512 at a time.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
