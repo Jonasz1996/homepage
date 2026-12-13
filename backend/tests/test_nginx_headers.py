@@ -55,3 +55,11 @@ def test_de_controle_vangt_een_vergeten_snippet():
     assert broken != CONF
     bad = [h for h, b in _locations(broken) if "add_header" in b and SNIPPET not in b]
     assert bad == ["/assets/"]
+
+
+def test_coop_en_geen_versie_in_server():
+    """Testronde 13/12 nr. 10: COOP erbij, geen nginx-versie, uvicorn zonder eigen Server-header."""
+    assert "add_header Cross-Origin-Opener-Policy same-origin always;" in HEADERS
+    assert "server_tokens off;" in HEADERS
+    for f in ("deploy/homepage-api.service", "deploy/docker/app-entrypoint.sh"):
+        assert "--no-server-header" in (ROOT / f).read_text(encoding="utf-8"), f

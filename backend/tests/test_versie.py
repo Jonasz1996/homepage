@@ -30,3 +30,35 @@ async def test_versie_en_gezien(authed, tmp_path, monkeypatch):
 async def test_ping_zonder_login(client):
     assert (await client.get("/api/ping")).json() == {"ok": True}
     assert (await client.get("/api/version")).status_code == 401
+
+
+def _git(tmp_path, sha):
+    g = tmp_path / "git"
+    (g / "refs" / "heads").mkdir(parents=True)
+    (g / "HEAD").write_text("ref: refs/heads/main\n")
+    (g / "refs" / "heads" / "main").write_text(sha + "\n")
+    return g
+
+
+def test_versie_zonder_bestand_uit_de_code(tmp_path, monkeypatch):
+    """Testronde 13/12 nr. 9: onder ClusterForge staat /etc/homepage/versie alleen op één node."""
+    from app.config import get_settings
+    from app.routers import overupdates, versie
+    monkeypatch.setattr(get_settings(), "version_file", tmp_path / "bestaat-niet")
+    monkeypatch.setattr(overupdates, "_git_dir", lambda: _git(tmp_path, "a" * 40))
+    v = versie.installed()
+    assert v["versie"] == "aaaaaaa" and v["commit"] == "a" * 40
+
+
+def test_versiebestand_oud_dan_wint_de_code(tmp_path, monkeypatch):
+    from app.config import get_settings
+    from app.routers import overupdates, versie
+    f = tmp_path / "versie"
+    f.write_text("versie=v0.9.0\ncommit=" + "b" * 40 + "\nkanaal=main\ndatum=2026-12-01\n")
+    monkeypatch.setattr(get_settings(), "version_file", f)
+    monkeypatch.setattr(overupdates, "_git_dir", lambda: _git(tmp_path, "c" * 40))
+    v = versie.installed()
+    assert v["commit"] == "c" * 40 and v["versie"] == "ccccccc" and v["kanaal"] == "main"
+    # Zelfde commit: het versienummer uit het bestand blijft.
+    monkeypatch.setattr(overupdates, "_git_dir", lambda: _git(tmp_path / "x", "b" * 40))
+    assert versie.installed()["versie"] == "v0.9.0"

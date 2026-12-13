@@ -13,7 +13,10 @@ Tegels per node en een groep per cluster maakt en onderhoudt app/clusterforge_sy
 deel van het dashboard).
 """
 
+import asyncio
+import hashlib
 import re
+import time
 from typing import Any, ClassVar
 from urllib.parse import quote, urlsplit
 
@@ -29,6 +32,40 @@ DB_LEVEL = {"ok": "ok", "degraded": "warn", "down": "err"}
 # SOC: normaal en waakzaam zijn in orde, verhoogd en kritiek niet.
 SOC_LEVEL = {"normaal": "ok", "waakzaam": None, "verhoogd": "warn", "kritiek": "err"}
 INCIDENT_LEVEL = {"critical": "err", "high": "err", "low": "warn"}
+
+
+# --- bundelen, cachen en spreiden ------------------------------------------------------
+# Na een herstart vragen ~20 tegels tegelijk ClusterForge op met hetzelfde token, en dan geeft ClusterForge HTTP 429.
+# Daarom gaan alle GET's per (adres, token) door één gedeelde laag:
+# - dezelfde vraag die al onderweg is wacht op dat antwoord (bundelen);
+# - een antwoord blijft CACHE_TTL s goed (ClusterForge rekent toch hoogstens elke 15 s opnieuw uit);
+# - hoogstens MAX_PARALLEL vragen tegelijk (spreiden);
+# - bij HTTP 429 wachten alle vragen met dat token Retry-After af (hoogstens MAX_WAIT s) en volgt één nieuwe poging;
+#   lukt het dan nog niet, dan het laatste goede antwoord (hoogstens STALE_TTL s oud) in plaats van een rode tegel.
+CACHE_TTL = 10.0
+STALE_TTL = 600.0
+MAX_PARALLEL = 3
+MAX_WAIT = 15.0
+DEFAULT_RETRY = 5.0
+_cache: dict[tuple, tuple[float, Any]] = {}
+_inflight: dict[tuple, asyncio.Future] = {}
+_limits: dict[tuple, asyncio.Semaphore] = {}
+_backoff: dict[tuple, float] = {}
+
+
+def clear_cache() -> None:
+    """Voor tests en na een wijziging van de instellingen."""
+    _cache.clear()
+    _inflight.clear()
+    _limits.clear()
+    _backoff.clear()
+
+
+def _retry_after(value: str | None) -> float:
+    try:
+        return max(0.0, min(float(value or DEFAULT_RETRY), MAX_WAIT))
+    except ValueError:
+        return DEFAULT_RETRY
 
 
 def _true(v: Any) -> bool:
@@ -93,6 +130,32 @@ def _empty_value(v: Any, label: str = "") -> bool:
     return v == 0 and not isinstance(v, bool) and "node" in label.lower()
 
 
+# Een "versie" die geen versie is (een bouw zonder git, een ontwikkelbouw): weg, dat zegt niets.
+_NO_VERSION = {"local", "dev", "develop", "unknown", "onbekend", "none", "null", "0.0.0", "(devel)"}
+_VERSION_WORDS = ("versie", "version")
+_NODE_WORDS = ("nodes",)
+
+
+def _is_kind(f: dict, words: tuple[str, ...]) -> bool:
+    k, label = str(f.get("key") or "").lower(), str(f.get("label") or "").lower()
+    return any(w in (k, label) or k.startswith(w + "_") for w in words)
+
+
+def _placeholder_version(f: dict) -> bool:
+    return _is_kind(f, _VERSION_WORDS) and str(f.get("value") or "").strip().lower() in _NO_VERSION
+
+
+def app_cluster_ref(t: dict) -> str | None:
+    """Het cluster waarop een app draait, als ClusterForge het meegeeft (slug, id of {slug, id})."""
+    for k in ("cluster_slug", "cluster", "cluster_id"):
+        v = t.get(k)
+        if isinstance(v, dict):
+            v = v.get("slug") or v.get("id")
+        if v:
+            return str(v)
+    return None
+
+
 def score_text(c: dict) -> str:
     if c.get("score") is None:
         return "—"
@@ -138,7 +201,11 @@ class ClusterForge(Integration):
     async def call_auth(self) -> dict:
         return {"headers": self.headers()}
 
+    _retry_header: str | None = None
+
     def _error_detail(self, r) -> str | None:
+        if r.status_code == 429:
+            self._retry_header = r.headers.get("retry-after")
         # ClusterForge geeft {"code": ..., "message": ...}: die zin zegt meer dan alleen de HTTP-status.
         try:
             msg = (r.json() or {}).get("message")
@@ -148,6 +215,67 @@ class ClusterForge(Integration):
 
     async def get(self, path: str) -> Any:
         return await self.request("GET", PREFIX + path, headers=self.headers())
+
+    def _who(self) -> tuple:
+        token = str(self.secrets.get("token") or "")
+        return (self.base, hashlib.sha256(token.encode()).hexdigest()[:16])
+
+    async def request(self, method: str, path: str, **kw) -> Any:
+        if method.upper() != "GET" or kw.get("params") or kw.get("json") is not None:
+            return await super().request(method, path, **kw)
+        who = self._who()
+        key = (*who, path)
+        hit = _cache.get(key)
+        if hit and time.monotonic() - hit[0] < CACHE_TTL:
+            return hit[1]
+        if key in _inflight:
+            return await asyncio.shield(_inflight[key])
+        fut: asyncio.Future = asyncio.get_running_loop().create_future()
+        _inflight[key] = fut
+        try:
+            data = await self._limited(who, key, method, path, **kw)
+        except BaseException as e:
+            if not fut.done():
+                fut.set_exception(e)
+                fut.exception()  # geen "never retrieved" als niemand meewachtte
+            raise
+        else:
+            if not fut.done():
+                fut.set_result(data)
+            return data
+        finally:
+            _inflight.pop(key, None)
+
+    async def _limited(self, who: tuple, key: tuple, method: str, path: str, **kw) -> Any:
+        sem = _limits.setdefault(who, asyncio.Semaphore(MAX_PARALLEL))
+        for attempt in (1, 2):
+            async with sem:
+                wait = _backoff.get(who, 0) - time.monotonic()
+                if wait > 0:
+                    await asyncio.sleep(min(wait, MAX_WAIT))
+                try:
+                    data = await super().request(method, path, **kw)
+                except IntegrationError as e:
+                    if e.status != 429:
+                        raise
+                    _backoff[who] = time.monotonic() + getattr(e, "retry_after", DEFAULT_RETRY)
+                    stale = _cache.get(key)
+                    if attempt == 2:
+                        if stale and time.monotonic() - stale[0] < STALE_TTL:
+                            return stale[1]
+                        raise
+                    continue
+            _cache[key] = (time.monotonic(), data)
+            return data
+        raise IntegrationError("ClusterForge: te veel aanvragen", status=429)  # pragma: no cover
+
+    async def _send(self, method: str, path: str, **kw):
+        try:
+            return await super()._send(method, path, **kw)
+        except IntegrationError as e:
+            if e.status == 429:
+                e.retry_after = _retry_after(self._retry_header)
+            raise
 
     @property
     def cluster_key(self) -> str:
@@ -165,11 +293,18 @@ class ClusterForge(Integration):
         return data
 
     @staticmethod
-    def app_fields(t: dict) -> list[dict]:
-        # Een veld zonder inhoud (bv. "Nodes 0/0" bij een tegel via NPM) zegt niets: weg.
-        out = [field(str(f.get("label"))[:30], app_value(f.get("value"), f.get("format")),
-                     APP_LEVEL.get(f.get("level") or "ok")) for f in t.get("fields") or []
-               if not _empty_value(f.get("value"), str(f.get("label") or f.get("key") or ""))]
+    def app_fields(t: dict, cluster: dict | None = None) -> list[dict]:
+        """De velden van een app. Een veld zonder inhoud (bv. "Nodes 0/0" bij een tegel via NPM) of een versie als
+        "local" zegt niets: weg. Draait de app op een cluster (cluster), dan komt "nodes" uit dat cluster: het app-veld
+        telde soms alleen de node waarop ClusterForge de app vond ("1/1" op een cluster van 3)."""
+        out = []
+        for f in t.get("fields") or []:
+            if _empty_value(f.get("value"), str(f.get("label") or f.get("key") or "")) or _placeholder_version(f):
+                continue
+            value, level = app_value(f.get("value"), f.get("format")), APP_LEVEL.get(f.get("level") or "ok")
+            if cluster and _is_kind(f, _NODE_WORDS) and cluster.get("nodes"):
+                value, level = cluster["nodes"], "err" if cluster.get("nodes_down") else "ok"
+            out.append(field(str(f.get("label"))[:30], value, level))
         return out[:8] or [field("status", t.get("status_label"), APP_LEVEL.get(t.get("status")))]
 
     def app_detail(self, t: dict) -> dict:
@@ -361,7 +496,14 @@ class ClusterForge(Integration):
 
     async def summary(self) -> list[dict]:
         if self.app_key:
-            fields = self.app_fields(await self.app())
+            t = await self.app()
+            cl = None
+            if (ref := app_cluster_ref(t)) and any(_is_kind(f, _NODE_WORDS) for f in t.get("fields") or []):
+                try:
+                    cl = await self.cluster(ref)
+                except IntegrationError:
+                    cl = None  # een token voor één app mag het cluster soms niet zien: dan het veld van de app
+            fields = self.app_fields(t, cl)
             # Meer tegels van dezelfde app (monitoring/clusterforge.py): de cijfers staan op de eerste, hier alleen de status.
             return fields[:1] if self.config.get("cf_zelfde") else fields
         if self.node_key:

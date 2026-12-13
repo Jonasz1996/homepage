@@ -193,7 +193,9 @@
       if (!seen && version.nieuw_account) return markNews()
       const { CHANGELOG } = await import('./changelog.js')
       const fresh = CHANGELOG.filter((c) => c.nr > seen)
-      if (fresh.length && !dash.modal) dash.open('news', { entries: fresh, version })
+      // Testronde 13/12 nr. 7: meteen als gezien onthouden zodra het venster opengaat. Een ander venster erboven
+      // (bv. Weergave → Taal) of herladen sloot het vroeger zonder "Gezien", en dan kwam het telkens terug.
+      if (fresh.length && !dash.modal && dash.open('news', { entries: fresh, version })) markNews()
     } catch { /* oudere backend zonder /version: niets tonen */ }
   }
   function markNews() {
@@ -246,7 +248,7 @@
 <svelte:window onkeydown={keydown} />
 
 <!-- Ronde 26 nr. 8: bij de eerste Tab zichtbaar; slaat de kopbalk (zoeken, klok, aandacht, tabbladen) over. -->
-<a class="skip" href="#inhoud" onclick={(e) => { e.preventDefault(); document.getElementById('inhoud')?.focus() }}>Naar de inhoud</a>
+<a class="skip" href="#inhoud" onclick={(e) => { e.preventDefault(); document.getElementById('inhoud')?.focus() }}>{t('dash.naar_inhoud')}</a>
 <main class="wrap" ondragend={endDrag}>
   <Card title="homepage" glow class="top">
     {#snippet right()}<Topbar {clock} uitloggen={!zonder || sessie} zonder={zonder && !sessie} onlogout={logout} />{/snippet}
@@ -256,7 +258,7 @@
         <p class="hint">
           {date}
           {#if zonder && !dash.viewer}{' · '}<button class="zl" onclick={() => dash.open('security', { tab: 'outside' })}
-            title="Op je LAN kan je alles zonder {sessie ? '2FA-code' : 'login'}. Van buitenaf staan terminal, updates, acties en downloads uit. Aanpassen: ⚿ → van buitenaf.">op het LAN zonder login · van buitenaf: uit</button>{/if}
+            title={t('dash.zonder_login.title', { wat: t(sessie ? 'dash.wat.2fa' : 'dash.wat.login') })}>{t('dash.zonder_login')}</button>{/if}
           {#if summary.up + summary.down > 0}
             {' · '}<span class="ok">{t('dash.up', { n: summary.up })}</span>{#if summary.down}{' · '}<button class="down" onclick={() => (dash.problemsOnly = true)}
               title={t('dash.down.title')}>{t('dash.down', { n: summary.down })}</button>{/if}{#if summary.maint}{' · '}<span class="maint">{t('dash.onderhoud', { n: summary.maint })}</span>{/if}{#if summary.paused}{' · '}<span class="maint">{t('dash.gepauzeerd', { n: summary.paused })}</span>{/if}
@@ -280,25 +282,25 @@
         <!-- Zwevend onder het zoekveld: de tegels verschuiven niet als het verschijnt of verdwijnt.
              mousedown: anders verliest het zoekveld de focus en verdwijnt de rij vóór de klik. -->
         <div class="recent" role="group" aria-label="recente zoekopdrachten">
-          <span class="lbl">recent</span>
+          <span class="lbl">{t('dash.recent')}</span>
           {#each recent as r (r)}<button class="mini" onmousedown={(e) => e.preventDefault()} onclick={() => (query = r)}>{r}</button>{/each}
-          <button class="mini wis" title="Recente zoekopdrachten wissen" onmousedown={(e) => e.preventDefault()} onclick={() => (recent = clearRecent())}>wis</button>
+          <button class="mini wis" title={t('dash.recent_wissen')} onmousedown={(e) => e.preventDefault()} onclick={() => (recent = clearRecent())}>{t('dash.wis')}</button>
         </div>
       {/if}</div>{#if plug.webzoek}<WebZoek />{/if}{/if}
     </div>
     {#if dash.statusLost && !dash.offline}
       <div class="offline" role="alert">
         <i></i>
-        <span>De status van je services lukte {dash.partFails.status} keer op rij niet{dash.partOk.status ? `, laatst gelukt om ${hm(dash.partOk.status)}` : ''}. De tegels staan grijs tot het weer lukt; kijk in <b>Infrastructuur → Gezondheid → homepage</b> of de API en de worker draaien.</span>
-        <button class="mini" onclick={() => dash.retry()}>opnieuw proberen</button>
+        <span>{t('dash.status_kwijt', { n: dash.partFails.status })}{dash.partOk.status ? t('dash.status_kwijt.laatst', { tijd: hm(dash.partOk.status) }) : ''}. {t('dash.status_kwijt.hint')}</span>
+        <button class="mini" onclick={() => dash.retry()}>{t('dash.opnieuw')}</button>
       </div>
     {/if}
     {#if dash.offline}
       <div class="offline" role="alert">
         <i></i>
-        <span>Geen verbinding met de homepage sinds {hm(dash.offline)}{dash.offlineWhy ? ` (${dash.offlineWhy})` : ''}.
-          {dash.lastOk ? `Wat je ziet is van ${hm(dash.lastOk)}.` : 'Er is nog niets geladen.'}</span>
-        <button class="mini" onclick={() => dash.retry()}>opnieuw proberen</button>
+        <span>{t('dash.offline', { tijd: hm(dash.offline) })}{dash.offlineWhy ? ` (${dash.offlineWhy})` : ''}.
+          {dash.lastOk ? t('dash.offline.van', { tijd: hm(dash.lastOk) }) : t('dash.offline.niets')}</span>
+        <button class="mini" onclick={() => dash.retry()}>{t('dash.opnieuw')}</button>
       </div>
     {/if}
     <KlokWeer />

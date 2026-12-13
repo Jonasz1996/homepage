@@ -29,8 +29,10 @@ def test_redirect_uri_volgt_x_forwarded_proto_van_de_lokale_nginx():
     assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https, http"})).startswith("https://")
     # Zonder header: wat het verzoek zelf is.
     assert oidc_router._base_url(_req({})).startswith("http://")
-    # Van een ander adres dan de lokale nginx geloven we de header niet.
-    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, client=("192.168.40.50", 1))).startswith("http://")
+    # Testronde 13/12 nr. 1: ook van een proxy op het LAN (NPM of ClusterForge zonder onze nginx ertussen) ...
+    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, client=("192.168.40.50", 1))).startswith("https://")
+    # ... maar niet van een publiek adres.
+    assert oidc_router._base_url(_req({"X-Forwarded-Proto": "https"}, client=("8.8.8.8", 1))).startswith("http://")
     # Rommel telt niet.
     assert oidc_router._base_url(_req({"X-Forwarded-Proto": "javascript"})).startswith("http://")
     # Een ingevulde basis-URL wint altijd.

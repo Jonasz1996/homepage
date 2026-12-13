@@ -81,9 +81,11 @@ async def test_diagnose_heeft_de_nodes(authed):
     assert get_settings().secret_key_file.read_bytes().strip().decode() not in str(data)
 
 
-async def test_dagelijkse_controle_van_het_client_secret(authed, provider):  # noqa: F811
+async def test_dagelijkse_controle_van_het_client_secret(authed, provider, monkeypatch):  # noqa: F811
     """Ronde 31 nr. 4: de worker vraagt elke dag of het secret nog klopt; Aandacht als Authentik het weigert."""
     from app.routers import oidc as oidc_router
+
+    monkeypatch.setattr(oidc_router, "SECRET_RETRY_S", 0)
 
     async def run():
         agen, db = await _db()
@@ -97,7 +99,14 @@ async def test_dagelijkse_controle_van_het_client_secret(authed, provider):  # n
     assert (await authed.put("/api/auth/oidc/settings", json=SETTINGS)).status_code == 200
     out, items = await run()
     assert out["secret"] == "ok" and items == []
-    assert (await authed.put("/api/auth/oidc/settings", json={**SETTINGS, "client_secret": "nieuw-in-authentik"})).status_code == 200
+    bad = {**SETTINGS, "client_secret": "nieuw-in-authentik"}
+    assert (await authed.put("/api/auth/oidc/settings", json=bad)).status_code == 200
+    out, items = await run()
+    # Test 13/12: zonder bekende redirect-URI kan invalid_client ook over de URI gaan: geen vals alarm.
+    assert out["secret"] == "onbekend" and items == []
+    # Met de basis-URL uit het venster (of na een login via https) wel.
+    assert (await authed.put("/api/auth/oidc/settings",
+                             json={**bad, "redirect_base": "https://dash.example.com"})).status_code == 200
     out, items = await run()
     assert out["secret"] == "fout" and len(items) == 1 and items[0]["level"] == "err"
     assert provider.form is None  # nooit een echte token-uitwisseling

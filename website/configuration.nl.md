@@ -19,6 +19,8 @@ homepage-api homepage-worker homepage-syslog`, of `docker compose up -d`).
 | `HOMEPAGE_TAAL` | `en` | standaardtaal van de installatie |
 | `HOMEPAGE_TIMEZONE` | `Europe/Brussels` | tijdzone voor planningen en rapporten |
 | `HOMEPAGE_NPM_IP` | (leeg) | IP van je reverse proxy |
+| `HOMEPAGE_TRUSTED_PROXIES` | (leeg) | meer proxy's waarvan `X-Forwarded-For` telt (IP's of netwerken, met komma's) |
+| `HOMEPAGE_PUBLIC_URL` | (leeg) | het adres waarop je het dashboard opent (voor de redirect-URI van Authentik) |
 | `HOMEPAGE_LAN_OPEN` | `0` | `1`: het hele LAN mag het dashboard rechtstreeks openen |
 | `HOMEPAGE_LAN_NETS` | (leeg) | extra netwerken die als LAN tellen |
 | `HOMEPAGE_COOKIE_SECURE` | `auto` | veilige cookies: `auto`, `true` of `false` |

@@ -50,6 +50,16 @@ name. Tell the dashboard the proxy's address (`NPM_IP` for the Debian installer,
 Docker): then only the proxy and your LAN can reach it directly, and it knows which requests come from outside.
 From outside, the terminal, updates, actions and downloads stay closed without a full login.
 
+- **Security headers only in the dashboard.** The dashboard's own nginx sets `Content-Security-Policy`,
+  `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` and
+  `X-Content-Type-Options`. Don't add them again on the proxy host (in NPM: no `add_header` under *Advanced*, and
+  leave *HSTS* to the SSL tab only): two values give the browser `DENY, SAMEORIGIN` or two CSPs. To hide NPM's own
+  `Server: openresty`, put `more_clear_headers Server;` under *Advanced*.
+- **Sign-in with Authentik.** Fill *Base URL* in *Security → Authentik* with the address you open
+  (`https://homepage.example.com`), or set `HOMEPAGE_PUBLIC_URL`; then the redirect URI is always https.
+- **Several proxies** (a load balancer, a second NPM): list them in `HOMEPAGE_TRUSTED_PROXIES`
+  (comma-separated IPs or networks) so sessions and the audit log show the visitor's address, not the proxy's.
+
 ## First steps
 
 1. Open the address, enter the setup code, choose a user name and password and scan the QR code with an

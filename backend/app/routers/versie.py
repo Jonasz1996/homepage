@@ -18,15 +18,29 @@ STATE_KEY = "changelog_seen"
 
 
 def installed() -> dict:
+    """Wat install.sh in /etc/homepage/versie schreef, aangevuld uit de code zelf (testronde 13/12 nr. 9): onder
+    ClusterForge bestaat dat bestand alleen op de node waar install.sh ooit liep, en na een update via ClusterForge
+    kan het een oude commit noemen. De commit van de code op schijf (.git) wint dan."""
     out = {"versie": "dev", "commit": None, "kanaal": None, "datum": None}
     try:
         text = get_settings().version_file.read_text()
     except OSError:
-        return out
+        text = ""
     for line in text.splitlines():
         k, _, v = line.partition("=")
         if k in out and v.strip():
             out[k] = v.strip()[:80]
+    from .overupdates import build_date, git_head
+
+    head = git_head()
+    if head and not head.startswith(str(out["commit"] or "-")):
+        stale = bool(out["commit"])
+        out["commit"] = head
+        # Een versienummer (v0.9.0) uit het bestand hoort bij de oude commit: dan ook de korte commit tonen.
+        if out["versie"] == "dev" or stale:
+            out["versie"] = head[:7]
+        if stale or not out["datum"]:
+            out["datum"] = build_date()
     return out
 
 
