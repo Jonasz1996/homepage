@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   import { AREA } from './attention.js'
   import { dash } from './dash.svelte.js'
 
@@ -29,7 +30,7 @@
       </button>
     {/each}
     <div class="aend">
-      <button class="mini" onclick={() => dash.open('attention')}>{urgent.length > 3 ? `alle ${urgent.length} bekijken` : 'aandacht'}</button>
+      <button class="mini" onclick={() => dash.open('attention')}>{urgent.length > 3 ? t('dash.aandacht_alle', { n: urgent.length }) : t('dash.aandacht')}</button>
       <button class="mini x" onclick={hide} title="Verbergen tot er iets verandert" aria-label="Verbergen">✕</button>
     </div>
   </div>

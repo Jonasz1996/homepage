@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   import { bolt, boom, sparkle } from './fx.js'
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
@@ -96,8 +97,8 @@
 </script>
 
 <button bind:this={bell} class="mini bell" class:has={unread > 0} onclick={() => (dash.notifOpen = !dash.notifOpen)}
-        aria-label="Meldingen" aria-expanded={dash.notifOpen} title="Meldingen: gebeurtenissen">
-  ◉<span class="ml">Meldingen</span>{#if unread > 0}<b>{unread}</b>{/if}
+        aria-label={t('dash.meldingen')} aria-expanded={dash.notifOpen} title={t('dash.meldingen.title')}>
+  ◉<span class="ml">{t('dash.meldingen')}</span>{#if unread > 0}<b>{unread}</b>{/if}
 </button>
 {#if dash.notifOpen}
   <div class="npanel card" style:top="{top}px" role="dialog" aria-label="Meldingen">

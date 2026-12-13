@@ -1,4 +1,5 @@
 <script>
+  import { t, dateLocale } from './i18n.js'
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import { boom } from './fx.js'
@@ -86,12 +87,12 @@
   })
   let greeting = $derived.by(() => {
     const h = now.getHours()
-    return h < 6 ? 'Goedenacht' : h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond'
+    return t(h < 6 ? 'dash.goedenacht' : h < 12 ? 'dash.goedemorgen' : h < 18 ? 'dash.goedemiddag' : 'dash.goedenavond')
   })
-  const hm = (d) => d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const hm = (d) => d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   let clock = $derived(hm(now))
   let date = $derived.by(() => {
-    const d = now.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })
+    const d = now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
     return d.charAt(0).toUpperCase() + d.slice(1)
   })
   // Hoe oud wat je ziet is: na twee gemiste verversingen oranje.
@@ -257,17 +258,17 @@
           {#if zonder && !dash.viewer}{' · '}<button class="zl" onclick={() => dash.open('security', { tab: 'outside' })}
             title="Op je LAN kan je alles zonder {sessie ? '2FA-code' : 'login'}. Van buitenaf staan terminal, updates, acties en downloads uit. Aanpassen: ⚿ → van buitenaf.">op het LAN zonder login · van buitenaf: uit</button>{/if}
           {#if summary.up + summary.down > 0}
-            {' · '}<span class="ok">{summary.up} up</span>{#if summary.down}{' · '}<button class="down" onclick={() => (dash.problemsOnly = true)}
-              title="Alleen de tegels met een probleem tonen, van alle pagina's">{summary.down} down</button>{/if}{#if summary.maint}{' · '}<span class="maint">{summary.maint} in onderhoud</span>{/if}{#if summary.paused}{' · '}<span class="maint">{summary.paused} gepauzeerd</span>{/if}
+            {' · '}<span class="ok">{t('dash.up', { n: summary.up })}</span>{#if summary.down}{' · '}<button class="down" onclick={() => (dash.problemsOnly = true)}
+              title={t('dash.down.title')}>{t('dash.down', { n: summary.down })}</button>{/if}{#if summary.maint}{' · '}<span class="maint">{t('dash.onderhoud', { n: summary.maint })}</span>{/if}{#if summary.paused}{' · '}<span class="maint">{t('dash.gepauzeerd', { n: summary.paused })}</span>{/if}
           {/if}
-          {#if dash.partOk.status || dash.lastOk}{' · '}<span class="upd" class:old={stale || dash.statusLost} title="Wanneer het dashboard de status van je services laatst kon ophalen">bijgewerkt {hm(dash.partOk.status || dash.lastOk)}</span>{/if}<span class="cur"></span>
+          {#if dash.partOk.status || dash.lastOk}{' · '}<span class="upd" class:old={stale || dash.statusLost} title={t('dash.bijgewerkt.title')}>{t('dash.bijgewerkt', { tijd: hm(dash.partOk.status || dash.lastOk) })}</span>{/if}<span class="cur"></span>
         </p>
       </div>
       {#if !dash.viewer}<div class="zoek"><input
         class="search"
         type="search"
-        placeholder="Zoeken...  (Ctrl+K of /, #tag, ?vraag = op het web, ? = sneltoetsen)"
-        aria-label="Zoeken"
+        placeholder={t('dash.zoeken.placeholder')}
+        aria-label={t('dash.zoeken')}
         bind:value={query}
         bind:this={searchEl}
         onkeydown={searchKey}
