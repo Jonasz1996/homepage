@@ -67,7 +67,7 @@ def test_welke_routes_van_buitenaf_uit_staan():
     """Bewust: een nieuwe gevaarlijke route hoort hier bij te komen."""
     assert _guarded() == {
         "POST /api/updates/install": "updates", "POST /api/updates/runs/{run_id}/rollback": "updates",
-        "PUT /api/updates/settings": "updates",
+        "PUT /api/updates/settings": "updates", "POST /api/over/update": "updates",
         "POST /api/services/{service_id}/integration/action": "acties", "POST /api/services/{service_id}/wol": "acties",
         "POST /api/heal": "acties", "PUT /api/heal/{rule_id}": "acties", "POST /api/heal/{rule_id}/test": "acties",
         "DELETE /api/heal/{rule_id}": "acties",

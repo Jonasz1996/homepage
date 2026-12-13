@@ -139,7 +139,7 @@ test('bewerkmodus: pagina, groep en tegel', async () => {
 // Elk venster uit de menu's in de titelbalk opent en kan weer dicht.
 const MENUS = {
   Infrastructuur: ['Gezondheid', 'Capaciteit', 'Netwerk', 'Cronjobs', 'Logs', 'Tijdlijn', 'Noodplan'],
-  Beheer: ['Nieuwe service', 'Terminal', 'Updates', 'Gepland onderhoud', 'Configuratiewijzigingen', 'Runbooks', 'Hersteltest'],
+  Beheer: ['Nieuwe service', 'Terminal', 'Updates', 'Gepland onderhoud', 'Configuratiewijzigingen', 'Runbooks', 'Hersteltest', 'Over & updates'],
   Instellingen: ['Beveiliging', 'API-beheer', 'Webhooks', 'Meldingen op je gsm', 'Instellingen-checklist', 'Weergave', 'App installeren', 'Fabrieksreset',
     'Wat is er nieuw'],
 }

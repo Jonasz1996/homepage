@@ -1,0 +1,9 @@
+[Unit]
+Description=homepage zelfupdate (back-up, update, healthcheck, automatisch terug bij een fout)
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homepage-zelfupdate
+# Bouwen (pip, npm), een kopie van de database en terugzetten samen.
+TimeoutStartSec=3600

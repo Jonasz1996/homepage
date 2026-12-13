@@ -838,8 +838,15 @@ install -m 755 "$APP_DIR/deploy/homepage-backup.sh" /usr/local/sbin/homepage-bac
 install -m 644 "$APP_DIR/deploy/homepage-backuptest.service" "$APP_DIR/deploy/homepage-backuptest.timer" \
   /etc/systemd/system/
 install -m 755 "$APP_DIR/deploy/homepage-backuptest.sh" /usr/local/sbin/homepage-backuptest
+# De knop Bijwerken in Beheer → Over & updates: de API legt een aanvraag neer, systemd start dan homepage-zelfupdate
+# (als root: kopie van /etc/homepage, update, healthcheck, automatisch terug bij een fout).
+install -m 755 "$APP_DIR/deploy/zelfupdate.sh" /usr/local/sbin/homepage-zelfupdate
+install -m 644 "$APP_DIR/deploy/homepage-zelfupdate.path" "$APP_DIR/deploy/homepage-zelfupdate.service" \
+  /etc/systemd/system/
+install -d -m 750 -o root -g homepage /var/lib/homepage-zelfupdate
+install -d -m 770 -o root -g homepage /var/lib/homepage-zelfupdate/aanvraag.d
 systemctl daemon-reload
-systemctl enable --now homepage-backup.timer homepage-backuptest.timer
+systemctl enable --now homepage-backup.timer homepage-backuptest.timer homepage-zelfupdate.path
 systemctl enable homepage-api homepage-worker homepage-syslog
 db_verbindingen
 systemctl restart homepage-api homepage-worker homepage-syslog
