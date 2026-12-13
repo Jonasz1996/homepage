@@ -39,3 +39,5 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
   plus optionele opzoekingen die je kan uitzetten (releases op GitHub, publiek IP, weer, beveiligingsfeeds).
 - **Beveiliging**: meld een kwetsbaarheid privé, zie [SECURITY.md](SECURITY.md).
 - **Wijzigingen**: [CHANGELOG.md](CHANGELOG.md), versies volgens semver.
+- **Licentie**: [GNU AGPL v3.0](LICENSE). Je mag de code gebruiken, aanpassen en delen; bied je een aangepaste versie
+  als dienst aan voor anderen, dan moet je hen ook de broncode geven.

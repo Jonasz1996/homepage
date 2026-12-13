@@ -26,6 +26,7 @@ lists below are what changed while preparing the public release.
 - Multilingual interface (English and Dutch) with translation files, a language per user and a default per
   installation.
 - Public README, Dutch README, SECURITY.md, issue templates and this changelog.
+- License: GNU AGPL v3.0 (`LICENSE`).
 - Docker Compose installation with images on GHCR (`homepage` and `homepage-web`, amd64 and arm64), a one-line
   installer (`deploy/docker/install.sh`) and a workflow that publishes images for `main` and every `v*` tag. About &
   updates shows the `docker compose pull` command on Docker installations.
