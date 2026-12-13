@@ -27,6 +27,7 @@ Alleen wat je zelf openbaar zette (Beheer → Statuspagina): de rest bestaat voo
 | `GET /api/openbaar/status.atom` | Dezelfde incidenten als Atom-feed. | idem |
 | `GET /api/openbaar/badge/{service_id}.svg` | Badge met de status van een openbare tegel. | idem |
 | `GET /api/openbaar/huisstijl`, `GET /api/openbaar/huisstijl/logo/{sha}` | Logo, naam en accentkleur voor het loginscherm (plugins Huisstijl en Loginscherm). Leeg of 404 als een van beide uit staat. | idem |
+| `GET /api/taal` | De standaardtaal van de installatie en de talen die er zijn (voor het loginscherm); met een sessie je eigen taal. | geen, er gebeurt niets |
 | `GET /api/openbaar/badge/{service_id}/uptime.svg` | Badge met de uptime van 24 uur (`?dagen=7` of `30`). | idem |
 | `GET /api/openbaar/badge/{service_id}/ping.svg` | Badge met de gemiddelde responstijd van het laatste uur (`?uur=24`). | idem |
 | `GET /api/openbaar/badge/{service_id}/certificaat.svg` | Badge met het aantal dagen dat het certificaat nog geldt. Elke badge: `?label=` voor een eigen tekst. | idem |
@@ -85,6 +86,7 @@ dat hier niet staat.
 | `/api/huisstijl` | Logo, naam en accentkleur (plugin Huisstijl); het logo onder `/api/huisstijl/logo/<sha>`. |
 | `/api/plugins` | Welke plugins aan staan (Instellingen → Huisstijl), voor de Live status op de tegels. |
 | `/api/klokweer` | Klok en weer bovenaan, als dat aan staat. |
+| `/api/taal` | De taal van het account van het token, de standaardtaal en de talen die er zijn. |
 
 Een fout of verlopen token geeft 401 en telt als mislukte poging per IP (te veel: 429). Alles wat schrijft, of niet in
 deze lijst staat, geeft 403. Een token kan beperkt zijn tot enkele pagina's (bij het maken aan te vinken): dan ziet het

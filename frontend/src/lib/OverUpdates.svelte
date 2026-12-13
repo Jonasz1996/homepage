@@ -6,6 +6,7 @@
   import { markdown } from './markdown.js'
   import CopyCmd from './CopyCmd.svelte'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Plugin Over & updates (Jonas, 2026-12-13): versie, nieuwe releases met hun notes, bijwerken met één knop (niet op
   // ClusterForge), documentatie en een bescheiden Buy me a coffee-link. Backend: backend/app/routers/overupdates.py.
@@ -34,7 +35,7 @@
     try { fill(await fn()); ok = done } catch (e) { error = e.message } finally { busy = false }
   }
   const controleren = () => run(() => api('/over/controleren', { method: 'POST' }))
-  const bewaar = () => run(() => withReauth(() => api('/over/instellingen', { method: 'PUT', body: form })), 'Bewaard.')
+  const bewaar = () => run(() => withReauth(() => api('/over/instellingen', { method: 'PUT', body: form })), t('alg.bewaard'))
 
   // Tijdens de update herstart de API: dan even geen antwoord, gewoon blijven vragen.
   async function poll() {
@@ -47,10 +48,9 @@
   function follow() { clearTimeout(timer); poll() }
 
   async function bijwerken(r) {
-    const yes = await ask(`Bijwerken naar ${r.tag}?`, {
-      title: 'zelfupdate', ok: 'Bijwerken',
-      lines: ['Eerst een kopie van /etc/homepage en van de database.', 'Dan de update: het dashboard is een minuut of twee weg.',
-        'Wordt de homepage daarna niet gezond, dan gaat alles automatisch terug naar de vorige versie.'],
+    const yes = await ask(t('over.vraag', { tag: r.tag }), {
+      title: t('over.vraag_titel'), ok: t('over.vraag_ok'),
+      lines: [t('over.vraag_1'), t('over.vraag_2'), t('over.vraag_3')],
     })
     if (!yes) return
     busy = true; error = ''; ok = ''
@@ -63,8 +63,9 @@
 
   // De nieuwste nieuwe release staat open, de rest dicht.
   const isOpen = (r) => open[r.tag] ?? (r === d.releases[0] && !!r.nieuwer)
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
-  const STAP = { start: 'starten', backup: 'kopie maken', ophalen: 'ophalen', installeren: 'installeren', healthcheck: 'healthcheck', terugzetten: 'terugzetten', klaar: 'klaar' }
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+  const stap = (s) => { const k = `over.stap.${s}`; const v = t(k); return v === k ? s : v }
+  const toestand = (s) => { const k = `over.toestand.${s}`; const v = t(k); return v === k ? s : v }
   const st = $derived(upd?.status || d?.zelfupdate?.status)
   const zu = $derived(d?.zelfupdate)
   const cf = $derived(d?.versie?.beheerd_door === 'clusterforge')
@@ -75,10 +76,10 @@
   const dirty = $derived(!!d && JSON.stringify(form) !== JSON.stringify(d.instellingen))
 </script>
 
-<Modal title="over & updates" wide {onclose} guard={() => dirty}>
+<Modal title={t('over.titel')} wide {onclose} guard={() => dirty}>
   {#if d}
     <section class="blok">
-      <h3 class="h">Versie</h3>
+      <h3 class="h">{t('over.versie')}</h3>
       <p class="ver"><b>{d.versie.versie}</b>
         {#if d.versie.commit}<span class="hint small mono">
           {#if d.repo?.web?.includes('github.com')}<a href={`${d.repo.web}/commit/${d.versie.commit}`} target="_blank" rel="noopener noreferrer">{d.versie.commit.slice(0, 7)}</a>{:else}{d.versie.commit.slice(0, 7)}{/if}
@@ -86,37 +87,35 @@
         {#if d.versie.kanaal}<span class="tag">{d.versie.kanaal}</span>{/if}
       </p>
       <p class="hint small">
-        {#if d.versie.gebouwd}Gebouwd {when(d.versie.gebouwd)}.{/if}
-        {#if d.versie.geinstalleerd}Geïnstalleerd {when(d.versie.geinstalleerd)}.{/if}
+        {#if d.versie.gebouwd}{t('over.gebouwd', { datum: when(d.versie.gebouwd) })}{/if}
+        {#if d.versie.geinstalleerd}{t('over.geinstalleerd', { datum: when(d.versie.geinstalleerd) })}{/if}
       </p>
     </section>
 
     <section class="blok">
-      <h3 class="h">Updates
-        <button class="mini" disabled={busy} onclick={controleren}>{busy ? 'Bezig…' : 'Nu controleren'}</button>
+      <h3 class="h">{t('over.updates')}
+        <button class="mini" disabled={busy} onclick={controleren}>{busy ? t('alg.bezig') : t('over.controleren')}</button>
       </h3>
       {#if d.repo}
-        <p class="hint small">Releases van <a href={d.repo.web} target="_blank" rel="noopener noreferrer">{d.repo.naam}</a>
-          {#if d.gecontroleerd}· gecontroleerd {when(d.gecontroleerd)}{/if}</p>
+        <p class="hint small">{t('over.releases_van')} <a href={d.repo.web} target="_blank" rel="noopener noreferrer">{d.repo.naam}</a>
+          {#if d.gecontroleerd}· {t('over.gecontroleerd', { datum: when(d.gecontroleerd) })}{/if}</p>
       {/if}
-      {#if d.fout}<p class="err small">Controleren mislukt: {d.fout}</p>{/if}
+      {#if d.fout}<p class="err small">{t('over.controleren_mislukt', { fout: d.fout })}</p>{/if}
 
       {#if cf}
         <div class="cf" role="alert">
-          <b>⚠ Niet via hier updaten: deze installatie wordt beheerd door ClusterForge.</b>
-          <p class="small">ClusterForge bouwt en migreert alle nodes van de homepage-cluster samen. Een update van op één
-            node zou de code onder de draaiende cluster vervangen. Zo werk je bij naar {cfTag ? 'de nieuwste release' : 'een nieuwe versie'}:</p>
+          <b>{t('over.cf_titel')}</b>
+          <p class="small">{t('over.cf_uitleg', { wat: t(cfTag ? 'over.cf_wat_release' : 'over.cf_wat_versie') })}</p>
           <ol class="small stappen">
-            <li>Open {#if d.instellingen.cf_url}<a href={d.instellingen.cf_url} target="_blank" rel="noopener noreferrer">ClusterForge</a>{:else}ClusterForge{/if}
-              en kies je homepage-cluster{#if !d.instellingen.cf_url} <span class="hint">(adres instelbaar hieronder)</span>{/if}.</li>
-            <li>Kaart <b>Specificatie</b> → knop <b>Wijzigen…</b></li>
-            <li>Veld <b>Versie van de homepage</b>: vul de release-tag in{#if cfTag}:{/if}
+            <li>{#each t('over.cf_stap1').split('{cf}') as part, i}{#if i}{#if d.instellingen.cf_url}<a href={d.instellingen.cf_url} target="_blank" rel="noopener noreferrer">ClusterForge</a>{:else}ClusterForge{/if}{/if}{part}{/each}
+              {#if !d.instellingen.cf_url}<span class="hint">{t('over.cf_stap1_adres')}</span>{/if}</li>
+            <li>{@html t('over.cf_stap2')}</li>
+            <li>{@html t('over.cf_stap3')}
               {#if cfTag}<CopyCmd cmd={cfTag} />{/if}
-              {#if cfBranch}<span class="hint">Of de branch <code>{cfBranch}</code> voor de nieuwste ontwikkelversie (niet aanbevolen), of een commit-SHA.</span>{/if}
+              {#if cfBranch}<span class="hint">{t('over.cf_branch', { branch: cfBranch })}</span>{/if}
             </li>
-            <li>Knop <b>Toepassen</b>. ClusterForge bouwt elke node na elkaar en zet de database één keer bij; de homepage blijft
-              ondertussen bereikbaar via de andere nodes.</li>
-            <li>Daarna staat hier {cfTag || 'de nieuwe versie'}. Meldt Aandacht nog "herstart nodig", dan op elke node:
+            <li>{@html t('over.cf_stap4')}</li>
+            <li>{t('over.cf_stap5', { tag: cfTag || t('over.cf_de_nieuwe') })}
               <CopyCmd cmd="systemctl restart cf-homepage-api cf-homepage-worker" /></li>
           </ol>
         </div>
@@ -124,22 +123,22 @@
 
       {#if st && (upd || st.toestand === 'bezig' || (st.eind && Date.now() - new Date(st.eind) < 86400000))}
         <div class="upd" class:fout={st.toestand === 'mislukt'} class:terug={st.toestand === 'teruggezet'} class:klaar={st.toestand === 'klaar'}>
-          <b>Zelfupdate {st.tag}</b>
-          {#if st.toestand === 'bezig'}<span class="tag">{STAP[st.stap] || st.stap}…</span>{:else}<span class="tag">{st.toestand}</span>{/if}
-          {#if lost}<span class="hint small">de homepage herstart, even geduld…</span>{/if}
+          <b>{t('over.zelfupdate', { tag: st.tag })}</b>
+          {#if st.toestand === 'bezig'}<span class="tag">{stap(st.stap)}…</span>{:else}<span class="tag">{toestand(st.toestand)}</span>{/if}
+          {#if lost}<span class="hint small">{t('over.herstart')}</span>{/if}
           {#if st.bericht}<p class="small">{st.bericht}</p>{/if}
           {#if upd?.log?.length}
-            <details><summary class="hint small">log</summary><pre class="log">{upd.log.join('\n')}</pre></details>
+            <details><summary class="hint small">{t('over.log')}</summary><pre class="log">{upd.log.join('\n')}</pre></details>
           {:else if !upd}
-            <button class="mini" onclick={follow}>log tonen</button>
+            <button class="mini" onclick={follow}>{t('over.log_tonen')}</button>
           {/if}
         </div>
       {/if}
 
       {#if !d.releases.length && !d.fout}
-        <p class="hint">Nog geen releases gevonden.</p>
+        <p class="hint">{t('over.geen_releases')}</p>
       {:else if !d.update_beschikbaar && d.laatste}
-        <p class="good">Je hebt de nieuwste versie ({d.laatste.tag}).</p>
+        <p class="good">{t('over.nieuwste', { tag: d.laatste.tag })}</p>
       {/if}
 
       {#each d.releases as r (r.tag)}
@@ -147,16 +146,16 @@
           <div class="rh">
             <b>{r.naam}</b>
             {#if r.naam !== r.tag}<span class="mono small">{r.tag}</span>{/if}
-            {#if r.voorlopig}<span class="tag warn">voorlopig</span>{/if}
-            {#if r.nieuwer}<span class="tag">nieuw</span>{/if}
+            {#if r.voorlopig}<span class="tag warn">{t('over.voorlopig')}</span>{/if}
+            {#if r.nieuwer}<span class="tag">{t('over.nieuw')}</span>{/if}
             <span class="hint small">{when(r.datum)}</span>
             <span class="sp"></span>
-            {#if r.url}<a class="small" href={r.url} target="_blank" rel="noopener noreferrer">op GitHub</a>{/if}
-            {#if r.notes}<button class="mini" onclick={() => (open[r.tag] = !isOpen(r))}>{isOpen(r) ? 'notes verbergen' : 'release-notes'}</button>{/if}
+            {#if r.url}<a class="small" href={r.url} target="_blank" rel="noopener noreferrer">{t('over.op_github')}</a>{/if}
+            {#if r.notes}<button class="mini" onclick={() => (open[r.tag] = !isOpen(r))}>{isOpen(r) ? t('over.notes_verbergen') : t('over.notes')}</button>{/if}
             {#if r.nieuwer !== false && cf}
-              <button class="btn" disabled title="Beheerd door ClusterForge: bijwerken gaat daar">Bijwerken: via ClusterForge</button>
+              <button class="btn" disabled title={t('over.cf_knop.title')}>{t('over.cf_knop')}</button>
             {:else if r.nieuwer !== false && zu?.kan && !dash.viewer}
-              <button class="btn" disabled={busy || zu.bezig || upd?.bezig} onclick={() => bijwerken(r)}>Bijwerken naar {r.tag}</button>
+              <button class="btn" disabled={busy || zu.bezig || upd?.bezig} onclick={() => bijwerken(r)}>{t('over.bijwerken_naar', { tag: r.tag })}</button>
             {/if}
           </div>
           {#if isOpen(r)}
@@ -166,44 +165,42 @@
       {/each}
 
       {#if d.update_beschikbaar && !zu?.kan && zu?.reden !== 'clusterforge'}
-        <p class="hint small">Bijwerken met één knop kan hier nog niet{zu?.reden === 'geen_rechten' ? ' (de API mag de aanvraag niet neerleggen)' : ''}.
-          Werk één keer bij als root op de container; daarna staat de knop hier:</p>
+        <p class="hint small">{t('over.kan_niet', { reden: zu?.reden === 'geen_rechten' ? t('over.geen_rechten') : '' })}</p>
         <CopyCmd cmd="KANAAL=stabiel bash /opt/homepage/deploy/bootstrap.sh" />
       {/if}
     </section>
 
     <section class="blok links">
-      {#if d.docs_url}<a href={d.docs_url} target="_blank" rel="noopener noreferrer">Documentatie</a>{/if}
-      {#if d.repo}<a href={`${d.repo.web}/releases`} target="_blank" rel="noopener noreferrer">Alle releases</a>{/if}
+      {#if d.docs_url}<a href={d.docs_url} target="_blank" rel="noopener noreferrer">{t('over.documentatie')}</a>{/if}
+      {#if d.repo}<a href={`${d.repo.web}/releases`} target="_blank" rel="noopener noreferrer">{t('over.alle_releases')}</a>{/if}
     </section>
     {#if d.koffie_url}
-      <p class="koffie">Wil je patches, nieuwe functies en nieuwe projecten blijven krijgen? Trakteer me dan op een koffie:
+      <p class="koffie">{t('over.koffie')}
         <a href={d.koffie_url} target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a></p>
     {/if}
 
     {#if !dash.viewer}
       <details class="blok">
-        <summary class="h">Instellingen</summary>
-        <label class="lbl" for="ou-repo">Repository voor releases (owner/repo of https://github.com/owner/repo; leeg = {d.origin ? 'de origin van de code' : 'niet ingesteld'})</label>
+        <summary class="h">{t('over.instellingen')}</summary>
+        <label class="lbl" for="ou-repo">{t('over.repo', { leeg: t(d.origin ? 'over.repo_origin' : 'over.repo_geen') })}</label>
         <input id="ou-repo" bind:value={form.repo} placeholder={d.repo_bron !== 'venster' && d.repo ? d.repo.naam : 'owner/repo'} autocomplete="off" />
         {#if d.repo && d.origin && d.repo.web.includes('github.com') && !d.origin.includes(d.repo.naam)}
-          <p class="hint small">Let op: de knop Bijwerken haalt de code altijd van de origin van /opt/homepage ({d.origin}).
-            Naar deze repository overschakelen, als root op de container:</p>
+          <p class="hint small">{t('over.origin_let_op', { origin: d.origin })}</p>
           <CopyCmd cmd={`git -C /opt/homepage remote set-url origin ${d.repo.web}`} />
         {/if}
-        <label class="lbl" for="ou-docs">Documentatie (https; leeg = de README van de repository)</label>
+        <label class="lbl" for="ou-docs">{t('over.docs')}</label>
         <input id="ou-docs" bind:value={form.docs_url} placeholder="https://" autocomplete="off" />
-        <label class="lbl" for="ou-koffie">Buy me a coffee (https; leeg = geen link)</label>
+        <label class="lbl" for="ou-koffie">{t('over.koffie_url')}</label>
         <input id="ou-koffie" bind:value={form.koffie_url} placeholder="https://" autocomplete="off" />
-        <label class="lbl" for="ou-cf">Adres van ClusterForge (voor de link in de stappen; leeg = geen link)</label>
+        <label class="lbl" for="ou-cf">{t('over.cf_url')}</label>
         <input id="ou-cf" bind:value={form.cf_url} placeholder="http://" autocomplete="off" />
-        <label class="chk"><input type="checkbox" bind:checked={form.voorlopig} /> ook voorlopige versies (rc, beta) tonen</label>
-        <div class="row"><button class="btn" disabled={busy || !dirty} onclick={bewaar}>Bewaren</button></div>
+        <label class="chk"><input type="checkbox" bind:checked={form.voorlopig} /> {t('over.voorlopig_tonen')}</label>
+        <div class="row"><button class="btn" disabled={busy || !dirty} onclick={bewaar}>{t('alg.bewaren')}</button></div>
       </details>
     {/if}
     {#if ok}<p class="good">{ok}</p>{/if}
   {:else if !error}
-    <p class="hint">Laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
 </Modal>

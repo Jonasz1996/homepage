@@ -138,6 +138,8 @@ jobs:
       HOMEPAGE_SETUP_TOKEN_FILE: /tmp/hp/setup-token
       HOMEPAGE_SETUP_TOKEN: e2e-setup-token
       HOMEPAGE_COOKIE_SECURE: "false"
+      # De browsertests zoeken op de Nederlandse teksten; de standaard voor een nieuwe installatie is Engels.
+      HOMEPAGE_TAAL: nl
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

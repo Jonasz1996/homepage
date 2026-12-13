@@ -6,6 +6,8 @@ import { install as watchErrors } from './lib/errorring.js'
 import { startRipples, startTilt } from './lib/fx.js'
 import { bootThema } from './lib/thema.js'
 import { watchInstall } from './lib/pwa.svelte.js'
+import { initI18n, t } from './lib/i18n.js'
+import { localize } from './lib/windows.js'
 
 // Eerst: de laatste fouten in deze browser bijhouden, voor de diagnose.
 watchErrors(window)
@@ -32,7 +34,11 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 // /status: de openbare statuspagina, zonder login en zonder de rest van het dashboard.
+// Eerst de taal (i18n.js), dan pas het dashboard tonen: zo verandert er achteraf niets meer van taal.
 const target = document.getElementById('app')
-export default location.pathname.replace(/\/$/, '') === '/status'
-  ? import('./lib/StatusPage.svelte').then((m) => mount(m.default, { target }))
-  : mount(App, { target })
+export default initI18n().then(() => {
+  localize(t)
+  return location.pathname.replace(/\/$/, '') === '/status'
+    ? import('./lib/StatusPage.svelte').then((m) => mount(m.default, { target }))
+    : mount(App, { target })
+})

@@ -98,6 +98,20 @@ export const MENUS = [
 
 export const byId = Object.fromEntries(WINDOWS.map((w) => [w.id, w]))
 
+/** Namen en uitleg in de gekozen taal (i18n.js, bij het opstarten): win.<id>, win.<id>.hint, menu.<id>. De Nederlandse
+ * tekst hierboven blijft staan als er geen vertaling is. */
+export function localize(t) {
+  const tr = (key, cur) => { const v = t(key); return v === key ? cur : v }
+  for (const w of WINDOWS) {
+    w.label = tr(`win.${w.id}`, w.label)
+    if (w.hint) w.hint = tr(`win.${w.id}.hint`, w.hint)
+  }
+  for (const m of MENUS) {
+    m.label = tr(`menu.${m.id}`, m.label)
+    m.hint = tr(`menu.${m.id}.hint`, m.hint)
+  }
+}
+
 // Andere namen voor een venster: van de knoppen in Aandacht (fix.window, van de server), van /?open=... en van oudere
 // versies. Waarde: het venster met eventueel een tabblad of een ander startpunt.
 const ALIASES = {

@@ -4,6 +4,16 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 285,
+    datum: '2026-12-13',
+    titel: 'Meertalig: Engels en Nederlands',
+    items: [
+      'Het dashboard spreekt nu Engels of Nederlands, uit vertaalbestanden (een taal erbij = één bestand erbij). Weergave → Taal: je eigen taal, en voor de beheerder de standaardtaal van de installatie (ook voor het loginscherm). Een nieuwe installatie start in het Engels.',
+      'Vertaald in deze eerste stap: de titelbalk, alle menu\'s en Over & updates. De andere vensters volgen; tot dan staan ze in het Nederlands.',
+    ],
+    instellen: ['Na de update staat de standaardtaal op Engels. Liever Nederlands: Instellingen → Weergave → Taal → Standaardtaal van deze installatie = Nederlands (of alleen voor jezelf bij Jouw taal).'],
+  },
+  {
     nr: 284,
     datum: '2026-12-13',
     titel: 'Over & updates (plugin)',
