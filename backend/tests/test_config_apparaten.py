@@ -28,11 +28,11 @@ XML = """<?xml version="1.0"?>
 class World:
     def __init__(self):
         self.rules = "<rule>allow lan</rule>"
-        self.arp = [{"mac": "AA:BB:CC:00:00:01", "ip": "192.168.0.10", "manufacturer": "Hewlett Packard",
+        self.arp = [{"mac": "AA:BB:CC:00:00:01", "ip": "192.168.40.10", "manufacturer": "Hewlett Packard",
                      "hostname": "pve50", "intf_description": "LAN"}]
-        self.leases = [{"address": "192.168.0.50", "mac": "aa:bb:cc:00:00:02", "hostname": "gsm-jonas", "state": "active",
+        self.leases = [{"address": "192.168.40.50", "mac": "aa:bb:cc:00:00:02", "hostname": "gsm-jonas", "state": "active",
                         "if_descr": "LAN"},
-                       {"address": "192.168.0.51", "mac": "aa:bb:cc:00:00:09", "hostname": "oud", "state": "expired"}]
+                       {"address": "192.168.40.51", "mac": "aa:bb:cc:00:00:09", "hostname": "oud", "state": "expired"}]
         # De ARP-tabel geeft een fout (bv. een verlopen API-sleutel).
         self.broken = False
 
@@ -49,7 +49,7 @@ class World:
         if p == "/api/tokens":
             return httpx.Response(200, json={"token": "jwt"})
         if p == "/api/nginx/proxy-hosts":
-            return httpx.Response(200, json=[{"id": 1, "domain_names": ["plex.jbogaert.be"], "forward_host": "192.168.0.20",
+            return httpx.Response(200, json=[{"id": 1, "domain_names": ["plex.example.com"], "forward_host": "192.168.40.20",
                                               "forward_port": 32400, "modified_on": datetime.now().isoformat()}])
         if p.startswith("/api/nginx/"):
             return httpx.Response(200, json=[])
@@ -107,9 +107,9 @@ async def test_config_versions_diff_and_download(authed):
     world = World()
     http = HttpClients(httpx.MockTransport(world))
     g = await _group(authed)
-    await _svc(authed, g, "opnsense", "https://192.168.0.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
-    await _svc(authed, g, "npm", "http://192.168.0.245:81", secrets={"username": "a@b.c", "password": "p"}, name="NPM")
-    await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    await _svc(authed, g, "opnsense", "https://192.168.40.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
+    await _svc(authed, g, "npm", "http://192.168.40.245:81", secrets={"username": "a@b.c", "password": "p"}, name="NPM")
+    await _svc(authed, g, "proxmox", "https://pve.example.com",
                secrets={"username": "homepage@pve!dash", "password": "geheim"}, name="PVE")
     fh = FileHost()
     port = await fh.start()
@@ -167,12 +167,12 @@ async def test_devices_new_device_and_ports(authed):
     world = World()
     http = HttpClients(httpx.MockTransport(world))
     g = await _group(authed)
-    await _svc(authed, g, "opnsense", "https://192.168.0.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
+    await _svc(authed, g, "opnsense", "https://192.168.40.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
     agen, db = await _db()
     v = await devices.refresh(db, http)
     await db.commit()
     assert v["seen"] == 2 and v["new"] == 0  # eerste keer: alles wat er al is, is gekend
-    world.arp.append({"mac": "de:ad:be:ef:00:01", "ip": "192.168.0.77", "manufacturer": "Espressif Inc.",
+    world.arp.append({"mac": "de:ad:be:ef:00:01", "ip": "192.168.40.77", "manufacturer": "Espressif Inc.",
                       "hostname": None, "intf_description": "IoT"})
     v = await devices.refresh(db, http)
     await db.commit()
@@ -210,7 +210,7 @@ async def _lan(authed) -> tuple[World, HttpClients, datetime]:
     world = World()
     http = HttpClients(httpx.MockTransport(world))
     g = await _group(authed)
-    await _svc(authed, g, "opnsense", "https://192.168.0.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
+    await _svc(authed, g, "opnsense", "https://192.168.40.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
     t0 = datetime.now(timezone.utc).replace(microsecond=0)
     v = await _refresh(http, t0)
     assert v["seen"] == 2 and v["new"] == 0
@@ -240,7 +240,7 @@ async def _notes() -> list[Notification]:
     return out
 
 
-def _lease(mac: str, hostname: str | None = "gsm-jonas", intf: str = "LAN", ip: str = "192.168.0.60") -> dict:
+def _lease(mac: str, hostname: str | None = "gsm-jonas", intf: str = "LAN", ip: str = "192.168.40.60") -> dict:
     return {"address": ip, "mac": mac, "hostname": hostname, "state": "active", "if_descr": intf}
 
 
@@ -265,7 +265,7 @@ async def test_privé_adres_houdt_zijn_naam(authed):
     # Alleen in 🔔 (meteen "verstuurd": niet naar de gsm), geen "Nieuw apparaat".
     (moved,) = await _notes()
     assert (moved.title, moved.level, moved.pushed_at is not None) == ("gsm Jonas: nieuw privé-adres", "info", True)
-    assert moved.body.startswith("192.168.0.60 · aa:bb:cc:00:00:03 · LAN (was aa:bb:cc:00:00:02)")
+    assert moved.body.startswith("192.168.40.60 · aa:bb:cc:00:00:03 · LAN (was aa:bb:cc:00:00:02)")
 
     # Nog een nieuw adres: de oude adressen zonder naam staan niet in de weg.
     world.leases[-1] = _lease("aa:bb:cc:00:00:04")
@@ -274,7 +274,7 @@ async def test_privé_adres_houdt_zijn_naam(authed):
 
     # Een vast adres met dezelfde hostnaam, en een privé-adres met die hostnaam op een andere interface: niet te
     # zeggen, dus melden (samen, in één melding).
-    world.leases[-1] = _lease("00:11:22:33:44:55", ip="192.168.0.61")
+    world.leases[-1] = _lease("00:11:22:33:44:55", ip="192.168.40.61")
     world.leases.append(_lease("aa:bb:cc:00:00:05", intf="GAST", ip="192.168.1.62"))
     v = await _refresh(http, t0 + timedelta(minutes=15))
     assert v["new"] == 2 and v["moved"] == 0
@@ -282,10 +282,10 @@ async def test_privé_adres_houdt_zijn_naam(authed):
     assert not d["00:11:22:33:44:55"].known and not d["aa:bb:cc:00:00:05"].known and d["aa:bb:cc:00:00:05"].name is None
     last = (await _notes())[-1]
     assert (last.title, last.level, last.pushed_at) == ("2 nieuwe apparaten op je netwerk", "warn", None)
-    assert "gsm-jonas: 192.168.0.61 · 00:11:22:33:44:55" in last.body and "aa:bb:cc:00:00:05 · GAST" in last.body
+    assert "gsm-jonas: 192.168.40.61 · 00:11:22:33:44:55" in last.body and "aa:bb:cc:00:00:05 · GAST" in last.body
 
     # Nu staat er een onbekend toestel met die hostnaam op LAN: een volgend nieuw adres kan ook dat zijn.
-    world.leases.append(_lease("aa:bb:cc:00:00:06", ip="192.168.0.63"))
+    world.leases.append(_lease("aa:bb:cc:00:00:06", ip="192.168.40.63"))
     v = await _refresh(http, t0 + timedelta(minutes=20))
     assert v["new"] == 1 and v["moved"] == 0
     assert (await _notes())[-1].title == "Nieuw apparaat op je netwerk: gsm-jonas"
@@ -295,18 +295,18 @@ async def test_privé_adres_houdt_zijn_naam(authed):
 async def test_privé_adres_twijfel_dan_melden(authed):
     world, http, t0 = await _lan(authed)
     # Twee nieuwe adressen met dezelfde hostnaam in één ronde: welk is de gsm? Allebei melden.
-    world.leases += [_lease("aa:bb:cc:00:01:01"), _lease("aa:bb:cc:00:01:02", ip="192.168.0.64")]
+    world.leases += [_lease("aa:bb:cc:00:01:01"), _lease("aa:bb:cc:00:01:02", ip="192.168.40.64")]
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["new"] == 2 and v["moved"] == 0
     assert (await _devs())["aa:bb:cc:00:00:02"].known
     # Twee gekende toestellen met een naam en dezelfde hostnaam (twee keer "iPhone"): ook melden.
     for mac, name in (("aa:bb:cc:00:01:01", "iPhone Jonas"), ("aa:bb:cc:00:01:02", "iPhone mama")):
         await authed.patch(f"/api/devices/{mac}", json={"name": name})
-    world.leases.append(_lease("aa:bb:cc:00:01:03", ip="192.168.0.65"))
+    world.leases.append(_lease("aa:bb:cc:00:01:03", ip="192.168.40.65"))
     v = await _refresh(http, t0 + timedelta(minutes=10))
     assert v["new"] == 1 and v["moved"] == 0
     # Zonder hostnaam is er niets om te vergelijken; het label zegt wel dat het een privé-adres is.
-    world.leases.append(_lease("aa:bb:cc:00:01:04", hostname=None, ip="192.168.0.66"))
+    world.leases.append(_lease("aa:bb:cc:00:01:04", hostname=None, ip="192.168.40.66"))
     await _refresh(http, t0 + timedelta(minutes=15))
     assert (await _notes())[-1].title == "Nieuw apparaat op je netwerk: onbekend toestel met privé-adres"
     d = await _devs()
@@ -329,30 +329,30 @@ async def test_privé_adres_alleen_van_een_toestel_met_naam_dat_weg_is(authed):
     ])
     await db.commit()
     await agen.aclose()
-    world.arp.append({"mac": "aa:00:00:00:01:01", "ip": "192.168.0.40", "hostname": "iPhone", "intf_description": "LAN"})
+    world.arp.append({"mac": "aa:00:00:00:01:01", "ip": "192.168.40.40", "hostname": "iPhone", "intf_description": "LAN"})
     # Een gekend toestel zonder naam (gsm-jonas uit de eerste ronde) staat niet in voor zijn hostnaam.
     world.leases.append(_lease("aa:bb:cc:00:02:01"))
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["new"] == 1 and v["moved"] == 0
     (n,) = await _notes()
     assert (n.title, n.level, n.pushed_at) == ("Nieuw apparaat op je netwerk: gsm-jonas", "warn", None)
-    assert n.body == "192.168.0.60 · aa:bb:cc:00:02:01 · LAN\nGeef het een naam onder net → apparaten."
+    assert n.body == "192.168.40.60 · aa:bb:cc:00:02:01 · LAN\nGeef het een naam onder net → apparaten."
     # Een ander "iPhone" terwijl de gsm van Jonas online is: dat kan ook de gsm zelf zijn met een nieuw adres (het oude
     # staat tot 20 minuten na het laatste antwoord in de ARP-tabel). Het wacht, nog zonder melding.
-    world.leases.append(_lease("aa:bb:cc:00:02:02", "iPhone", ip="192.168.0.61"))
+    world.leases.append(_lease("aa:bb:cc:00:02:02", "iPhone", ip="192.168.40.61"))
     v = await _refresh(http, t0 + timedelta(minutes=10))
     assert v["new"] == 0 and v["moved"] == 0 and list(v["pending"]) == ["aa:bb:cc:00:02:02"]
     assert len(await _notes()) == 1
     # Een halfuur later staat de gsm van Jonas er nog: twee toestellen. Het "iPhone" komt in de melding van die ronde,
     # samen met een laptop-jonas waar de interface niet te vergelijken is: allebei nieuw, met de naam als hint.
-    world.leases.append(_lease("aa:bb:cc:00:02:03", "laptop-jonas", ip="192.168.0.62"))
+    world.leases.append(_lease("aa:bb:cc:00:02:03", "laptop-jonas", ip="192.168.40.62"))
     v = await _refresh(http, t0 + timedelta(minutes=40))
     assert v["new"] == 2 and v["moved"] == 0 and v["pending"] == {}
     n = (await _notes())[-1]
     assert (n.title, n.level, n.pushed_at) == ("2 nieuwe apparaten op je netwerk", "warn", None)
     assert n.body.splitlines() == [
-        "iPhone: 192.168.0.61 · aa:bb:cc:00:02:02 · LAN (zelfde hostnaam als gsm Jonas, maar dat toestel is nog online)",
-        "laptop-jonas: 192.168.0.62 · aa:bb:cc:00:02:03 · LAN (zelfde hostnaam als laptop)",
+        "iPhone: 192.168.40.61 · aa:bb:cc:00:02:02 · LAN (zelfde hostnaam als gsm Jonas, maar dat toestel is nog online)",
+        "laptop-jonas: 192.168.40.62 · aa:bb:cc:00:02:03 · LAN (zelfde hostnaam als laptop)",
         "Geef ze een naam onder net → apparaten."]
     d = await _devs()
     assert (d["aa:00:00:00:01:01"].name, d["aa:00:00:00:01:01"].note, d["aa:00:00:00:01:01"].scan) == (
@@ -369,7 +369,7 @@ async def _gsm_online(authed) -> tuple[World, HttpClients, datetime]:
     ARP-tabel)."""
     world, http, t0 = await _lan(authed)
     await authed.patch("/api/devices/aa:bb:cc:00:00:02", json={"name": "gsm Jonas", "note": "van mij", "scan": True})
-    world.arp.append({"mac": "aa:bb:cc:00:00:02", "ip": "192.168.0.50", "hostname": "gsm-jonas",
+    world.arp.append({"mac": "aa:bb:cc:00:00:02", "ip": "192.168.40.50", "hostname": "gsm-jonas",
                       "intf_description": "LAN"})
     return world, http, t0
 
@@ -398,7 +398,7 @@ async def test_privé_adres_wacht_tot_het_oude_uit_de_arp_tabel_is(authed):
     assert (old.known, old.name, old.note, old.scan) == (True, None, None, False)
     (moved,) = await _notes()
     assert (moved.title, moved.level, moved.pushed_at is not None) == ("gsm Jonas: nieuw privé-adres", "info", True)
-    assert moved.body.startswith("192.168.0.60 · aa:bb:cc:00:00:03 · LAN (was aa:bb:cc:00:00:02)")
+    assert moved.body.startswith("192.168.40.60 · aa:bb:cc:00:00:03 · LAN (was aa:bb:cc:00:00:02)")
     # Daarna gebeurt er niets meer.
     v = await _refresh(http, t0 + timedelta(minutes=40))
     assert v["new"] == 0 and v["moved"] == 0 and len(await _notes()) == 1
@@ -419,7 +419,7 @@ async def test_privé_adres_beide_online_een_melding_na_het_wachten(authed):
     assert v["new"] == 0
     (n,) = await _notes()
     assert (n.title, n.level, n.pushed_at) == ("Nieuw apparaat op je netwerk: gsm-jonas", "warn", None)
-    assert n.body == ("192.168.0.60 · aa:bb:cc:00:00:03 · LAN (zelfde hostnaam als gsm Jonas, maar dat toestel is nog "
+    assert n.body == ("192.168.40.60 · aa:bb:cc:00:00:03 · LAN (zelfde hostnaam als gsm Jonas, maar dat toestel is nog "
                       "online)\nGeef het een naam onder net → apparaten.")
     d = await _devs()
     assert d["aa:bb:cc:00:00:02"].name == "gsm Jonas" and not d["aa:bb:cc:00:00:03"].known
@@ -478,17 +478,17 @@ async def test_verlopen_arp_rij_houdt_niet_tegen(authed):
     """Een verlopen rij in de ARP-tabel van OPNsense ("expired", nog niet opgeruimd) telt niet als online: het nieuwe
     adres neemt de naam meteen over. IP-adres en hostnaam komen er wel nog uit."""
     world, http, t0 = await _gsm_online(authed)
-    world.arp[-1].update({"ip": "192.168.0.49", "expired": True, "expires": -1})
+    world.arp[-1].update({"ip": "192.168.40.49", "expired": True, "expires": -1})
     world.leases.append(_lease("aa:bb:cc:00:00:03"))
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["new"] == 0 and v["moved"] == 1 and v["pending"] == {}
     d = await _devs()
-    assert d["aa:bb:cc:00:00:03"].name == "gsm Jonas" and d["aa:bb:cc:00:00:02"].ip == "192.168.0.49"
+    assert d["aa:bb:cc:00:00:03"].name == "gsm Jonas" and d["aa:bb:cc:00:00:02"].ip == "192.168.40.49"
     assert [n.title for n in await _notes()] == ["gsm Jonas: nieuw privé-adres"]
     # Een rij die nog loopt ("expires" in seconden), telt wel: dat toestel is online.
-    world.arp.append({"mac": "aa:bb:cc:00:00:03", "ip": "192.168.0.60", "hostname": "gsm-jonas",
+    world.arp.append({"mac": "aa:bb:cc:00:00:03", "ip": "192.168.40.60", "hostname": "gsm-jonas",
                       "intf_description": "LAN", "expired": False, "expires": 1183})
-    world.leases.append(_lease("aa:bb:cc:00:00:05", ip="192.168.0.61"))
+    world.leases.append(_lease("aa:bb:cc:00:00:05", ip="192.168.40.61"))
     v = await _refresh(http, t0 + timedelta(minutes=10))
     assert v["moved"] == 0 and list(v["pending"]) == ["aa:bb:cc:00:00:05"]
 
@@ -496,17 +496,17 @@ async def test_verlopen_arp_rij_houdt_niet_tegen(authed):
 async def test_nieuwe_apparaten_samen_in_een_melding(authed, monkeypatch):
     world, http, t0 = await _lan(authed)
     monkeypatch.setattr(devices, "LIST_MAX", 3)
-    world.arp += [{"mac": f"b8:27:eb:00:00:0{i}", "ip": f"192.168.0.7{i}", "manufacturer": "Raspberry Pi",
+    world.arp += [{"mac": f"b8:27:eb:00:00:0{i}", "ip": f"192.168.40.7{i}", "manufacturer": "Raspberry Pi",
                    "hostname": None, "intf_description": "IoT"} for i in range(4)]
-    world.arp.append({"mac": "02:42:ac:11:00:02", "ip": "192.168.0.80", "manufacturer": None, "hostname": None,
+    world.arp.append({"mac": "02:42:ac:11:00:02", "ip": "192.168.40.80", "manufacturer": None, "hostname": None,
                       "intf_description": "LAN"})
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["new"] == 5
     (n,) = await _notes()
     assert n.title == "5 nieuwe apparaten op je netwerk" and n.level == "warn" and n.push_key is None
-    assert n.body.splitlines() == ["Raspberry Pi: 192.168.0.70 · b8:27:eb:00:00:00 · IoT",
-                                   "Raspberry Pi: 192.168.0.71 · b8:27:eb:00:00:01 · IoT",
-                                   "Raspberry Pi: 192.168.0.72 · b8:27:eb:00:00:02 · IoT",
+    assert n.body.splitlines() == ["Raspberry Pi: 192.168.40.70 · b8:27:eb:00:00:00 · IoT",
+                                   "Raspberry Pi: 192.168.40.71 · b8:27:eb:00:00:01 · IoT",
+                                   "Raspberry Pi: 192.168.40.72 · b8:27:eb:00:00:02 · IoT",
                                    "… en nog 2", "Geef ze een naam onder net → apparaten."]
     data = (await authed.get("/api/devices")).json()
     by = {d["mac"]: d for d in data["items"]}
@@ -529,7 +529,7 @@ async def test_lege_tabel_aanvaardt_niet_alles(authed):
 
 async def test_aandacht_komt_alleen_terug_voor_een_echt_nieuw_apparaat(authed):
     world, http, t0 = await _lan(authed)
-    world.arp += [{"mac": f"b8:27:eb:00:00:0{i}", "ip": f"192.168.0.7{i}", "manufacturer": "Raspberry Pi",
+    world.arp += [{"mac": f"b8:27:eb:00:00:0{i}", "ip": f"192.168.40.7{i}", "manufacturer": "Raspberry Pi",
                    "hostname": f"pi{i}", "intf_description": "IoT"} for i in range(3)]
     await _refresh(http, t0 + timedelta(minutes=5))
 
@@ -549,7 +549,7 @@ async def test_aandacht_komt_alleen_terug_voor_een_echt_nieuw_apparaat(authed):
     shown, ignored = await item()
     assert shown is None and ignored["title"] == "2 nieuwe apparaten op je netwerk"
     # Een echt nieuw apparaat: weer zichtbaar.
-    world.arp.append({"mac": "b8:27:eb:00:00:09", "ip": "192.168.0.79", "manufacturer": "Raspberry Pi",
+    world.arp.append({"mac": "b8:27:eb:00:00:09", "ip": "192.168.40.79", "manufacturer": "Raspberry Pi",
                       "hostname": "pi9", "intf_description": "IoT"})
     await _refresh(http, t0 + timedelta(minutes=15))
     shown, ignored = await item()
@@ -592,7 +592,7 @@ async def test_oude_apparaten_opgeruimd(authed):
     audit = (await authed.get("/api/auth/audit?action=device_forgotten")).json()["items"]
     assert len(audit) == 1 and audit[0]["detail"]["mac"] == "00:11:22:33:44:55"
     # Komt het terug, dan is het een nieuw apparaat.
-    world.arp.append({"mac": "00:11:22:33:44:55", "ip": "192.168.0.90", "manufacturer": "NAS-bouwer",
+    world.arp.append({"mac": "00:11:22:33:44:55", "ip": "192.168.40.90", "manufacturer": "NAS-bouwer",
                       "hostname": "nas", "intf_description": "LAN"})
     v = await _refresh(http, t0 + timedelta(minutes=15))
     assert v["new"] == 1 and [n.title for n in await _notes()] == ["Nieuw apparaat op je netwerk: nas"]
@@ -608,11 +608,11 @@ async def test_verlaten_privé_adres_opgeruimd(authed):
                   last_seen=t0))
     await db.commit()
     await agen.aclose()
-    world.leases = [_lease("aa:bb:cc:00:00:03"), _lease("aa:bb:cc:00:00:08", "tablet", ip="192.168.0.68")]
+    world.leases = [_lease("aa:bb:cc:00:00:03"), _lease("aa:bb:cc:00:00:08", "tablet", ip="192.168.40.68")]
     v = await _refresh(http, t0 + timedelta(minutes=5))
     assert v["moved"] == 2 and v["vacated"] == ["aa:00:00:00:00:07", "aa:bb:cc:00:00:02"]
     # De tablet neemt toch zijn oude adres weer.
-    world.arp.append({"mac": "aa:00:00:00:00:07", "ip": "192.168.0.67", "hostname": "tablet", "intf_description": "LAN"})
+    world.arp.append({"mac": "aa:00:00:00:00:07", "ip": "192.168.40.67", "hostname": "tablet", "intf_description": "LAN"})
     v = await _refresh(http, t0 + timedelta(minutes=10))
     assert v["vacated"] == ["aa:bb:cc:00:00:02"]
     world.arp.pop()

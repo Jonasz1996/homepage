@@ -1,12 +1,12 @@
-"""Agenda uit een ICS-feed (iCalendar), zoals de agenda van agenda.jbogaert.be, Nextcloud of Google Agenda.
+"""Agenda uit een ICS-feed (iCalendar), zoals de agenda van agenda.example.com, Nextcloud of Google Agenda.
 
 Zoals homepage.dev: het dashboard haalt de feed af en toe op (standaard elke 15 minuten, niet bij elke verversing
 van de tegels) en toont de komende afspraken. Herhalingen (RRULE met DAILY, WEEKLY, MONTHLY, YEARLY, INTERVAL,
 COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH), uitzonderingen (EXDATE), verplaatste afspraken (RECURRENCE-ID) en
 geannuleerde afspraken (STATUS:CANCELLED) worden meegenomen; tijdzones via TZID.
 
-config: {"url": "https://agenda.jbogaert.be/ics", "days": 14, "refresh": 15, "tz": "Europe/Brussels", "insecure": false,
-         "name": "Jonas", "feeds": "Sonarr = https://sonarr.jbogaert.be/feed/calendar/Sonarr.ics?apikey=..."}
+config: {"url": "https://agenda.example.com/ics", "days": 14, "refresh": 15, "tz": "Europe/Brussels", "insecure": false,
+         "name": "Jonas", "feeds": "Sonarr = https://sonarr.example.com/feed/calendar/Sonarr.ics?apikey=..."}
 secrets (optioneel): {"token": "..."} als Bearer, of {"username": "...", "password": "..."} als basic auth.
 Een sleutel in de url zelf (?token=...) blijft gewoon staan.
 
@@ -409,7 +409,7 @@ class IcsAgenda(Integration):
     name = "ics"
     label = "Agenda (ICS)"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "https://agenda.jbogaert.be/ics (ook webcal:// of met ?token=... in de url)",
+        "url": "https://agenda.example.com/ics (ook webcal:// of met ?token=... in de url)",
         "days": f"hoeveel dagen vooruit (standaard {DEFAULT_DAYS})",
         "refresh": f"om de hoeveel minuten de feed opnieuw ophalen (standaard {DEFAULT_REFRESH})",
         "tz": f"tijdzone voor afspraken zonder tijdzone (standaard {DEFAULT_TZ})",

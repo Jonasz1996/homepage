@@ -36,7 +36,7 @@ STATE_KEY = "widgets"
 KINDS = ("clusterforge", "zabbix", "backups", "nas", "weer", "agenda", "cloud", "beveiliging")
 # Later bijgekomen: staan aan bij wie de lijst al eens bewaarde, tot je ze zelf uitzet ("gezien").
 LATER = ("beveiliging",)
-DEFAULT = {"aan": list(KINDS), "ics": "http://192.168.105.172:5269/ics", "nas": "nas", "dagen": 7}
+DEFAULT = {"aan": list(KINDS), "ics": "", "nas": "nas", "dagen": 7}
 ICS_TTL, ERR_TTL, CF_TTL, MAX_ICS = 600, 120, 30, 3_000_000
 _cache: dict[str, tuple[float, object]] = {}
 

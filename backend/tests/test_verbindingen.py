@@ -248,7 +248,7 @@ async def test_apparaten_zonder_open_transactie(authed, monkeypatch):
     monkeypatch.setattr(devices, "scan_ports", scan_ports)
     monkeypatch.setattr(devices, "scan_device", scan_device)
     g = await _group(authed)
-    await _svc(authed, g, "opnsense", "https://192.168.0.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
+    await _svc(authed, g, "opnsense", "https://192.168.40.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
 
     # Een gewijzigde rij in de sessie (zoals de worker tussen twee stappen) maakt een transactie open.
     db.add(AppState(key="proef", value={}))

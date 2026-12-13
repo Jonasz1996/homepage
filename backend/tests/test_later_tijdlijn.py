@@ -73,7 +73,7 @@ def test_parse_output():
 
 async def test_restarts_on_timeline(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be", secrets=PVE_SECRETS, name="PVE")
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com", secrets=PVE_SECRETS, name="PVE")
     fake = Fake2()
     clients = HttpClients(httpx.MockTransport(fake))
     agen, db = await _db()
@@ -114,7 +114,7 @@ async def test_restarts_on_timeline(authed):
 
 async def test_timeline_merges_sources(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "link", "https://x.jbogaert.be", name="Wiki")
+    sid = await _svc(authed, g, "link", "https://x.example.com", name="Wiki")
     await authed.post(f"/api/services/{sid}/maintenance", json={"minutes": 30})
     agen, db = await _db()
     svc = await db.get(Service, sid)
@@ -157,7 +157,7 @@ async def test_timeline_one_entry_per_action(authed):
     """Wat een melding geeft (onderhoud beginnen, een logregel verwijderen, het wachtwoord wijzigen), staat via die
     melding op de tijdlijn; de regel in de auditlog niet nog eens. Wat geen melding geeft, staat er ook één keer."""
     g = await _group(authed)
-    sid = await _svc(authed, g, "link", "https://x.jbogaert.be", name="Wiki")
+    sid = await _svc(authed, g, "link", "https://x.example.com", name="Wiki")
     assert (await authed.post(f"/api/services/{sid}/maintenance", json={"minutes": 60})).status_code == 200
     assert (await authed.post(f"/api/services/{sid}/maintenance", json={"minutes": 30})).status_code == 200
     assert (await authed.post(f"/api/services/{sid}/maintenance", json={"minutes": 0})).status_code == 200
@@ -239,8 +239,8 @@ async def test_migratie_0024_bewaart_tot_wanneer_oude_auditregels_tellen(client)
 
 async def test_report_and_weekly_notification(authed):
     g = await _group(authed)
-    a = await _svc(authed, g, "link", "https://a.jbogaert.be", name="Alfa")
-    b = await _svc(authed, g, "link", "https://b.jbogaert.be", name="Beta")
+    a = await _svc(authed, g, "link", "https://a.example.com", name="Alfa")
+    b = await _svc(authed, g, "link", "https://b.example.com", name="Beta")
     agen, db = await _db()
     now = datetime.now(timezone.utc)
     for i in range(100):
@@ -285,9 +285,9 @@ async def test_report_and_weekly_notification(authed):
 
 async def test_updates_overview(authed):
     g = await _group(authed)
-    pve = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be", secrets=PVE_SECRETS, name="PVE")
-    pbs = await _svc(authed, g, "proxmoxbackupserver", "https://pbs.jbogaert.be", secrets=PBS_SECRETS, name="PBS")
-    ptr = await _svc(authed, g, "portainer", "https://portainer.jbogaert.be", secrets={"key": "ptr_geheim"}, name="Docker")
+    pve = await _svc(authed, g, "proxmox", "https://pve.example.com", secrets=PVE_SECRETS, name="PVE")
+    pbs = await _svc(authed, g, "proxmoxbackupserver", "https://pbs.example.com", secrets=PBS_SECRETS, name="PBS")
+    ptr = await _svc(authed, g, "portainer", "https://portainer.example.com", secrets={"key": "ptr_geheim"}, name="Docker")
     fake = Fake2()
     clients = HttpClients(httpx.MockTransport(fake))
     agen, db = await _db()
@@ -320,7 +320,7 @@ async def test_updates_overview(authed):
 
 
 async def test_ssh_host_updates_flag(authed):
-    r = await authed.post("/api/ssh/hosts", json={"name": "pve50", "host": "192.168.0.50", "updates": "cts"})
+    r = await authed.post("/api/ssh/hosts", json={"name": "pve50", "host": "192.168.40.50", "updates": "cts"})
     assert r.status_code == 201 and r.json()["updates"] == "cts"
     assert (await authed.post("/api/ssh/hosts", json={"name": "x", "host": "h", "updates": "alles"})).status_code == 422
     # Zonder bevestigde hostsleutel wordt er niet verbonden.
@@ -332,7 +332,7 @@ async def test_ssh_host_updates_flag(authed):
 
 async def test_pbs_backups_on_timeline(authed):
     g = await _group(authed)
-    await _svc(authed, g, "proxmoxbackupserver", "https://pbs.jbogaert.be", secrets=PBS_SECRETS, name="PBS")
+    await _svc(authed, g, "proxmoxbackupserver", "https://pbs.example.com", secrets=PBS_SECRETS, name="PBS")
     agen, db = await _db()
     clients = HttpClients(httpx.MockTransport(Fake()))
     await watch_pbs(db, clients)

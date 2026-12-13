@@ -245,12 +245,12 @@ def test_eigen_adressen_en_mac_adressen(tmp_path, monkeypatch):
               /32 host LOCAL
         |-- 127.255.255.255
            /32 link BROADCAST
-     +-- 192.168.10.0/24 2 0 2
-           |-- 192.168.10.0
+     +-- 192.168.50.0/24 2 0 2
+           |-- 192.168.50.0
               /24 link UNICAST
-           |-- 192.168.10.156
+           |-- 192.168.50.156
               /32 host LOCAL
-        |-- 192.168.10.255
+        |-- 192.168.50.255
            /32 link BROADCAST
 """)
     inet6 = tmp_path / "if_inet6"
@@ -261,19 +261,19 @@ def test_eigen_adressen_en_mac_adressen(tmp_path, monkeypatch):
     for name, mac in (("lo", "00:00:00:00:00:00"), ("eth0", "BC:24:11:00:00:AA"), ("weird", "iets")):
         (net / name).mkdir(parents=True)
         (net / name / "address").write_text(mac + "\n")
-    assert upgrade.own_ips(fib, inet6) == {"192.168.10.156", "2a02:100::aa"}
+    assert upgrade.own_ips(fib, inet6) == {"192.168.50.156", "2a02:100::aa"}
     assert upgrade.own_macs(net) == {"bc:24:11:00:00:aa"}
     assert upgrade.own_ips(tmp_path / "weg", tmp_path / "weg") == set()
 
     # me(): de eigen adressen plus het IP dat install.sh invulde, zonder loopback.
-    monkeypatch.setattr(upgrade, "own_ips", lambda: {"192.168.10.156"})
+    monkeypatch.setattr(upgrade, "own_ips", lambda: {"192.168.50.156"})
     monkeypatch.setattr(upgrade, "own_macs", lambda: {"bc:24:11:00:00:aa"})
     monkeypatch.setattr(upgrade.get_settings(), "syslog_target", "192.168.20.5")
     monkeypatch.setattr(upgrade.socket, "gethostname", lambda: "Homepage.lan")
-    assert REAL_ME() == upgrade.Me(frozenset({"192.168.10.156", "192.168.20.5"}), frozenset({"bc:24:11:00:00:aa"}),
+    assert REAL_ME() == upgrade.Me(frozenset({"192.168.50.156", "192.168.20.5"}), frozenset({"bc:24:11:00:00:aa"}),
                                    "homepage")
     monkeypatch.setattr(upgrade.get_settings(), "syslog_target", "127.0.0.1")
-    assert REAL_ME().ips == {"192.168.10.156"}
+    assert REAL_ME().ips == {"192.168.50.156"}
     assert upgrade.NOODPLAN_KEY == NOODPLAN_KEY
 
 
@@ -289,20 +289,20 @@ def _guest(kind, vmid, mac=None, ip=None) -> dict:
 
 async def test_herkent_het_dashboard_aan_wat_het_zelf_weet(authed, monkeypatch):
     agen, db = await _db()
-    ident = upgrade.Me(frozenset({"192.168.10.156"}), frozenset({"bc:24:11:00:01:05"}), "homepage")
+    ident = upgrade.Me(frozenset({"192.168.50.156"}), frozenset({"bc:24:11:00:01:05"}), "homepage")
     monkeypatch.setattr(upgrade, "me", lambda: ident)
-    node = SshHost(name="pve50", host="192.168.0.50", host_key="x", source="pve:9:node/pve50")
+    node = SshHost(name="pve50", host="192.168.40.50", host_key="x", source="pve:9:node/pve50")
     hosts = [node,
-             SshHost(name="dash-ip", host="192.168.10.156", host_key="x"),
+             SshHost(name="dash-ip", host="192.168.50.156", host_key="x"),
              SshHost(name="lokaal", host="127.0.0.1", port=22, host_key="x"),
              SshHost(name="tunnel", host="127.0.0.1", port=2222, host_key="x"),
              SshHost(name="naam", host="homepage.lan", host_key="x"),
-             SshHost(name="nas", host="192.168.0.9", host_key="x"),
+             SshHost(name="nas", host="192.168.40.9", host_key="x"),
              SshHost(name="vm-dash", host="192.168.30.7", host_key="x", source="pve:9:qemu/110"),
-             SshHost(name="ct107", host="192.168.10.156", host_key="x", source="pve:9:lxc/107")]
+             SshHost(name="ct107", host="192.168.50.156", host_key="x", source="pve:9:lxc/107")]
     db.add_all(hosts)
     db.add(_noodplan(_guest("lxc", 105, mac="BC:24:11:00:01:05"), _guest("lxc", 106, mac="bc:24:11:00:01:06"),
-                     _guest("qemu", 110, ip="192.168.10.156")))
+                     _guest("qemu", 110, ip="192.168.50.156")))
     await db.commit()
     ids = {h.name: h.id for h in hosts}
 
@@ -311,7 +311,7 @@ async def test_herkent_het_dashboard_aan_wat_het_zelf_weet(authed, monkeypatch):
         await upgrade.mark_self(db, [p])
         return p.me
 
-    assert await who(f"ssh:{ids['dash-ip']}") == "192.168.10.156 is een adres van het dashboard"
+    assert await who(f"ssh:{ids['dash-ip']}") == "192.168.50.156 is een adres van het dashboard"
     assert await who(f"ssh:{ids['lokaal']}") == "127.0.0.1:22 is het dashboard zelf"
     assert await who(f"ssh:{ids['tunnel']}") is None  # een doorgestuurde poort naar een andere machine
     assert await who(f"ssh:{ids['naam']}") == "homepage.lan is de hostname van het dashboard"
@@ -319,9 +319,9 @@ async def test_herkent_het_dashboard_aan_wat_het_zelf_weet(authed, monkeypatch):
     # Het noodplan: het MAC-adres uit de config in Proxmox, of het IP van een VM.
     node_id = ids["pve50"]
     assert "MAC-adres bc:24:11:00:01:05" in await who(f"ssh:{node_id}:ct:105", "iets")
-    assert "qemu 110 heeft 192.168.10.156" in await who(f"ssh:{ids['vm-dash']}")
+    assert "qemu 110 heeft 192.168.50.156" in await who(f"ssh:{ids['vm-dash']}")
     # De SSH-host van de CT zelf heeft een adres van het dashboard.
-    assert await who(f"ssh:{node_id}:ct:107", "ct107") == "192.168.10.156 is een adres van het dashboard"
+    assert await who(f"ssh:{node_id}:ct:107", "ct107") == "192.168.50.156 is een adres van het dashboard"
     # Alleen de hostname uit de scan: telt, tenzij het noodplan de MAC-adressen van die CT kent en geen ervan klopt.
     assert "zoals de hostname van het dashboard" in await who(f"ssh:{node_id}:ct:120", "homepage")
     assert await who(f"ssh:{node_id}:ct:106", "homepage") is None
@@ -336,7 +336,7 @@ async def test_dashboard_zelf_nooit_snachts_of_samen_met_andere(authed, monkeypa
     node = Apt()
     port = await node.start()
     hid = await _host(authed, "pve50", port, node.key, source="pve:9:node/pve50")
-    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"192.168.10.156"}),
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"192.168.50.156"}),
                                                           frozenset({"bc:24:11:00:01:05"}), "homepage"))
     agen, db = await _db()
     db.add(_noodplan(_guest("lxc", 105, mac="bc:24:11:00:01:05"), _guest("lxc", 106, mac="bc:24:11:00:01:06")))

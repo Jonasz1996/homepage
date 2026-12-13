@@ -46,7 +46,7 @@ def _clean():
     transmission._sessions.clear()
 
 
-def _integ(fake, secrets=None, url="http://192.168.0.50:9091"):
+def _integ(fake, secrets=None, url="http://192.168.40.50:9091"):
     return Transmission(url, {}, secrets or {}, httpx.AsyncClient(transport=httpx.MockTransport(fake)))
 
 

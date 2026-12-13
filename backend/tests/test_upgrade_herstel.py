@@ -110,7 +110,7 @@ async def test_install_ct_with_snapshot_check_and_rollback(authed, monkeypatch):
     hid = await _host(authed, "pve50", port, node.key, source="pve:9:node/pve50")
     g = await _group(authed)
     # Plex draait in CT 105 (zelfde naam): na de updates wordt hij nagekeken.
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="plex")
     agen, db = await _db()
     s = await db.get(Service, plex)
     s.check = {"type": "tcp", "target": f"127.0.0.1:{port}", "interval": 60}
@@ -184,12 +184,12 @@ async def test_vm_snapshot_via_api_auto_mode_rolls_back(authed, monkeypatch):
     monkeypatch.setattr(upgrade, "CHECK_WAIT", 0)
     monkeypatch.setattr(upgrade, "CHECK_GAP", 0)
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"}, name="PVE")
     vm = Node()
     hid = await _host(authed, "opnsense", await vm.start(), vm.key, source=f"pve:{sid}:qemu/100")
     agen, db = await _db()
-    down = await _svc(authed, g, "", "http://opnsense.jbogaert.be", name="opnsense")
+    down = await _svc(authed, g, "", "http://opnsense.example.com", name="opnsense")
     s = await db.get(Service, down)
     s.check = {"type": "tcp", "target": "127.0.0.1:1", "interval": 60}
     await db.commit()
@@ -240,9 +240,9 @@ def _maker_from(_):
 
 async def test_heal_rules_fire_with_cooldown_and_limit(authed, monkeypatch):
     g = await _group(authed)
-    pve = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    pve = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"}, name="PVE")
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     action = {"kind": "integration", "service_id": pve, "action": "reboot", "label": "herstart CT 101",
               "params": {"node": "pve50", "type": "lxc", "vmid": 101}}
     r = await authed.post("/api/heal", json={"service_id": plex, "after": 3, "max_per_hour": 2, "action": action})
@@ -312,9 +312,9 @@ async def _heal_notes(db) -> list[Notification]:
 
 async def _heal_setup(authed, fake=None, max_per_hour=2):
     g = await _group(authed)
-    pve = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    pve = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"}, name="PVE")
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     action = {"kind": "integration", "service_id": pve, "action": "reboot", "label": "herstart CT 101",
               "params": {"node": "pve50", "type": "lxc", "vmid": 101}}
     r = await authed.post("/api/heal", json={"service_id": plex, "after": 3, "max_per_hour": max_per_hour,
@@ -517,7 +517,7 @@ async def test_heal_ssh_action_and_test_button(authed):
     node = Node()
     hid = await _host(authed, "media", await node.start(), node.key)
     g = await _group(authed)
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     r = await authed.post("/api/heal", json={"service_id": plex, "action": {"kind": "ssh", "host_id": hid,
                                                                            "op": "systemctl", "name": "plexmediaserver"}})
     rid = r.json()["id"]

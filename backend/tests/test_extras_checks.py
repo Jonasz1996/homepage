@@ -111,19 +111,19 @@ async def dns_server():
             resp = dns.message.make_response(q)
             name = q.question[0].name.to_text()
             rtype = dns.rdatatype.to_text(q.question[0].rdtype)
-            extra = {("jbogaert.be.", "MX"): ["10 mail.jbogaert.be.", "20 backup.jbogaert.be."],
-                     ("jbogaert.be.", "TXT"): ['"v=spf1 include:_spf.example ~all"', '"google-site-verification=x"'],
-                     ("jbogaert.be.", "NS"): ["ns1.cloudflare.com.", "ns2.cloudflare.com."],
-                     ("www.jbogaert.be.", "CNAME"): ["jbogaert.be."],
-                     ("_sip._tcp.jbogaert.be.", "SRV"): ["10 5 5060 pbx.jbogaert.be."],
-                     ("jbogaert.be.", "CAA"): ['0 issue "letsencrypt.org"'],
-                     ("245.0.168.192.in-addr.arpa.", "PTR"): ["npm.jbogaert.be."],
-                     ("jbogaert.be.", "SOA"): ["ns1.cloudflare.com. dns.cloudflare.com. 2026120101 10000 2400 604800 1800"]}
-            if name == "jellyfin.jbogaert.be." and rtype == "A":
-                resp.answer.append(dns.rrset.from_text(name, 60, "IN", "A", "192.168.0.245"))
+            extra = {("example.com.", "MX"): ["10 mail.example.com.", "20 backup.example.com."],
+                     ("example.com.", "TXT"): ['"v=spf1 include:_spf.example ~all"', '"google-site-verification=x"'],
+                     ("example.com.", "NS"): ["ns1.cloudflare.com.", "ns2.cloudflare.com."],
+                     ("www.example.com.", "CNAME"): ["example.com."],
+                     ("_sip._tcp.example.com.", "SRV"): ["10 5 5060 pbx.example.com."],
+                     ("example.com.", "CAA"): ['0 issue "letsencrypt.org"'],
+                     ("245.40.168.192.in-addr.arpa.", "PTR"): ["npm.example.com."],
+                     ("example.com.", "SOA"): ["ns1.cloudflare.com. dns.cloudflare.com. 2026120101 10000 2400 604800 1800"]}
+            if name == "jellyfin.example.com." and rtype == "A":
+                resp.answer.append(dns.rrset.from_text(name, 60, "IN", "A", "192.168.40.245"))
             elif (name, rtype) in extra:
                 resp.answer.append(dns.rrset.from_text_list(name, 60, "IN", rtype, extra[(name, rtype)]))
-            elif name in ("jellyfin.jbogaert.be.", "jbogaert.be.", "www.jbogaert.be."):
+            elif name in ("jellyfin.example.com.", "example.com.", "www.example.com."):
                 pass  # de naam bestaat, maar zonder dit soort record
             else:
                 resp.set_rcode(dns.rcode.NXDOMAIN)
@@ -137,13 +137,13 @@ async def dns_server():
 
 async def test_dns_check(dns_server):
     base = {"type": "dns", "dns_server": "127.0.0.1", "dns_port": dns_server}
-    assert (await check_dns("jellyfin.jbogaert.be", {**base, "expect": "192.168.0.245"})).ok
-    out = await check_dns("jellyfin.jbogaert.be", {**base, "expect": "192.168.0.9"})
-    assert not out.ok and "verwacht 192.168.0.9" in out.error
-    assert "NXDOMAIN" in (await check_dns("weg.jbogaert.be", base)).error
+    assert (await check_dns("jellyfin.example.com", {**base, "expect": "192.168.40.245"})).ok
+    out = await check_dns("jellyfin.example.com", {**base, "expect": "192.168.40.9"})
+    assert not out.ok and "verwacht 192.168.40.9" in out.error
+    assert "NXDOMAIN" in (await check_dns("weg.example.com", base)).error
     assert (await check_dns("-x", base)).error == "Ongeldige naam"
     assert "IP-adres" in (await check_dns("a.be", {"dns_server": "adguard"})).error
-    assert checks.target_for({"type": "dns"}, "https://jellyfin.jbogaert.be/web") == "jellyfin.jbogaert.be"
+    assert checks.target_for({"type": "dns"}, "https://jellyfin.example.com/web") == "jellyfin.example.com"
 
 
 async def test_dns_check_andere_records(dns_server):
@@ -154,15 +154,15 @@ async def test_dns_check_andere_records(dns_server):
         out = await check_dns(name, {**base, "record": record, **({"expect": expect} if expect else {})})
         return out.ok, out.error
 
-    assert await ok("jbogaert.be", "MX", "mail.jbogaert.be") == (True, None)
-    assert await ok("jbogaert.be", "MX", "20 backup.jbogaert.be.") == (True, None)
-    assert (await ok("jbogaert.be", "MX", "mx.elders.be"))[1] == (
-        "jbogaert.be MX → 10 mail.jbogaert.be, 20 backup.jbogaert.be (verwacht mx.elders.be)")
-    assert await ok("jbogaert.be", "TXT", "v=spf1") == (True, None)
-    assert not (await ok("jbogaert.be", "TXT", "v=DMARC1"))[0]
-    assert await ok("jbogaert.be", "NS", "NS1.cloudflare.com") == (True, None)
-    assert await ok("www.jbogaert.be", "CNAME", "jbogaert.be.") == (True, None)
-    assert await ok("jellyfin.jbogaert.be", "MX") == (False, "Geen MX-record voor jellyfin.jbogaert.be")
+    assert await ok("example.com", "MX", "mail.example.com") == (True, None)
+    assert await ok("example.com", "MX", "20 backup.example.com.") == (True, None)
+    assert (await ok("example.com", "MX", "mx.elders.be"))[1] == (
+        "example.com MX → 10 mail.example.com, 20 backup.example.com (verwacht mx.elders.be)")
+    assert await ok("example.com", "TXT", "v=spf1") == (True, None)
+    assert not (await ok("example.com", "TXT", "v=DMARC1"))[0]
+    assert await ok("example.com", "NS", "NS1.cloudflare.com") == (True, None)
+    assert await ok("www.example.com", "CNAME", "example.com.") == (True, None)
+    assert await ok("jellyfin.example.com", "MX") == (False, "Geen MX-record voor jellyfin.example.com")
     assert clean_check({"type": "dns", "record": "TXT"})["record"] == "TXT"
     with pytest.raises(ValueError, match="check record"):
         clean_check({"type": "dns", "record": "ANY"})
@@ -176,17 +176,17 @@ async def test_dns_srv_caa_ptr_soa(dns_server):
         out = await check_dns(name, {**base, "record": record, **({"expect": expect} if expect else {})})
         return out.ok, out.error
 
-    assert await ok("_sip._tcp.jbogaert.be", "SRV", "pbx.jbogaert.be") == (True, None)
-    assert await ok("_sip._tcp.jbogaert.be", "SRV", "5060 pbx.jbogaert.be") == (True, None)
-    assert await ok("_sip._tcp.jbogaert.be", "SRV", "10 5 5060 pbx.jbogaert.be.") == (True, None)
-    assert (await ok("_sip._tcp.jbogaert.be", "SRV", "5061 pbx.jbogaert.be"))[1] == (
-        "_sip._tcp.jbogaert.be SRV → 10 5 5060 pbx.jbogaert.be (verwacht 5061 pbx.jbogaert.be)")
-    assert await ok("jbogaert.be", "CAA", "letsencrypt.org") == (True, None)
-    assert not (await ok("jbogaert.be", "CAA", "digicert.com"))[0]
-    assert await ok("192.168.0.245", "PTR", "npm.jbogaert.be") == (True, None)
-    assert await ok("245.0.168.192.in-addr.arpa", "PTR") == (True, None)
-    assert await ok("jbogaert.be", "SOA", "ns1.cloudflare.com") == (True, None)
-    assert await ok("jbogaert.be", "SOA", "2026120101") == (True, None)
+    assert await ok("_sip._tcp.example.com", "SRV", "pbx.example.com") == (True, None)
+    assert await ok("_sip._tcp.example.com", "SRV", "5060 pbx.example.com") == (True, None)
+    assert await ok("_sip._tcp.example.com", "SRV", "10 5 5060 pbx.example.com.") == (True, None)
+    assert (await ok("_sip._tcp.example.com", "SRV", "5061 pbx.example.com"))[1] == (
+        "_sip._tcp.example.com SRV → 10 5 5060 pbx.example.com (verwacht 5061 pbx.example.com)")
+    assert await ok("example.com", "CAA", "letsencrypt.org") == (True, None)
+    assert not (await ok("example.com", "CAA", "digicert.com"))[0]
+    assert await ok("192.168.40.245", "PTR", "npm.example.com") == (True, None)
+    assert await ok("245.40.168.192.in-addr.arpa", "PTR") == (True, None)
+    assert await ok("example.com", "SOA", "ns1.cloudflare.com") == (True, None)
+    assert await ok("example.com", "SOA", "2026120101") == (True, None)
     for r in ("SRV", "CAA", "PTR", "SOA"):
         assert clean_check({"type": "dns", "record": r})["record"] == r
 
@@ -294,10 +294,10 @@ async def test_parent_validation_and_restore(authed):
 async def test_watch_npm_notifies_new_hosts_once(authed):
     page = (await authed.post("/api/pages", json={"name": "P"})).json()["id"]
     group = (await authed.post("/api/groups", json={"page_id": page, "name": "G"})).json()["id"]
-    await authed.post("/api/services", json={"group_id": group, "name": "NPM", "url": "http://192.168.0.245:81",
+    await authed.post("/api/services", json={"group_id": group, "name": "NPM", "url": "http://192.168.40.245:81",
                                              "type": "npm", "secrets": {"username": "a", "password": "b"}})
-    await authed.post("/api/services", json={"group_id": group, "name": "AdGuard", "url": "https://adguard.jbogaert.be"})
-    hosts = [{"domain_names": ["adguard.jbogaert.be"], "certificate_id": 1}]
+    await authed.post("/api/services", json={"group_id": group, "name": "AdGuard", "url": "https://adguard.example.com"})
+    hosts = [{"domain_names": ["adguard.example.com"], "certificate_id": 1}]
 
     def handler(req):
         if req.url.path == "/api/tokens":
@@ -309,16 +309,16 @@ async def test_watch_npm_notifies_new_hosts_once(authed):
     db = await _db()
     await watch_npm(db, clients)       # eerste keer: alleen onthouden
     await db.commit()
-    hosts.append({"domain_names": ["jellyfin.jbogaert.be"], "certificate_id": 1})
-    hosts.append({"domain_names": ["plex.jbogaert.be"], "certificate_id": 1})
+    hosts.append({"domain_names": ["jellyfin.example.com"], "certificate_id": 1})
+    hosts.append({"domain_names": ["plex.example.com"], "certificate_id": 1})
     await watch_npm(db, clients)
     await db.commit()
     await watch_npm(db, clients)       # geen tweede melding
     await db.commit()
     notes = (await db.execute(select(Notification).where(Notification.source == "npm"))).scalars().all()
     assert [n.title for n in notes] == ["2 nieuwe hosts in NPM"]
-    assert "jellyfin.jbogaert.be, plex.jbogaert.be" in notes[0].body
-    assert (await db.get(AppState, "npm_seen:1")).value["hosts"][0] == "adguard.jbogaert.be"
+    assert "jellyfin.example.com, plex.example.com" in notes[0].body
+    assert (await db.get(AppState, "npm_seen:1")).value["hosts"][0] == "adguard.example.com"
 
 
 def test_network_errors_in_plain_language():

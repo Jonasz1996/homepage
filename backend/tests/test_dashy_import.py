@@ -27,7 +27,7 @@ sections:
       - title: Sonarr
         icon: si-sonarr
         url: https://sonarr.example
-        statusCheckUrl: http://192.168.0.30:8989/ping
+        statusCheckUrl: http://192.168.40.30:8989/ping
         subItems:
           - title: Radarr
             url: https://radarr.example
@@ -48,7 +48,7 @@ def test_omzetten():
     assert check["type"] == "http" and check["target"] == "https://plex.example"
     assert check["insecure"] is True and check["accept"] == "401"
     assert by["Jellyfin"]["check"] == {} and by["Jellyfin"]["icon"] is None
-    assert by["Sonarr"]["check"]["target"] == "http://192.168.0.30:8989/ping" and by["Sonarr"]["icon"] == "si-sonarr"
+    assert by["Sonarr"]["check"]["target"] == "http://192.168.40.30:8989/ping" and by["Sonarr"]["icon"] == "si-sonarr"
     assert by["Radarr"]["icon"] == "https://radarr.example/logo.png" and by["Radarr"]["check"]["type"] == "http"
     assert preview_service(plex)["check"] == "http https://plex.example"
 

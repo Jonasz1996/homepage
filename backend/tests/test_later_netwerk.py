@@ -83,10 +83,10 @@ HA_CONFIG = {"price": 0.3, "nodes": {"pve50": {"power": "sensor.pve50_power", "e
 
 async def _setup(authed):
     g = await _group(authed)
-    opn = await _svc(authed, g, "opnsense", "https://192.168.0.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
+    opn = await _svc(authed, g, "opnsense", "https://192.168.40.1", secrets={"key": "k", "secret": "s"}, name="OPNsense")
     cf = await _svc(authed, g, "cloudflared", "https://one.dash.cloudflare.com", config={"account": ACCOUNT},
                     secrets={"token": "cf-token"}, name="Tunnel")
-    ha = await _svc(authed, g, "homeassistant", "http://192.168.0.30:8123", config=HA_CONFIG,
+    ha = await _svc(authed, g, "homeassistant", "http://192.168.40.30:8123", config=HA_CONFIG,
                     secrets={"token": "ha-token"}, name="HA")
     return g, opn, cf, ha
 
@@ -191,8 +191,8 @@ async def test_wol_endpoint(authed, monkeypatch, net):
     sent = []
     monkeypatch.setattr(wol, "send", lambda mac, bc: sent.append((mac, bc)))
     g = await _group(authed)
-    hp = await _svc(authed, g, "link", "https://pve52.jbogaert.be", config={"mac": "AA:BB:CC:DD:EE:01"}, name="pve52")
-    plain = await _svc(authed, g, "link", "https://x.jbogaert.be", name="X")
+    hp = await _svc(authed, g, "link", "https://pve52.example.com", config={"mac": "AA:BB:CC:DD:EE:01"}, name="pve52")
+    plain = await _svc(authed, g, "link", "https://x.example.com", name="X")
     r = await authed.post(f"/api/services/{hp}/wol")
     assert r.status_code == 200, r.text
     assert sent == [("aa:bb:cc:dd:ee:01", "255.255.255.255")]

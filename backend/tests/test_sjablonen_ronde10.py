@@ -40,7 +40,7 @@ def test_herkend_aan_de_naam():
     class S:
         def __init__(self, name, url):
             self.name, self.url, self.icon, self.type = name, url, None, "link"
-    assert match(S("Speedtest", "https://speedtest.jbogaert.be")) == "speedtest"
-    assert match(S("Forgejo", "https://git.jbogaert.be")) == "gitea"
-    assert match(S("Vaultwarden", "https://vw.jbogaert.be")) == "vaultwarden"
-    assert match(S("VaultX", "http://192.168.115.160")) == "vaultx"
+    assert match(S("Speedtest", "https://speedtest.example.com")) == "speedtest"
+    assert match(S("Forgejo", "https://git.example.com")) == "gitea"
+    assert match(S("Vaultwarden", "https://vw.example.com")) == "vaultwarden"
+    assert match(S("VaultX", "http://192.168.63.160")) == "vaultx"

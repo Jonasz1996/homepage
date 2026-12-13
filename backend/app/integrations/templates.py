@@ -67,34 +67,34 @@ TEMPLATES: dict[str, dict] = {
             "match": ["pbs", "backupserver"], "config": {"insecure": True}, "hint": "Adres: https://<IP>:8007."},
     "adguard": {"label": "AdGuard Home", "category": "Netwerk", "kind": "adguard", "match": ["adguard"]},
     "npm": {"label": "Nginx Proxy Manager", "category": "Netwerk", "kind": "npm", "match": ["npm", "nginxproxymanager"],
-            "hint": "Adres: de beheerpoort, bv. http://192.168.0.245:81."},
+            "hint": "Adres: de beheerpoort, bv. http://192.168.40.245:81."},
     "opnsense": {"label": "OPNsense", "category": "Netwerk", "kind": "opnsense", "match": ["opnsense", "firewall"],
                  "config": {"insecure": True}},
     "portainer": {"label": "Portainer", "category": "Docker", "kind": "portainer", "match": ["portainer"]},
     "homeassistant": {"label": "Home Assistant", "category": "Smart home", "kind": "homeassistant",
                       "match": ["homeassistant", "hass", "ha"]},
     "zabbix": {"label": "Zabbix", "category": "Monitoring", "kind": "zabbix", "match": ["zabbix"],
-               "hint": "Adres: de webinterface, bv. https://zabbix.jbogaert.be. Token: Gebruikers → API-tokens."},
+               "hint": "Adres: de webinterface, bv. https://zabbix.example.com. Token: Gebruikers → API-tokens."},
     "clusterforge": {"label": "ClusterForge", "category": "Monitoring", "kind": "clusterforge",
                      "match": ["clusterforge"],
                      "hint": "Adres: het adres waarop je ClusterForge opent (zonder /api), bv. https://clusterforge.<jouw domein> "
                              "of http://<IP van ClusterForge>:8080. Token: in ClusterForge bij Instellingen → "
                              "Dashboard-API (homepage) → Token maken (cfa_…)."},
     "authentik": {"label": "Authentik", "category": "Overig", "kind": "authentik", "match": ["authentik"],
-                  "hint": "Adres: het adres van Authentik zonder /api, bv. https://auth.jbogaert.be of http://<IP>:9000. "
+                  "hint": "Adres: het adres van Authentik zonder /api, bv. https://auth.example.com of http://<IP>:9000. "
                           "Token: in Authentik Directory → Tokens and App passwords → Create, soort API Token, van een "
                           "account dat gebruikers, gebeurtenissen en outposts mag zien."},
     "vaultx": {"label": "VaultX", "category": "Overig", "kind": "vaultx", "match": ["vaultx"],
-               "hint": "Adres: rechtstreeks op IP, bv. http://192.168.0.50 (Debian-container, poort 80) of :8080 met Docker, "
+               "hint": "Adres: rechtstreeks op IP, bv. http://192.168.40.50 (Debian-container, poort 80) of :8080 met Docker, "
                        "zonder /api. Sleutel: in VaultX je account → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…)."},
     "projectstatus": {"label": "Projectstatus (GitHub)", "category": "Overig", "kind": "projectstatus",
                       "match": ["github", "projectstatus"], "url": "https://api.github.com",
                       "hint": "Instelling repos: eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, "
-                              "Jonasz1996/vaultx). Token: een read-only fine-grained token van GitHub (Settings → Developer "
+                              "acme/vaultx). Token: een read-only fine-grained token van GitHub (Settings → Developer "
                               "settings → Fine-grained tokens) met leesrecht op Metadata, Contents, Pull requests, "
                               "Deployments en Actions."},
     "agenda": {"label": "Agenda (ICS)", "category": "Overig", "kind": "ics", "match": ["agenda", "calendar", "kalender", "ics"],
-               "hint": "Adres: de ICS-feed, bv. https://agenda.jbogaert.be/ics (webcal:// mag ook). Een sleutel in de url "
+               "hint": "Adres: de ICS-feed, bv. https://agenda.example.com/ics (webcal:// mag ook). Een sleutel in de url "
                        "(?token=...) blijft staan. Config: days (dagen vooruit, 14), refresh (minuten, 15), tz."},
     "cloudflared": {"label": "Cloudflare Tunnel", "category": "Netwerk", "kind": "cloudflared", "match": ["cloudflare", "cloudflared"],
                     "url": "https://api.cloudflare.com/client/v4",
@@ -103,7 +103,7 @@ TEMPLATES: dict[str, dict] = {
                             "Read, met Zone Resources → je zone (README)."},
     "cloudflare": {"label": "Cloudflare DNS", "category": "Netwerk", "kind": "cloudflare", "match": ["cloudflaredns"],
                    "url": "https://api.cloudflare.com/client/v4",
-                   "hint": "Config: zone = jbogaert.be (account alleen bij een tunnel)."},
+                   "hint": "Config: zone = example.com (account alleen bij een tunnel)."},
     # --- media -------------------------------------------------------------------
     "jellyfin": {"label": "Jellyfin / Emby", "category": "Media", "match": ["jellyfin", "emby"],
                  "auth": {"type": "header", "name": "X-Emby-Token"}, "secret": "API-sleutel (Dashboard → API-sleutels)",
@@ -165,7 +165,7 @@ TEMPLATES: dict[str, dict] = {
                                                                f("per s", "dlspeed", "bytes"),
                                                                f("resterend", "amount_left", "bytes")]})]},
     "transmission": {"label": "Transmission", "category": "Downloads", "kind": "transmission", "match": ["transmission"],
-                     "hint": "Adres: de web-poort, bv. http://192.168.0.50:9091. Gebruiker en wachtwoord alleen als "
+                     "hint": "Adres: de web-poort, bv. http://192.168.40.50:9091. Gebruiker en wachtwoord alleen als "
                              "rpc-authentication-required aan staat; zet het IP van de homepage in rpc-whitelist."},
     "nzbget": {"label": "NZBGet", "category": "Downloads", "match": ["nzbget"], "auth": {"type": "basic"},
                "secret": "gebruiker en wachtwoord (Settings → Security, ControlUsername/ControlPassword)",

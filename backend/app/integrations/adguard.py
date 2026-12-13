@@ -14,7 +14,7 @@ def _top(items: list) -> list[tuple[str, int]]:
 class AdGuard(Integration):
     name = "adguard"
     label = "AdGuard Home"
-    config_help: ClassVar[dict[str, str]] = {"url": "https://adguard.jbogaert.be"}
+    config_help: ClassVar[dict[str, str]] = {"url": "https://adguard.example.com"}
     secret_help: ClassVar[dict[str, str]] = {"username": "gebruikersnaam", "password": "wachtwoord"}
     call_prefix = "/control"
     actions: ClassVar[set[str]] = {"protection"}

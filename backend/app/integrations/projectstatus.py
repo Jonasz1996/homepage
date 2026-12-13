@@ -11,7 +11,7 @@ Zoals de agenda (ics.py) haalt de tegel GitHub niet bij elke verversing op maar 
 en zonder deployments de laatste run van GitHub Actions op de standaardbranch. Met `workflow` (bv. deploy.yml)
 telt alleen die workflow.
 
-config: {"url": "https://api.github.com", "repos": "Jonasz1996/homepage, Jonasz1996/vaultx", "owner": "Jonasz1996",
+config: {"url": "https://api.github.com", "repos": "Jonasz1996/homepage, acme/vaultx", "owner": "Jonasz1996",
          "workflow": "", "refresh": 10, "alert_failed": true}
 secrets: {"token": "github_pat_… of ghp_…"}
 """
@@ -116,7 +116,7 @@ class ProjectStatus(Integration):
     label = "Projectstatus (GitHub)"
     config_help: ClassVar[dict[str, str]] = {
         "url": f"{API} (of https://github.com/<eigenaar>; GitHub Enterprise: https://<server>/api/v3)",
-        "repos": "repo's als eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, Jonasz1996/vaultx)",
+        "repos": "repo's als eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, acme/vaultx)",
         "owner": "optioneel, zonder repos: de laatst bijgewerkte repo's van deze gebruiker of organisatie (hoogstens 20)",
         "workflow": "optioneel: alleen deze workflow telt als uitrol (bv. deploy.yml); standaard de deployments van "
                     "GitHub, anders de laatste Actions-run op de standaardbranch",

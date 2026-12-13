@@ -101,7 +101,7 @@ async def _setup(authed, monkeypatch):
     http = HttpClients(httpx.MockTransport(world))
     monkeypatch.setattr(rt_router, "clients", http)
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets=SECRETS, name="pve")
+    sid = await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets=SECRETS, name="pve")
     return world, http, sid
 
 
@@ -331,7 +331,7 @@ async def test_snapshot_verwijderen_proef_en_terugdraaien(authed, monkeypatch):
     http = HttpClients(httpx.MockTransport(_pve_snapshots(calls, time.time())))
     monkeypatch.setattr(health_router, "clients", http)
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be", secrets=SECRETS, name="PVE")
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com", secrets=SECRETS, name="PVE")
     name = "hp-upd-20261001-040000"
     agen, db = await _db()
     mine = UpdateRun(target="ssh:1", target_name="opnsense", status="ok", finished_at=datetime.now(timezone.utc),

@@ -43,8 +43,8 @@ def test_occurrences_follow_local_time_and_dst():
 
 
 def test_targets_from_commands():
-    t = links.from_text('rsync -az -e "ssh -p 2222" /srv/ backup@192.168.0.60:/volume1/pve/')
-    assert t == [{"type": "host", "ref": "192.168.0.60", "label": "192.168.0.60:/volume1/pve/", "via": "rsync", "dir": "out"}]
+    t = links.from_text('rsync -az -e "ssh -p 2222" /srv/ backup@192.168.40.60:/volume1/pve/')
+    assert t == [{"type": "host", "ref": "192.168.40.60", "label": "192.168.40.60:/volume1/pve/", "via": "rsync", "dir": "out"}]
     assert links.from_text("curl -fsS https://hc-ping.com/abc")[0]["type"] == "ping"
     assert links.from_text("scp nas:/etc/x.conf /root/")[0]["dir"] == "in"
     assert links.from_text("PBS_REPOSITORY=root@pam@pbs.lan:main proxmox-backup-client backup r.pxar:/")[0] == {
@@ -80,7 +80,7 @@ def node_output(now: int, cronlog: bool = True, wrapped_rc: int = 1, sync_time: 
                     {"storage": "local", "type": "dir", "path": "/var/lib/vz"}],
         "status": [{"type": "cluster", "name": "thuis", "nodes": 2},
                    {"type": "node", "name": "pve50", "ip": "127.0.0.1", "online": 1},
-                   {"type": "node", "name": "pve100", "ip": "192.168.0.100", "online": 1}],
+                   {"type": "node", "name": "pve100", "ip": "192.168.40.100", "online": 1}],
         "resources": [{"vmid": 105, "name": "plex", "node": "pve50", "type": "lxc"}],
         "repstatus": [{"id": "105-0", "guest": 105, "target": "pve100", "last_sync": ago(600), "next_sync": now + 1200,
                        "duration": 4.2, "fail_count": 0}],
@@ -98,7 +98,7 @@ def node_output(now: int, cronlog: bool = True, wrapped_rc: int = 1, sync_time: 
 SHELL=/bin/sh
 17 *	* * *	root	cd / && run-parts --report /etc/cron.hourly
 @@FILE /etc/cron.d/backup-nas
-30 2 * * * root rsync -a /srv/ backup@192.168.0.60:/volume1/pve/
+30 2 * * * root rsync -a /srv/ backup@192.168.40.60:/volume1/pve/
 @@USER root /var/spool/cron/crontabs/root
 # mijn jobs
 */5 * * * * /usr/local/bin/hp-cron 1a2b3c4d5e '/root/check.sh'
@@ -189,7 +189,7 @@ def test_parse_node_output():
     p = probe.parse(machines[0][2], "ssh:1")
     by = {j["name"]: j for j in p["jobs"]}
     assert by["cron.hourly (1 scripts)"]["system"]
-    assert by["rsync"]["targets"][0]["ref"] == "192.168.0.60"
+    assert by["rsync"]["targets"][0]["ref"] == "192.168.40.60"
     assert by["check.sh"]["monitored"] and by["check.sh"]["wid"] == "1a2b3c4d5e" and by["check.sh"]["command"] == "/root/check.sh"
     db = by["backup-db"]
     assert db["kind"] == "timer" and db["schedule"] == "*-*-* 03:15:00" and db["last_status"] == "ok"
@@ -312,7 +312,7 @@ async def test_scan_store_alerts_and_api(authed):
     pairs = {(e["from"], e["to"], e["via"]) for e in g["edges"]}
     # De PBS-opslag "pbs-pi.lan" is de gescande machine pbs-pi.
     assert ("pve:thuis", f"ssh:{hid + 1}", "vzdump") in pairs
-    assert (f"ssh:{hid}", "ext:host:192.168.0.60", "rsync") in pairs
+    assert (f"ssh:{hid}", "ext:host:192.168.40.60", "rsync") in pairs
     assert ("ext:pbs:10.0.0.9", f"ssh:{hid + 1}", "pbs-sync") in pairs
     assert any(e["via"] == "replicatie" and e["to"] == "pvenode:pve100" for e in g["edges"])
     assert any(b["name"] == "verify main" for b in g["badges"][f"ssh:{hid + 1}"])

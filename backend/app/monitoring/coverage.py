@@ -242,7 +242,7 @@ def _squash(text: str | None) -> str:
 
 def per_service(value: dict | None, services: list[tuple[int, str, str | None, dict | None]]) -> dict[int, dict]:
     """De laatste back-up per tegel (BACKLOG J2), voor de tegels zelf: welke VM/CT bij een tegel hoort, op naam. De
-    naam van de tegel of de eerste naam van zijn adres (plex.jbogaert.be → plex) is die van de VM/CT; of de tegel zegt
+    naam van de tegel of de eerste naam van zijn adres (plex.example.com → plex) is die van de VM/CT; of de tegel zegt
     het zelf (config.vmid). Alleen bij precies één treffer.
 
     services: (id, naam, url, config). Geeft {id: {vmid, type, name, age, level, why, pbs_count}}."""

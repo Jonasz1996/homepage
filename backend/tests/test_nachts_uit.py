@@ -51,8 +51,8 @@ class Nodes:
 async def test_een_node_s_nachts_uit(authed, monkeypatch):
     monkeypatch.setattr(capacity_router, "clients", HttpClients(httpx.MockTransport(Nodes())))
     g = await _group(authed)
-    pve = await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets={"username": "a@pve!b", "password": "c"})
-    await _svc(authed, g, "homeassistant", "http://192.168.0.30:8123", config={"price": 0.30}, name="HA")
+    pve = await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets={"username": "a@pve!b", "password": "c"})
+    await _svc(authed, g, "homeassistant", "http://192.168.40.30:8123", config={"price": 0.30}, name="HA")
     agen, db = await _db()
     now = datetime.now(timezone.utc)
     db.add(Metric(service_id=pve, kind="guest", name="pve51/102", ts=now - timedelta(days=2), mem=5 * GB))

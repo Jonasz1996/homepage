@@ -184,7 +184,7 @@ def test_max_connections_hoger_op_de_eigen_postgresql(tmp_path):
 
 
 def test_max_connections_niet_op_een_andere_server(tmp_path):
-    for url, poort in (("postgresql+asyncpg://homepage:pw@192.168.0.5/homepage", "5432"),
+    for url, poort in (("postgresql+asyncpg://homepage:pw@192.168.40.5/homepage", "5432"),
                        ("postgresql+asyncpg://homepage@localhost:5433/homepage", "5432"),
                        ("postgresql+asyncpg://homepage@/homepage?host=/var/run/postgresql&port=5433", "5432")):
         r, psql, systemctl, _ = _verbindingen(tmp_path, HOMEPAGE_DB_POOL_WORKER="100", HOMEPAGE_DATABASE_URL=url,

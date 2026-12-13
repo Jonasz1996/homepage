@@ -21,13 +21,13 @@ from .test_ssh import WS, Server, _cookie, sshd  # noqa: F401 (fixture)
 
 
 def test_waarom_heeft_altijd_een_reden():
-    t = waarom(asyncio.TimeoutError(), "192.168.0.105", 22, 10)
-    assert t.startswith("geen antwoord van 192.168.0.105:22 binnen 10 s. Staat de machine aan")
+    t = waarom(asyncio.TimeoutError(), "192.168.40.105", 22, 10)
+    assert t.startswith("geen antwoord van 192.168.40.105:22 binnen 10 s. Staat de machine aan")
     assert "firewall" in t and "poort 22" in t
     assert waarom(TimeoutError(), "h", 2222).startswith("geen antwoord van h:2222. ")
     # De server antwoordde (TCP lukte), alleen het aanmelden duurde te lang: dan is het geen firewall.
-    t = waarom(TimeoutError(), "192.168.0.105", 22, 10, antwoordt=True)
-    assert t.startswith("192.168.0.105:22 antwoordt, maar het aanmelden duurde langer dan 10 s.")
+    t = waarom(TimeoutError(), "192.168.40.105", 22, 10, antwoordt=True)
+    assert t.startswith("192.168.40.105:22 antwoordt, maar het aanmelden duurde langer dan 10 s.")
     assert "firewall" not in t
     t = waarom(ConnectionRefusedError(111, "Connect call failed"), "h", 22)
     assert "weigert de verbinding" in t and "of een firewall weigert de homepage" in t
@@ -143,12 +143,12 @@ async def test_ssh_exec_zegt_waarom(monkeypatch):
         raise asyncio.TimeoutError
 
     monkeypatch.setattr(ssh_exec.asyncssh, "connect", traag)
-    h = SshHost(name="pbs", host="192.168.0.20", port=22,
+    h = SshHost(name="pbs", host="192.168.40.20", port=22,
                 host_key=asyncssh.generate_private_key("ssh-ed25519").export_public_key().decode())
     with pytest.raises(ssh_exec.SshFail) as e:
         async with ssh_exec.connect(h, Login("root", None, "pw")):
             pass
-    assert str(e.value).startswith("SSH naar 192.168.0.20 mislukt: geen antwoord van 192.168.0.20:22 binnen 15 s.")
+    assert str(e.value).startswith("SSH naar 192.168.40.20 mislukt: geen antwoord van 192.168.40.20:22 binnen 15 s.")
 
     async def nee(*a, **kw):
         raise asyncssh.PermissionDenied("Permission denied")

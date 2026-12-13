@@ -55,14 +55,14 @@ Wat altijd komt, ongeacht het niveau:
 ## ntfy
 
 Plugin **Meldingen (ntfy)** (aan/uit onder Instellingen → Huisstijl). Sinds 8/12/2026 draait ntfy centraal via
-ClusterForge (cluster Mailrelay, VIP `192.168.109.10`, topic `homepage`); de oude server `192.168.105.172:8093`
+ClusterForge (cluster Mailrelay, VIP `192.168.61.10`, topic `homepage`); de oude server `192.168.60.172:8093`
 (topic `jonas-alerts`) wordt uitgefaseerd en het venster waarschuwt als die nog ingesteld staat.
 
 **Via ClusterForge (normaal).** ClusterForge zet in de omgeving van `cf-homepage-api` en `cf-homepage-worker`:
 
 | Variabele | Standaard | |
 |---|---|---|
-| `NTFY_URL` | `http://192.168.109.10` | het interne VIP-adres, zodat melden werkt als NPM of Cloudflare plat ligt |
+| `NTFY_URL` | `http://192.168.61.10` | het interne VIP-adres, zodat melden werkt als NPM of Cloudflare plat ligt |
 | `NTFY_TOKEN` | leeg | het token van gebruiker `app-homepage` (alleen schrijven op `homepage` en `homepage-*`); leeg = melden uit |
 | `NTFY_TOPIC` | `homepage` | |
 
@@ -78,7 +78,7 @@ Eén meldingsysteem voor heel het homelab, met ntfy als transport en één topic
    meldingen meer over tegels die plat liggen of traag zijn (ook niet voor "kritieke" tegels) en niets over haar eigen
    gezondheid (schijf, PostgreSQL, worker). Die blijven wel in het meldingencentrum en via web push.
 2. **Problemen, geen berichtenstroom.** Elke melding heeft een vaste **probleem-ID** (bv. `wan:poort:8080`,
-   `certdomein:jbogaert.be:123`, `sleutels:quotum:abuseipdb`). Die gaat als `sequence_id` mee (de ntfy-app werkt dan
+   `certdomein:example.com:123`, `sleutels:quotum:abuseipdb`). Die gaat als `sequence_id` mee (de ntfy-app werkt dan
    hetzelfde bericht bij) en staat onderaan als *Probleem-ID: ...*. Een bericht **Opgelost: ...** met dezelfde ID
    sluit het. Komt een open probleem terug, dan wordt dat gebundeld: niets nieuws, tenzij het erger wordt; na 24 uur
    één herinnering "(nog open)" met hoe vaak het gezien werd.
@@ -122,8 +122,8 @@ Verder:
 - Een oudere ntfy die `sequence_id` niet kent: de homepage stuurt dan zonder; de ID staat nog in de tekst.
 - "Kritiek" op een tegel en *Melden: ook meteen via ntfy* bestaan nog (ClusterForge-beheer, Kuma-import), maar sturen
   niets meer naar ntfy: up/down is van ClusterForge.
-- Firewall: elk privé-VLAN mag al naar `192.168.109.10` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar
-  192.168.109.10 (ntfy)*). Abonneer je in de ntfy-app op topic `homepage` (server `https://ntfy.jbogaert.be`).
+- Firewall: elk privé-VLAN mag al naar `192.168.61.10` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar
+  192.168.61.10 (ntfy)*). Abonneer je in de ntfy-app op topic `homepage` (server `https://ntfy.example.com`).
 
 ---
 

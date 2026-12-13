@@ -19,7 +19,7 @@ class _FakeNpm:
 
 
 def _h(name, enabled=True):
-    return {"domain_names": [f"{name}.jbogaert.be"], "certificate_id": 1, "enabled": enabled}
+    return {"domain_names": [f"{name}.example.com"], "certificate_id": 1, "enabled": enabled}
 
 
 async def _base(db):
@@ -29,7 +29,7 @@ async def _base(db):
     g = Group(page_id=page.id, name="Netwerk", position=0)
     db.add(g)
     await db.flush()
-    npm = Service(group_id=g.id, name="NPM", url="http://192.168.0.245:81", type="npm", config={})
+    npm = Service(group_id=g.id, name="NPM", url="http://192.168.40.245:81", type="npm", config={})
     db.add(npm)
     await db.commit()
     return g, npm
@@ -38,7 +38,7 @@ async def _base(db):
 async def test_npm_vanzelf(authed, monkeypatch):
     agen, db = await _db()
     g, npm = await _base(db)
-    db.add(Service(group_id=g.id, name="Plex", url="https://plex.jbogaert.be"))
+    db.add(Service(group_id=g.id, name="Plex", url="https://plex.example.com"))
     await db.commit()
     hosts = [_h("plex"), _h("sonarr")]
     monkeypatch.setattr(watchers, "build", lambda svc, clients: _FakeNpm(hosts))
@@ -56,7 +56,7 @@ async def test_npm_vanzelf(authed, monkeypatch):
     await db.commit()
     new = (await db.execute(select(Group).where(Group.name == "Nieuw"))).scalars().one()
     tiles = (await db.execute(select(Service).where(Service.group_id == new.id))).scalars().all()
-    assert [(t.name, t.url, t.check["type"]) for t in tiles] == [("lidarr", "https://lidarr.jbogaert.be", "http")]
+    assert [(t.name, t.url, t.check["type"]) for t in tiles] == [("lidarr", "https://lidarr.example.com", "http")]
     titles = [n.title for n in (await db.execute(select(Notification))).scalars()]
     assert "1 nieuwe tegel uit NPM" in titles
     assert any(t.startswith("1 nieuwe host") for t in titles)  # "weg" staat uit in NPM: alleen gemeld
@@ -67,9 +67,9 @@ async def test_dode_tegels_naar_archief(authed):
     agen, db = await _db()
     g, _ = await _base(db)
     old = datetime.now(timezone.utc) - timedelta(days=20)
-    dood = Service(group_id=g.id, name="Dood", url="http://192.168.0.60", check={"type": "http", "interval": 60})
-    kort = Service(group_id=g.id, name="Kort", url="http://192.168.0.61", check={"type": "http", "interval": 60})
-    node = Service(group_id=g.id, name="pve1", url="https://192.168.0.10:8006", type="proxmox", config={},
+    dood = Service(group_id=g.id, name="Dood", url="http://192.168.40.60", check={"type": "http", "interval": 60})
+    kort = Service(group_id=g.id, name="Kort", url="http://192.168.40.61", check={"type": "http", "interval": 60})
+    node = Service(group_id=g.id, name="pve1", url="https://192.168.40.10:8006", type="proxmox", config={},
                    check={"type": "http"})
     db.add_all([dood, kort, node])
     await db.flush()
@@ -123,12 +123,12 @@ async def test_docker_labels(authed, monkeypatch):
     """Ronde 2 nr. 7: containers met homepage.name in Portainer worden tegels (opt-in), één keer per container."""
     agen, db = await _db()
     g, _ = await _base(db)
-    port = Service(group_id=g.id, name="Portainer", url="http://192.168.0.70:9000", type="portainer", config={})
-    db.add_all([port, Service(group_id=g.id, name="Plex", url="https://plex.jbogaert.be/")])
+    port = Service(group_id=g.id, name="Portainer", url="http://192.168.40.70:9000", type="portainer", config={})
+    db.add_all([port, Service(group_id=g.id, name="Plex", url="https://plex.example.com/")])
     await db.commit()
-    containers = [_c("jellyfin", name="Jellyfin", group="Media", href="http://192.168.0.80:8096", icon="jellyfin.png",
+    containers = [_c("jellyfin", name="Jellyfin", group="Media", href="http://192.168.40.80:8096", icon="jellyfin.png",
                      description="films"),
-                  _c("plex", name="Plex", href="https://plex.jbogaert.be"),  # heeft al een tegel
+                  _c("plex", name="Plex", href="https://plex.example.com"),  # heeft al een tegel
                   _c("db", name="Postgres", href="javascript:alert(1)"),  # geen http: geen link, geen check
                   {"Names": ["/zonder"], "Labels": {"homepage.group": "Media"}}]  # geen naam: niets
     monkeypatch.setattr(watchers, "build", lambda svc, clients: _FakePortainer(containers))
@@ -143,7 +143,7 @@ async def test_docker_labels(authed, monkeypatch):
     await db.commit()
     jf = (await db.execute(select(Service).where(Service.name == "Jellyfin"))).scalars().one()
     media = await db.get(Group, jf.group_id)
-    assert media.name == "Media" and jf.url == "http://192.168.0.80:8096" and jf.icon == "jellyfin.png"
+    assert media.name == "Media" and jf.url == "http://192.168.40.80:8096" and jf.icon == "jellyfin.png"
     assert jf.description == "films" and jf.check["type"] == "http" and jf.config["auto_docker"] == f"{port.id}/jellyfin"
     pg = (await db.execute(select(Service).where(Service.name == "Postgres"))).scalars().one()
     assert pg.url is None and not pg.check and (await db.get(Group, pg.group_id)).name == "Nieuw"
@@ -154,7 +154,7 @@ async def test_docker_labels(authed, monkeypatch):
     # Weggehaald: komt niet terug. Een nieuwe container wel.
     await db.delete(jf)
     await db.commit()
-    containers.append(_c("sonarr", name="Sonarr", group="media", href="http://192.168.0.81:8989"))
+    containers.append(_c("sonarr", name="Sonarr", group="media", href="http://192.168.40.81:8989"))
     await watchers.watch_docker(db, None)
     await db.commit()
     names = [s.name for s in (await db.execute(select(Service).where(Service.group_id == media.id))).scalars()]
@@ -167,10 +167,10 @@ async def test_docker_container_weg(authed, monkeypatch):
     omgeving offline, dan beslist het niets; komt de container terug, dan is hij weer gewoon een tegel."""
     agen, db = await _db()
     g, _ = await _base(db)
-    db.add(Service(group_id=g.id, name="Portainer", url="http://192.168.0.70:9000", type="portainer", config={}))
+    db.add(Service(group_id=g.id, name="Portainer", url="http://192.168.40.70:9000", type="portainer", config={}))
     await db.commit()
     envs = [{"Id": 1, "Status": 1}]
-    containers = [_c("jellyfin", name="Jellyfin", href="http://192.168.0.80:8096"), _c("db", name="Postgres")]
+    containers = [_c("jellyfin", name="Jellyfin", href="http://192.168.40.80:8096"), _c("db", name="Postgres")]
     monkeypatch.setattr(watchers, "build", lambda svc, clients: _FakePortainer(containers, envs))
     await autotegels.save(db, {"docker": True})
     await watchers.watch_docker(db, None)

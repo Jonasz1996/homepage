@@ -25,8 +25,8 @@ pytestmark = pytest.mark.skipif(shutil.which("bash") is None or shutil.which("py
 OUD = """HOMEPAGE_DATABASE_URL=postgresql+asyncpg://homepage@/homepage?host=/var/run/postgresql
 HOMEPAGE_COOKIE_SECURE=auto
 HOMEPAGE_SITE_NAME=homepage
-HOMEPAGE_NPM_IP=192.168.0.245
-HOMEPAGE_SYSLOG_TARGET=192.168.10.156
+HOMEPAGE_NPM_IP=192.168.40.245
+HOMEPAGE_SYSLOG_TARGET=192.168.50.156
 """
 # Wat `ip -6 -o addr show scope global` in de container geeft: een publiek adres (SLAAC) en een ULA.
 IP6 = ("2: eth0    inet6 2a02:1810:abcd:1234:be24:11ff:fe12:3456/64 scope global dynamic mngtmpaddr \\       "
@@ -109,7 +109,7 @@ def test_update_van_voor_de_regel_laat_het_lan_open(tmp_path, etc):
     Jonas HOMEPAGE_LAN_OPEN=0 zet, gaat het dicht, en dan blijft het dicht."""
     (etc / "homepage.env").write_text(OUD)
     v = _install(tmp_path)
-    assert (v["NPM_IP"], v["NPM_GOK"], v["BIJGEWERKT"], v["LAN_DICHT"]) == ("192.168.0.245", "", "1", "0")
+    assert (v["NPM_IP"], v["NPM_GOK"], v["BIJGEWERKT"], v["LAN_DICHT"]) == ("192.168.40.245", "", "1", "0")
     assert _env(etc) == ["HOMEPAGE_LAN_OPEN=1"]
     assert _staat(etc)["lan"] == "open" and _staat(etc)["reden"] == "bijgewerkt"
     row = lan_row()
@@ -160,10 +160,10 @@ def test_update_die_mislukt_in_de_stap_nginx(tmp_path, etc):
 def test_nieuwe_installatie(tmp_path, etc):
     """Met NPM_IP: dicht. Zonder: de standaard is een gok en het LAN blijft open, ook bij de volgende update."""
     shutil.copy(DEPLOY / "homepage.env.example", etc / "homepage.env")
-    v = _install(tmp_path, npm_ip="192.168.0.245")
+    v = _install(tmp_path, npm_ip="192.168.40.245")
     assert (v["NPM_GOK"], v["BIJGEWERKT"], v["LAN_DICHT"], v["LAN_STAAT"]) == ("", "", "1", "dicht")
     assert _env(etc) == ["HOMEPAGE_LAN_OPEN=0"]
-    assert "HOMEPAGE_NPM_IP=192.168.0.245" in (etc / "homepage.env").read_text()
+    assert "HOMEPAGE_NPM_IP=192.168.40.245" in (etc / "homepage.env").read_text()
 
     shutil.copy(DEPLOY / "homepage.env.example", etc / "homepage.env")
     (etc / "nginx").unlink()
@@ -176,7 +176,7 @@ def test_nieuwe_installatie(tmp_path, etc):
 
 def test_heel_oude_installatie_zonder_npm_ip(tmp_path, etc):
     """Nog zonder HOMEPAGE_NPM_IP: het IP is een gok, één regel HOMEPAGE_LAN_OPEN=1."""
-    (etc / "homepage.env").write_text(OUD.replace("HOMEPAGE_NPM_IP=192.168.0.245\n", ""))
+    (etc / "homepage.env").write_text(OUD.replace("HOMEPAGE_NPM_IP=192.168.40.245\n", ""))
     v = _install(tmp_path)
     assert (v["NPM_GOK"], v["LAN_DICHT"], v["LAN_REDEN"]) == ("1", "0", "npm-onbekend")
     assert _env(etc) == ["HOMEPAGE_LAN_OPEN=1"]

@@ -32,7 +32,7 @@ pytestmark = pytest.mark.skipif(OPENSSL is None or shutil.which("bash") is None,
 
 FUNCTIES = "\n".join(map(_functie, ("certificaat_past", "certificaat_zetten", "certificaat")))
 VARS = ("TLS_OK", "TLS_NIEUW", "TLS_REDEN", "TLS_FOUT", "TLS_VORIG", "TLS_VORIG_SHA1", "rc")
-NAAM, IPS = "jbogaerthomepage", "192.168.10.156 2a02:1810:abcd:1234:be24:11ff:fe12:3456 "
+NAAM, IPS = "homepage-node1", "192.168.50.156 2a02:1810:abcd:1234:be24:11ff:fe12:3456 "
 DRIE = ["homepage-ca.crt", "homepage.crt", "homepage.key"]
 
 
@@ -119,7 +119,7 @@ def test_eerste_keer(tmp_path):
     for c in (cert, ca):
         assert c.not_valid_after_utc - c.not_valid_before_utc == dt.timedelta(days=9999)
     # De naam van de container, localhost, 127.0.0.1, ::1 en het IPv4-adres; het publieke IPv6-adres niet.
-    want = {NAAM, "localhost", "127.0.0.1", "::1", "192.168.10.156"}
+    want = {NAAM, "localhost", "127.0.0.1", "::1", "192.168.50.156"}
     assert _namen(cert) == want and _cn(cert) == NAAM
     assert re.fullmatch(rf"homepage CA {NAAM} \d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}}:\d{{2}}", _cn(ca))
 
@@ -180,7 +180,7 @@ def test_ca_tekent_niets_anders(tmp_path):
     assert bewaar != FUNCTIES
     _cert(tmp_path, functies=bewaar)
     d = tmp_path / "ssl"
-    for naam, san, mag in (("bank", "DNS:www.bank.example", False), ("ander-ip", "IP:192.168.10.1", False),
+    for naam, san, mag in (("bank", "DNS:www.bank.example", False), ("ander-ip", "IP:192.168.50.1", False),
                            ("erachter", f"DNS:{NAAM}.evil.example", False), ("eronder", f"DNS:nas.{NAAM}", True)):
         key, csr, crt, ext = (tmp_path / f"{naam}.{e}" for e in ("key", "csr", "crt", "ext"))
         ext.write_text(f"basicConstraints = critical, CA:FALSE\nextendedKeyUsage = serverAuth\n"
@@ -411,7 +411,7 @@ def test_stap_nginx(tmp_path, ok, rc, nieuw, vorig, ipv6, op443):
     stap = (_nginx_stap().replace("/etc/nginx", str(etc)).replace("$APP_DIR/deploy", str(DEPLOY))
             .replace("/proc/net/if_inet6", str(inet6)))
     (tmp_path / "stap.sh").write_text(
-        f"set -euo pipefail\nNPM_IP=192.168.0.245\nTLS_DIR=/etc/ssl/homepage\nwarn() {{ echo \"!! $*\"; }}\n"
+        f"set -euo pipefail\nNPM_IP=192.168.40.245\nTLS_DIR=/etc/ssl/homepage\nwarn() {{ echo \"!! $*\"; }}\n"
         f"{_functie('nieuwe_ca_melden')}\n{_poort_443_bezet(tmp_path, '7')}\n"
         f'certificaat() {{ TLS_OK="{ok}" TLS_NIEUW="{nieuw}" TLS_VORIG="{vorig}" TLS_VORIG_SHA1="AA:BB" '
         f'TLS_REDEN="192.168.20.5 niet in het vorige stond" TLS_FOUT="kapot"; return {rc}; }}\n{stap}\n'

@@ -77,7 +77,7 @@ async def test_country_header_is_validated(authed):
 
 async def test_notes_kept_on_form_save_and_exported(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "link", "https://jellyfin.jbogaert.be", name="Jellyfin")
+    sid = await _svc(authed, g, "link", "https://jellyfin.example.com", name="Jellyfin")
     r = await authed.put(f"/api/services/{sid}/notes", json={"notes": "## Herstel\nPoort **8096**  "})
     assert r.json()["notes"] == "## Herstel\nPoort **8096**"
     # Het formulier stuurt geen notities mee: die blijven staan.
@@ -91,11 +91,11 @@ async def test_notes_kept_on_form_save_and_exported(authed):
 
 async def test_portainer_and_quick_actions(authed, fake):  # noqa: F811
     g = await _group(authed)
-    sid = await _svc(authed, g, "portainer", "https://portainer.jbogaert.be", secrets={"key": "ptr_geheim"},
+    sid = await _svc(authed, g, "portainer", "https://portainer.example.com", secrets={"key": "ptr_geheim"},
                      name="Portainer")
-    pve = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    pve = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"}, name="PVE")
-    await _svc(authed, g, "json", "https://x.jbogaert.be/status.json", name="Sensor")
+    await _svc(authed, g, "json", "https://x.example.com/status.json", name="Sensor")
 
     w = {f["label"]: f for f in (await authed.get("/api/widgets")).json()[str(sid)]["fields"]}
     assert w["omgevingen"]["value"] == "1/2" and w["omgevingen"]["level"] == "err"

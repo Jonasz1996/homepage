@@ -25,8 +25,8 @@ async def test_kijker_ziet_alleen_tegels_met_zijn_tags(authed):
     page = (await authed.post("/api/pages", json={"name": "Thuis"})).json()["id"]
     media = (await authed.post("/api/groups", json={"page_id": page, "name": "Media"})).json()["id"]
     lab = (await authed.post("/api/groups", json={"page_id": page, "name": "Lab"})).json()["id"]
-    plex = await _svc(authed, media, "", "https://plex.jbogaert.be", name="Plex")
-    pve = await _svc(authed, lab, "", "https://pve.jbogaert.be", name="PVE")
+    plex = await _svc(authed, media, "", "https://plex.example.com", name="Plex")
+    pve = await _svc(authed, lab, "", "https://pve.example.com", name="PVE")
     await _tags(plex, ["Gezin", "media"])
     await _tags(pve, ["lab"])
     c, info = await _kijker(authed)

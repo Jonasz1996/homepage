@@ -77,7 +77,7 @@ de leverancier of het product bevat de naam, hoofdletters maken niet uit. Voor d
 ## 5. Certificaten en domein
 
 **Infra → Certificaten en domein.** Om de 6 uur vraagt de worker bij crt.sh
-(`https://crt.sh/?q=%.jbogaert.be&output=json&exclude=expired`, zonder sleutel, met een time-out van 60 seconden,
+(`https://crt.sh/?q=%.example.com&output=json&exclude=expired`, zonder sleutel, met een time-out van 60 seconden,
 want crt.sh is traag) alle geldige certificaten voor je domein op uit de openbare Certificate Transparency-logs.
 
 - Je ziet hoeveel certificaten en namen, per uitgever, welk certificaat eerst verloopt, en de nieuwste.

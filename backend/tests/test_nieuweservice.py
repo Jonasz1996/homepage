@@ -27,10 +27,10 @@ from app.routers import nieuweservice as router
 
 from .test_integrations import _group, _svc
 
-NPM = "http://192.168.0.245:81"
-PVE = "https://192.168.0.50:8006"
-AG = "http://192.168.0.2"
-READ, WRITE = "lees@jbogaert.be", "dashboard-acties@jbogaert.be"
+NPM = "http://192.168.40.245:81"
+PVE = "https://192.168.40.50:8006"
+AG = "http://192.168.40.2"
+READ, WRITE = "lees@example.com", "dashboard-acties@example.com"
 NPM_PW = {READ: "lees-GEHEIM-1", WRITE: "schrijf-GEHEIM-2"}
 CF_TOKEN = "cf-GEHEIM-3"
 AG_PW = "ag-GEHEIM-4"
@@ -39,7 +39,7 @@ PVE_ACT, PVE_ACT_PW = "homepage-acties@pve!acties", "pve-GEHEIM-6"
 ZONE_ID = "f" * 32
 ACCOUNT = "0123456789abcdef0123456789abcdef"
 TUNNEL = "6f1c2d3e-0000-4000-8000-000000000001"
-FQDN = "jellyfin.jbogaert.be"
+FQDN = "jellyfin.example.com"
 ADDR = ("A", "AAAA", "CNAME")
 
 
@@ -56,36 +56,36 @@ def _pve(data) -> httpx.Response:
 
 
 class Lab:
-    """NPM (192.168.0.245:81), Cloudflare (api.cloudflare.com), AdGuard en Proxmox in één nep met toestand."""
+    """NPM (192.168.40.245:81), Cloudflare (api.cloudflare.com), AdGuard en Proxmox in één nep met toestand."""
 
     def __init__(self):
         now = datetime.now(timezone.utc)
         self.calls: list[httpx.Request] = []
         self.npm_version: tuple | None = (2, 16, 0)
         self.npm_users = {READ: {"visibility": "all"}, WRITE: {"visibility": "all"}}
-        self.hosts = [{"id": 1, "domain_names": ["plex.jbogaert.be"], "forward_scheme": "http",
-                       "forward_host": "192.168.0.20", "forward_port": 32400, "certificate_id": 3, "enabled": 1,
+        self.hosts = [{"id": 1, "domain_names": ["plex.example.com"], "forward_scheme": "http",
+                       "forward_host": "192.168.40.20", "forward_port": 32400, "certificate_id": 3, "enabled": 1,
                        "access_list_id": 0, "advanced_config": "", "meta": {"nginx_online": True}}]
         self.redirs: list[dict] = []
         self.dead: list[dict] = []
         self.nginx_ok = True
-        self.certs = [{"id": 3, "nice_name": "*.jbogaert.be", "domain_names": ["*.jbogaert.be", "jbogaert.be"],
+        self.certs = [{"id": 3, "nice_name": "*.example.com", "domain_names": ["*.example.com", "example.com"],
                        "provider": "letsencrypt", "expires_on": (now + timedelta(days=54)).strftime("%Y-%m-%d %H:%M:%S"),
                        "meta": {"dns_challenge": True,
                                 "dns_provider_credentials": "dns_cloudflare_api_token = GEHEIM-CF"}}]
         self.access_lists = [{"id": 1, "name": "LAN", "satisfy_any": 0, "items": [],
                               "clients": [{"address": "192.168.0.0/16", "directive": "allow"}]}]
-        self.records = [{"id": "a" * 32, "type": "CNAME", "name": "plex.jbogaert.be",
+        self.records = [{"id": "a" * 32, "type": "CNAME", "name": "plex.example.com",
                          "content": f"{TUNNEL}.cfargotunnel.com", "proxied": True, "ttl": 1, "comment": None}]
         self.tunnel = {"version": 4, "source": "cloudflare", "config": {
             "originRequest": {"connectTimeout": 30}, "warp-routing": {"enabled": False}, "ingress": [
-                {"hostname": "plex.jbogaert.be", "service": "https://192.168.0.245:443",
-                 "originRequest": {"noTLSVerify": True, "originServerName": "plex.jbogaert.be"}},
+                {"hostname": "plex.example.com", "service": "https://192.168.40.245:443",
+                 "originRequest": {"noTLSVerify": True, "originServerName": "plex.example.com"}},
                 {"service": "http_status:404"}]}}
         self.tunnel_puts: list[dict] = []
-        self.rewrites = [{"domain": "*.jbogaert.be", "answer": "192.168.0.245", "enabled": True}]
+        self.rewrites = [{"domain": "*.example.com", "answer": "192.168.40.245", "enabled": True}]
         self.guests = [{"vmid": 123, "type": "lxc", "node": "pve50", "pool": None, "status": "running",
-                        "name": "jellyfin", "ip": "192.168.0.27"}]
+                        "name": "jellyfin", "ip": "192.168.40.27"}]
         self.jobs = [{"id": "backup-1a2b", "type": "vzdump", "storage": "pbs-pi", "vmid": "101,105", "enabled": 1,
                       "schedule": "02:00"}]
         self.storages = [{"storage": "pbs-pi", "type": "pbs"}]
@@ -122,13 +122,13 @@ class Lab:
 
     def _route(self, req):
         host = req.url.host
-        if host == "192.168.0.245":
+        if host == "192.168.40.245":
             return self._npm(req)
         if host == "api.cloudflare.com":
             return self._cf(req)
-        if host == "192.168.0.2":
+        if host == "192.168.40.2":
             return self._ag(req)
-        if host == "192.168.0.50":
+        if host == "192.168.40.50":
             return self._pvex(req)
         return httpx.Response(404)
 
@@ -226,7 +226,7 @@ class Lab:
         p, m, q = req.url.path.removeprefix("/client/v4"), req.method, req.url.params
         body = json.loads(req.content) if req.content else None
         if p == "/zones":
-            return _ok([{"id": ZONE_ID, "name": "jbogaert.be"}] if q.get("name") == "jbogaert.be" else [])
+            return _ok([{"id": ZONE_ID, "name": "example.com"}] if q.get("name") == "example.com" else [])
         if p == f"/zones/{ZONE_ID}/dns_records":
             if m == "GET":
                 recs = [r for r in self.records if not q.get("name") or r["name"] == q.get("name")]
@@ -337,7 +337,7 @@ async def lab(authed, monkeypatch):
     async def probe(where):
         return True, None
     monkeypatch.setattr(routes, "_probe", probe)
-    monkeypatch.setattr(ns.get_settings(), "syslog_target", "192.168.10.156")
+    monkeypatch.setattr(ns.get_settings(), "syslog_target", "192.168.50.156")
     npmm._tokens.clear()
     cfm._zones.clear()
     ns._guest_cache.clear()
@@ -346,7 +346,7 @@ async def lab(authed, monkeypatch):
     for name, kind, url, config, sec in (
             ("NPM", "npm", NPM, {}, {"username": READ, "password": NPM_PW[READ], "action_username": WRITE,
                                      "action_password": NPM_PW[WRITE]}),
-            ("Cloudflare DNS", "cloudflare", cfm.API, {"zone": "jbogaert.be", "account": ACCOUNT}, {"token": CF_TOKEN}),
+            ("Cloudflare DNS", "cloudflare", cfm.API, {"zone": "example.com", "account": ACCOUNT}, {"token": CF_TOKEN}),
             ("AdGuard", "adguard", AG, {}, {"username": "admin", "password": AG_PW}),
             ("Proxmox", "proxmox", PVE, {}, {"username": PVE_READ, "password": PVE_READ_PW, "action_username": PVE_ACT,
                                              "action_password": PVE_ACT_PW})):
@@ -359,9 +359,9 @@ async def lab(authed, monkeypatch):
     r = await authed.post(f"/api/apis/{f.apis['proxmox']}/tiles", json={"service_ids": [f.pve_tile]})
     assert r.json()["changed"] == 1
     agen, db = await _db()
-    db.add(SshHost(name="jellyfin", host="192.168.0.27", source=f"pve:{f.pve_tile}:lxc/123", folder="pve50"))
+    db.add(SshHost(name="jellyfin", host="192.168.40.27", source=f"pve:{f.pve_tile}:lxc/123", folder="pve50"))
     db.add(AppState(key="zabbix", value={"hosts": [{"id": "10501", "host": "jellyfin", "name": "Jellyfin",
-                                                     "ips": ["192.168.0.27"], "dns": []}]}))
+                                                     "ips": ["192.168.40.27"], "dns": []}]}))
     await db.commit()
     await agen.aclose()
     # Echt uitvoeren staat standaard uit; de tests van echte runs zetten het aan (de login is net, dus geen 2FA-vraag).
@@ -372,7 +372,7 @@ async def lab(authed, monkeypatch):
 
 
 def _body(lab, **kw) -> dict:
-    return {"name": "jellyfin", "ip": "192.168.0.27", "port": 8096,
+    return {"name": "jellyfin", "ip": "192.168.40.27", "port": 8096,
             "tile": {"group_id": lab.group, "label": "Jellyfin"}, **kw}
 
 
@@ -450,7 +450,7 @@ async def test_proef_doet_niets_en_toont_elke_call(lab, authed):
     assert plan["steps"][4]["data"] == {"vmid": "101,105,123"}
     assert WRITE in plan["steps"][0]["who"] and plan["steps"][1]["who"] == "API-token van 'Cloudflare DNS'"
     assert PVE_ACT in plan["steps"][4]["who"]
-    assert "*.jbogaert.be" in _whats(plan)
+    assert "*.example.com" in _whats(plan)
     assert plan["kan"] is True and re.fullmatch(r"[0-9a-f]{16}", plan["hash"])
     assert plan["fqdn"] == FQDN and plan["guest"]["vmid"] == 123
     assert lab.writes() == []
@@ -459,13 +459,13 @@ async def test_proef_doet_niets_en_toont_elke_call(lab, authed):
     # De proef staat in het auditlog (ze probeert een poort die je intikte).
     agen, db = await _db()
     a = (await db.execute(select(AuditLog).where(AuditLog.action == "nieuwe_service_proef"))).scalar_one()
-    assert a.detail["fqdn"] == FQDN and a.detail["input"]["ip"] == "192.168.0.27"
+    assert a.detail["fqdn"] == FQDN and a.detail["input"]["ip"] == "192.168.40.27"
     await agen.aclose()
 
 
 async def test_proef_zonder_npm(authed):
     g = await _group(authed)
-    plan = await _proef(authed, {"name": "test", "ip": "192.168.0.50", "port": 8080, "exposure": "lan",
+    plan = await _proef(authed, {"name": "test", "ip": "192.168.40.50", "port": 8080, "exposure": "lan",
                                  "tile": {"group_id": g, "label": "Test"}})
     assert plan["kan"] is False and plan["steps"] == []
     assert plan["waarom"][0].startswith("Geen NPM-API")
@@ -488,7 +488,7 @@ async def test_letsencrypt_in_de_juiste_volgorde(lab, authed):
     plan = await _proef(authed, body)
     assert plan["kan"] is False and any("wildcardcertificaat" in w for w in plan["waarom"]), plan["waarom"]
     # De tunnel zet de namen op http://…:80 af: dan lukt het wel.
-    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.jbogaert.be", "service": "http://192.168.0.245:80"}
+    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.example.com", "service": "http://192.168.40.245:80"}
     plan = await _proef(authed, body)
     assert plan["kan"] is True, plan["waarom"]
     assert [s["call"].split(" ")[0] + " " + s["call"].split("/")[-1] for s in plan["steps"]][:5] == [
@@ -513,7 +513,7 @@ async def test_letsencrypt_in_de_juiste_volgorde(lab, authed):
 
 async def test_letsencrypt_body_oude_npm(lab, authed):
     lab.certs = []
-    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.jbogaert.be", "service": "http://192.168.0.245:80"}
+    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.example.com", "service": "http://192.168.40.245:80"}
     lab.npm_version = (2, 12, 6)
     plan = await _proef(authed, _body(lab))
     meta = plan["steps"][3]["data"]["meta"]
@@ -527,8 +527,8 @@ async def test_letsencrypt_body_oude_npm(lab, authed):
 
 
 async def test_lan_met_portforward_patroon_vraagt_een_lijst(lab, authed):
-    lab.records = [{"id": "b" * 32, "type": "A", "name": "jbogaert.be", "content": "203.0.113.10", "proxied": True},
-                   {"id": "c" * 32, "type": "A", "name": "plex.jbogaert.be", "content": "203.0.113.10", "proxied": True}]
+    lab.records = [{"id": "b" * 32, "type": "A", "name": "example.com", "content": "203.0.113.10", "proxied": True},
+                   {"id": "c" * 32, "type": "A", "name": "plex.example.com", "content": "203.0.113.10", "proxied": True}]
     lab.access_lists += [
         {"id": 2, "name": "Iedereen", "satisfy_any": 0, "items": [],
          "clients": [{"address": "0.0.0.0/0", "directive": "allow"}]},
@@ -554,19 +554,19 @@ async def test_lan_met_portforward_patroon_vraagt_een_lijst(lab, authed):
 
 
 async def test_lan_via_tunnel_wildcard_kan_niet(lab, authed):
-    lab.records.append({"id": "d" * 32, "type": "CNAME", "name": "*.jbogaert.be",
+    lab.records.append({"id": "d" * 32, "type": "CNAME", "name": "*.example.com",
                         "content": f"{TUNNEL}.cfargotunnel.com", "proxied": True})
-    lab.tunnel["config"]["ingress"].insert(1, {"hostname": "*.jbogaert.be", "service": "https://192.168.0.245:443"})
+    lab.tunnel["config"]["ingress"].insert(1, {"hostname": "*.example.com", "service": "https://192.168.40.245:443"})
     plan = await _proef(authed, _body(lab, exposure="lan", access_list_id=1))
     assert plan["kan"] is False and any("Via de tunnel is elke naam publiek" in w for w in plan["waarom"])
 
 
 async def test_lan_tunnel_zonder_wildcard_mag_zonder_lijst(lab, authed, monkeypatch):
-    lab.access_lists[0]["clients"] = [{"address": "192.168.0.0/24", "directive": "allow"}]
+    lab.access_lists[0]["clients"] = [{"address": "192.168.40.0/24", "directive": "allow"}]
     plan = await _proef(authed, _body(lab, exposure="lan"))
     assert plan["kan"] is True, plan["waarom"]
     assert plan["steps"][0]["data"]["access_list_id"] == 0
-    assert any("192.168.10.156" in w for w in plan["warnings"])
+    assert any("192.168.50.156" in w for w in plan["warnings"])
     assert any("Aanbevolen: toegangslijst LAN" in w for w in plan["warnings"])
     monkeypatch.setattr(ns.get_settings(), "syslog_target", "")
     plan = await _proef(authed, _body(lab, exposure="lan"))
@@ -578,7 +578,7 @@ async def test_tunnelregel_neemt_geen_access_over(lab, authed):
     """Ronde 3: de nieuwe tunnelregel neemt alleen de verbinding van zijn voorbeeld over, niet de Access-app."""
     lab.tunnel["config"]["ingress"][0]["originRequest"]["access"] = {"required": True, "teamName": "jb",
                                                                      "audTag": ["aud-van-plex"]}
-    rule = ns.tunnel_rule(lab.tunnel["config"]["ingress"], FQDN, {"192.168.0.245"})
+    rule = ns.tunnel_rule(lab.tunnel["config"]["ingress"], FQDN, {"192.168.40.245"})
     assert rule["originRequest"] == {"noTLSVerify": True, "originServerName": FQDN}
 
 
@@ -620,14 +620,14 @@ async def test_adguard_uitgezette_rewrite_telt_niet(lab, authed):
     plan = await _proef(authed, _body(lab, exposure="lan", access_list_id=1))
     step = next(s for s in plan["steps"] if s["via"] == "adguard-api")
     assert step["call"] == f"POST {AG}/control/rewrite/add"
-    assert step["data"] == {"domain": FQDN, "answer": "192.168.0.245"}
+    assert step["data"] == {"domain": FQDN, "answer": "192.168.40.245"}
 
 
 async def test_waarschuwingen_bescherming_en_beheerpagina(lab, authed):
     lab.hosts[0]["access_list_id"] = 1
     lab.hosts[0]["advanced_config"] = "auth_request /outpost.goauthentik.io/auth/nginx;"
-    lab.hosts.append({"id": 2, "domain_names": ["photos.jbogaert.be"], "forward_scheme": "http",
-                      "forward_host": "192.168.0.21", "forward_port": 2342, "certificate_id": 3, "access_list_id": 1,
+    lab.hosts.append({"id": 2, "domain_names": ["photos.example.com"], "forward_scheme": "http",
+                      "forward_host": "192.168.40.21", "forward_port": 2342, "certificate_id": 3, "access_list_id": 1,
                       "advanced_config": "", "meta": {"nginx_online": True}})
     plan = await _proef(authed, _body(lab))
     assert any("De meeste hosts hebben een toegangslijst of login" in w for w in plan["warnings"])
@@ -658,7 +658,7 @@ async def test_ingress_voor_het_record_en_rest_ongewijzigd(lab, authed):
     assert put["originRequest"] == before["originRequest"] and put["warp-routing"] == before["warp-routing"]
     assert put["ingress"][0] == before["ingress"][0] and put["ingress"][-1] == before["ingress"][-1]
     assert len(put["ingress"]) == 3
-    assert put["ingress"][1] == {"hostname": FQDN, "service": "https://192.168.0.245:443",
+    assert put["ingress"][1] == {"hostname": FQDN, "service": "https://192.168.40.245:443",
                                  "originRequest": {"noTLSVerify": True, "originServerName": FQDN}}
     rec = next(r for r in lab.records if r["name"] == FQDN)
     assert (rec["type"], rec["content"], rec["proxied"], rec["comment"]) == (
@@ -691,7 +691,7 @@ async def test_maken_vraagt_verse_2fa_en_de_hash(lab, authed):
     assert [c["kind"] for c in run["created"]] == ["npm_host", "cf_ingress", "cf_record", "tile", "backup"]
     h = _host(lab)
     assert {k: v for k, v in h.items() if k not in ("id", "enabled", "owner_user_id", "meta")} == {
-        "domain_names": [FQDN], "forward_scheme": "http", "forward_host": "192.168.0.27", "forward_port": 8096,
+        "domain_names": [FQDN], "forward_scheme": "http", "forward_host": "192.168.40.27", "forward_port": 8096,
         "certificate_id": 3, "ssl_forced": True, "http2_support": True, "hsts_enabled": False,
         "hsts_subdomains": False, "block_exploits": True, "caching_enabled": False, "allow_websocket_upgrade": True,
         "access_list_id": 0, "advanced_config": "", "locations": []}
@@ -733,7 +733,7 @@ async def test_echt_uitvoeren_staat_standaard_uit(authed):
     """Ook een bestaande installatie (geen rij) start met alleen de proef."""
     assert (await authed.get("/api/nieuweservice/echt")).json() == {"on": False, "at": None, "by": None}
     g = await _group(authed)
-    body = {"name": "test", "ip": "192.168.0.50", "port": 8080, "tile": {"group_id": g, "label": "Test"}}
+    body = {"name": "test", "ip": "192.168.40.50", "port": 8080, "tile": {"group_id": g, "label": "Test"}}
     r = await authed.post("/api/nieuweservice/maken", json={**body, "plan_hash": "0" * 16})
     assert r.status_code == 409 and r.json()["detail"] == ns.REAL_OFF
 
@@ -893,7 +893,7 @@ async def test_herstart_markeert_onderbroken(lab, authed):
            "at": "2026-10-11T15:30:12+00:00", "updated_at": "2026-10-11T15:30:19+00:00", "status": "bezig",
            "warning": None, "input": {}, "hash": "0" * 16,
            "steps": [{"nr": 1, "key": "npm_host", "title": "proxy host in NPM", "call": "POST x", "status": "bezig",
-                      "detail": None, "spec": {"kind": "npm_host", "name": FQDN, "forward": "http://192.168.0.27:8096"}}],
+                      "detail": None, "spec": {"kind": "npm_host", "name": FQDN, "forward": "http://192.168.40.27:8096"}}],
            "created": [], "removed": [], "error": None, "undone_by": None}
     db.add(AppState(key=ns.STATE_KEY, value={"runs": [run]}))
     await db.commit()
@@ -1021,7 +1021,7 @@ async def test_backup_pool_job(lab, authed):
 async def test_opruimen_eerst_dns_tegel_laatst(lab, authed):
     run = await _start(authed, _body(lab, backup=False))
     assert run["status"] == "klaar"
-    lab.rewrites.append({"domain": FQDN, "answer": "192.168.0.245", "enabled": True})
+    lab.rewrites.append({"domain": FQDN, "answer": "192.168.40.245", "enabled": True})
     lab.calls.clear()
     plan, done = await _cleanup(authed, {"fqdn": FQDN})
     assert [s["via"] for s in plan["steps"]] == ["cloudflare-api", "cloudflare-api", "adguard-api", "npm-api",
@@ -1032,7 +1032,7 @@ async def test_opruimen_eerst_dns_tegel_laatst(lab, authed):
     assert [r["kind"] for r in done["removed"]] == ["cf_record", "cf_ingress", "lan_dns", "npm_host", "tile"]
     assert _host(lab) is None and not [r for r in lab.records if r["name"] == FQDN]
     assert not [r for r in lab.tunnel["config"]["ingress"] if r.get("hostname") == FQDN]
-    assert [r["domain"] for r in lab.rewrites] == ["*.jbogaert.be"]
+    assert [r["domain"] for r in lab.rewrites] == ["*.example.com"]
     assert lab.certs and lab.certs[0]["id"] == 3
     agen, db = await _db()
     assert not (await db.execute(select(Service).where(Service.name == "Jellyfin"))).scalars().all()
@@ -1050,30 +1050,30 @@ async def test_opruimen_eerst_dns_tegel_laatst(lab, authed):
 
 
 async def test_opruimen_alleen_npm_records(lab, authed):
-    lab.hosts.append({"id": 57, "domain_names": [FQDN], "forward_scheme": "http", "forward_host": "192.168.0.27",
+    lab.hosts.append({"id": 57, "domain_names": [FQDN], "forward_scheme": "http", "forward_host": "192.168.40.27",
                       "forward_port": 8096, "certificate_id": 3, "access_list_id": 0, "meta": {"nginx_online": True}})
     lab.records += [
         {"id": "1" * 32, "type": "CNAME", "name": FQDN, "content": f"{TUNNEL}.cfargotunnel.com", "proxied": True},
         {"id": "2" * 32, "type": "MX", "name": FQDN, "content": "mail.example.com"},
         {"id": "3" * 32, "type": "TXT", "name": FQDN, "content": "v=spf1 -all"},
         {"id": "4" * 32, "type": "A", "name": FQDN, "content": "203.0.113.9"}]
-    lab.tunnel["config"]["ingress"].insert(1, {"hostname": FQDN, "service": "http://192.168.0.99:8080"})
+    lab.tunnel["config"]["ingress"].insert(1, {"hostname": FQDN, "service": "http://192.168.40.99:8080"})
     plan, done = await _cleanup(authed, {"fqdn": FQDN})
     assert [s["call"] for s in plan["steps"]] == [f"DELETE {cfm.API}/zones/{ZONE_ID}/dns_records/{'1' * 32}",
                                                   f"DELETE {NPM}/api/nginx/proxy-hosts/57"]
     skipped = _whats(plan)
     assert "MX-record" in skipped and "TXT-record" in skipped and "203.0.113.9 blijft" in skipped
-    assert "http://192.168.0.99:8080 gaat niet naar NPM" in skipped
+    assert "http://192.168.40.99:8080 gaat niet naar NPM" in skipped
     assert done["status"] == "klaar"
     assert sorted(r["type"] for r in lab.records if r["name"] == FQDN) == ["A", "MX", "TXT"]
     assert any(r.get("hostname") == FQDN for r in lab.tunnel["config"]["ingress"])
 
 
 async def test_opruimen_weigert_vreemde_namen(lab, authed):
-    for fqdn in ("jbogaert.be", "*.jbogaert.be", "a.b.jbogaert.be", "x.example.com", "192.168.0.5"):
+    for fqdn in ("example.com", "*.example.com", "a.b.example.com", "x.example.org", "192.168.40.5"):
         r = await authed.post("/api/nieuweservice/opruimen/proef", json={"fqdn": fqdn})
-        assert r.status_code == 422 and r.json()["detail"] == "Alleen namen als x.jbogaert.be", fqdn
-    sid = await _svc(authed, lab.group, "link", "https://192.168.0.5:8006", name="pve")
+        assert r.status_code == 422 and r.json()["detail"] == "Alleen namen als x.example.com", fqdn
+    sid = await _svc(authed, lab.group, "link", "https://192.168.40.5:8006", name="pve")
     r = await authed.post("/api/nieuweservice/opruimen/proef", json={"service_id": sid})
     assert r.status_code == 422
     assert (await authed.post("/api/nieuweservice/opruimen/proef", json={})).status_code == 422
@@ -1082,11 +1082,11 @@ async def test_opruimen_weigert_vreemde_namen(lab, authed):
 
 
 async def test_opruimen_laat_een_host_met_meer_namen_staan(lab, authed):
-    lab.hosts.append({"id": 57, "domain_names": [FQDN, "media.jbogaert.be"], "forward_scheme": "http",
-                      "forward_host": "192.168.0.27", "forward_port": 8096, "certificate_id": 3})
+    lab.hosts.append({"id": 57, "domain_names": [FQDN, "media.example.com"], "forward_scheme": "http",
+                      "forward_host": "192.168.40.27", "forward_port": 8096, "certificate_id": 3})
     r = await authed.post("/api/nieuweservice/opruimen/proef", json={"fqdn": FQDN})
     plan = r.json()["plan"]
-    assert "heeft ook media.jbogaert.be" in _whats(plan)
+    assert "heeft ook media.example.com" in _whats(plan)
     assert not [s for s in plan["steps"] if s["call"].startswith("DELETE")]
 
 
@@ -1109,10 +1109,10 @@ async def test_opruimen_via_de_tegel(lab, authed):
 
 async def test_losse_dns_alleen_eigen_records(lab, authed):
     lab.records += [
-        {"id": "5" * 32, "type": "CNAME", "name": "oud.jbogaert.be", "content": "jbogaert.be", "comment": ns.COMMENT},
-        {"id": "6" * 32, "type": "CNAME", "name": "weg.jbogaert.be", "content": f"{TUNNEL}.cfargotunnel.com"}]
+        {"id": "5" * 32, "type": "CNAME", "name": "oud.example.com", "content": "example.com", "comment": ns.COMMENT},
+        {"id": "6" * 32, "type": "CNAME", "name": "weg.example.com", "content": f"{TUNNEL}.cfargotunnel.com"}]
     out = (await authed.get("/api/nieuweservice/losse-dns")).json()
-    assert out == {"items": [{"name": "oud.jbogaert.be", "type": "CNAME", "content": "jbogaert.be"}], "error": None}
+    assert out == {"items": [{"name": "oud.example.com", "type": "CNAME", "content": "example.com"}], "error": None}
     lab.fail[("GET", "/api/nginx/proxy-hosts")] = httpx.Response(502)
     out = (await authed.get("/api/nieuweservice/losse-dns")).json()
     assert out["items"] == [] and out["error"].startswith("NPM:")
@@ -1121,16 +1121,16 @@ async def test_losse_dns_alleen_eigen_records(lab, authed):
 # --- lezen en geheimen -------------------------------------------------------------------------------------------
 
 async def test_opties_en_domein(lab, authed):
-    assert (await authed.get("/api/nieuweservice/domein")).json() == {"domain": "jbogaert.be"}
+    assert (await authed.get("/api/nieuweservice/domein")).json() == {"domain": "example.com"}
     o = (await authed.get("/api/nieuweservice/opties")).json()
-    assert o["domain"] == "jbogaert.be" and o["npm_version"] == "2.16.0" and o["pattern"] == "tunnel"
+    assert o["domain"] == "example.com" and o["npm_version"] == "2.16.0" and o["pattern"] == "tunnel"
     assert o["systems"]["npm"] == {"label": "NPM", "write": WRITE, "split": True, "sees_all": True}
-    assert o["systems"]["cloudflare"] == {"label": "Cloudflare DNS", "zone": "jbogaert.be", "tunnel_account": True}
+    assert o["systems"]["cloudflare"] == {"label": "Cloudflare DNS", "zone": "example.com", "tunnel_account": True}
     assert o["systems"]["adguard"] == {"label": "AdGuard"} and o["systems"]["proxmox"] == [{"label": "pve50"}]
-    assert o["certs"] == [{"id": 3, "name": "*.jbogaert.be", "wildcard": True, "days": 54}]
+    assert o["certs"] == [{"id": 3, "name": "*.example.com", "wildcard": True, "days": 54}]
     assert o["access_lists"] == [{"id": 1, "name": "LAN", "lan_only": True, "why": "alleen 192.168.0.0/16"}]
     assert o["jobs"] == [{"id": "backup-1a2b", "label": "backup-1a2b → pbs-pi, 02:00", "pool": None, "pbs": True}]
-    assert o["zabbix_hosts"] == [{"host": "jellyfin", "name": "Jellyfin", "ips": ["192.168.0.27"]}]
+    assert o["zabbix_hosts"] == [{"host": "jellyfin", "name": "Jellyfin", "ips": ["192.168.40.27"]}]
     assert o["busy"] is None
     n = len(lab.calls)
     await authed.get("/api/nieuweservice/opties")
@@ -1142,10 +1142,10 @@ async def test_opties_en_domein(lab, authed):
 
 
 async def test_geen_geheimen_naar_de_browser(lab, authed):
-    lab.records.append({"id": "5" * 32, "type": "CNAME", "name": "oud.jbogaert.be", "content": "jbogaert.be",
+    lab.records.append({"id": "5" * 32, "type": "CNAME", "name": "oud.example.com", "content": "example.com",
                         "comment": ns.COMMENT})
     out = [await _proef(authed, _body(lab))]
-    out.append((await authed.post("/api/nieuweservice/opruimen/proef", json={"fqdn": "plex.jbogaert.be"})).json())
+    out.append((await authed.post("/api/nieuweservice/opruimen/proef", json={"fqdn": "plex.example.com"})).json())
     run = await _start(authed, _body(lab))
     for path in ("/opties", "/domein", "/runs", f"/runs/{run['id']}", "/losse-dns"):
         out.append((await authed.get(f"/api/nieuweservice{path}")).json())
@@ -1186,7 +1186,7 @@ async def _npm_names(lab, value: str) -> None:
 async def test_lan_tunnel_vangnet_dat_npm_kan_zijn(lab, authed):
     """*.zone via de tunnel: een vangnet naar een Docker-naam, een lokaal beheerde tunnel of een andere tunnel dan die
     van het patroon is niet na te gaan, dus geen "alleen thuis"."""
-    lab.records.append({"id": "d" * 32, "type": "CNAME", "name": "*.jbogaert.be",
+    lab.records.append({"id": "d" * 32, "type": "CNAME", "name": "*.example.com",
                         "content": f"{TUNNEL}.cfargotunnel.com", "proxied": True})
     plan = await _proef(authed, _body(lab, exposure="lan", access_list_id=1))
     assert plan["kan"] is True, plan["waarom"]          # vangnet http_status:404: de naam blijft thuis
@@ -1205,7 +1205,7 @@ async def test_lan_tunnel_vangnet_dat_npm_kan_zijn(lab, authed):
 
 
 async def test_npm_names_telt_als_npm_in_de_tunnel(lab, authed):
-    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.jbogaert.be", "service": "http://nginx-proxy-manager:80"}
+    lab.tunnel["config"]["ingress"][0] = {"hostname": "plex.example.com", "service": "http://nginx-proxy-manager:80"}
     plan = await _proef(authed, _body(lab))
     assert plan["kan"] is False and any("voorbeeldregel" in w for w in plan["waarom"])
     await _npm_names(lab, "nginx-proxy-manager")
@@ -1217,17 +1217,17 @@ async def test_npm_names_telt_als_npm_in_de_tunnel(lab, authed):
 
 async def test_lan_tunnelpatroon_met_portforward_vraagt_een_lijst(lab, authed):
     for i, name in enumerate(("a", "b", "c", "d"), 2):
-        lab.hosts.append({"id": i, "domain_names": [f"{name}.jbogaert.be"], "forward_scheme": "http",
-                          "forward_host": "192.168.0.20", "forward_port": 80, "certificate_id": 3, "access_list_id": 0,
+        lab.hosts.append({"id": i, "domain_names": [f"{name}.example.com"], "forward_scheme": "http",
+                          "forward_host": "192.168.40.20", "forward_port": 80, "certificate_id": 3, "access_list_id": 0,
                           "advanced_config": "", "meta": {"nginx_online": True}})
-        lab.records.append({"id": str(i) * 32, "type": "CNAME", "name": f"{name}.jbogaert.be",
+        lab.records.append({"id": str(i) * 32, "type": "CNAME", "name": f"{name}.example.com",
                             "content": f"{TUNNEL}.cfargotunnel.com", "proxied": True})
     plan = await _proef(authed, _body(lab, exposure="lan"))
     assert plan["kan"] is True, plan["waarom"]
-    lab.hosts.append({"id": 9, "domain_names": ["game.jbogaert.be"], "forward_scheme": "http",
-                      "forward_host": "192.168.0.30", "forward_port": 80, "certificate_id": 3, "access_list_id": 0,
+    lab.hosts.append({"id": 9, "domain_names": ["game.example.com"], "forward_scheme": "http",
+                      "forward_host": "192.168.40.30", "forward_port": 80, "certificate_id": 3, "access_list_id": 0,
                       "advanced_config": "", "meta": {"nginx_online": True}})
-    lab.records.append({"id": "9" * 32, "type": "A", "name": "game.jbogaert.be", "content": "81.82.83.84",
+    lab.records.append({"id": "9" * 32, "type": "A", "name": "game.example.com", "content": "81.82.83.84",
                         "proxied": False})
     plan = await _proef(authed, _body(lab, exposure="lan"))
     assert "(tunnel)" in next(c["what"] for c in plan["checks"] if c["what"].startswith("patroon"))
@@ -1236,23 +1236,23 @@ async def test_lan_tunnelpatroon_met_portforward_vraagt_een_lijst(lab, authed):
     plan = await _proef(authed, _body(lab, exposure="lan", poort_443_dicht=True))
     assert plan["kan"] is True and any("Op jouw woord" in w for w in plan["warnings"])
     # Een wildcard naar je thuis-IP net zo.
-    lab.records = [r for r in lab.records if r["name"] != "game.jbogaert.be"]
-    lab.records.append({"id": "e" * 32, "type": "A", "name": "*.jbogaert.be", "content": "81.82.83.84",
+    lab.records = [r for r in lab.records if r["name"] != "game.example.com"]
+    lab.records.append({"id": "e" * 32, "type": "A", "name": "*.example.com", "content": "81.82.83.84",
                         "proxied": False})
     plan = await _proef(authed, _body(lab, exposure="lan"))
     assert plan["kan"] is False and any("toegangslijst" in w for w in plan["waarom"])
 
 
 async def test_portforward_kopieert_de_vorm_van_de_andere_namen(lab, authed):
-    lab.records = [{"id": "b" * 32, "type": "A", "name": "jbogaert.be", "content": "185.199.108.153", "proxied": True},
-                   {"id": "c" * 32, "type": "A", "name": "plex.jbogaert.be", "content": "81.82.83.84", "proxied": True}]
+    lab.records = [{"id": "b" * 32, "type": "A", "name": "example.com", "content": "185.199.108.153", "proxied": True},
+                   {"id": "c" * 32, "type": "A", "name": "plex.example.com", "content": "81.82.83.84", "proxied": True}]
     plan = await _proef(authed, _body(lab))
     step = next(s for s in plan["steps"] if "dns_records" in s["call"])
     assert (step["data"]["type"], step["data"]["content"]) == ("A", "81.82.83.84")
     lab.records[0]["content"] = "81.82.83.84"
     plan = await _proef(authed, _body(lab))
     step = next(s for s in plan["steps"] if "dns_records" in s["call"])
-    assert (step["data"]["type"], step["data"]["content"]) == ("CNAME", "jbogaert.be")
+    assert (step["data"]["type"], step["data"]["content"]) == ("CNAME", "example.com")
     assert step["data"]["proxied"] is True
     # Staan je andere namen zonder proxy (grijze wolk), dan de nieuwe ook, met een waarschuwing (ronde 3).
     lab.records[1]["proxied"] = False
@@ -1263,7 +1263,7 @@ async def test_portforward_kopieert_de_vorm_van_de_andere_namen(lab, authed):
 
 async def test_verouderde_ssh_host_telt_niet(lab, authed):
     """De SSH-host zegt CT 123, maar die heeft intussen een ander IP: niet die CT in de back-up zetten."""
-    lab.guests[0]["ip"] = "192.168.0.99"
+    lab.guests[0]["ip"] = "192.168.40.99"
     plan = await _proef(authed, _body(lab))
     assert plan["guest"] is None and "geen CT/VM met dit IP" in _whats(plan)
     assert not [s for s in plan["steps"] if s["via"] == "proxmox-api"]
@@ -1312,11 +1312,11 @@ async def test_ongedaan_maken_vindt_een_tegel_met_onbekende_uitkomst(lab, authed
 
 
 async def test_opruimen_laat_een_rewrite_naast_npm_staan(lab, authed):
-    lab.rewrites.append({"domain": "nas.jbogaert.be", "answer": "192.168.0.50", "enabled": True})
-    lab.records.append({"id": "f" * 32, "type": "A", "name": "nas.jbogaert.be", "content": "192.168.0.50"})
-    plan = (await authed.post("/api/nieuweservice/opruimen/proef", json={"fqdn": "nas.jbogaert.be"})).json()["plan"]
+    lab.rewrites.append({"domain": "nas.example.com", "answer": "192.168.40.50", "enabled": True})
+    lab.records.append({"id": "f" * 32, "type": "A", "name": "nas.example.com", "content": "192.168.40.50"})
+    plan = (await authed.post("/api/nieuweservice/opruimen/proef", json={"fqdn": "nas.example.com"})).json()["plan"]
     assert not [s for s in plan["steps"] if s["via"] == "adguard-api"]
-    assert "naar 192.168.0.50 blijft: wijst niet naar NPM" in _whats(plan)
+    assert "naar 192.168.40.50 blijft: wijst niet naar NPM" in _whats(plan)
 
 
 async def test_klaar_met_nog_zelf_te_doen(lab, authed):

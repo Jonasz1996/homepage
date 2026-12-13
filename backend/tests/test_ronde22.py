@@ -75,7 +75,7 @@ HOMARR_CFG = {
     "categories": [{"id": "c2", "name": "Infra", "position": 2}, {"id": "c1", "name": "Media", "position": 1}],
     "wrappers": [{"id": "default", "position": 0}],
     "apps": [
-        {"id": "a1", "name": "Plex", "url": "http://192.168.0.50:32400", "behaviour": {"externalUrl": "https://plex.example"},
+        {"id": "a1", "name": "Plex", "url": "http://192.168.40.50:32400", "behaviour": {"externalUrl": "https://plex.example"},
          "network": {"enabledStatusChecker": True, "statusCodes": ["200", "401"]},
          "appearance": {"iconUrl": "https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/plex.png"},
          "area": {"type": "category", "properties": {"id": "c1"}}},
@@ -100,7 +100,7 @@ def test_homarr_parse():
     assert page == "thuis" and [g for g, _ in groups] == ["Homarr", "Media", "Infra"]
     by = {s["name"]: s for _, ss in groups for s in ss}
     assert by["Plex"]["url"] == "https://plex.example" and by["Plex"]["icon"] == "plex"
-    assert by["Plex"]["check"] == {"type": "http", "target": "http://192.168.0.50:32400", "interval": 60, "accept": "401"}
+    assert by["Plex"]["check"] == {"type": "http", "target": "http://192.168.40.50:32400", "interval": 60, "accept": "401"}
     assert by["PVE"]["url"] == "https://pve.example:8006" and by["PVE"]["check"] == {} and by["PVE"]["icon"] is None
     assert by["Los"]["url"] is None and by["Los"]["icon"] == "https://example.com/x.svg"
 

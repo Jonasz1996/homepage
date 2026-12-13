@@ -137,7 +137,7 @@ class Integration:
         self.client = client
         base = (self.config.get("url") or url or "").strip()
         if not base.lower().startswith(("http://", "https://")):
-            raise IntegrationError("Geen geldige url in de instellingen (bv. https://pve.jbogaert.be)")
+            raise IntegrationError("Geen geldige url in de instellingen (bv. https://pve.example.com)")
         # Een url uit de adresbalk ("https://pve:8006/#v1:0:=node/...") of met ?query: alleen het basisadres houden,
         # anders belandt het API-pad achter de # en krijg je de webpagina in plaats van de API.
         parts = urlsplit(base)
@@ -168,7 +168,7 @@ class Integration:
         except ValueError as e:
             raise IntegrationError(f"Geen API-antwoord op {path.split('?')[0]}: {self.base} gaf een webpagina{_page_hint(r)}. "
                                    "Klopt de url? Een NPM-standaardpagina of loginpagina komt niet door: "
-                                   "gebruik rechtstreeks het adres van de API (bv. https://192.168.0.50:8006, insecure true).") from e
+                                   "gebruik rechtstreeks het adres van de API (bv. https://192.168.40.50:8006, insecure true).") from e
 
     async def text(self, method: str, path: str, **kw) -> str:
         """Zoals request, maar voor een bestand (bv. config.xml) in plaats van JSON."""
@@ -199,7 +199,7 @@ class Integration:
         if 300 <= r.status_code < 400:
             to = r.headers.get("location", "")
             raise IntegrationError(f"Doorgestuurd (HTTP {r.status_code}) naar {to[:120] or '?'}: zet die url in de instellingen, "
-                                   "of rechtstreeks het adres van de API (bv. https://192.168.0.50:8006). "
+                                   "of rechtstreeks het adres van de API (bv. https://192.168.40.50:8006). "
                                    "Een login (Authentik) ervoor laat geen API-token door.", status=r.status_code)
         if r.status_code >= 400:
             raise IntegrationError(self._error_detail(r) or f"HTTP {r.status_code} op {path.split('?')[0]}", status=r.status_code)

@@ -13,7 +13,7 @@ from .test_capacity import _db
 def _layout(*tiles):
     return {"version": "v1", "managed_by": "clusterforge",
             "groups": [{"name": "Media", "tiles": [
-                {"key": k, "app": a, "name": n, "icon": f"{a}.png", "href": f"https://{a}.jbogaert.be",
+                {"key": k, "app": a, "name": n, "icon": f"{a}.png", "href": f"https://{a}.example.com",
                  "description": "", "api": "", "gone": False} for k, a, n in tiles]}]}
 
 
@@ -30,13 +30,13 @@ async def _fill(db):
     cf = {"managed_by": clusterforge.MANAGED, "cf_api": conn.id}
     old = datetime.now(timezone.utc) - timedelta(days=20)
     tiles = {
-        "plex": Service(group_id=archief.id, name="Plex", url="https://plex.jbogaert.be", type="clusterforge",
+        "plex": Service(group_id=archief.id, name="Plex", url="https://plex.example.com", type="clusterforge",
                         config={**cf, "cf_key": "plex@plex1", "cf_weg": "2026-11-01"}, check={"type": "http", "paused": True}),
-        "readarr": Service(group_id=media.id, name="Readarr", url="https://readarr.jbogaert.be", type="clusterforge",
+        "readarr": Service(group_id=media.id, name="Readarr", url="https://readarr.example.com", type="clusterforge",
                            config={**cf, "cf_key": "readarr@docker"}, check={"type": "http", "interval": 60}),
-        "gimp": Service(group_id=media.id, name="Gimp", url="http://192.168.0.50:3000", check={"type": "http", "interval": 60}),
-        "kort": Service(group_id=media.id, name="Even weg", url="http://192.168.0.51", check={"type": "http", "interval": 60}),
-        "ok": Service(group_id=media.id, name="Jellyfin", url="http://192.168.0.52", check={"type": "http", "interval": 60}),
+        "gimp": Service(group_id=media.id, name="Gimp", url="http://192.168.40.50:3000", check={"type": "http", "interval": 60}),
+        "kort": Service(group_id=media.id, name="Even weg", url="http://192.168.40.51", check={"type": "http", "interval": 60}),
+        "ok": Service(group_id=media.id, name="Jellyfin", url="http://192.168.40.52", check={"type": "http", "interval": 60}),
     }
     db.add_all(tiles.values())
     await db.flush()
@@ -117,10 +117,10 @@ async def test_dubbele_link_in_de_lijst(authed):
     db.add(g)
     await db.flush()
     db.add_all([
-        Service(group_id=g.id, name="Llm api", url="https://filebrowser.jbogaert.be/"),
-        Service(group_id=g.id, name="Filebrowser", url="https://filebrowser.jbogaert.be"),
-        Service(group_id=g.id, name="pve1", url="https://192.168.0.10:8006", type="proxmox", config={"node": "pve1"}),
-        Service(group_id=g.id, name="pve2", url="https://192.168.0.10:8006", type="proxmox", config={"node": "pve2"}),
+        Service(group_id=g.id, name="Llm api", url="https://filebrowser.example.com/"),
+        Service(group_id=g.id, name="Filebrowser", url="https://filebrowser.example.com"),
+        Service(group_id=g.id, name="pve1", url="https://192.168.40.10:8006", type="proxmox", config={"node": "pve1"}),
+        Service(group_id=g.id, name="pve2", url="https://192.168.40.10:8006", type="proxmox", config={"node": "pve2"}),
     ])
     await db.commit()
     r = await authed.get("/api/opruimen")
@@ -146,7 +146,7 @@ async def test_dubbele_groep_van_de_sync_samengevoegd(client):
     await db.commit()
     stats = await clusterforge.apply(db, conn, _layout(("sonarr@docker", "sonarr", "Sonarr")) | {
         "groups": [{"name": "Media-platform", "tiles": [{"key": "sonarr@docker", "app": "sonarr", "name": "Sonarr",
-                                                         "icon": "", "href": "https://sonarr.jbogaert.be", "gone": False}]}]})
+                                                         "icon": "", "href": "https://sonarr.example.com", "gone": False}]}]})
     await db.commit()
     assert stats["merged"] == 1
     groups = {g.name for g in (await db.execute(select(Group))).scalars()}

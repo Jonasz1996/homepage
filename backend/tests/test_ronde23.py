@@ -64,7 +64,7 @@ pages:
                 sites:
                   - title: Jellyfin
                     url: https://jelly.example
-                    check-url: http://192.168.0.5:8096
+                    check-url: http://192.168.40.5:8096
                     icon: di:jellyfin
                     allow-insecure: true
                     alt-status-codes: [403]
@@ -89,7 +89,7 @@ def test_glance_parse():
     by = {s["name"]: s for _, ss in groups for s in ss}
     assert by["Mail"]["icon"] == "si-gmail" and by["Mail"]["check"] == {}
     assert by["Jellyfin"]["icon"] == "jellyfin"
-    assert by["Jellyfin"]["check"] == {"type": "http", "target": "http://192.168.0.5:8096", "interval": 60,
+    assert by["Jellyfin"]["check"] == {"type": "http", "target": "http://192.168.40.5:8096", "interval": 60,
                                        "insecure": True, "accept": "403"}
     assert by["Raar"]["url"] is None and by["Raar"]["check"] == {} and by["Raar"]["icon"] == "mdi-server"
 

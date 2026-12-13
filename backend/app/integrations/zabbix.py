@@ -35,7 +35,7 @@ def level(severity: int | None) -> str | None:
 class Zabbix(Integration):
     name = "zabbix"
     label = "Zabbix"
-    config_help: ClassVar[dict[str, str]] = {"url": "https://zabbix.jbogaert.be (de webinterface, zonder /api_jsonrpc.php)"}
+    config_help: ClassVar[dict[str, str]] = {"url": "https://zabbix.example.com (de webinterface, zonder /api_jsonrpc.php)"}
     secret_help: ClassVar[dict[str, str]] = {"token": "API-token (Gebruikers → API-tokens, met een gebruiker die alle hosts mag lezen)"}
 
     async def call_auth(self) -> dict:

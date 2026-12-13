@@ -106,9 +106,9 @@ async def test_kopie_buiten_de_container_voorgesteld(authed, monkeypatch):
     assert v["level"] == "info" and "secret.key" not in v["text"] and r["counts"]["warn"] == 0
     # De container zelf staat op een PBS (back-updekking, op hostnaam): geen voorstel.
     from app.monitoring import coverage, upgrade
-    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(hostname="jbogaerthomepage"))
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(hostname="homepage-node1"))
     agen, db = await _db()
-    _state(db, coverage.STATE_KEY, {"clusters": [{"rows": [{"name": "jbogaerthomepage", "pbs_count": 1, "level": "ok"}]}]})
+    _state(db, coverage.STATE_KEY, {"clusters": [{"rows": [{"name": "homepage-node1", "pbs_count": 1, "level": "ok"}]}]})
     await db.commit()
     await agen.aclose()
     assert await voorstel() is None
@@ -205,7 +205,7 @@ async def _seed(authed) -> dict[str, int]:
          "pools": [{"name": "rpool", "level": "err", "why": ["DEGRADED"]}], "cpu_temp": 91},
         {"key": "ssh:2", "name": "pi", "error": "PermissionDenied"}]})
     _state(db, "snapshots", {"items": [{"vmid": 101, "name": "voor-update", "age_days": 40}]})
-    _state(db, "domains", {"items": [{"name": "jbogaert.be", "days_left": 5, "expires": "2026-10-10"}]})
+    _state(db, "domains", {"items": [{"name": "example.com", "days_left": 5, "expires": "2026-10-10"}]})
     _state(db, sc.HEARTBEAT_KEY, {"at": NOW.isoformat(), "started": NOW.isoformat()})
     _state(db, sc.STATE_KEY, {"stale": True})
     _state(db, "cluster", {"alerts": {"c|quorum": {"level": "err", "text": "Cluster home heeft geen quorum meer"}}})
@@ -284,7 +284,7 @@ async def test_alles_wat_mis_is(authed, monkeypatch):
     assert by["pool:ssh:1:rpool"]["level"] == "err"
     assert by["hot:ssh:1"]["title"] == "pve2: CPU 91 °C"
     assert by["hw:ssh:2"]["text"] == "PermissionDenied"
-    assert by["snapshots"]["level"] == "info" and by["domain:jbogaert.be"]["level"] == "err"
+    assert by["snapshots"]["level"] == "info" and by["domain:example.com"]["level"] == "err"
     assert "worker" not in by and by["selfbackup"]["level"] == "err"
     assert by["cluster:c|quorum"]["title"] == "Cluster home heeft geen quorum meer"
     assert by[f"full:{ids['pve']}:local-zfs"]["title"] == "local-zfs vol binnen 14 dagen"
@@ -373,8 +373,8 @@ async def test_instellingen_checklist(authed, monkeypatch):
     agen, db = await _db()
     _state(db, "cluster", {"items": [{"nodes": [{"name": "pve50"}, {"name": "pve51"}]}]})
     _state(db, "ssh_defaults", {"username": "jonas", "password": "x"})
-    db.add(SshHost(name="pve50", host="192.168.0.50", source="pve:1:node/pve50"))
-    db.add(SshHost(name="plex", host="192.168.0.60", source="pve:1:lxc/101"))
+    db.add(SshHost(name="pve50", host="192.168.40.50", source="pve:1:node/pve50"))
+    db.add(SshHost(name="plex", host="192.168.40.60", source="pve:1:lxc/101"))
     db.add(WebhookSource(name="pve", kind="proxmox", token_hash="h", token="t"))
     await db.commit()
     host = (await db.execute(select(SshHost).where(SshHost.name == "pve50"))).scalar_one()
@@ -459,27 +459,27 @@ async def test_checklist_dashboard_alleen_via_npm(authed, monkeypatch, tmp_path)
     row = await lan()
     assert row["state"] == "none" and "install.sh" in row["todo"][0]
 
-    f.write_text("lan=dicht\nreden=\nnpm=192.168.0.245\ndatum=2026-10-11T10:00:00+02:00\n")
+    f.write_text("lan=dicht\nreden=\nnpm=192.168.40.245\ndatum=2026-10-11T10:00:00+02:00\n")
     row = await lan()
-    assert row["state"] == "ok" and "NPM (192.168.0.245)" in row["text"] and not row["todo"], row
+    assert row["state"] == "ok" and "NPM (192.168.40.245)" in row["text"] and not row["todo"], row
 
-    f.write_text("lan=open\nreden=lan-open\nnpm=192.168.0.245\n")
+    f.write_text("lan=open\nreden=lan-open\nnpm=192.168.40.245\n")
     row = await lan()
     assert row["state"] == "half" and "onversleuteld" in row["text"]
     assert "HOMEPAGE_LAN_OPEN=1 staat in /etc/homepage/homepage.env" in row["todo"][0]
 
-    f.write_text("lan=open\nreden=npm-onbekend\nnpm=192.168.0.245\n")
+    f.write_text("lan=open\nreden=npm-onbekend\nnpm=192.168.40.245\n")
     row = await lan()
-    assert row["state"] == "half" and "HOMEPAGE_NPM_IP=192.168.0.245" in row["todo"][0]
+    assert row["state"] == "half" and "HOMEPAGE_NPM_IP=192.168.40.245" in row["todo"][0]
     assert "HOMEPAGE_LAN_OPEN=0" in row["todo"][0]
 
     # Bijgewerkt van een installatie van voor deze regel: open tot Jonas het zelf dichtzet, met wat hij moet doen.
-    f.write_text("lan=open\nreden=bijgewerkt\nnpm=192.168.0.245\nnetten=2a02:1810:abcd:1200::/64\n")
+    f.write_text("lan=open\nreden=bijgewerkt\nnpm=192.168.40.245\nnetten=2a02:1810:abcd:1200::/64\n")
     row = await lan()
     assert row["state"] == "half" and "onversleuteld" in row["text"] and len(row["todo"]) == 1, row
     todo = row["todo"][0]
     assert todo.startswith("Bijgewerkt van een installatie van voor deze regel")
-    assert "HOMEPAGE_NPM_IP=192.168.0.245" in todo
+    assert "HOMEPAGE_NPM_IP=192.168.40.245" in todo
     assert "via zijn naam in NPM" in todo and "HOMEPAGE_LAN_OPEN=0 in /etc/homepage/homepage.env" in todo
     assert "bash /opt/homepage/deploy/install.sh" in todo
 

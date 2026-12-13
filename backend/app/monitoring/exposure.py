@@ -279,7 +279,7 @@ def _local(value) -> str:
 
 
 def _zone_guess(names) -> str | None:
-    """De meest voorkomende zone (laatste twee labels) van een lijst namen, bv. jbogaert.be."""
+    """De meest voorkomende zone (laatste twee labels) van een lijst namen, bv. example.com."""
     c = Counter(".".join(n.split(".")[-2:]) for n in names if n.count(".") >= 1 and not _ip(n) and not n.startswith("*."))
     return c.most_common(1)[0][0] if c else None
 
@@ -688,7 +688,7 @@ def follow(record: dict, by_name: dict, zones, lookups: dict, home_ips: set[str]
 
 
 def anchors(by_name: dict, zones) -> dict[str, int]:
-    """Per eigen naam: hoeveel CNAME's ernaar wijzen (een DDNS-anker zoals home.jbogaert.be is nooit een wees)."""
+    """Per eigen naam: hoeveel CNAME's ernaar wijzen (een DDNS-anker zoals home.example.com is nooit een wees)."""
     c: Counter = Counter()
     for recs in by_name.values():
         for r in recs:

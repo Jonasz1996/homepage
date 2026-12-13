@@ -51,7 +51,7 @@ def test_bekende_waarden_ook_gecodeerd_en_geteld():
 
 def test_plan_nummert_maskeert_en_wordt_tekst():
     p = proef.plan("Updates op pve50", [
-        proef.step("pve50 (root@192.168.0.50:22)", "ssh", "sh -c 'apt-get update'", who="root", wait="max. 1800 s"),
+        proef.step("pve50 (root@192.168.40.50:22)", "ssh", "sh -c 'apt-get update'", who="root", wait="max. 1800 s"),
         proef.step("pve50", "proxmox-api", "POST /api2/json/nodes/pve50/lxc/105/snapshot",
                    who=proef.api_who("homepage@pve!acties"), data={"snapname": "hp-upd-1"}, note="token=lekt"),
     ], checks=[proef.check("hostsleutel bevestigd", True), proef.check("token mag snapshots", None, "niet na te gaan")],
@@ -60,7 +60,7 @@ def test_plan_nummert_maskeert_en_wordt_tekst():
     assert p["steps"][1]["note"] == "token=***"
     assert p["steps"][1]["who"] == "API-token homepage@pve!acties"
     t = proef.text(p)
-    assert "1. pve50 (root@192.168.0.50:22) via SSH als root" in t
+    assert "1. pve50 (root@192.168.40.50:22) via SSH als root" in t
     assert "2. pve50 via Proxmox-API als API-token homepage@pve!acties" in t
     assert "✓ hostsleutel bevestigd" in t and "? token mag snapshots: niet na te gaan" in t
     assert "overgeslagen: pve51: fysieke machine" in t and "daarna: updates opnieuw scannen" in t

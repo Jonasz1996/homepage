@@ -249,7 +249,7 @@ async def test_achtergrond_alleen_tijdstippen_fouten_en_aantallen(authed):
 async def test_proef_in_de_export(authed):
     g = await _group(authed)
     sid = await _svc(authed, g, "link", "https://plex.lan", name="Plex")
-    plan = proef.plan("Nachtelijke updates", [proef.step("pve50 (root@192.168.0.50:22)", "ssh", "apt-get upgrade",
+    plan = proef.plan("Nachtelijke updates", [proef.step("pve50 (root@192.168.40.50:22)", "ssh", "apt-get upgrade",
                                                          who="root")])
     agen, db = await _db()
     db.add_all([
@@ -312,9 +312,9 @@ async def test_proef_begrensd(authed):
 
 
 def _ns_run(i: int, **kw) -> dict:
-    return {"id": f"ns-{i}", "kind": "maken", "of": None, "fqdn": f"s{i}.jbogaert.be", "by": "jonas",
+    return {"id": f"ns-{i}", "kind": "maken", "of": None, "fqdn": f"s{i}.example.com", "by": "jonas",
             "at": f"2026-10-{10 + i:02d}T10:00:00+00:00", "updated_at": f"2026-10-{10 + i:02d}T10:01:00+00:00",
-            "status": "klaar", "warning": None, "input": {"name": f"s{i}", "ip": "192.168.0.27", "port": 8096},
+            "status": "klaar", "warning": None, "input": {"name": f"s{i}", "ip": "192.168.40.27", "port": 8096},
             "hash": "0123456789abcdef",
             "steps": [{"nr": 1, "key": "npm_host", "title": "Proxy host in NPM", "call": "POST http://npm/api/x",
                        "status": "ok", "detail": None, "started_at": "a", "finished_at": "b", "fatal": True,
@@ -331,7 +331,7 @@ async def test_nieuwe_service_runs_in_de_export(authed):
     secret = "NPM-actie-geheim-8c1e44"
     agen, db = await _db()
     svc = await db.get(Service, sid)
-    svc.secrets = encrypt_json({"username": "dashboard-acties@jbogaert.be", "password": secret})
+    svc.secrets = encrypt_json({"username": "dashboard-acties@example.com", "password": secret})
     stuck = _ns_run(9, status="bezig", error=None, todo=["hostname in config.yml"])
     stuck["steps"][0] |= {"status": "fout", "detail": f"401 met wachtwoord {secret}"}
     runs = [stuck, *[_ns_run(i) for i in range(8, 0, -1)]]
@@ -528,7 +528,7 @@ async def test_geheimen_gemaskeerd(authed, ring, monkeypatch):
     key = SshKey(name="k", public_key="ssh-ed25519 AAAA", private_key=encrypt(pem))
     db.add(key)
     db.add_all([
-        SshHost(name="nas", host="192.168.0.9", username="beheer", password=encrypt(s["ssh"])),
+        SshHost(name="nas", host="192.168.40.9", username="beheer", password=encrypt(s["ssh"])),
         WebhookSource(name="pve", kind="proxmox", token_hash="h1", token=encrypt(s["hook"]),
                       last_error=f"fout met /api/hooks/{s['hook']}"),
         PushMonitor(service_id=sid, token_hash="h2", token=encrypt(s["push"]), last_msg=f"token {s['push']}"),
@@ -586,8 +586,8 @@ async def test_cronregels_en_mislukte_loginnamen_niet_in_de_export(authed):
         Event(kind="cron", title="Nieuwe cronjob op nas", body="0 3 * * * mysqldump -u root -pS3cretDbPw --all"),
         Event(kind="cron", title="Cronjob weg op nas", body=None),
         Event(kind="melding", title="Back-up klaar", body="plex: 2 GB"),
-        AuditLog(action="login_failed", detail={"username": "MijnEchtWachtwoord!"}, ip="192.168.0.10"),
-        AuditLog(action="login_failed", detail={"username": "jonas"}, ip="192.168.0.11"),
+        AuditLog(action="login_failed", detail={"username": "MijnEchtWachtwoord!"}, ip="192.168.40.10"),
+        AuditLog(action="login_failed", detail={"username": "jonas"}, ip="192.168.40.11"),
     ])
     await db.commit()
     await agen.aclose()
@@ -601,14 +601,14 @@ async def test_cronregels_en_mislukte_loginnamen_niet_in_de_export(authed):
     assert bodies["Cronjob weg op nas"] is None and bodies["Back-up klaar"] == "plex: 2 GB"
     # Een bestaande gebruiker blijft staan: dan is het een gewone mislukte login.
     failed = {a["ip"]: a["detail"] for a in d["audit"] if a["action"] == "login_failed"}
-    assert failed == {"192.168.0.10": {"username": "***"}, "192.168.0.11": {"username": "jonas"}}
+    assert failed == {"192.168.40.10": {"username": "***"}, "192.168.40.11": {"username": "jonas"}}
 
 
 async def test_zwak_wachtwoord_niet_overal_vervangen(authed):
     """Een gewoon woord als wachtwoord overal door *** vervangen zou het net verraden ("***-diagnose-…"). Alleen de
     patronen vangen het, en de export zegt dat het er is."""
     agen, db = await _db()
-    db.add(SshHost(name="nas", host="192.168.0.9", username="beheer", password=encrypt("homepage")))
+    db.add(SshHost(name="nas", host="192.168.40.9", username="beheer", password=encrypt("homepage")))
     db.add(Notification(title="NAS", body="https://beheer:homepage@nas.lan/api faalt, password=homepage"))
     await db.commit()
     await agen.aclose()

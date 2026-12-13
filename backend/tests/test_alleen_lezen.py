@@ -32,14 +32,14 @@ def test_lijst_van_wat_mag():
     assert not viewer.guard_allows("WS", "/api/ssh/ws/1") and not viewer.guard_allows("GET", "/api/auth/audit")
     s = viewer.service({"id": 1, "name": "Plex", "url": "https://plex", "type": "proxmox",
                         "config": {"node": "pve50"}, "notes": "wachtwoord in de kluis", "secret_keys": ["token"],
-                        "check": {"type": "http", "url": "http://192.168.0.5", "headers": {"X": "y"}, "paused": True}})
+                        "check": {"type": "http", "url": "http://192.168.40.5", "headers": {"X": "y"}, "paused": True}})
     assert s["config"] == {} and s["secret_keys"] == [] and "notes" not in s
     assert s["check"] == {"type": "http", "paused": True} and s["type"] == "link"
 
 
 async def test_kijker_ziet_alleen_de_tegels(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "", "https://plex.jbogaert.be", name="Plex")
+    sid = await _svc(authed, g, "", "https://plex.example.com", name="Plex")
     c, info = await _kijker(authed)
     try:
         st = (await c.get("/api/auth/state")).json()
@@ -147,14 +147,14 @@ async def test_kijker_ziet_alleen_gekozen_paginas(authed):
     lab = (await authed.post("/api/pages", json={"name": "Lab"})).json()["id"]
     g1 = (await authed.post("/api/groups", json={"page_id": thuis, "name": "Media"})).json()["id"]
     g2 = (await authed.post("/api/groups", json={"page_id": lab, "name": "Servers"})).json()["id"]
-    plex = await _svc(authed, g1, "", "https://plex.jbogaert.be", name="Plex")
-    pve = await _svc(authed, g2, "", "https://pve.jbogaert.be", name="PVE")
+    plex = await _svc(authed, g1, "", "https://plex.example.com", name="Plex")
+    pve = await _svc(authed, g2, "", "https://pve.example.com", name="PVE")
     agen, db = await _db()
     now = datetime.now(timezone.utc)
     for sid in (plex, pve):
         (await db.get(Service, sid)).check = {"type": "http"}
         db.add(ServiceState(service_id=sid, status="down", since=now, last_check=now,
-                            last_error="ConnectError 192.168.0.50", note="geheime notitie"))
+                            last_error="ConnectError 192.168.40.50", note="geheime notitie"))
     await db.commit()
     await agen.aclose()
     c, info = await _kijker(authed)
@@ -191,13 +191,13 @@ async def test_kijker_krijgt_niets_uit_het_zoeken(authed):
     """Ronde 7 nr. 9: /api/search doorzoekt notities, cronjobs, SSH-hosts, configuraties en logregels. Een kijker krijgt
     er niets van: 403, ook met een zoekterm die bestaat. De beheerder vindt het wel."""
     g = await _group(authed)
-    sid = await _svc(authed, g, "", "https://plex.jbogaert.be", name="Plex")
+    sid = await _svc(authed, g, "", "https://plex.example.com", name="Plex")
     assert (await authed.put(f"/api/services/{sid}/notes", json={"notes": "wachtwoord-xyz in de kluis"})).status_code == 200
     r = await authed.get("/api/search?q=wachtwoord-xyz")
     assert r.status_code == 200 and str(sid) in r.text  # de beheerder vindt de notitie
     c, _ = await _kijker(authed)
     try:
-        for q in ("plex", "wachtwoord-xyz", "192.168.0.1"):
+        for q in ("plex", "wachtwoord-xyz", "192.168.40.1"):
             r = await c.get(f"/api/search?q={q}")
             assert r.status_code == 403 and r.json()["detail"] == viewer.DENIED, q
         assert not viewer.allowed("GET", "/api/search")

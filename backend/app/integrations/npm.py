@@ -50,7 +50,7 @@ def host_url(h: dict) -> str | None:
 class NginxProxyManager(Integration):
     name = "npm"
     label = "Nginx Proxy Manager"
-    config_help: ClassVar[dict[str, str]] = {"url": "http://192.168.0.245:81 (de beheerpoort van NPM)",
+    config_help: ClassVar[dict[str, str]] = {"url": "http://192.168.40.245:81 (de beheerpoort van NPM)",
                    "npm_names": "optioneel: andere namen van NPM zoals cloudflared ze gebruikt (bv. npm, nginx-proxy-manager)",
                    "npm_ipv6": "optioneel: publieke IPv6-adressen van NPM (voor AAAA-records)"}
     secret_help: ClassVar[dict[str, str]] = {"username": "e-mailadres van de NPM-gebruiker (alle items zichtbaar; View op proxy, redirection en 404 "

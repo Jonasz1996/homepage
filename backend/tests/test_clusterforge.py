@@ -15,7 +15,7 @@ from .test_meldingen_onderhoud import _db
 
 TOKEN = "cfa_abcdefghijklmnop0123456789"
 SCOPED = "cfa_alleendbcluster0000000000"
-BASE = "http://192.168.113.153:8080"
+BASE = "http://192.168.62.153:8080"
 
 
 def _cluster(slug, name, status="healthy", **kw):
@@ -23,8 +23,8 @@ def _cluster(slug, name, status="healthy", **kw):
          "environment": "prod", "type": "database", "url": f"{BASE}/clusters/detail?id={slug}",
          "status": status, "status_label": {"healthy": "Gezond", "degraded": "Verminderd", "down": "Down"}[status],
          "status_reason": "", "ok": status == "healthy", "score": 92, "grade": "A", "nodes_online": 3, "nodes_total": 3,
-         "nodes": "3/3", "nodes_down": [], "vip": "192.168.113.10", "vip_owner": "db1",
-         "vips": [{"address": "192.168.113.10", "owner": "db1"}], "db": "ok", "db_label": "MariaDB 3/3",
+         "nodes": "3/3", "nodes_down": [], "vip": "192.168.62.10", "vip_owner": "db1",
+         "vips": [{"address": "192.168.62.10", "owner": "db1"}], "db": "ok", "db_label": "MariaDB 3/3",
          "db_running": 3, "db_total": 3, "incidents_open": 0, "incidents_worst": "", "updates": 4, "updates_security": 0,
          "reboot_required": 0, "nodes_with_updates": 2, "crowdsec": "3/3 actief", "crowdsec_running": 3,
          "crowdsec_managed": 3, "crowdsec_bans": 7, "crowdsec_alerts_24h": 2, "firewall": "3/3 actief",
@@ -41,7 +41,7 @@ class FakeCF:
             _cluster("homepage", "Homepage", "degraded", ok=False, status_reason="node3 reageert niet", nodes="2/3",
                      nodes_online=2, nodes_down=["hp3"], db="degraded", db_label="PostgreSQL 2/3", incidents_open=1,
                      incidents_worst="high", updates_security=2, reboot_required=1, vip_owner="",
-                     vips=[{"address": "192.168.10.150", "owner": ""}], vip="192.168.10.150",
+                     vips=[{"address": "192.168.50.150", "owner": ""}], vip="192.168.50.150",
                      problems=["node3 reageert niet", "offline: hp3", "1 open incident(en)"]),
         ]
         self.soc = {"ok": True, "level": "waakzaam", "level_label": "Waakzaam", "reason": "2 aanvallen", "score": 81,
@@ -50,7 +50,7 @@ class FakeCF:
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         self.requests.append(req)
-        assert req.method == "GET" and req.url.host == "192.168.113.153"
+        assert req.method == "GET" and req.url.host == "192.168.62.153"
         tok = (req.headers.get("authorization") or "").removeprefix("Bearer ")
         if tok not in (TOKEN, SCOPED):
             return httpx.Response(401, json={"code": "unauthenticated", "message": "onbekend, ingetrokken of verlopen API-token"})
@@ -97,7 +97,7 @@ async def _api(authed, token=TOKEN, config=None) -> int:
 
 
 async def _tile(authed, g, api, name="ClusterForge", config=None) -> int:
-    sid = await _svc(authed, g, "link", "https://clusterforge.jbogaert.be", name=name, config=config)
+    sid = await _svc(authed, g, "link", "https://clusterforge.example.com", name=name, config=config)
     assert (await authed.post(f"/api/apis/{api}/tiles", json={"service_ids": [sid]})).json()["changed"] == 1
     return sid
 
@@ -109,7 +109,7 @@ def _fields(w):
 async def test_overview_tile_and_mini_dashboard(authed, cf):
     fake, _ = cf
     g = await _group(authed)
-    sid = await _tile(authed, g, await _api(authed, config={"link": "https://clusterforge.jbogaert.be"}))
+    sid = await _tile(authed, g, await _api(authed, config={"link": "https://clusterforge.example.com"}))
 
     f = _fields((await authed.get("/api/widgets")).json()[str(sid)])
     assert f["clusters"]["value"] == "1/2 gezond" and f["clusters"]["level"] == "warn"
@@ -125,12 +125,12 @@ async def test_overview_tile_and_mini_dashboard(authed, cf):
     rows = secs["clusters"]["rows"]
     assert [r["cells"][0]["v"] for r in rows] == ["Homepage", "Databasecluster"]  # wat niet in orde is eerst
     hp = rows[0]["cells"]
-    assert hp[0]["href"] == "https://clusterforge.jbogaert.be/clusters/detail?id=homepage"  # link i.p.v. het IP
+    assert hp[0]["href"] == "https://clusterforge.example.com/clusters/detail?id=homepage"  # link i.p.v. het IP
     assert hp[1] == {"v": "Verminderd", "level": "warn"}
-    assert hp[4]["v"] == "192.168.10.150 → geen node" and hp[4]["level"] == "err"
-    assert rows[1]["cells"][4]["v"] == "192.168.113.10 → db1"
+    assert hp[4]["v"] == "192.168.50.150 → geen node" and hp[4]["level"] == "err"
+    assert rows[1]["cells"][4]["v"] == "192.168.62.10 → db1"
     assert [r[1]["v"] for r in secs["wat er mis is"]["rows"]][:2] == ["node3 reageert niet", "offline: hp3"]
-    assert secs["beveiliging (SOC)"]["href"] == "https://clusterforge.jbogaert.be/soc"
+    assert secs["beveiliging (SOC)"]["href"] == "https://clusterforge.example.com/soc"
     assert secs["tegels per cluster"]["kind"] == "clusterforge-tiles"
     assert TOKEN not in str(d)
 
@@ -229,5 +229,5 @@ async def test_tiles_per_cluster(authed, cf):
     await db.close()
     assert _fields(w[str(new.id)])["status"]["value"] == "Gezond"
 
-    link = await _svc(authed, g, "link", "https://x.jbogaert.be", name="gewoon")
+    link = await _svc(authed, g, "link", "https://x.example.com", name="gewoon")
     assert (await authed.get(f"/api/services/{link}/clusterforge/clusters")).status_code == 400

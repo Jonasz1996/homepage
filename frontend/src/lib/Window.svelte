@@ -1,10 +1,11 @@
 <script>
   import { layer } from './nav.js'
+  import { PROMPT } from './prompt.js'
 
   // Groot venster over het hele scherm (terminal, logs, cron, gezondheid, API-beheer). Blijft geladen als het dicht is
   // (open = false), zodat bv. terminalsessies doorlopen. label: de leesbare naam ("Cron"), ook voor "Cron sluiten".
   // actions: knoppen rechts in de titelbalk; ✕ staat er altijd naast, ook als die knoppen op de gsm niet passen.
-  let { open = true, title, label, prompt = 'root@jbogaert:~#', onclose, actions = null, children } = $props()
+  let { open = true, title, label, prompt = PROMPT, onclose, actions = null, children } = $props()
 
   // De terugknop van de gsm sluit het venster.
   $effect(() => {

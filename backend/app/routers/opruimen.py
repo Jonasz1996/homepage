@@ -87,7 +87,7 @@ def _squash(text: str) -> str:
 
 
 def _duplicates(services: list[Service], names: dict[int, str]) -> list[dict]:
-    """Tegels met dezelfde link als een andere (bv. "Llm api" en Filebrowser allebei naar filebrowser.jbogaert.be). Van
+    """Tegels met dezelfde link als een andere (bv. "Llm api" en Filebrowser allebei naar filebrowser.example.com). Van
     elk stel blijft de tegel waarvan de naam in de link staat (anders de oudste); de rest staat in de lijst. Niet voor
     Proxmox- en PBS-nodes, die vaak hetzelfde clusteradres delen."""
     by_addr: dict[str, list[Service]] = {}

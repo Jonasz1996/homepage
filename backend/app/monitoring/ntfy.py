@@ -1,7 +1,7 @@
 """ntfy: alleen de eigen, functionele meldingen van de homepage, als problemen met een vaste ID.
 
 Centraal meldingsysteem (plan goedgekeurd door Jonas, 2026-12-08), transport ntfy op het Mailrelay-cluster (VIP
-192.168.109.10), één topic per applicatie (hier "homepage"):
+192.168.61.10), één topic per applicatie (hier "homepage"):
 
 1. Niets overlappend. ClusterForge meldt ALLE infra: een dienst up/down, schijf, back-ups, certificaten van diensten,
    updates, DB-replica's. De homepage stuurt daarom niets meer over tegels die plat liggen of traag zijn (ook niet
@@ -47,11 +47,11 @@ from .push import TZ
 log = logging.getLogger("homepage.ntfy")
 
 STATE_KEY = "ntfy"
-# De centrale ntfy van het homelab (ClusterForge, cluster Mailrelay): het interne VIP-adres, zodat melden blijft werken
-# als NPM of Cloudflare plat ligt. De oude server wordt uitgefaseerd.
-DEFAULT_URL = "http://192.168.109.10"
+# Geen vaste server in de code: in het venster, of NTFY_URL in de omgeving (ClusterForge zet die: het interne VIP-adres
+# van de centrale ntfy, zodat melden blijft werken als NPM of Cloudflare plat ligt). Zonder server gaat er niets weg.
+DEFAULT_URL = ""
 DEFAULT_TOPIC = "homepage"
-OLD_URL = "http://192.168.105.172:8093"
+OLD_URL = ""
 LEVELS = {"info": 0, "warn": 1, "err": 2}
 # min_prio: lagere prioriteiten gaan niet naar ntfy (ze blijven in het meldingencentrum). 2 = ook info, 3 = vanaf
 # waarschuwing (standaard), 4 = alleen rood.
@@ -173,6 +173,8 @@ async def publish(client: httpx.AsyncClient, cfg: dict, title: str, message: str
             token = decrypt(cfg["token"])
         except Exception:  # noqa: BLE001 - sleutel gewisseld
             return "Het token kan niet meer gelezen worden: vul het opnieuw in"
+    if not (cfg.get("url") or "").strip():
+        return "Geen ntfy-server ingesteld"
     body = {"topic": cfg["topic"], "title": title[:250], "message": message[:MAX_MESSAGE] or title[:250],
             "priority": priority, "tags": tags or []}
     if click:

@@ -110,7 +110,7 @@ async def test_sample_power_survives_broken_integration(authed, monkeypatch):
 
 async def test_devices_refresh_loads_known_devices_once(authed, monkeypatch):
     g = await _group(authed)
-    await _svc(authed, g, "opnsense", "https://192.168.0.1", name="OPNsense")
+    await _svc(authed, g, "opnsense", "https://192.168.40.1", name="OPNsense")
     seen = [{"mac": f"aa:bb:cc:00:00:{i:02x}", "ip": f"192.168.0.{i}", "vendor": "x", "hostname": f"h{i}"}
             for i in range(1, 9)]
 
@@ -133,7 +133,7 @@ async def test_devices_refresh_loads_known_devices_once(authed, monkeypatch):
             queries.append(statement)
     event.listen(eng, "before_cursor_execute", count)
     try:
-        seen.append({"mac": "de:ad:be:ef:00:01", "ip": "192.168.0.77", "vendor": "Espressif", "hostname": None})
+        seen.append({"mac": "de:ad:be:ef:00:01", "ip": "192.168.40.77", "vendor": "Espressif", "hostname": None})
         v = await devices.refresh(db, HttpClients())
         await db.commit()
     finally:

@@ -36,14 +36,14 @@ T_TWEEDE = "33333333-3333-4333-8333-333333333333"
 DOCS_APP = "44444444-4444-4444-8444-444444444444"
 HOME = "81.82.83.84"
 OLD = "81.82.83.1"
-NPM = "192.168.0.245"
+NPM = "192.168.40.245"
 TUN = f"{T_THUIS}.cfargotunnel.com"
 AUTHENTIK = ("# login via Authentik\nauth_request /outpost.goauthentik.io/auth/nginx;\n"
              "error_page 401 = @goauthentik_proxy_signin;")
 
 
 def _full(name: str) -> str:
-    return name if "." in name else f"{name}.jbogaert.be"
+    return name if "." in name else f"{name}.example.com"
 
 
 def _r(name: str, kind: str, content: str, proxied: bool = False) -> dict:
@@ -52,7 +52,7 @@ def _r(name: str, kind: str, content: str, proxied: bool = False) -> dict:
             "comment": "notitie-in-dns", "tags": ["geheim-label"]}
 
 
-def _h(id_: int, name: str, host: str = "192.168.0.20", port: int = 8096, **kw) -> dict:
+def _h(id_: int, name: str, host: str = "192.168.40.20", port: int = 8096, **kw) -> dict:
     """Een proxy host zoals NPM hem geeft."""
     return {"id": id_, "domain_names": [_full(name)], "forward_scheme": "http", "forward_host": host,
             "forward_port": port, "certificate_id": 5, "ssl_forced": True, "enabled": True, "access_list_id": 0,
@@ -65,14 +65,14 @@ RECORDS = [
     _r("dash", "A", HOME, True), _r("git", "A", HOME, True), _r("docs", "A", HOME, True), _r("pin", "A", HOME, True),
     _r("blog", "A", HOME, True), _r("home", "A", HOME), _r("oud-ip", "A", OLD), _r("shop", "CNAME", "gone.herokuapp.com", True),
     _r("stale", "A", HOME), _r("oude-tunnel", "CNAME", f"{T_OUD}.cfargotunnel.com", True),
-    _r("jbogaert.be", "TXT", "v=spf1 -all"), _r("jbogaert.be", "MX", "mail.voorbeeld.net"),
+    _r("example.com", "TXT", "v=spf1 -all"), _r("example.com", "MX", "mail.voorbeeld.net"),
 ]
 HOSTS = [
-    _h(1, "jellyfin"), _h(2, "dash", "192.168.0.21", 3000, advanced_config=AUTHENTIK),
-    _h(3, "nas", "192.168.0.22", 5000, access_list_id=1), _h(4, "git", "192.168.0.23", 3000, access_list_id=1),
-    _h(5, "docs", "192.168.0.24", 80), _h(6, "pin", "192.168.0.25", 80), _h(7, "blog", "192.168.0.26", 80),
-    _h(8, "home", "192.168.0.27", 80, access_list_id=2), _h(9, "intern", "192.168.0.28", 80),
-    _h(10, "docker", "192.168.0.29", 80, advanced_config=AUTHENTIK),
+    _h(1, "jellyfin"), _h(2, "dash", "192.168.40.21", 3000, advanced_config=AUTHENTIK),
+    _h(3, "nas", "192.168.40.22", 5000, access_list_id=1), _h(4, "git", "192.168.40.23", 3000, access_list_id=1),
+    _h(5, "docs", "192.168.40.24", 80), _h(6, "pin", "192.168.40.25", 80), _h(7, "blog", "192.168.40.26", 80),
+    _h(8, "home", "192.168.40.27", 80, access_list_id=2), _h(9, "intern", "192.168.40.28", 80),
+    _h(10, "docker", "192.168.40.29", 80, advanced_config=AUTHENTIK),
 ]
 LISTS = [
     {"id": 1, "name": "LAN", "satisfy_any": 0, "pass_auth": 0, "items": [],
@@ -80,7 +80,7 @@ LISTS = [
     {"id": 2, "name": "Wachtwoord", "satisfy_any": 0, "pass_auth": 0,
      "items": [{"id": 1, "username": "gast-gebruiker", "hint": "hint-geheim", "password": ""}], "clients": []},
     {"id": 3, "name": "Eén", "satisfy_any": 0, "pass_auth": 0, "items": [],
-     "clients": [{"id": 2, "directive": "allow", "address": "192.168.0.50/32"}]},
+     "clients": [{"id": 2, "directive": "allow", "address": "192.168.40.50/32"}]},
 ]
 TUNNELS = [
     {"id": T_THUIS, "name": "thuis", "status": "healthy", "deleted_at": None, "connections": [{"colo_name": "ams01"}]},
@@ -88,25 +88,25 @@ TUNNELS = [
     {"id": T_TWEEDE, "name": "tweede", "status": "healthy", "deleted_at": None, "connections": []},
 ]
 INGRESS = [
-    {"hostname": "jellyfin.jbogaert.be", "service": "https://192.168.0.245:443",
+    {"hostname": "jellyfin.example.com", "service": "https://192.168.40.245:443",
      "originRequest": {"noTLSVerify": True, "httpHostHeader": "header-geheim", "access": {"audTag": ["aud-geheim"]}}},
-    {"hostname": "nas.jbogaert.be", "service": "https://192.168.0.245:443"},
-    {"hostname": "direct.jbogaert.be", "service": "http://192.168.0.20:8096"},
-    {"hostname": "docker.jbogaert.be", "service": "http://npm:80"},
-    {"hostname": "admin.jbogaert.be", "service": "http://192.168.0.245:81"},
+    {"hostname": "nas.example.com", "service": "https://192.168.40.245:443"},
+    {"hostname": "direct.example.com", "service": "http://192.168.40.20:8096"},
+    {"hostname": "docker.example.com", "service": "http://npm:80"},
+    {"hostname": "admin.example.com", "service": "http://192.168.40.245:81"},
     {"service": "http_status:404"},
 ]
 APPS = [
-    {"id": DOCS_APP, "name": "Docs", "type": "self_hosted", "domain": "docs.jbogaert.be", "aud": "aud-geheim",
-     "destinations": [{"type": "public", "uri": "docs.jbogaert.be"}]},
+    {"id": DOCS_APP, "name": "Docs", "type": "self_hosted", "domain": "docs.example.com", "aud": "aud-geheim",
+     "destinations": [{"type": "public", "uri": "docs.example.com"}]},
     {"id": "55555555-5555-4555-8555-555555555555", "name": "Jellyfin", "type": "bookmark",
-     "domain": "jellyfin.jbogaert.be"},
-    {"id": "66666666-6666-4666-8666-666666666666", "name": "Pin", "type": "self_hosted", "domain": "pin.jbogaert.be",
+     "domain": "jellyfin.example.com"},
+    {"id": "66666666-6666-4666-8666-666666666666", "name": "Pin", "type": "self_hosted", "domain": "pin.example.com",
      "policies": [{"decision": "allow", "include": [{"everyone": {}}]}]},
     {"id": "77777777-7777-4777-8777-777777777777", "name": "Mail", "type": "self_hosted",
-     "domain": "mail.jbogaert.be",
+     "domain": "mail.example.com",
      "policies": [{"decision": "allow", "include": [{"email_domain": {"domain": "gmail.com"}}]}]},
-    {"id": "88888888-8888-4888-8888-888888888888", "name": "Blog", "type": "self_hosted", "domain": "blog.jbogaert.be",
+    {"id": "88888888-8888-4888-8888-888888888888", "name": "Blog", "type": "self_hosted", "domain": "blog.example.com",
      "policies": [{"decision": "bypass", "include": [{"everyone": {}}]}]},
 ]
 DOCS_POLICIES = [{"id": "p1", "decision": "allow", "include": [{"email": {"email": "jonas@voorbeeld.be"}}]}]
@@ -117,7 +117,7 @@ OPN_CF = """<?xml version="1.0"?>
   <system><user><name>root</name><password>$2y$10$hash-geheim</password></user></system>
   <interfaces>
     <wan><if>igb0</if><ipaddr>dhcp</ipaddr></wan>
-    <lan><if>igb1</if><ipaddr>192.168.0.1</ipaddr></lan>
+    <lan><if>igb1</if><ipaddr>192.168.40.1</ipaddr></lan>
   </interfaces>
   <nat>
     <outbound><mode>automatic</mode><rule><interface>wan</interface><target>81.82.83.84</target></rule></outbound>
@@ -125,19 +125,19 @@ OPN_CF = """<?xml version="1.0"?>
       <protocol>tcp</protocol><interface>wan</interface>
       <source><network>{src}</network></source>
       <destination><network>wanip</network><port>443</port></destination>
-      <target>192.168.0.245</target><local-port>443</local-port><descr>NPM</descr>
+      <target>192.168.40.245</target><local-port>443</local-port><descr>NPM</descr>
     </rule>
     <rule>
       <protocol>tcp</protocol><interface>wan</interface><disabled>1</disabled>
       <source><any/></source>
       <destination><network>wanip</network><port>443</port></destination>
-      <target>192.168.0.245</target><local-port>443</local-port><descr>oud</descr>
+      <target>192.168.40.245</target><local-port>443</local-port><descr>oud</descr>
     </rule>
     <rule>
       <protocol>udp</protocol><interface>wan</interface>
       <source><any/></source>
       <destination><network>wanip</network><port>51820</port></destination>
-      <target>192.168.0.10</target><local-port>51820</local-port><descr>WireGuard</descr>
+      <target>192.168.40.10</target><local-port>51820</local-port><descr>WireGuard</descr>
     </rule>
     <rule>
       <protocol>tcp</protocol><interface>lan</interface>
@@ -159,17 +159,17 @@ OPN_MVC = """<opnsense>
   <OPNsense><Firewall>
     <DNat><rule><enabled>1</enabled><interface>opt1</interface><protocol>TCP</protocol>
       <source><network>any</network></source><destination><port>80-443</port></destination>
-      <target>192.168.0.245</target><local_port>80</local_port><descr>NPM</descr></rule>
+      <target>192.168.40.245</target><local_port>80</local_port><descr>NPM</descr></rule>
       <rule><enabled>0</enabled><interface>wan</interface><protocol>TCP</protocol>
       <source><network>any</network></source><destination><port>22</port></destination>
-      <target>192.168.0.5</target><descr>uit</descr></rule></DNat>
+      <target>192.168.40.5</target><descr>uit</descr></rule></DNat>
     <SourceNat><rule><interface>wan</interface><target>wanip</target></rule></SourceNat>
   </Firewall></OPNsense>
 </opnsense>"""
 
 
 class Pub:
-    """Neppe Cloudflare-API, NPM (192.168.0.245:81) en 1.1.1.1 (DNS over HTTPS)."""
+    """Neppe Cloudflare-API, NPM (192.168.40.245:81) en 1.1.1.1 (DNS over HTTPS)."""
 
     def __init__(self):
         self.records = [dict(r) for r in RECORDS]
@@ -207,7 +207,7 @@ class Pub:
 
         no = httpx.Response(403, json={"success": False, "errors": [{"code": 10000, "message": "Authentication error"}]})
         if p == "/zones":
-            return ok([] if self.zones_empty else [{"id": ZONE, "name": "jbogaert.be", "status": "active"}])
+            return ok([] if self.zones_empty else [{"id": ZONE, "name": "example.com", "status": "active"}])
         if p == f"/zones/{ZONE}/dns_records":
             if self.dns_forbidden:
                 return no
@@ -237,7 +237,7 @@ class Pub:
         p = req.url.path
         if p == "/api/tokens":
             body = json.loads(req.content)
-            assert body == {"identity": "dashboard@jbogaert.be", "secret": "npm-geheim"}
+            assert body == {"identity": "dashboard@example.com", "secret": "npm-geheim"}
             return httpx.Response(200, json={"token": "jwt-npm-sessie", "expires": "2026-12-01T00:00:00Z"})
         assert req.headers["authorization"] == "Bearer jwt-npm-sessie"
         if p == "/api/nginx/proxy-hosts":
@@ -294,7 +294,7 @@ async def test_cloudflare_paginering_en_403(pub):
     cf = _cf(pub)
     recs = await cf.dns_records(ZONE)
     assert len(recs) == len(RECORDS)
-    assert {r["name"] for r in recs} >= {"jellyfin.jbogaert.be", "stale.jbogaert.be", "jbogaert.be"}
+    assert {r["name"] for r in recs} >= {"jellyfin.example.com", "stale.example.com", "example.com"}
     pages = [c.url.params["page"] for c in pub.calls if c.url.path.endswith("/dns_records")]
     assert pages == ["1", "2"]
     assert set(recs[0]) == {"name", "type", "content", "proxied"}  # geen commentaar of labels
@@ -321,8 +321,8 @@ async def test_tunnellijst_negeert_tegelfilter(pub):
     assert [t["name"] for t in await cf.tunnels()] == ["thuis"]
     cfg = await cf.tunnel_config(T_THUIS)
     assert cfg["source"] == "cloudflare"
-    assert cfg["ingress"][0] == {"hostname": "jellyfin.jbogaert.be", "path": None,
-                                 "service": "https://192.168.0.245:443", "access_required": False}
+    assert cfg["ingress"][0] == {"hostname": "jellyfin.example.com", "path": None,
+                                 "service": "https://192.168.40.245:443", "access_required": False}
     assert cfg["ingress"][-1]["hostname"] is None and cfg["ingress"][-1]["service"] == "http_status:404"
     assert "header-geheim" not in json.dumps(cfg) and "aud-geheim" not in json.dumps(cfg)
     assert await cf.tunnel_config(T_TWEEDE) == {"source": "local", "ingress": []}
@@ -331,26 +331,26 @@ async def test_tunnellijst_negeert_tegelfilter(pub):
 
 
 def test_access_apps_soorten():
-    assert access_app({"type": "bookmark", "domain": "x.jbogaert.be"}) is None
-    assert access_app({"type": "saas", "domain": "x.jbogaert.be"}) is None
-    a = access_app({"name": "A", "type": "self_hosted", "domain": "oud.jbogaert.be", "aud": "aud-geheim",
-                    "self_hosted_domains": ["extra.jbogaert.be"],
-                    "destinations": [{"type": "public", "uri": "App.jbogaert.be/beheer"},
+    assert access_app({"type": "bookmark", "domain": "x.example.com"}) is None
+    assert access_app({"type": "saas", "domain": "x.example.com"}) is None
+    a = access_app({"name": "A", "type": "self_hosted", "domain": "oud.example.com", "aud": "aud-geheim",
+                    "self_hosted_domains": ["extra.example.com"],
+                    "destinations": [{"type": "public", "uri": "App.example.com/beheer"},
                                      {"type": "private", "uri": "10.0.0.1"}],
                     "policies": [{"decision": "allow", "include": [{"email": {"email": "jonas@voorbeeld.be"}}]}]})
-    assert a == {"name": "A", "type": "self_hosted", "hosts": [{"host": "app.jbogaert.be", "path": "/beheer"}],
+    assert a == {"name": "A", "type": "self_hosted", "hosts": [{"host": "app.example.com", "path": "/beheer"}],
                  "verdict": "login"}
-    b = access_app({"name": "B", "type": "ssh", "domain": "ssh.jbogaert.be", "policies": []})
-    assert b["hosts"] == [{"host": "ssh.jbogaert.be", "path": None}] and b["verdict"] == "login"
+    b = access_app({"name": "B", "type": "ssh", "domain": "ssh.example.com", "policies": []})
+    assert b["hosts"] == [{"host": "ssh.example.com", "path": None}] and b["verdict"] == "login"
 
     def verdict(*policies):
-        return access_app({"type": "self_hosted", "domain": "x.jbogaert.be", "policies": list(policies)})["verdict"]
+        return access_app({"type": "self_hosted", "domain": "x.example.com", "policies": list(policies)})["verdict"]
 
     everyone = {"decision": "allow", "include": [{"everyone": {}}]}
     login = {"decision": "allow", "include": [{"email": {"email": "jonas@voorbeeld.be"}}]}
     assert verdict(everyone) == "everyone"
     assert verdict({"decision": "allow", "include": [{"email_domain": {"domain": "gmail.com"}}]}) == "public_mail"
-    assert verdict({"decision": "allow", "include": [{"email_domain": {"domain": "jbogaert.be"}}]}) == "login"
+    assert verdict({"decision": "allow", "include": [{"email_domain": {"domain": "example.com"}}]}) == "login"
     assert verdict({"decision": "bypass", "include": [{"everyone": {}}]}) == "bypass"
     assert verdict({"decision": "non_identity", "include": [{"everyone": {}}]}) == "bypass"
     assert verdict({"decision": "allow", "include": [{"everyone": {}}], "require": [{"group": {"id": "g"}}]}) == "login"
@@ -384,7 +384,7 @@ async def test_access_apps_haalt_ontbrekende_policies(pub):
 
 
 async def test_npm_toegangslijsten_zonder_namen(pub):
-    npm = NginxProxyManager("http://192.168.0.245:81", {}, {"username": "dashboard@jbogaert.be",
+    npm = NginxProxyManager("http://192.168.40.245:81", {}, {"username": "dashboard@example.com",
                                                             "password": "npm-geheim"}, pub.clients.get(False))
     lists = await npm.access_lists()
     assert lists[1] == {"id": 2, "name": "Wachtwoord", "satisfy_any": False, "users": 1, "clients": []}
@@ -406,11 +406,11 @@ CONFIG = {T_THUIS: {"source": "cloudflare", "ingress": [
 def cfd(records, apps=(), configs=None, https=True, **rights) -> ex.CfData:
     """Een Cloudflare-bron zoals fetch_cf hem maakt. records: (naam, soort, inhoud, oranje wolk)."""
     return ex.CfData(
-        label="Cloudflare", zones=[{"id": ZONE, "name": "jbogaert.be"}],
+        label="Cloudflare", zones=[{"id": ZONE, "name": "example.com"}],
         records=[{"name": _full(n), "type": t, "content": c, "proxied": p} for n, t, c, p in records],
         tunnels=[{"id": t["id"], "name": t["name"], "status": t["status"], "deleted": bool(t["deleted_at"])}
                  for t in TUNNELS],
-        configs=CONFIG if configs is None else configs, apps=list(apps), https={"jbogaert.be": https},
+        configs=CONFIG if configs is None else configs, apps=list(apps), https={"example.com": https},
         rights={"zone_read": True, "dns_read": True, "tunnel_read": True, "tunnel_config": True, "access_read": True,
                 **rights})
 
@@ -463,7 +463,7 @@ def test_toegangslijst_via_tunnel():
     assert ex.list_guard(lan, "proxied", npm_ip=NPM, realip=True)["notes"] == []
     assert ex.list_guard(lan, "thuis", npm_ip=NPM)["closed"]
     g = ex.list_guard(one, "tunnel", npm_ip=NPM)
-    assert g["closed"] and g["notes"] == [("single_host", {"ip": "192.168.0.50"})]
+    assert g["closed"] and g["notes"] == [("single_host", {"ip": "192.168.40.50"})]
     npm_only = {**one, "clients": [{"directive": "allow", "address": f"{NPM}/32"}]}
     assert ex.list_guard(npm_only, "tunnel", npm_ip=NPM)["ip_tunnel"]
     any_of = {**lan, "users": 2, "satisfy_any": True}
@@ -481,23 +481,23 @@ def test_toegangslijst_via_tunnel():
 
 
 def test_wildcard_regels():
-    by_name = {"*.jbogaert.be": [{"name": "*.jbogaert.be", "type": "A", "content": HOME, "proxied": True}],
-               "txt.jbogaert.be": [{"name": "txt.jbogaert.be", "type": "TXT", "content": "", "proxied": False}],
-               "a.b.jbogaert.be": [{"name": "a.b.jbogaert.be", "type": "A", "content": HOME, "proxied": True}]}
-    assert ex.public_records("x.jbogaert.be", by_name)[1] == "*.jbogaert.be"
-    assert ex.public_records("y.x.jbogaert.be", by_name)[1] == "*.jbogaert.be"
-    assert ex.public_records("txt.jbogaert.be", by_name) == ([], None)  # TXT houdt de wildcard tegen
-    assert ex.public_records("b.jbogaert.be", by_name) == ([], None)  # bestaat (er staat een naam onder)
-    assert ex.public_records("c.b.jbogaert.be", by_name) == ([], None)
+    by_name = {"*.example.com": [{"name": "*.example.com", "type": "A", "content": HOME, "proxied": True}],
+               "txt.example.com": [{"name": "txt.example.com", "type": "TXT", "content": "", "proxied": False}],
+               "a.b.example.com": [{"name": "a.b.example.com", "type": "A", "content": HOME, "proxied": True}]}
+    assert ex.public_records("x.example.com", by_name)[1] == "*.example.com"
+    assert ex.public_records("y.x.example.com", by_name)[1] == "*.example.com"
+    assert ex.public_records("txt.example.com", by_name) == ([], None)  # TXT houdt de wildcard tegen
+    assert ex.public_records("b.example.com", by_name) == ([], None)  # bestaat (er staat een naam onder)
+    assert ex.public_records("c.b.example.com", by_name) == ([], None)
     # Een naam die alleen NPM kent, is publiek via de wildcard.
-    rows, _ = run(cfd([("*.jbogaert.be", "A", HOME, True)]), npmd([_h(1, "app")]), ctx(forwards=OPN_OK_CF()))
-    assert rows["app.jbogaert.be"]["state"] == "open" and rows["app.jbogaert.be"]["dns"][0]["wildcard"] == "*.jbogaert.be"
-    assert rows["*.jbogaert.be"]["state"] == "wildcard" and rows["*.jbogaert.be"]["level"] == "warn"
+    rows, _ = run(cfd([("*.example.com", "A", HOME, True)]), npmd([_h(1, "app")]), ctx(forwards=OPN_OK_CF()))
+    assert rows["app.example.com"]["state"] == "open" and rows["app.example.com"]["dns"][0]["wildcard"] == "*.example.com"
+    assert rows["*.example.com"]["state"] == "wildcard" and rows["*.example.com"]["level"] == "warn"
     # Met een wildcard-host in NPM zonder login: rood.
-    rows, _ = run(cfd([("*.jbogaert.be", "A", HOME, True)]), npmd([_h(1, "*.jbogaert.be")]), ctx(forwards=OPN_OK_CF()))
-    wc = rows["*.jbogaert.be"]
+    rows, _ = run(cfd([("*.example.com", "A", HOME, True)]), npmd([_h(1, "*.example.com")]), ctx(forwards=OPN_OK_CF()))
+    wc = rows["*.example.com"]
     assert (wc["state"], wc["level"], wc["why_key"]) == ("wildcard", "err", "open_wildcard")
-    assert "*.jbogaert.be" in wc["why"]
+    assert "*.example.com" in wc["why"]
 
 
 def OPN_OK_CF() -> dict:
@@ -508,7 +508,7 @@ def test_wan_doorverwijzingen():
     fw = ex.wan_forwards(OPN_CF.format(src="any"), 1000)
     assert fw["status"] == "ok"
     assert [(r["ext"], r["to_ip"], r["to_port"], r["from"], r["from_cf"], r["descr"]) for r in fw["rules"]] == [
-        ("443", NPM, 443, "any", False, "NPM"), ("51820", "192.168.0.10", 51820, "any", False, "WireGuard")]
+        ("443", NPM, 443, "any", False, "NPM"), ("51820", "192.168.40.10", 51820, "any", False, "WireGuard")]
     assert "hash-geheim" not in json.dumps(fw)
     assert OPN_OK_CF()["rules"][0]["from_cf"] is True
     assert ex.wan_forwards(OPN_CF.format(src="cf_twee"), 1000)["rules"][0]["from_cf"] is True
@@ -523,7 +523,7 @@ def test_wan_doorverwijzingen():
     # Een NAT-regel van any zonder "Pass": de WAN-filterregel naar NPM beslist mee wie binnen mag.
     cf_only = ("<filter><rule><type>pass</type><interface>wan</interface><protocol>tcp</protocol>"
                "<source><address>cf_ips</address></source>"
-               "<destination><address>192.168.0.245</address><port>443</port></destination></rule>{more}</filter>")
+               "<destination><address>192.168.40.245</address><port>443</port></destination></rule>{more}</filter>")
     with_filter = lambda more="", nat="": OPN_CF.format(src="any").replace(
         "</nat>", "</nat>" + cf_only.format(more=more)).replace("<descr>NPM</descr>", "<descr>NPM</descr>" + nat)
     fw = ex.wan_forwards(with_filter(), 1000)
@@ -533,14 +533,14 @@ def test_wan_doorverwijzingen():
                "<destination><any/></destination></rule>")
     assert ex.wan_forwards(with_filter(any_too), 1000)["rules"][0]["from_cf"] is False
     other = ("<rule><type>pass</type><interface>wan</interface><source><any/></source>"
-             "<destination><address>192.168.0.10</address></destination></rule>")
+             "<destination><address>192.168.40.10</address></destination></rule>")
     assert ex.wan_forwards(with_filter(other), 1000)["rules"][0]["from_cf"] is True
     off = ("<rule><type>pass</type><interface>wan</interface><disabled>1</disabled><source><any/></source>"
            "<destination><any/></destination></rule>")
     assert ex.wan_forwards(with_filter(off), 1000)["rules"][0]["from_cf"] is True
     passing = with_filter(nat="<associated-rule-id>pass</associated-rule-id>")
     assert ex.wan_forwards(passing, 1000)["rules"][0]["from_cf"] is False  # "Pass": geen filterregel ertussen
-    no_target = OPN_CF.format(src="any").replace("<target>192.168.0.10</target>", "")
+    no_target = OPN_CF.format(src="any").replace("<target>192.168.40.10</target>", "")
     assert ex.wan_forwards(no_target, 1000)["status"] == "onbekend"
     assert ex.wan_forwards(OPN_CF.format(src="any"), configs.MAX_SIZE)["status"] == "onbekend"
     assert ex.wan_forwards("geen xml <", 100)["status"] == "onbekend"
@@ -557,175 +557,175 @@ def test_origin():
     assert ex.origin_state(OPN_OK_CF(), {"a"}, set(), {NPM})["basis"] == "cloudflare"
     o = ex.origin_state(ex.wan_forwards(OPN_CF.format(src="any"), 1000), set(), set(), {NPM})
     assert o["open"] is True and o["basis"] == "opnsense" and "voor iedereen (van: any)" in o["text"]
-    none = ex.wan_forwards(OPN_CF.format(src="any").replace("192.168.0.245", "192.168.0.99"), 1000)
+    none = ex.wan_forwards(OPN_CF.format(src="any").replace("192.168.40.245", "192.168.40.99"), 1000)
     assert ex.origin_state(none, {"a"}, set(), {NPM})["basis"] == "geen_doorverwijzing"
-    assert ex.origin_state(None, {"a.jbogaert.be"}, set(), {NPM})["basis"] == "dns"
+    assert ex.origin_state(None, {"a.example.com"}, set(), {NPM})["basis"] == "dns"
     assert ex.origin_state({"status": "onbekend"}, set(), set(), {NPM})["open"] is None
-    assert ex.origin_state(OPN_OK_CF(), set(), {"v6.jbogaert.be"}, {NPM})["basis"] == "ipv6"
+    assert ex.origin_state(OPN_OK_CF(), set(), {"v6.example.com"}, {NPM})["basis"] == "ipv6"
 
 
 def test_thuis_ip_maakt_access_ongeldig():
-    docs_app = {"name": "Docs", "type": "self_hosted", "hosts": [{"host": "docs.jbogaert.be", "path": None}],
+    docs_app = {"name": "Docs", "type": "self_hosted", "hosts": [{"host": "docs.example.com", "path": None}],
                 "verdict": "login"}
     recs = [("docs", "A", HOME, True)]
     open_fw = ex.wan_forwards(OPN_CF.format(src="any"), 1000)
     rows, out = run(cfd(recs, [docs_app]), npmd([_h(1, "docs")]), ctx(forwards=open_fw))
-    d = rows["docs.jbogaert.be"]
+    d = rows["docs.example.com"]
     assert (d["state"], d["level"], d["why_key"]) == ("open", "err", "open_thuis")
     assert "Cloudflare Access is zo te omzeilen" in d["why"]
     assert {p["path"]: p["state"] for p in d["paths"]} == {"proxied": "slot", "thuis": "open"}
     assert out["inbound"]["origin"]["basis"] == "opnsense"
     # Alleen Cloudflare mag naar NPM: Access telt.
     rows, _ = run(cfd(recs, [docs_app]), npmd([_h(1, "docs")]), ctx(forwards=OPN_OK_CF()))
-    assert (rows["docs.jbogaert.be"]["state"], rows["docs.jbogaert.be"]["level"]) == ("slot", "ok")
+    assert (rows["docs.example.com"]["state"], rows["docs.example.com"]["level"]) == ("slot", "ok")
     # Geen kopie van OPNsense: een record naar het thuis-IP voor een naam van NPM zegt genoeg.
     rows, out = run(cfd(recs, [docs_app]), npmd([_h(1, "docs")]))
     assert out["inbound"]["origin"]["open"] is True and out["inbound"]["origin"]["basis"] == "dns"
-    assert rows["docs.jbogaert.be"]["state"] == "open"
+    assert rows["docs.example.com"]["state"] == "open"
     # Geen kopie en alleen tunnels: niet na te gaan, Access telt met een opmerking.
     cfg = {T_THUIS: {"source": "cloudflare", "ingress": [
-        {"hostname": "docs.jbogaert.be", "path": None, "service": "https://192.168.0.245:443", "access_required": False},
+        {"hostname": "docs.example.com", "path": None, "service": "https://192.168.40.245:443", "access_required": False},
         {"hostname": None, "path": None, "service": "http_status:404", "access_required": False}]}}
     rows, out = run(cfd([("docs", "CNAME", TUN, True)], [docs_app], configs=cfg), npmd([_h(1, "docs")]))
-    d = rows["docs.jbogaert.be"]
+    d = rows["docs.example.com"]
     assert out["inbound"]["origin"]["open"] is None
     assert (d["state"], d["level"]) == ("slot", "warn") and "origin_unknown" in keys(d)
     # ssl_verify_client on: via het thuis-IP komt niemand binnen.
     lock = _h(1, "docs", advanced_config="ssl_verify_client on;\nssl_client_certificate /data/cf-origin-pull.pem;")
     rows, _ = run(cfd(recs, [docs_app]), npmd([lock]), ctx(forwards=open_fw))
-    d = rows["docs.jbogaert.be"]
+    d = rows["docs.example.com"]
     assert (d["state"], d["level"]) == ("slot", "ok")
     assert {p["path"]: p["state"] for p in d["paths"]}["thuis"] == "dicht" and "origin_lock" in keys(d)
     # Een naam zonder record, alleen in NPM: via het thuis-IP open (verborgen), met een LAN-lijst intern.
     rows, _ = run(cfd(recs, [docs_app]), npmd([_h(1, "docs"), _h(2, "geheim"), _h(3, "lan", access_list_id=1)]),
                   ctx(forwards=open_fw))
-    assert (rows["geheim.jbogaert.be"]["state"], rows["geheim.jbogaert.be"]["level"]) == ("verborgen", "warn")
-    assert rows["lan.jbogaert.be"]["state"] == "intern"
+    assert (rows["geheim.example.com"]["state"], rows["geheim.example.com"]["level"]) == ("verborgen", "warn")
+    assert rows["lan.example.com"]["state"] == "intern"
     rows, _ = run(cfd(recs, [docs_app]), npmd([_h(1, "docs"), _h(2, "geheim")]), ctx(forwards=OPN_OK_CF()))
-    assert rows["geheim.jbogaert.be"]["state"] == "intern"
+    assert rows["geheim.example.com"]["state"] == "intern"
 
 
 def test_tunnel_naar_docker_naam():
     recs = [(n, "CNAME", TUN, True) for n in ("docker", "direct", "admin", "jellyfin")]
-    hosts = [_h(10, "docker", "192.168.0.29", 80, advanced_config=AUTHENTIK), _h(1, "jellyfin")]
+    hosts = [_h(10, "docker", "192.168.40.29", 80, advanced_config=AUTHENTIK), _h(1, "jellyfin")]
     rows, _ = run(cfd(recs), npmd(hosts))
-    d = rows["docker.jbogaert.be"]
+    d = rows["docker.example.com"]
     assert (d["state"], d["level"]) == ("slot", "warn") and "tunnel_guess" in keys(d)
     assert d["tunnel"]["target"] == "npm?"
     rows, _ = run(cfd(recs), npmd(hosts, names={"npm"}), ctx(npm_names={"npm"}))
-    assert (rows["docker.jbogaert.be"]["state"], rows["docker.jbogaert.be"]["level"]) == ("slot", "ok")
-    d = rows["direct.jbogaert.be"]
+    assert (rows["docker.example.com"]["state"], rows["docker.example.com"]["level"]) == ("slot", "ok")
+    d = rows["direct.example.com"]
     assert (d["state"], d["level"], d["why_key"]) == ("open", "err", "open_tunnel_direct")
-    assert "http://192.168.0.20:8096" in d["why"]
-    a = rows["admin.jbogaert.be"]
+    assert "http://192.168.40.20:8096" in d["why"]
+    a = rows["admin.example.com"]
     assert (a["state"], a["why_key"], a["tunnel"]["target"]) == ("open", "open_tunnel_direct", "direct")
-    j = rows["jellyfin.jbogaert.be"]
+    j = rows["jellyfin.example.com"]
     assert (j["state"], j["why_key"], j["tunnel"]["target"]) == ("open", "open", "npm")
     # Een Docker-naam die NPM niet kent: niet na te gaan.
     rows, _ = run(cfd(recs), npmd([_h(1, "jellyfin")]))
-    assert (rows["docker.jbogaert.be"]["state"], rows["docker.jbogaert.be"]["why_key"]) == ("onbekend", "onbekend_tunnel")
+    assert (rows["docker.example.com"]["state"], rows["docker.example.com"]["why_key"]) == ("onbekend", "onbekend_tunnel")
     c = ctx()
-    assert ex.tunnel_target("http://172.17.0.1:80", c) == "npm?" and ex.tunnel_target("ssh://192.168.0.5:22", c) == "direct"
-    assert ex.tunnel_target("https://192.168.0.245", c) == "npm" and ex.tunnel_target("http_status:503", c) == "dicht"
+    assert ex.tunnel_target("http://172.17.0.1:80", c) == "npm?" and ex.tunnel_target("ssh://192.168.40.5:22", c) == "direct"
+    assert ex.tunnel_target("https://192.168.40.245", c) == "npm" and ex.tunnel_target("http_status:503", c) == "dicht"
 
 
 def test_pad_ipv6_en_ander_ip():
     pw = {"access_list_id": 2}
     rows, _ = run(cfd([("v6", "AAAA", "2a02::99", False)]), npmd([_h(1, "v6", **pw)]), ctx(forwards=OPN_OK_CF()))
-    v6 = rows["v6.jbogaert.be"]
+    v6 = rows["v6.example.com"]
     assert (v6["state"], v6["level"], v6["why_key"], v6["login"]) == ("elders", "warn", "elders_ipv6", [])
     rows, _ = run(cfd([("ander", "A", "203.0.113.7", False)]), npmd([_h(1, "ander")]), ctx(forwards=OPN_OK_CF()))
-    a = rows["ander.jbogaert.be"]
+    a = rows["ander.example.com"]
     assert (a["state"], a["level"], a["why_key"]) == ("elders", "info", "elders_ip") and "npm_unused" in keys(a)
     looked = {"home.duckdns.org": {"status": "ok", "a": [HOME], "at": "2026-10-11T00:00:00+00:00"}}
     rows, _ = run(cfd([("ddns", "CNAME", "home.duckdns.org", False)]), npmd([_h(1, "ddns", **pw)]),
                   ctx(lookups=looked, forwards=OPN_OK_CF()))
-    d = rows["ddns.jbogaert.be"]
+    d = rows["ddns.example.com"]
     assert d["state"] == "slot" and d["dns"][0]["to"] == "home.duckdns.org (→ thuis-IP)"
     rows, out = run(cfd([("v6", "AAAA", "2a02::245", False)]), npmd([_h(1, "v6", **pw)], ipv6={"2a02::245"}),
                     ctx(npm_ipv6={"2a02::245"}, forwards=OPN_OK_CF()))
-    assert rows["v6.jbogaert.be"]["state"] == "slot" and rows["v6.jbogaert.be"]["dns"][0]["to"] == "2a02::245 (NPM)"
+    assert rows["v6.example.com"]["state"] == "slot" and rows["v6.example.com"]["dns"][0]["to"] == "2a02::245 (NPM)"
     assert out["inbound"]["origin"]["basis"] == "ipv6"
 
 
 def test_anker_en_wees():
-    recs = [("ddns", "A", HOME, False), ("vpn", "A", HOME, False)] + [(f"a{i}", "CNAME", "ddns.jbogaert.be", True)
+    recs = [("ddns", "A", HOME, False), ("vpn", "A", HOME, False)] + [(f"a{i}", "CNAME", "ddns.example.com", True)
                                                                       for i in range(5)]
     hosts = [_h(i + 1, f"a{i}", access_list_id=2) for i in range(5)]
     fw = ex.wan_forwards(OPN_CF.format(src="cf_ips"), 1000)
     rows, _ = run(cfd(recs), npmd(hosts), ctx(forwards=fw))
-    d = rows["ddns.jbogaert.be"]
+    d = rows["ddns.example.com"]
     assert (d["state"], d["level"]) == ("elders", "muted") and "Anker voor 5 andere namen" in d["why"]
-    v = rows["vpn.jbogaert.be"]
+    v = rows["vpn.example.com"]
     assert (v["state"], v["level"], v["why_key"]) == ("wees", "warn", "wees_npm")
     assert "Markeer hem dan als bewust" in v["why"]
     assert next(n for n in v["notes"] if n["key"] == "other_forwards")["text"] == \
         "Je OPNsense stuurt ook 51820/udp door: hoort deze naam daarbij?"
-    assert rows["a0.jbogaert.be"]["state"] == "slot" and rows["a0.jbogaert.be"]["dns"][0]["to"] == \
-        "ddns.jbogaert.be (→ thuis-IP)"
+    assert rows["a0.example.com"]["state"] == "slot" and rows["a0.example.com"]["dns"][0]["to"] == \
+        "ddns.example.com (→ thuis-IP)"
 
 
 def test_plaatshouders():
     recs = [("worker", "A", "192.0.2.1", True), ("worker6", "AAAA", "100::", True), ("grijs", "A", "192.0.2.1", False),
-            ("lan", "A", "192.168.0.20", False), ("doc", "A", "203.0.113.7", False)]
+            ("lan", "A", "192.168.40.20", False), ("doc", "A", "203.0.113.7", False)]
     rows, _ = run(cfd(recs), npmd([]), ctx(forwards=OPN_OK_CF()))
     for n in ("worker", "worker6"):
-        r = rows[f"{n}.jbogaert.be"]
+        r = rows[f"{n}.example.com"]
         assert (r["state"], r["level"], r["why_key"]) == ("elders", "muted", "placeholder")
-    assert (rows["grijs.jbogaert.be"]["level"], rows["grijs.jbogaert.be"]["why_key"]) == ("info", "elders_intern")
-    assert rows["lan.jbogaert.be"]["why_key"] == "elders_intern"
-    assert rows["doc.jbogaert.be"]["why_key"] == "elders_ip"  # een documentatieblok is gewoon elders
+    assert (rows["grijs.example.com"]["level"], rows["grijs.example.com"]["why_key"]) == ("info", "elders_intern")
+    assert rows["lan.example.com"]["why_key"] == "elders_intern"
+    assert rows["doc.example.com"]["why_key"] == "elders_ip"  # een documentatieblok is gewoon elders
 
 
 def test_zone_niet_zichtbaar():
-    hosts = [_h(1, "x.other.be"), {**_h(2, "nas"), "domain_names": ["nas.lan"]}, {**_h(3, "ip"), "domain_names": ["192.168.0.20"]}]
+    hosts = [_h(1, "x.other.be"), {**_h(2, "nas"), "domain_names": ["nas.lan"]}, {**_h(3, "ip"), "domain_names": ["192.168.40.20"]}]
     rows, _ = run(cfd([]), npmd(hosts))
     assert (rows["x.other.be"]["state"], rows["x.other.be"]["level"]) == ("onbekend", "warn")
     assert "other.be" in rows["x.other.be"]["why"]
-    assert rows["nas.lan"]["state"] == "intern" and rows["192.168.0.20"]["state"] == "intern"
+    assert rows["nas.lan"]["state"] == "intern" and rows["192.168.40.20"]["state"] == "intern"
 
 
 def test_vingerafdruk_en_markeringen():
     rows, out = run(cfd([("blog", "A", HOME, True), ("stale", "A", HOME, False)]), npmd([_h(1, "blog")]),
                     ctx(forwards=OPN_OK_CF()))
-    blog = rows["blog.jbogaert.be"]
+    blog = rows["blog.example.com"]
     value = {**out, "at": "2026-10-11T10:00:00+00:00"}
-    marked = ex.apply_marks(value, {"blog.jbogaert.be": {"reason": "publieke blog", "by": "jonas", "at": "x",
+    marked = ex.apply_marks(value, {"blog.example.com": {"reason": "publieke blog", "by": "jonas", "at": "x",
                                                          "sig": blog["sig"]}})
-    m = {r["name"]: r for r in marked["rows"]}["blog.jbogaert.be"]
+    m = {r["name"]: r for r in marked["rows"]}["blog.example.com"]
     assert (m["state"], m["level"], m["base"]) == ("bewust", "info", "open") and m["why"] == "Bewust zo: publieke blog"
     assert marked["counts"]["bewust"] == 1 and marked["counts"]["err"] == 0
     assert ex.alarms(marked) == {}
-    old = ex.apply_marks(value, {"blog.jbogaert.be": {"reason": "x", "sig": "anders"}})
-    m = {r["name"]: r for r in old["rows"]}["blog.jbogaert.be"]
+    old = ex.apply_marks(value, {"blog.example.com": {"reason": "x", "sig": "anders"}})
+    m = {r["name"]: r for r in old["rows"]}["blog.example.com"]
     assert m["state"] == "open" and "mark_old" in keys(m)
-    assert ex.alarms(value) == {"pub:blog.jbogaert.be": {"title": "blog.jbogaert.be staat open van buitenaf",
+    assert ex.alarms(value) == {"pub:blog.example.com": {"title": "blog.example.com staat open van buitenaf",
                                                           "why": blog["why"], "kind": "open"}}
     s = ex.summary(value, datetime.now(timezone.utc))
-    assert s["red"][0]["name"] == "blog.jbogaert.be" and s["wees"] == ["stale.jbogaert.be"] and s["wees_n"] == 1
+    assert s["red"][0]["name"] == "blog.example.com" and s["wees"] == ["stale.example.com"] and s["wees_n"] == 1
     assert s["origin"] == "cf" and s["never"] is False and s["public"] == 2
 
 
 def test_lezen_mislukt_is_niet_na_te_gaan():
     """Een fout bij Cloudflare of NPM (geen 403) mag geen oordeel geven dat de ronde erna weer anders is."""
     recs = [(n, "CNAME", TUN, True) for n in ("direct", "jellyfin", "nas")]
-    hosts = [_h(1, "jellyfin"), _h(3, "nas", "192.168.0.22", 5000, access_list_id=1)]
+    hosts = [_h(1, "jellyfin"), _h(3, "nas", "192.168.40.22", 5000, access_list_id=1)]
     rows, _ = run(cfd(recs, access_read=None), npmd(hosts))
     for n in ("direct", "jellyfin"):
-        r = rows[f"{n}.jbogaert.be"]
+        r = rows[f"{n}.example.com"]
         assert (r["state"], r["level"], r["why_key"], r["undecided"]) == ("onbekend", "warn", "onbekend_access", True)
     # De instellingen van de tunnel: een fout maakt de rij onzeker, een 403 niet (die blijft elke ronde gelijk).
     rows, _ = run(cfd(recs, configs={T_THUIS: None}, tunnel_config=None), npmd(hosts))
-    assert rows["jellyfin.jbogaert.be"]["undecided"] is True and "tunnel_unread" in keys(rows["jellyfin.jbogaert.be"])
+    assert rows["jellyfin.example.com"]["undecided"] is True and "tunnel_unread" in keys(rows["jellyfin.example.com"])
     rows, _ = run(cfd(recs, configs={T_THUIS: None}, tunnel_config=False), npmd(hosts))
-    assert rows["jellyfin.jbogaert.be"]["undecided"] is False
+    assert rows["jellyfin.example.com"]["undecided"] is False
     # Toegangslijsten: leesbaar is de LAN-lijst via de tunnel rood; niet leesbaar door een fout is het onzeker.
     rows, _ = run(cfd(recs), npmd(hosts))
-    assert (rows["nas.jbogaert.be"]["state"], rows["nas.jbogaert.be"]["undecided"]) == ("open", False)
+    assert (rows["nas.example.com"]["state"], rows["nas.example.com"]["undecided"]) == ("open", False)
     broken = npmd(hosts, lists=None)
     broken.rights["npm_access_lists"] = None
     rows, _ = run(cfd(recs), broken)
-    assert (rows["nas.jbogaert.be"]["state"], rows["nas.jbogaert.be"]["undecided"]) == ("slot", True)
+    assert (rows["nas.example.com"]["state"], rows["nas.example.com"]["undecided"]) == ("slot", True)
 
 
 def test_tunnels_met_dezelfde_naam():
@@ -739,13 +739,13 @@ def test_tunnels_met_dezelfde_naam():
 
 
 def test_access_app_voor_de_hele_naam():
-    apps = [{"name": "API", "type": "self_hosted", "hosts": [{"host": "sonarr.jbogaert.be", "path": "/api"}],
+    apps = [{"name": "API", "type": "self_hosted", "hosts": [{"host": "sonarr.example.com", "path": "/api"}],
              "verdict": "bypass"},
-            {"name": "Alles", "type": "self_hosted", "hosts": [{"host": "*.jbogaert.be", "path": None}],
+            {"name": "Alles", "type": "self_hosted", "hosts": [{"host": "*.example.com", "path": None}],
              "verdict": "login"}]
-    assert ex.access_for(apps, "sonarr.jbogaert.be") == ("login", "Alles", None, ["/api"])
+    assert ex.access_for(apps, "sonarr.example.com") == ("login", "Alles", None, ["/api"])
     rows, _ = run(cfd([("sonarr", "A", HOME, True)], apps), npmd([_h(1, "sonarr")]), ctx(forwards=OPN_OK_CF()))
-    s = rows["sonarr.jbogaert.be"]
+    s = rows["sonarr.example.com"]
     assert (s["state"], s["login"]) == ("slot", ["Cloudflare Access (Alles)"])
     assert next(n for n in s["notes"] if n["key"] == "partial")["text"] == "Deels zonder login: /api (Cloudflare Access)."
     assert "access_path" not in keys(s)
@@ -755,10 +755,10 @@ def test_publiek_ip_onbekend():
     recs = [("blog", "A", HOME, True), ("pw", "A", HOME, True)]
     hosts = [_h(1, "blog"), _h(2, "pw", access_list_id=2)]
     rows, _ = run(cfd(recs), npmd(hosts), ctx(forwards=OPN_OK_CF()))
-    known = rows["blog.jbogaert.be"]
+    known = rows["blog.example.com"]
     rows, _ = run(cfd(recs), npmd(hosts), ctx(forwards=OPN_OK_CF(), ip_known=False, public_ip=None, home_ips=set(),
                                                 old_ips=set(), ip_why="geen antwoord"))
-    blog, pw = rows["blog.jbogaert.be"], rows["pw.jbogaert.be"]
+    blog, pw = rows["blog.example.com"], rows["pw.example.com"]
     # Dezelfde vingerafdruk: een markering "bewust" blijft gelden (geen nieuwe melding).
     assert (blog["state"], blog["undecided"], blog["sig"]) == ("open", "ip", known["sig"]) and "ip_unknown" in keys(blog)
     # Een login geldt hoe dan ook; alleen een overname is niet na te gaan.
@@ -774,24 +774,24 @@ def test_alarm_bij_onzekere_rijen():
         def add(self, x):
             self.added.append(x)
 
-    old = {f"pub:{n}.jbogaert.be": {"title": n, "why": "", "kind": k}
+    old = {f"pub:{n}.example.com": {"title": n, "why": "", "kind": k}
            for n, k in (("slot", "open"), ("overname", "overname_ip"), ("lijst", "open"), ("wees", "open"))}
-    rows = [{"name": "slot.jbogaert.be", "state": "slot", "undecided": "ip"},
-            {"name": "overname.jbogaert.be", "state": "slot", "undecided": "ip"},
-            {"name": "lijst.jbogaert.be", "state": "slot", "undecided": True},
-            {"name": "wees.jbogaert.be", "state": "wees", "undecided": "ip"}]
+    rows = [{"name": "slot.example.com", "state": "slot", "undecided": "ip"},
+            {"name": "overname.example.com", "state": "slot", "undecided": "ip"},
+            {"name": "lijst.example.com", "state": "slot", "undecided": True},
+            {"name": "wees.example.com", "state": "wees", "undecided": "ip"}]
     db = Db()
     alarm = ex._notify(db, {"alarm": old}, {"rows": rows}, {})
-    assert set(alarm) == {"pub:overname.jbogaert.be", "pub:lijst.jbogaert.be", "pub:wees.jbogaert.be"}
-    assert [x.title for x in db.added if isinstance(x, Notification)] == ["slot.jbogaert.be is niet meer open"]
+    assert set(alarm) == {"pub:overname.example.com", "pub:lijst.example.com", "pub:wees.example.com"}
+    assert [x.title for x in db.added if isinstance(x, Notification)] == ["slot.example.com is niet meer open"]
 
 
 def test_dit_dashboard_alleen_op_nginx():
-    hosts = [_h(1, "home", "192.168.10.156", 80), _h(2, "proef", "192.168.10.156", 8080)]
+    hosts = [_h(1, "home", "192.168.50.156", 80), _h(2, "proef", "192.168.50.156", 8080)]
     rows, _ = run(cfd([("home", "A", HOME, True), ("proef", "A", HOME, True)]), npmd(hosts),
-                  ctx(forwards=OPN_OK_CF(), dashboard_ip="192.168.10.156"))
-    assert rows["home.jbogaert.be"]["login"] == ["eigen login met 2FA (dit dashboard)"]
-    assert (rows["proef.jbogaert.be"]["state"], rows["proef.jbogaert.be"]["login"]) == ("open", [])
+                  ctx(forwards=OPN_OK_CF(), dashboard_ip="192.168.50.156"))
+    assert rows["home.example.com"]["login"] == ["eigen login met 2FA (dit dashboard)"]
+    assert (rows["proef.example.com"]["state"], rows["proef.example.com"]["login"]) == ("open", [])
 
 
 # --- de ronde, de API en de veiligheid ----------------------------------------------------------------------------
@@ -835,10 +835,10 @@ async def _setup(authed, opn: str | None = "cf_ips", cf_config: dict | None = No
     ids = {"cf": await _svc(authed, g, "cloudflared", "https://one.dash.cloudflare.com",
                             config={"account": ACCOUNT, "tunnel": "thuis", **(cf_config or {})},
                             secrets={"token": "cf-token"}, name="Cloudflare"),
-           "npm": await _svc(authed, g, "npm", "http://192.168.0.245:81", secrets={"username": "dashboard@jbogaert.be",
+           "npm": await _svc(authed, g, "npm", "http://192.168.40.245:81", secrets={"username": "dashboard@example.com",
                                                                                     "password": "npm-geheim"}, name="NPM")}
     if opn:
-        ids["opn"] = await _svc(authed, g, "opnsense", "https://192.168.0.1", secrets={"key": "k", "secret": "s"},
+        ids["opn"] = await _svc(authed, g, "opnsense", "https://192.168.40.1", secrets={"key": "k", "secret": "s"},
                                 name="OPNsense")
     await _put_state("public_ip", _ip_state())
     if opn:
@@ -881,27 +881,27 @@ async def test_overzicht_per_naam(authed, pub):
     await _setup(authed)
     assert await _run(pub) is True
     rows = await _rows(authed)
-    assert _st(rows["jellyfin.jbogaert.be"]) == ("open", "err") and rows["jellyfin.jbogaert.be"]["why_key"] == "open"
-    assert rows["jellyfin.jbogaert.be"]["tunnel"] == {"name": "thuis", "service": "https://192.168.0.245:443",
+    assert _st(rows["jellyfin.example.com"]) == ("open", "err") and rows["jellyfin.example.com"]["why_key"] == "open"
+    assert rows["jellyfin.example.com"]["tunnel"] == {"name": "thuis", "service": "https://192.168.40.245:443",
                                                       "target": "npm", "managed": "cloudflare"}
-    assert rows["jellyfin.jbogaert.be"]["dns"][0]["to"] == "tunnel thuis"
-    assert _st(rows["dash.jbogaert.be"]) == ("slot", "ok") and rows["dash.jbogaert.be"]["login"] == ["Authentik"]
-    assert rows["nas.jbogaert.be"]["why_key"] == "open_ip_tunnel" and _st(rows["nas.jbogaert.be"]) == ("open", "err")
-    git = rows["git.jbogaert.be"]
+    assert rows["jellyfin.example.com"]["dns"][0]["to"] == "tunnel thuis"
+    assert _st(rows["dash.example.com"]) == ("slot", "ok") and rows["dash.example.com"]["login"] == ["Authentik"]
+    assert rows["nas.example.com"]["why_key"] == "open_ip_tunnel" and _st(rows["nas.example.com"]) == ("open", "err")
+    git = rows["git.example.com"]
     assert _st(git) == ("dicht", "ok") and [n["level"] for n in git["notes"] if n["key"] == "xrealip"] == ["info"]
-    assert _st(rows["docs.jbogaert.be"]) == ("slot", "ok") and rows["docs.jbogaert.be"]["login"] == ["Cloudflare Access (Docs)"]
-    assert _st(rows["pin.jbogaert.be"]) == ("slot", "warn") and "access_everyone" in keys(rows["pin.jbogaert.be"])
-    assert _st(rows["blog.jbogaert.be"]) == ("open", "err") and "access_bypass" in keys(rows["blog.jbogaert.be"])
-    assert _st(rows["oud-ip.jbogaert.be"]) == ("overname", "err") and rows["oud-ip.jbogaert.be"]["dns"][0]["to"] == \
+    assert _st(rows["docs.example.com"]) == ("slot", "ok") and rows["docs.example.com"]["login"] == ["Cloudflare Access (Docs)"]
+    assert _st(rows["pin.example.com"]) == ("slot", "warn") and "access_everyone" in keys(rows["pin.example.com"])
+    assert _st(rows["blog.example.com"]) == ("open", "err") and "access_bypass" in keys(rows["blog.example.com"])
+    assert _st(rows["oud-ip.example.com"]) == ("overname", "err") and rows["oud-ip.example.com"]["dns"][0]["to"] == \
         f"{OLD} (vroeger thuis-IP)"
-    assert _st(rows["shop.jbogaert.be"]) == ("overname", "err") and "gone.herokuapp.com" in rows["shop.jbogaert.be"]["why"]
-    assert _st(rows["stale.jbogaert.be"]) == ("wees", "warn") and "other_forwards" in keys(rows["stale.jbogaert.be"])
-    assert rows["oude-tunnel.jbogaert.be"]["why_key"] == "wees_tunnel_weg"
-    assert _st(rows["home.jbogaert.be"]) == ("slot", "warn") and "dns_only" in keys(rows["home.jbogaert.be"])
-    assert _st(rows["intern.jbogaert.be"]) == ("intern", "muted")
-    assert _st(rows["direct.jbogaert.be"]) == ("open", "err") and _st(rows["admin.jbogaert.be"]) == ("open", "err")
-    assert _st(rows["docker.jbogaert.be"]) == ("slot", "warn")
-    assert "jbogaert.be" not in rows  # alleen TXT en MX
+    assert _st(rows["shop.example.com"]) == ("overname", "err") and "gone.herokuapp.com" in rows["shop.example.com"]["why"]
+    assert _st(rows["stale.example.com"]) == ("wees", "warn") and "other_forwards" in keys(rows["stale.example.com"])
+    assert rows["oude-tunnel.example.com"]["why_key"] == "wees_tunnel_weg"
+    assert _st(rows["home.example.com"]) == ("slot", "warn") and "dns_only" in keys(rows["home.example.com"])
+    assert _st(rows["intern.example.com"]) == ("intern", "muted")
+    assert _st(rows["direct.example.com"]) == ("open", "err") and _st(rows["admin.example.com"]) == ("open", "err")
+    assert _st(rows["docker.example.com"]) == ("slot", "warn")
+    assert "example.com" not in rows  # alleen TXT en MX
     data = (await authed.get("/api/exposure")).json()
     assert data["counts"] == {"err": 7, "warn": 5, "ok": 3, "bewust": 0, "rest": 1}
     assert data["inbound"]["paths"] == {"tunnel": 6, "proxied": 6, "dns-only": 3}
@@ -909,7 +909,7 @@ async def test_overzicht_per_naam(authed, pub):
     assert [(t["name"], t["names"], t["managed"], t["deleted"]) for t in data["inbound"]["tunnels"]] == [
         ("oud", 1, None, True), ("thuis", 5, "cloudflare", False), ("tweede", 0, "local", False)]
     assert data["configured"] == {"cloudflare": True, "npm": True} and data["errors"] == [] and data["stale"] is False
-    assert data["sources"]["cloudflare"][0]["zones"] == ["jbogaert.be"] and data["sources"]["npm"][0]["hosts"] == 10
+    assert data["sources"]["cloudflare"][0]["zones"] == ["example.com"] and data["sources"]["npm"][0]["hosts"] == 10
     assert data["rights"]["access_zone"] is False and data["rights"]["access_read"] is True
     assert [r["name"] for r in data["rows"][:7]] == sorted(n for n, r in rows.items() if r["level"] == "err")
     # Hetzelfde via de knop.
@@ -934,7 +934,7 @@ async def test_rechten_ontbreken(authed, pub):
     await _run(pub)
     data = (await authed.get("/api/exposure")).json()
     assert data["rights"]["access_read"] is False and data["errors"] == []
-    docs = {r["name"]: r for r in data["rows"]}["docs.jbogaert.be"]
+    docs = {r["name"]: r for r in data["rows"]}["docs.example.com"]
     assert _st(docs) == ("onbekend", "warn") and docs["undecided"] is True
     assert not any("docs" in (n.body or "") + n.title or "Access" in n.title for n in await _notifications())
     row = await _checklist(authed)
@@ -954,8 +954,8 @@ async def test_lege_zonelijst_is_fout(authed, pub):
     pub.zones_empty = True
     assert await _run(pub) is True
     data = (await authed.get("/api/exposure")).json()
-    assert data["errors"][0] == ("Het Cloudflare-token ziet geen zone jbogaert.be: geef Zone → Zone → Read en Zone → DNS "
-                                 "→ Read, met Zone Resources → jbogaert.be.")
+    assert data["errors"][0] == ("Het Cloudflare-token ziet geen zone example.com: geef Zone → Zone → Read en Zone → DNS "
+                                 "→ Read, met Zone Resources → example.com.")
     assert {r["name"] for r in data["rows"]} == set(before) and data["at"] != data["checked_at"]
     assert (await _checklist(authed))["state"] == "half"
     assert (await _attention_keys(authed))["pub:fout"]["level"] == "warn"
@@ -963,7 +963,7 @@ async def test_lege_zonelijst_is_fout(authed, pub):
     agen, db = await _db()
     from app.models import Service
     svc = await db.get(Service, ids["cf"])
-    svc.config = {**svc.config, "zones": "jbogaert.be,other.be"}
+    svc.config = {**svc.config, "zones": "example.com,other.be"}
     await db.commit()
     await agen.aclose()
     await _run(pub)
@@ -976,8 +976,8 @@ async def test_lege_zonelijst_is_fout(authed, pub):
     pub.records = []
     await _run(pub)
     assert (await _get_state(ex.STATE_KEY))["errors"] == [
-        "Het Cloudflare-token ziet geen enkel record in jbogaert.be, maar NPM heeft er 10 namen onder: geef Zone → DNS → "
-        "Read, met Zone Resources → jbogaert.be."]
+        "Het Cloudflare-token ziet geen enkel record in example.com, maar NPM heeft er 10 namen onder: geef Zone → DNS → "
+        "Read, met Zone Resources → example.com."]
 
 
 async def test_npm_weg_geen_valse_wezen(authed, pub):
@@ -1001,20 +1001,20 @@ async def test_meldingen(authed, pub):
     assert first[0].title == "Netwerk › publiek: 7 namen open van buitenaf"
     # Een nieuwe open naam: één melding.
     pub.records.append(_r("new", "A", HOME, True))
-    pub.hosts.append(_h(20, "new", "192.168.0.40", 80))
+    pub.hosts.append(_h(20, "new", "192.168.40.40", 80))
     await _run(pub)
     new = [x for x in await _notifications() if x.source == "blootstelling"][1:]
-    assert [(x.level, x.push_key, x.pushed_at) for x in new] == [("err", "pub:new.jbogaert.be", None)]
+    assert [(x.level, x.push_key, x.pushed_at) for x in new] == [("err", "pub:new.example.com", None)]
     # Een toegangslijst ervoor: hersteld.
     pub.hosts[-1] = {**pub.hosts[-1], "access_list_id": 2}
     await _run(pub)
     ok = [x for x in await _notifications() if x.source == "blootstelling"][2:]
     assert [(x.level, x.push_key, x.recovers, x.title) for x in ok] == [
-        ("ok", "pub:new.jbogaert.be", "err", "new.jbogaert.be is niet meer open")]
+        ("ok", "pub:new.example.com", "err", "new.example.com is niet meer open")]
     # Weer open, dan bewust markeren: geen herstelmelding.
     pub.hosts[-1] = {**pub.hosts[-1], "access_list_id": 0}
     await _run(pub)
-    r = await authed.put("/api/exposure/intended", json={"name": "new.jbogaert.be", "reason": "publieke testsite"})
+    r = await authed.put("/api/exposure/intended", json={"name": "new.example.com", "reason": "publieke testsite"})
     assert r.status_code == 200, r.text
     count = len([x for x in await _notifications() if x.source == "blootstelling"])
     await _run(pub)
@@ -1037,7 +1037,7 @@ async def test_ip_geschiedenis(authed, pub):
         {"ip": OLD, "since": (now - timedelta(days=5)).isoformat(), "until": (now - timedelta(days=3)).isoformat()}]))
     await _run(pub)
     rows = await _rows(authed)
-    assert _st(rows["dash.jbogaert.be"]) == ("slot", "ok") and rows["oud-ip.jbogaert.be"]["state"] == "overname"
+    assert _st(rows["dash.example.com"]) == ("slot", "ok") and rows["oud-ip.example.com"]["state"] == "overname"
     n = len(await _notifications())
     alarm = (await _get_state(ex.STATE_KEY))["alarm"]
     # Nieuw IP sinds 2 uur: de records naar het vorige IP blijven zoals ze waren, met een opmerking.
@@ -1047,9 +1047,9 @@ async def test_ip_geschiedenis(authed, pub):
         older]))
     await _run(pub)
     rows = await _rows(authed)
-    assert _st(rows["dash.jbogaert.be"]) == ("slot", "warn") and "ip_wissel" in keys(rows["dash.jbogaert.be"])
-    assert rows["dash.jbogaert.be"]["dns"][0]["to"].startswith("thuis-IP (vorig, tot ")
-    assert _st(rows["blog.jbogaert.be"]) == ("open", "err") and rows["oud-ip.jbogaert.be"]["state"] == "overname"
+    assert _st(rows["dash.example.com"]) == ("slot", "warn") and "ip_wissel" in keys(rows["dash.example.com"])
+    assert rows["dash.example.com"]["dns"][0]["to"].startswith("thuis-IP (vorig, tot ")
+    assert _st(rows["blog.example.com"]) == ("open", "err") and rows["oud-ip.example.com"]["state"] == "overname"
     assert (await _get_state(ex.STATE_KEY))["alarm"] == alarm
     assert len(await _notifications()) == n
     # Een dag later: wie dat adres nu heeft, kan de naam overnemen.
@@ -1058,17 +1058,17 @@ async def test_ip_geschiedenis(authed, pub):
         older]))
     await _run(pub)
     rows = await _rows(authed)
-    assert _st(rows["dash.jbogaert.be"]) == ("overname", "err")
+    assert _st(rows["dash.example.com"]) == ("overname", "err")
     # Publiek IP onbekend: geen overname of wees op basis van het IP, en het alarm blijft staan zonder herstel.
     await _put_state("public_ip", _ip_state(error="time-out"))
     before = (await _get_state(ex.STATE_KEY))["alarm"]
     n = len(await _notifications())
     await _run(pub)
     rows = await _rows(authed)
-    assert rows["dash.jbogaert.be"]["undecided"] == "ip" and rows["dash.jbogaert.be"]["state"] != "overname"
-    assert rows["stale.jbogaert.be"]["state"] == "elders" and "ip_unknown" in keys(rows["stale.jbogaert.be"])
+    assert rows["dash.example.com"]["undecided"] == "ip" and rows["dash.example.com"]["state"] != "overname"
+    assert rows["stale.example.com"]["state"] == "elders" and "ip_unknown" in keys(rows["stale.example.com"])
     assert not any(r["why_key"] == "overname_ip" for r in rows.values())
-    assert "pub:dash.jbogaert.be" in (await _get_state(ex.STATE_KEY))["alarm"]
+    assert "pub:dash.example.com" in (await _get_state(ex.STATE_KEY))["alarm"]
     assert set(before) <= set((await _get_state(ex.STATE_KEY))["alarm"])
     assert (await _notifications())[n:] == []
 
@@ -1078,7 +1078,7 @@ async def test_gelijktijdige_rondes(authed, pub, monkeypatch):
     await _run(pub)
     base_state, base_summary = await _get_state(ex.STATE_KEY), await _get_state(ex.SUMMARY_KEY)
     pub.records.append(_r("new", "A", HOME, True))
-    pub.hosts.append(_h(20, "new", "192.168.0.40", 80))
+    pub.hosts.append(_h(20, "new", "192.168.40.40", 80))
     got, real = [], ex.commit_result
 
     async def grab(db, started, result, errors):
@@ -1100,7 +1100,7 @@ async def test_gelijktijdige_rondes(authed, pub, monkeypatch):
         return done
 
     def news(rows):
-        return [x for x in rows if x.push_key == "pub:new.jbogaert.be"]
+        return [x for x in rows if x.push_key == "pub:new.example.com"]
 
     # B eerst, dan A (ouder): A schrijft niets.
     n = len(await _notifications())
@@ -1139,31 +1139,31 @@ async def test_bewust_vraagt_2fa(authed, pub):
     await _setup(authed)
     await _run(pub)
     await _stale(authed)
-    body = {"name": "jellyfin.jbogaert.be", "reason": "publieke mediaserver met eigen login"}
+    body = {"name": "jellyfin.example.com", "reason": "publieke mediaserver met eigen login"}
     r = await authed.put("/api/exposure/intended", json=body)
     assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
     await _reauth(authed)
     r = await authed.put("/api/exposure/intended", json=body)
     assert r.status_code == 200, r.text
-    row = {x["name"]: x for x in r.json()["rows"]}["jellyfin.jbogaert.be"]
+    row = {x["name"]: x for x in r.json()["rows"]}["jellyfin.example.com"]
     assert (row["state"], row["level"], row["base"]) == ("bewust", "info", "open")
     assert row["intended"]["reason"] == "publieke mediaserver met eigen login" and row["intended"]["by"] == "jonas"
     agen, db = await _db()
     audit = [(a.action, a.detail) for a in (await db.execute(select(AuditLog).order_by(AuditLog.id))).scalars()]
     note = (await db.execute(select(Notification).where(Notification.source == "auth"))).scalars().all()
     await agen.aclose()
-    assert ("exposure_intended", {"name": "jellyfin.jbogaert.be", "reason": "publieke mediaserver met eigen login"}) in audit
-    assert [n.title for n in note][-1] == "Bewust open: jellyfin.jbogaert.be" and note[-1].level == "warn"
+    assert ("exposure_intended", {"name": "jellyfin.example.com", "reason": "publieke mediaserver met eigen login"}) in audit
+    assert [n.title for n in note][-1] == "Bewust open: jellyfin.example.com" and note[-1].level == "warn"
     summary = await _get_state(ex.SUMMARY_KEY)
-    assert "jellyfin.jbogaert.be" not in [x["name"] for x in summary["red"]] and summary["counts"]["bewust"] == 1
-    r = await authed.delete("/api/exposure/intended/jellyfin.jbogaert.be")
+    assert "jellyfin.example.com" not in [x["name"] for x in summary["red"]] and summary["counts"]["bewust"] == 1
+    r = await authed.delete("/api/exposure/intended/jellyfin.example.com")
     assert r.status_code == 200
-    assert {x["name"]: x for x in r.json()["rows"]}["jellyfin.jbogaert.be"]["state"] == "open"
+    assert {x["name"]: x for x in r.json()["rows"]}["jellyfin.example.com"]["state"] == "open"
     agen, db = await _db()
     actions = [a.action for a in (await db.execute(select(AuditLog))).scalars()]
     await agen.aclose()
     assert "exposure_intended_removed" in actions
-    assert (await authed.delete("/api/exposure/intended/jellyfin.jbogaert.be")).status_code == 404
+    assert (await authed.delete("/api/exposure/intended/jellyfin.example.com")).status_code == 404
 
 
 async def test_bewust_welke_staten(authed, pub):
@@ -1173,24 +1173,24 @@ async def test_bewust_welke_staten(authed, pub):
     async def put(name):
         return await authed.put("/api/exposure/intended", json={"name": name, "reason": "eigen reden"})
 
-    r = await put("stale.jbogaert.be")
-    assert r.status_code == 200 and {x["name"]: x for x in r.json()["rows"]}["stale.jbogaert.be"]["state"] == "bewust"
-    assert (await _notifications())[-1].title == "Bewust zo: stale.jbogaert.be"
-    assert (await put("dash.jbogaert.be")).status_code == 409
-    r = await put("oud-ip.jbogaert.be")
+    r = await put("stale.example.com")
+    assert r.status_code == 200 and {x["name"]: x for x in r.json()["rows"]}["stale.example.com"]["state"] == "bewust"
+    assert (await _notifications())[-1].title == "Bewust zo: stale.example.com"
+    assert (await put("dash.example.com")).status_code == 409
+    r = await put("oud-ip.example.com")
     assert r.status_code == 409 and r.json()["detail"].startswith("Alleen open namen, wildcards")
-    assert (await put("onbekend.jbogaert.be")).status_code == 404
-    assert (await authed.put("/api/exposure/intended", json={"name": "blog.jbogaert.be", "reason": "x"})).status_code == 422
+    assert (await put("onbekend.example.com")).status_code == 404
+    assert (await authed.put("/api/exposure/intended", json={"name": "blog.example.com", "reason": "x"})).status_code == 422
 
 
 async def test_markering_vervalt_bij_wijziging(authed, pub):
     await _setup(authed)
     await _run(pub)
-    r = await authed.put("/api/exposure/intended", json={"name": "jellyfin.jbogaert.be", "reason": "eigen login"})
-    assert {x["name"]: x for x in r.json()["rows"]}["jellyfin.jbogaert.be"]["state"] == "bewust"
+    r = await authed.put("/api/exposure/intended", json={"name": "jellyfin.example.com", "reason": "eigen login"})
+    assert {x["name"]: x for x in r.json()["rows"]}["jellyfin.example.com"]["state"] == "bewust"
     pub.hosts[0] = {**pub.hosts[0], "forward_port": 8097}
     r = await authed.post("/api/exposure/refresh")
-    row = {x["name"]: x for x in r.json()["rows"]}["jellyfin.jbogaert.be"]
+    row = {x["name"]: x for x in r.json()["rows"]}["jellyfin.example.com"]
     assert row["state"] == "open" and "mark_old" in keys(row)
 
 
@@ -1209,7 +1209,7 @@ async def test_proef_stuurt_niets(authed, pub):
     calls = [s["call"] for s in p["steps"]]
     assert "GET /zones?status=active&per_page=50&page=1" in calls
     assert "GET /api/nginx/access-lists?expand=items,clients" in calls
-    assert any(s["who"] == "NPM-gebruiker dashboard@jbogaert.be" for s in p["steps"])
+    assert any(s["who"] == "NPM-gebruiker dashboard@example.com" for s in p["steps"])
     assert {c["what"]: c["ok"] for c in p["checks"]}["nachtelijke kopie van OPNsense"] is True
 
 
@@ -1219,7 +1219,7 @@ async def test_eerste_ronde_met_fout(authed, pub):
     await _run(pub)
     data = (await authed.get("/api/exposure")).json()
     assert data["at"] is None and data["errors"] == [
-        "Het Cloudflare-token mag de DNS-records van jbogaert.be niet lezen: geef Zone → DNS → Read."]
+        "Het Cloudflare-token mag de DNS-records van example.com niet lezen: geef Zone → DNS → Read."]
     assert (await _get_state(ex.SUMMARY_KEY))["never"] is True
     assert "pub:fout" in await _attention_keys(authed)
     row = await _checklist(authed)
@@ -1234,25 +1234,25 @@ async def test_overzicht_leest_alleen_samenvatting(authed, pub):
     await _put_state(ex.STATE_KEY, {})
     assert (await authed.get("/api/network")).json()["exposure"]["err"] == err == 7
     items = await _attention_keys(authed)
-    item = items["pub:jellyfin.jbogaert.be"]
+    item = items["pub:jellyfin.example.com"]
     assert item["fix"] == {"window": "net", "tab": "publiek"} and item["level"] == "err"
-    assert items["pub:overname:shop.jbogaert.be"]["title"] == "shop.jbogaert.be: DNS-record kan overgenomen worden"
+    assert items["pub:overname:shop.example.com"]["title"] == "shop.example.com: DNS-record kan overgenomen worden"
     assert items["pub:wees"]["title"] == "2 DNS-records zonder host"
     await _stale(authed)
-    r = await authed.put("/api/attention/ignore", json={"key": "pub:jellyfin.jbogaert.be", "sig": item["sig"]})
+    r = await authed.put("/api/attention/ignore", json={"key": "pub:jellyfin.example.com", "sig": item["sig"]})
     assert r.status_code == 403 and r.json()["detail"] == "reauth_required"
     await _reauth(authed)
-    r = await authed.put("/api/attention/ignore", json={"key": "pub:jellyfin.jbogaert.be", "sig": item["sig"]})
+    r = await authed.put("/api/attention/ignore", json={"key": "pub:jellyfin.example.com", "sig": item["sig"]})
     assert r.status_code == 200
     assert (await _notifications())[-1].title == \
-        "Waarschuwing over publiek genegeerd: jellyfin.jbogaert.be staat open van buitenaf"
+        "Waarschuwing over publiek genegeerd: jellyfin.example.com staat open van buitenaf"
 
 
 async def test_verborgen_vingerafdruk_per_naam(authed):
     base = {"at": datetime.now(timezone.utc).isoformat(), "verborgen_n": 2, "origin_text": "Poort 443 staat open."}
-    await _put_state(ex.SUMMARY_KEY, {**base, "verborgen": ["a.jbogaert.be", "b.jbogaert.be"]})
+    await _put_state(ex.SUMMARY_KEY, {**base, "verborgen": ["a.example.com", "b.example.com"]})
     sig = (await _attention_keys(authed))["pub:verborgen"]["sig"]
-    await _put_state(ex.SUMMARY_KEY, {**base, "verborgen": ["a.jbogaert.be", "pve.jbogaert.be"]})
+    await _put_state(ex.SUMMARY_KEY, {**base, "verborgen": ["a.example.com", "pve.example.com"]})
     assert (await _attention_keys(authed))["pub:verborgen"]["sig"] != sig
 
 
@@ -1284,4 +1284,4 @@ async def test_diagnose_zonder_namen(authed, pub):
     assert pub_["counts"] == {"err": 7, "warn": 5, "ok": 3, "bewust": 0, "rest": 1} and pub_["never"] is False
     assert pub_["origin"] == "cf" and pub_["optional"] == ["access_zone"] and pub_["errors"] == []
     text = json.dumps(data["achtergrond"])
-    assert "jbogaert.be" not in text and "exposure_intended" not in text and '"exposure"' not in text
+    assert "example.com" not in text and "exposure_intended" not in text and '"exposure"' not in text

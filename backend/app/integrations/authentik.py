@@ -266,7 +266,7 @@ class Authentik(Integration):
     name = "authentik"
     label = "Authentik"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "https://auth.jbogaert.be (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)",
+        "url": "https://auth.example.com (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)",
         "insecure": "true bij https met een zelfondertekend certificaat (bv. https://<IP>:9443)",
         "failed_err": "rood vanaf zoveel mislukte logins in 24 uur (standaard 25; een mogelijke aanval)",
         "token_identifier": "de Identifier van het API-token in Authentik (voor Tokenverval; leeg = het enige API-token "

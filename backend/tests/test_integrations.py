@@ -47,15 +47,15 @@ class Fake:
         if p == "/api/nginx/proxy-hosts":
             assert req.headers["authorization"] == "Bearer jwt"
             return httpx.Response(200, json=[
-                {"domain_names": ["jellyfin.jbogaert.be"], "forward_scheme": "http", "forward_host": "192.168.0.20",
+                {"domain_names": ["jellyfin.example.com"], "forward_scheme": "http", "forward_host": "192.168.40.20",
                  "forward_port": 8096, "certificate_id": 3, "enabled": 1},
-                {"domain_names": ["adguard.jbogaert.be"], "forward_scheme": "http", "forward_host": "192.168.0.2",
+                {"domain_names": ["adguard.example.com"], "forward_scheme": "http", "forward_host": "192.168.40.2",
                  "forward_port": 80, "certificate_id": 3, "enabled": 1},
-                {"domain_names": ["*.wild.jbogaert.be"], "certificate_id": 3, "enabled": 1},
+                {"domain_names": ["*.wild.example.com"], "certificate_id": 3, "enabled": 1},
             ])
         if p == "/api/nginx/certificates":
             soon = (datetime.now(timezone.utc) + timedelta(days=5)).strftime("%Y-%m-%d %H:%M:%S")
-            return httpx.Response(200, json=[{"nice_name": "*.jbogaert.be", "provider": "letsencrypt", "expires_on": soon}])
+            return httpx.Response(200, json=[{"nice_name": "*.example.com", "provider": "letsencrypt", "expires_on": soon}])
         if p == "/api2/json/status/datastore-usage":
             assert req.headers["authorization"] == "PBSAPIToken=homepage@pbs!dash:geheim"
             return httpx.Response(200, json={"data": [{"store": "hdd", "used": 900, "total": 1000,
@@ -119,7 +119,7 @@ async def _svc(authed, group, type_, url, config=None, secrets=None, name="X"):
 
 async def test_proxmox_summary_detail_and_action(authed, fake):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"})
     w = (await authed.get("/api/widgets")).json()[str(sid)]["fields"]
     vals = {f["label"]: f for f in w}
@@ -147,7 +147,7 @@ async def test_proxmox_summary_detail_and_action(authed, fake):
 
 async def test_action_needs_recent_2fa(authed, fake):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"})
     agen = app.dependency_overrides[get_db]()
     db = await agen.__anext__()  # agen blijft in scope tot het einde van de test
@@ -162,26 +162,26 @@ async def test_action_needs_recent_2fa(authed, fake):
 
 async def test_missing_secret_and_unreachable_show_error(authed, fake, monkeypatch):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be")
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com")
     assert "Geheim ontbreekt" in (await authed.get("/api/widgets")).json()[str(sid)]["error"]
 
     def boom(req):
         raise httpx.ConnectError("nope")
     monkeypatch.setattr(router, "clients", HttpClients(httpx.MockTransport(boom)))
     router._cache.clear()
-    sid2 = await _svc(authed, g, "adguard", "https://adguard.jbogaert.be", secrets={"username": "a", "password": "b"})
+    sid2 = await _svc(authed, g, "adguard", "https://adguard.example.com", secrets={"username": "a", "password": "b"})
     assert "Niet bereikbaar" in (await authed.get("/api/widgets")).json()[str(sid2)]["error"]
 
 
 async def test_summary_is_cached_until_service_changes(authed, fake):
     g = await _group(authed)
-    sid = await _svc(authed, g, "adguard", "https://adguard.jbogaert.be", secrets={"username": "a", "password": "b"})
+    sid = await _svc(authed, g, "adguard", "https://adguard.example.com", secrets={"username": "a", "password": "b"})
     await authed.get("/api/widgets")
     n = len(fake.calls)
     await authed.get("/api/widgets")
     assert len(fake.calls) == n
     await authed.patch(f"/api/services/{sid}", json={"group_id": g, "name": "AdGuard 2", "type": "adguard",
-                                                      "url": "https://adguard2.jbogaert.be"})
+                                                      "url": "https://adguard2.example.com"})
     w = (await authed.get("/api/widgets")).json()[str(sid)]["fields"]
     assert len(fake.calls) > n
     assert {f["label"]: f["value"] for f in w}["geblokkeerd"] == "12.5%"
@@ -189,7 +189,7 @@ async def test_summary_is_cached_until_service_changes(authed, fake):
 
 async def test_adguard_toggle(authed, fake):
     g = await _group(authed)
-    sid = await _svc(authed, g, "adguard", "https://adguard.jbogaert.be", secrets={"username": "a", "password": "b"})
+    sid = await _svc(authed, g, "adguard", "https://adguard.example.com", secrets={"username": "a", "password": "b"})
     d = (await authed.get(f"/api/services/{sid}/integration")).json()
     act = d["sections"][0]["actions"][0]
     assert act["params"] == {"enabled": False}
@@ -202,8 +202,8 @@ async def test_adguard_toggle(authed, fake):
 
 async def test_npm_summary_and_import(authed, fake):
     g = await _group(authed)
-    sid = await _svc(authed, g, "npm", "http://192.168.0.245:81", secrets={"username": "a@b.be", "password": "x"})
-    await _svc(authed, g, "link", "https://adguard.jbogaert.be/", name="AdGuard")
+    sid = await _svc(authed, g, "npm", "http://192.168.40.245:81", secrets={"username": "a@b.be", "password": "x"})
+    await _svc(authed, g, "link", "https://adguard.example.com/", name="AdGuard")
     w = {f["label"]: f for f in (await authed.get("/api/widgets")).json()[str(sid)]["fields"]}
     assert w["hosts"]["value"] == 3 and w["cert"]["level"] == "err"
 
@@ -217,12 +217,12 @@ async def test_npm_summary_and_import(authed, fake):
     names = [s["name"] for s in layout["pages"][0]["groups"][0]["services"]]
     assert names[-1] == "jellyfin"
     jf = layout["pages"][0]["groups"][0]["services"][-1]
-    assert jf["url"] == "https://jellyfin.jbogaert.be" and jf["check"]["type"] == "http"
+    assert jf["url"] == "https://jellyfin.example.com" and jf["check"]["type"] == "http"
 
 
 async def test_json_fields(authed, fake):
     g = await _group(authed)
-    sid = await _svc(authed, g, "json", "https://api.jbogaert.be/status.json", config={"fields": [
+    sid = await _svc(authed, g, "json", "https://api.example.com/status.json", config={"fields": [
         {"label": "temp", "path": "sensors.0.value", "suffix": " °C"}, {"label": "ok", "path": "ok"},
         {"label": "weg", "path": "nope.x"}]})
     w = (await authed.get("/api/widgets")).json()[str(sid)]["fields"]
@@ -235,14 +235,14 @@ async def test_integration_list_and_link_has_none(authed, fake):
     names = {i["name"] for i in (await authed.get("/api/integrations")).json()}
     assert {"proxmox", "proxmoxbackupserver", "adguard", "npm", "json"} <= names
     g = await _group(authed)
-    sid = await _svc(authed, g, "link", "https://x.jbogaert.be")
+    sid = await _svc(authed, g, "link", "https://x.example.com")
     assert (await authed.get(f"/api/services/{sid}/integration")).status_code == 404
     assert str(sid) not in (await authed.get("/api/widgets")).json()
 
 
 async def test_pbs(authed, fake):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmoxbackupserver", "https://pbs.jbogaert.be",
+    sid = await _svc(authed, g, "proxmoxbackupserver", "https://pbs.example.com",
                      secrets={"username": "homepage@pbs!dash", "password": "geheim"})
     w = {f["label"]: f for f in (await authed.get("/api/widgets")).json()[str(sid)]["fields"]}
     assert w["opslag"]["value"] == "90%" and w["opslag"]["level"] == "warn"
@@ -264,7 +264,7 @@ async def test_errors_say_what_is_wrong():
     def handler(req):
         p = req.url.path
         if p == "/redirect":
-            return httpx.Response(301, headers={"location": "https://pve.jbogaert.be/redirect"})
+            return httpx.Response(301, headers={"location": "https://pve.example.com/redirect"})
         if p == "/html":
             return httpx.Response(200, text="<html><title>Welcome to Nginx Proxy Manager</title></html>")
         if p == "/no":
@@ -275,10 +275,10 @@ async def test_errors_say_what_is_wrong():
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
         # Url gekopieerd uit de adresbalk: het deel na # mag het API-pad niet opslokken.
-        i = Integration("https://pve.jbogaert.be:8006/#v1:0:=node%2Fpve50", {}, {}, c)
-        assert i.base == "https://pve.jbogaert.be:8006"
+        i = Integration("https://pve.example.com:8006/#v1:0:=node%2Fpve50", {}, {}, c)
+        assert i.base == "https://pve.example.com:8006"
         assert (await i.request("GET", "/api2/json/version"))["path"] == "/api2/json/version"
-        for path, text in (("/redirect", "Doorgestuurd (HTTP 301) naar https://pve.jbogaert.be/redirect"),
+        for path, text in (("/redirect", "Doorgestuurd (HTTP 301) naar https://pve.example.com/redirect"),
                            ("/html", 'webpagina ("Welcome to Nginx Proxy Manager")'),
                            ("/no", "API-token ontbreekt of is fout"),
                            ("/ssl", "certificaat niet vertrouwd")):
@@ -303,14 +303,14 @@ async def test_eigen_timeout_en_foutdetail():
             return f"eigen: {r.json()['fout']}"
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-        i = Integration("https://x.jbogaert.be", {}, {}, c)
+        i = Integration("https://x.example.com", {}, {}, c)
         await i.request("GET", "/ok")
         await i.request("GET", "/ok", timeout=120)
         assert seen[0]["read"] == 8.0 and seen[1]["read"] == 120
         with pytest.raises(IntegrationError, match="HTTP 400 op /stuk"):
             await i.request("GET", "/stuk")
         with pytest.raises(IntegrationError, match="eigen: kapot"):
-            await Eigen("https://x.jbogaert.be", {}, {}, c).request("GET", "/stuk")
+            await Eigen("https://x.example.com", {}, {}, c).request("GET", "/stuk")
 
 
 async def test_npm_schrijfgebruiker_alleen_voor_send():
@@ -330,38 +330,38 @@ async def test_npm_schrijfgebruiker_alleen_voor_send():
             return httpx.Response(400, json={"error": {"code": 400, "message": "kapot password=hunter22geheim"}})
         return httpx.Response(200, json=[])
 
-    secrets = {"username": "lees@jbogaert.be", "password": "a", "action_username": "acties@jbogaert.be",
+    secrets = {"username": "lees@example.com", "password": "a", "action_username": "acties@example.com",
                "action_password": "b"}
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-        n = npm_mod.NginxProxyManager("http://192.168.0.245:81", {}, secrets, c)
-        assert n.split and n.user() == "lees@jbogaert.be" and n.user(True) == "acties@jbogaert.be"
+        n = npm_mod.NginxProxyManager("http://192.168.40.245:81", {}, secrets, c)
+        assert n.split and n.user() == "lees@example.com" and n.user(True) == "acties@example.com"
         # Eigen calls en "uitproberen" in API-beheer blijven op de leesgebruiker.
-        assert (await n.call_auth())["headers"]["Authorization"] == "Bearer jwt-lees@jbogaert.be"
-        assert (await n.write_auth())["headers"]["Authorization"] == "Bearer jwt-lees@jbogaert.be"
+        assert (await n.call_auth())["headers"]["Authorization"] == "Bearer jwt-lees@example.com"
+        assert (await n.write_auth())["headers"]["Authorization"] == "Bearer jwt-lees@example.com"
         await n.proxy_hosts()
         await n.proxy_hosts(write=True)
         with pytest.raises(IntegrationError) as e:
             await n.send("POST", "/nginx/proxy-hosts", {"x": 1}, timeout=120)
         assert str(e.value).startswith("NPM: kapot") and "hunter22geheim" not in str(e.value)
-        assert logins == ["lees@jbogaert.be", "acties@jbogaert.be"]
-        assert auths[0][2] == "Bearer jwt-lees@jbogaert.be" and auths[1][2] == "Bearer jwt-acties@jbogaert.be"
-        assert auths[2][:3] == ("POST", "/api/nginx/proxy-hosts", "Bearer jwt-acties@jbogaert.be") and auths[2][3] == 120
+        assert logins == ["lees@example.com", "acties@example.com"]
+        assert auths[0][2] == "Bearer jwt-lees@example.com" and auths[1][2] == "Bearer jwt-acties@example.com"
+        assert auths[2][:3] == ("POST", "/api/nginx/proxy-hosts", "Bearer jwt-acties@example.com") and auths[2][3] == 120
         # Zonder tweede gebruiker doet de ene alles, zoals vroeger.
-        one = npm_mod.NginxProxyManager("http://192.168.0.245:81", {}, {"username": "lees@jbogaert.be", "password": "a"}, c)
-        assert not one.split and one.user(True) == "lees@jbogaert.be"
+        one = npm_mod.NginxProxyManager("http://192.168.40.245:81", {}, {"username": "lees@example.com", "password": "a"}, c)
+        assert not one.split and one.user(True) == "lees@example.com"
 
 
 def test_npm_bouwstenen():
     from app.integrations import npm as npm_mod
     from app.integrations.base import IntegrationError
 
-    new = npm_mod.cert_create_request("x.jbogaert.be", (2, 13, 0), "a@b.be")
-    assert new == ("POST", "/nginx/certificates", {"provider": "letsencrypt", "domain_names": ["x.jbogaert.be"],
+    new = npm_mod.cert_create_request("x.example.com", (2, 13, 0), "a@b.be")
+    assert new == ("POST", "/nginx/certificates", {"provider": "letsencrypt", "domain_names": ["x.example.com"],
                                                    "meta": {"dns_challenge": False}})
-    old = npm_mod.cert_create_request("x.jbogaert.be", (2, 12, 6), "a@b.be")[2]
+    old = npm_mod.cert_create_request("x.example.com", (2, 12, 6), "a@b.be")[2]
     assert old["meta"] == {"dns_challenge": False, "letsencrypt_email": "a@b.be", "letsencrypt_agree": True}
     with pytest.raises(IntegrationError, match="NPM-versie onbekend"):
-        npm_mod.cert_create_request("x.jbogaert.be", None, "a@b.be")
+        npm_mod.cert_create_request("x.example.com", None, "a@b.be")
     assert npm_mod.host_delete_request("57") == ("DELETE", "/nginx/proxy-hosts/57", None)
     with pytest.raises(ValueError, match="invalid literal"):
         npm_mod.host_get_request("../1")
@@ -406,7 +406,7 @@ async def test_cloudflare_dns_alleen_naar_api_cloudflare():
             return httpx.Response(200, json={"success": True, "result": [{"id": zone}]})
         if p == f"/client/v4/zones/{zone}/dns_records" and req.method == "GET":
             page = int(req.url.params["page"])
-            recs = [{"id": f"{page:032x}", "type": "CNAME", "name": f"r{page}.jbogaert.be", "content": "jbogaert.be",
+            recs = [{"id": f"{page:032x}", "type": "CNAME", "name": f"r{page}.example.com", "content": "example.com",
                      "proxied": True, "comment": None, "meta": {"x": 1}}]
             return httpx.Response(200, json={"success": True, "result": recs, "result_info": {"page": page, "total_pages": 2}})
         if req.method == "POST":
@@ -415,12 +415,12 @@ async def test_cloudflare_dns_alleen_naar_api_cloudflare():
         return httpx.Response(404)
 
     a = ApiConnection(id=1, name="Cloudflare DNS", kind="cloudflare", url="https://evil.example",
-                      config={"zone": "jbogaert.be"}, secrets=encrypt_json({"token": "cf-geheim-token"}), calls=[])
+                      config={"zone": "example.com"}, secrets=encrypt_json({"token": "cf-geheim-token"}), calls=[])
     c = HttpClients(httpx.MockTransport(handler))
     cf = from_api(a, {}, c)
     assert isinstance(cf, cf_mod.CloudflareDns) and cf.base == cf_mod.API
     recs = await cf.records()
-    assert [r["name"] for r in recs] == ["r1.jbogaert.be", "r2.jbogaert.be"] and "meta" not in recs[0]
+    assert [r["name"] for r in recs] == ["r1.example.com", "r2.example.com"] and "meta" not in recs[0]
     assert set(hosts) == {"api.cloudflare.com"}
     with pytest.raises(IntegrationError) as e:
         await cf.send(*cf_mod.record_create_request(zone, {"type": "CNAME"}))
@@ -440,11 +440,11 @@ def test_adguard_en_proxmox_bouwstenen():
     from app.integrations.base import IntegrationError
     from app.integrations.proxmox import Proxmox
 
-    ag = AdGuard("http://192.168.0.2", {}, {}, None)
-    assert ag.rewrite_request(True, "x.jbogaert.be", "192.168.0.245") == (
-        "POST", "/control/rewrite/add", {"domain": "x.jbogaert.be", "answer": "192.168.0.245"})
-    assert ag.rewrite_request(False, "x.jbogaert.be", "192.168.0.245")[1] == "/control/rewrite/delete"
-    px = Proxmox("https://192.168.0.50:8006", {}, {}, None)
+    ag = AdGuard("http://192.168.40.2", {}, {}, None)
+    assert ag.rewrite_request(True, "x.example.com", "192.168.40.245") == (
+        "POST", "/control/rewrite/add", {"domain": "x.example.com", "answer": "192.168.40.245"})
+    assert ag.rewrite_request(False, "x.example.com", "192.168.40.245")[1] == "/control/rewrite/delete"
+    px = Proxmox("https://192.168.40.50:8006", {}, {}, None)
     assert px.job_update_request("backup-1a2b", [105, 101, 123, 101]) == (
         "PUT", "/api2/json/cluster/backup/backup-1a2b", {"vmid": "101,105,123"})
     for bad in (("backup-1a2b", []), ("../x", [1]), ("", [1])):

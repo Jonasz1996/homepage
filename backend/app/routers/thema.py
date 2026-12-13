@@ -1,5 +1,5 @@
 """Thema uit cssthema: het dashboard neemt de kleuren, randen, vormen en het lettertype over van een thema dat cssthema
-publiceert (bv. https://css.jbogaert.be/host/homepage.jbogaert.be.css of /alg-var-nord.css), zodat het dezelfde stijl
+publiceert (bv. https://css.example.com/host/homepage.example.com.css of /alg-var-nord.css), zodat het dezelfde stijl
 heeft als de andere apps.
 
 Alleen de tokens: de --alg-*-variabelen uit de :root-blokken. De regels zelf (formulieren, tabellen, frameworks) laadt

@@ -191,7 +191,7 @@ def _pve_with_snapshots(now):
 
 async def test_forgotten_snapshots_and_delete(authed, monkeypatch):
     g = await _group(authed)
-    sid = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    sid = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "geheim"}, name="PVE")
     http = HttpClients(httpx.MockTransport(_pve_with_snapshots(time.time())))
     agen, db = await _db()
@@ -238,15 +238,15 @@ async def test_domains_rdap_manual_date_and_alerts(authed):
         if name == "voorbeeld.com":
             return httpx.Response(200, json={**json.loads(json.dumps(RDAP_COM).replace("EXP", soon + "T00:00:00Z")),
                                              "nameservers": ns["list"]})
-        if name == "jbogaert.be":
-            return httpx.Response(200, json={"ldhName": "jbogaert.be", "events": [], "nameservers": []})
+        if name == "example.com":
+            return httpx.Response(200, json={"ldhName": "example.com", "events": [], "nameservers": []})
         return httpx.Response(404)
 
     http = HttpClients(httpx.MockTransport(handler))
-    assert dom.clean("https://JBOGAERT.be/x") == "jbogaert.be" and dom.clean("geen domein") is None
+    assert dom.clean("https://EXAMPLE.com/x") == "example.com" and dom.clean("geen domein") is None
     r = await authed.put("/api/health/settings", json={"cpu_warn": 85, "disk_warn": 55, "snapshot_days": 14,
                                                        "domains": [{"name": "voorbeeld.com"},
-                                                                   {"name": "jbogaert.be", "expires": far},
+                                                                   {"name": "example.com", "expires": far},
                                                                    {"name": "bestaat-niet.org"}]})
     assert r.status_code == 200, r.text
     cfg = r.json()

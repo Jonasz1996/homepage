@@ -53,8 +53,8 @@ def test_tijdzone_uit_de_instelling(monkeypatch):
 
 async def test_toestand_van_een_verwijderde_tegel_gaat_mee(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "", "https://tunnel.jbogaert.be", name="Tunnel")
-    other = await _svc(authed, g, "", "https://gw.jbogaert.be", name="GW")
+    sid = await _svc(authed, g, "", "https://tunnel.example.com", name="Tunnel")
+    other = await _svc(authed, g, "", "https://gw.example.com", name="GW")
     agen, db = await _db()
     db.add(AppState(key=f"net_tunnel:{sid}", value={"items": [{"name": "thuis", "status": "down"}],
                                                     "reported": ["thuis"]}))

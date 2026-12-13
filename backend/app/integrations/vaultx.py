@@ -55,7 +55,7 @@ class VaultX(Integration):
     label = "VaultX"
     config_help: ClassVar[dict[str, str]] = {
         "url": "http://<IP van VaultX> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)",
-        "link": "optioneel: adres waarmee je VaultX in de browser opent (bv. https://vaultx.jbogaert.be); "
+        "link": "optioneel: adres waarmee je VaultX in de browser opent (bv. https://vaultx.example.com); "
                 "standaard het adres van de API",
         "insecure": "true bij https met het zelfondertekende certificaat van VaultX",
     }

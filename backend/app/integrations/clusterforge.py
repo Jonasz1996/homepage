@@ -123,7 +123,7 @@ class ClusterForge(Integration):
         "node": "optioneel: id of hostname van één node (zet de beheerde sync zelf)",
         "app": "optioneel: één app uit ClusterForge (slug, bv. plex; zet de app-sync zelf)",
         "sync": "op een API van soort ClusterForge: false om geen app-tegels te laten beheren (standaard aan)",
-        "link": "optioneel: adres waarmee je ClusterForge in de browser opent (bv. https://clusterforge.jbogaert.be); "
+        "link": "optioneel: adres waarmee je ClusterForge in de browser opent (bv. https://clusterforge.example.com); "
                 "standaard het adres van de API",
         "insecure": "true bij https met een zelfondertekend certificaat",
     }

@@ -19,7 +19,7 @@ async def _group(authed):
 async def test_kopie_met_zelfde_check_zonder_push(authed):
     group = await _group(authed)
     sid = (await authed.post("/api/services", json={
-        "group_id": group, "name": "Jellyfin", "url": "https://jelly.jbogaert.be", "icon": "jellyfin",
+        "group_id": group, "name": "Jellyfin", "url": "https://jelly.example.com", "icon": "jellyfin",
         "description": "films", "check": {"type": "http", "interval": 120, "keyword": "Jellyfin"},
     })).json()["id"]
     assert (await authed.post(f"/api/services/{sid}/push")).status_code in (200, 201)
@@ -28,7 +28,7 @@ async def test_kopie_met_zelfde_check_zonder_push(authed):
     body = r.json()
     assert body["name"] == "Jellyfin (kopie)" and body["id"] != sid
     copy = (await authed.get(f"/api/services/{body['id']}")).json()
-    assert copy["url"] == "https://jelly.jbogaert.be" and copy["icon"] == "jellyfin"
+    assert copy["url"] == "https://jelly.example.com" and copy["icon"] == "jellyfin"
     assert copy["check"]["keyword"] == "Jellyfin" and copy["check"]["interval"] == 120
     db = await _db()
     mons = (await db.execute(select(PushMonitor.service_id))).scalars().all()
@@ -41,7 +41,7 @@ async def test_kopie_met_zelfde_check_zonder_push(authed):
 async def test_kopie_is_niet_van_clusterforge(authed):
     group = await _group(authed)
     r = await authed.post("/api/services", json={
-        "group_id": group, "name": "x" * 80, "url": "https://x.jbogaert.be",
+        "group_id": group, "name": "x" * 80, "url": "https://x.example.com",
         "config": {"managed_by": "clusterforge", "cf_key": "app:1", "cf_api": 3, "app": "jellyfin", "kleur": "rood"}})
     assert r.status_code == 201, r.text
     r = await authed.post(f"/api/services/{r.json()['id']}/duplicate")

@@ -1,5 +1,5 @@
 """VaultX: tegel, mini dashboard en check, tegen een nagebootste lees-API met de velden zoals VaultX ze geeft
-(backend/app/services/stats.py en api/v1/stats.py, health.py in Jonasz1996/vaultx)."""
+(backend/app/services/stats.py en api/v1/stats.py, health.py in acme/vaultx)."""
 
 import httpx
 import pytest
@@ -14,7 +14,7 @@ from .test_meldingen_onderhoud import _db
 
 KEY = "vxk_abcdefghijklmnopqrstuvwxyz012345"
 USER_KEY = "vxk_gewonegebruiker0000000000000000"
-BASE = "http://192.168.0.50"
+BASE = "http://192.168.40.50"
 
 
 def _stats(scope="instance"):
@@ -54,7 +54,7 @@ class FakeVaultX:
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         self.requests.append(req)
-        assert req.method == "GET" and req.url.host == "192.168.0.50"
+        assert req.method == "GET" and req.url.host == "192.168.40.50"
         if req.url.path == "/health/ready":
             if not self.db_up:
                 return httpx.Response(503, json={"status": "unavailable", "database": "down"})
@@ -89,7 +89,7 @@ async def _api(authed, key=KEY, config=None) -> int:
 
 
 async def _tile(authed, g, api, name="VaultX") -> int:
-    sid = await _svc(authed, g, "link", "https://vaultx.jbogaert.be", name=name)
+    sid = await _svc(authed, g, "link", "https://vaultx.example.com", name=name)
     assert (await authed.post(f"/api/apis/{api}/tiles", json={"service_ids": [sid]})).json()["changed"] == 1
     return sid
 
@@ -101,7 +101,7 @@ def _fields(w):
 async def test_tile_and_mini_dashboard(authed, vx):
     fake, _ = vx
     g = await _group(authed)
-    sid = await _tile(authed, g, await _api(authed, config={"link": "https://vaultx.jbogaert.be"}))
+    sid = await _tile(authed, g, await _api(authed, config={"link": "https://vaultx.example.com"}))
 
     f = _fields((await authed.get("/api/widgets")).json()[str(sid)])
     assert f["kluisitems"]["value"] == 412
@@ -116,7 +116,7 @@ async def test_tile_and_mini_dashboard(authed, vx):
 
     d = (await authed.get(f"/api/services/{sid}/integration")).json()
     secs = {s["title"]: s for s in d["sections"]}
-    assert secs["overzicht"]["href"] == "https://vaultx.jbogaert.be"
+    assert secs["overzicht"]["href"] == "https://vaultx.example.com"
     ov = {i["label"]: i for i in secs["overzicht"]["items"]}
     assert ov["versie"]["value"] == "0.7.0" and ov["cijfers van"]["value"] == "heel VaultX (beheerder)"
     kluis = {i["label"]: i for i in secs["kluis"]["items"]}

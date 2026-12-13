@@ -472,7 +472,7 @@
       <form onsubmit={saveSso}>
         <label class="chk"><input type="checkbox" bind:checked={sso.enabled} /> inloggen via Authentik toestaan</label>
         <label class="lbl" for="oi-iss">Issuer (OpenID Configuration Issuer van de provider)</label>
-        <input id="oi-iss" bind:value={sso.issuer} placeholder="https://auth.jbogaert.be/application/o/homepage/" />
+        <input id="oi-iss" bind:value={sso.issuer} placeholder="https://auth.example.com/application/o/homepage/" />
         <div class="two">
           <div>
             <label class="lbl" for="oi-id">Client ID</label>

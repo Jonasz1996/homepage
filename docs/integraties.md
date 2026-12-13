@@ -41,7 +41,7 @@ Meer uitleg per integratie staat in de [README](../README.md#integraties).
 
 Instellingen:
 
-- `url`: https://pve50.jbogaert.be (of https://192.168.0.50:8006)
+- `url`: https://pve50.example.com (of https://192.168.40.50:8006)
 - `node`: optioneel: alleen deze node tonen
 - `insecure`: true bij een zelfondertekend certificaat
 
@@ -59,7 +59,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: https://pbs.jbogaert.be (of https://192.168.0.60:8007)
+- `url`: https://pbs.example.com (of https://192.168.40.60:8007)
 - `datastore`: optioneel: alleen deze datastore
 - `insecure`: true bij een zelfondertekend certificaat
 
@@ -75,7 +75,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: https://adguard.jbogaert.be
+- `url`: https://adguard.example.com
 
 Sleutels:
 
@@ -89,7 +89,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: http://192.168.0.245:81 (de beheerpoort van NPM)
+- `url`: http://192.168.40.245:81 (de beheerpoort van NPM)
 - `npm_names`: optioneel: andere namen van NPM zoals cloudflared ze gebruikt (bv. npm, nginx-proxy-manager)
 - `npm_ipv6`: optioneel: publieke IPv6-adressen van NPM (voor AAAA-records)
 
@@ -107,7 +107,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: https://portainer.jbogaert.be
+- `url`: https://portainer.example.com
 - `env`: optioneel: id van één omgeving (endpoint), anders alle
 - `insecure`: true bij een zelfondertekend certificaat
 - `logs`: true om de containerlogs in de logviewer op te halen (standaard uit: ze nemen veel schijf in)
@@ -123,7 +123,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: https://192.168.0.1 (of https://opnsense.jbogaert.be)
+- `url`: https://192.168.40.1 (of https://opnsense.example.com)
 - `gateway`: optioneel: naam van de WAN-gateway voor op de tegel (anders de eerste)
 - `insecure`: true bij een zelfondertekend certificaat
 
@@ -141,7 +141,7 @@ Instellingen:
 
 - `account`: account-id (32 tekens, rechts op de overzichtspagina van je domein in Cloudflare)
 - `tunnel`: optioneel: naam van één tunnel, anders alle
-- `zones`: optioneel: alleen deze zones voor Netwerk › publiek (bv. jbogaert.be), anders alle
+- `zones`: optioneel: alleen deze zones voor Netwerk › publiek (bv. example.com), anders alle
 
 Sleutels:
 
@@ -155,7 +155,7 @@ Sleutels:
 
 Instellingen:
 
-- `zone`: je domein, bv. jbogaert.be
+- `zone`: je domein, bv. example.com
 - `account`: optioneel: account-id (32 tekens), alleen nodig als je namen via een Cloudflare Tunnel lopen
 
 Sleutels:
@@ -169,7 +169,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: http://192.168.0.30:8123
+- `url`: http://192.168.40.30:8123
 - `nodes`: {"pve50": {"power": "sensor.pve50_power", "energy": "sensor.pve50_energy"}, ...}; energy is optioneel
 - `price`: prijs per kWh in euro, bv. 0.30
 - `insecure`: true bij een zelfondertekend certificaat
@@ -185,7 +185,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: https://zabbix.jbogaert.be (de webinterface, zonder /api_jsonrpc.php)
+- `url`: https://zabbix.example.com (de webinterface, zonder /api_jsonrpc.php)
 
 Sleutels:
 
@@ -204,7 +204,7 @@ Instellingen:
 - `node`: optioneel: id of hostname van één node (zet de beheerde sync zelf)
 - `app`: optioneel: één app uit ClusterForge (slug, bv. plex; zet de app-sync zelf)
 - `sync`: op een API van soort ClusterForge: false om geen app-tegels te laten beheren (standaard aan)
-- `link`: optioneel: adres waarmee je ClusterForge in de browser opent (bv. https://clusterforge.jbogaert.be); standaard het adres van de API
+- `link`: optioneel: adres waarmee je ClusterForge in de browser opent (bv. https://clusterforge.example.com); standaard het adres van de API
 - `insecure`: true bij https met een zelfondertekend certificaat
 
 Sleutels:
@@ -219,7 +219,7 @@ Sleutels:
 Instellingen:
 
 - `url`: http://<IP van VaultX> (rechtstreeks op IP: poort 80 op de Debian-container, 8080 met Docker; zonder /api)
-- `link`: optioneel: adres waarmee je VaultX in de browser opent (bv. https://vaultx.jbogaert.be); standaard het adres van de API
+- `link`: optioneel: adres waarmee je VaultX in de browser opent (bv. https://vaultx.example.com); standaard het adres van de API
 - `insecure`: true bij https met het zelfondertekende certificaat van VaultX
 
 Sleutels:
@@ -234,7 +234,7 @@ Sleutels:
 Instellingen:
 
 - `url`: https://api.github.com (of https://github.com/<eigenaar>; GitHub Enterprise: https://<server>/api/v3)
-- `repos`: repo's als eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, Jonasz1996/vaultx)
+- `repos`: repo's als eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, acme/vaultx)
 - `owner`: optioneel, zonder repos: de laatst bijgewerkte repo's van deze gebruiker of organisatie (hoogstens 20)
 - `workflow`: optioneel: alleen deze workflow telt als uitrol (bv. deploy.yml); standaard de deployments van GitHub, anders de laatste Actions-run op de standaardbranch
 - `refresh`: om de hoeveel minuten GitHub opnieuw vragen (standaard 10)
@@ -247,11 +247,11 @@ Sleutels:
 
 ## ics
 
-**Agenda (ICS).** Agenda uit een ICS-feed (iCalendar), zoals de agenda van agenda.jbogaert.be, Nextcloud of Google Agenda.
+**Agenda (ICS).** Agenda uit een ICS-feed (iCalendar), zoals de agenda van agenda.example.com, Nextcloud of Google Agenda.
 
 Instellingen:
 
-- `url`: https://agenda.jbogaert.be/ics (ook webcal:// of met ?token=... in de url)
+- `url`: https://agenda.example.com/ics (ook webcal:// of met ?token=... in de url)
 - `days`: hoeveel dagen vooruit (standaard 14)
 - `refresh`: om de hoeveel minuten de feed opnieuw ophalen (standaard 15)
 - `tz`: tijdzone voor afspraken zonder tijdzone (standaard Europe/Brussels)
@@ -272,7 +272,7 @@ Sleutels:
 
 Instellingen:
 
-- `url`: http://192.168.0.50:9091
+- `url`: http://192.168.40.50:9091
 - `rpc_path`: /transmission/rpc (alleen als je het veranderde)
 
 Sleutels:
@@ -289,7 +289,7 @@ nodig heeft: [Authentik](authentik.md#welke-rechten-het-token-nodig-heeft).
 
 Instellingen:
 
-- `url`: https://auth.jbogaert.be (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)
+- `url`: https://auth.example.com (het adres van Authentik, zonder /api; of rechtstreeks http://<IP>:9000)
 - `insecure`: true bij https met een zelfondertekend certificaat (bv. https://<IP>:9443)
 - `failed_err`: rood vanaf zoveel mislukte logins in 24 uur (standaard 25; een mogelijke aanval)
 - `token_identifier`: de Identifier van het API-token in Authentik (voor Tokenverval; leeg = het enige API-token dat dit account ziet)

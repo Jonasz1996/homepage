@@ -30,7 +30,7 @@ class Proxmox(Integration):
     name = "proxmox"
     label = "Proxmox VE"
     config_help: ClassVar[dict[str, str]] = {
-        "url": "https://pve50.jbogaert.be (of https://192.168.0.50:8006)",
+        "url": "https://pve50.example.com (of https://192.168.40.50:8006)",
         "node": "optioneel: alleen deze node tonen",
         "insecure": "true bij een zelfondertekend certificaat",
     }

@@ -23,11 +23,11 @@ from .conftest import H, PASSWORD, SETUP_TOKEN, TEST_DB
 from .test_buitenaf import CF, _db, _stale
 from .test_ssh import sshd  # noqa: F401  (fixture)
 
-LAN = "192.168.0.50"
+LAN = "192.168.40.50"
 WAN = "81.82.83.84"
 
 
-def _client(ip: str, host: str = "192.168.10.156", headers: dict | None = None) -> AsyncClient:
+def _client(ip: str, host: str = "192.168.50.156", headers: dict | None = None) -> AsyncClient:
     """Een browser zonder cookie, op een eigen IP en een eigen adres."""
     return AsyncClient(transport=ASGITransport(app=app, client=(ip, 1234)), base_url=f"http://{host}",
                        headers=H if headers is None else headers)
@@ -122,35 +122,35 @@ async def test_niet_vanaf_de_container_zelf(authed):
 async def test_alleen_een_bekend_adres(authed):
     """Een naam werkt pas zonder login als er al eens iemand met een echte login op binnenkwam (DNS-rebinding)."""
     await _mode(authed, "overal")
-    for host in ("192.168.10.156", "192.168.10.156:8080", "[fd00::5]:80", "localhost:5173"):
+    for host in ("192.168.50.156", "192.168.50.156:8080", "[fd00::5]:80", "localhost:5173"):
         async with _client(LAN, host=host) as c:
             assert (await c.get("/api/layout")).status_code == 200, host
-    async with _client(LAN, host="homepage.jbogaert.be") as c:
+    async with _client(LAN, host="homepage.example.com") as c:
         assert (await c.get("/api/layout")).status_code == 401
         why = (await c.get("/api/auth/state")).json()
         assert why["mfa_ok"] is False
     # Met login op die naam: daarna onthouden.
-    r = await authed.get("/api/layout", headers={"Host": "Homepage.Jbogaert.BE."})
+    r = await authed.get("/api/layout", headers={"Host": "Homepage.Example.COM."})
     assert r.status_code == 200
     # "test": de naam van de testclient, die zich met login aanmeldde.
-    assert (await _state(zonderlogin.NAMES_KEY))["names"] == ["test", "homepage.jbogaert.be"]
-    async with _client(LAN, host="homepage.jbogaert.be") as c:
+    assert (await _state(zonderlogin.NAMES_KEY))["names"] == ["test", "homepage.example.com"]
+    async with _client(LAN, host="homepage.example.com") as c:
         assert (await c.get("/api/layout")).status_code == 200
     async with _client(LAN, host="evil.example") as c:
         assert (await c.get("/api/layout")).status_code == 401
     a = (await authed.get("/api/outside")).json()["aanmelden"]
-    assert a["names"] == ["test", "homepage.jbogaert.be"]
+    assert a["names"] == ["test", "homepage.example.com"]
     assert a["nu"] is False and "dashboard zelf" in a["why"]
 
 
 async def test_hoogstens_twintig_namen(authed):
     for i in range(25):
-        assert (await authed.get("/api/layout", headers={"Host": f"n{i}.jbogaert.be"})).status_code == 200
+        assert (await authed.get("/api/layout", headers={"Host": f"n{i}.example.com"})).status_code == 200
     # Geen naam: rare tekens, of een IP.
     for host in ("a_b.example", "10.0.0.1", "localhost"):
         await authed.get("/api/layout", headers={"Host": host})
     names = (await _state(zonderlogin.NAMES_KEY))["names"]
-    assert names == [f"n{i}.jbogaert.be" for i in range(5, 25)]
+    assert names == [f"n{i}.example.com" for i in range(5, 25)]
 
 
 async def test_alleen_voor_de_frontend(authed):
@@ -270,7 +270,7 @@ async def test_authentik_van_buitenaf_alleen_met_login(authed):
         assert (await c.put("/api/auth/oidc/settings", json=body)).status_code == 200
     agen, db = await _db()
     st = await db.get(AppState, "oidc")
-    st.value = {**st.value, "enabled": True, "issuer": "https://auth.jbogaert.be/", "client_id": "homepage"}
+    st.value = {**st.value, "enabled": True, "issuer": "https://auth.example.com/", "client_id": "homepage"}
     await db.commit()
     await agen.aclose()
     async with _client(LAN) as c:
@@ -311,7 +311,7 @@ async def test_echte_login_naast_zonder_login(authed):
 
 # --- het dashboard zelf ------------------------------------------------------------------------------------
 
-SELF_LAN = "192.168.10.156"  # het eigen adres van de container: nginx geeft dat door als client (ook via NPM)
+SELF_LAN = "192.168.50.156"  # het eigen adres van de container: nginx geeft dat door als client (ook via NPM)
 
 
 async def _tile(c, check: dict):
@@ -339,7 +339,7 @@ async def test_check_doet_zich_niet_voor_als_browser(authed):
     stored = {**ATTACK, "headers": {"X-Requested-With": "homepage", "Sec-Fetch-Site": "same-origin", "Accept": "x"}}
     assert checks._request_parts(stored)[4] == {"User-Agent": "homepage-monitor/1.0", "Accept": "x",
                                                  "Content-Type": "application/json"}
-    async with AsyncClient(transport=ASGITransport(app=app, client=("192.168.10.200", 40000))) as worker:
+    async with AsyncClient(transport=ASGITransport(app=app, client=("192.168.50.200", 40000))) as worker:
         out = await checks.check_http(checks.target_for(stored, None), stored, worker)
     assert out.status_code in (401, 403) and not out.ok  # zonder de header: niet aangemeld (of CSRF)
     assert (await authed.get("/api/ssh/keys")).json() == []
@@ -359,7 +359,7 @@ async def test_eigen_adres_is_geen_bezoeker(authed, monkeypatch):
 
 async def test_api_stuurt_geen_browserheaders(authed):
     await _mode(authed, "overal")
-    base = {"name": "x", "kind": "rest", "url": "http://192.168.10.156"}
+    base = {"name": "x", "kind": "rest", "url": "http://192.168.50.156"}
     for config in ({"headers": {"X-Requested-With": "homepage"}}, {"auth": {"type": "header", "name": "Sec-Fetch-Site"}}):
         r = await authed.post("/api/apis", json={**base, "config": config})
         assert r.status_code == 422 and "herkent het dashboard je browser" in r.text, r.text
@@ -377,7 +377,7 @@ async def test_api_stuurt_geen_browserheaders(authed):
     def handler(req: httpx.Request) -> httpx.Response:
         sent.append(dict(req.headers))
         return httpx.Response(200, json={})
-    integ = RestApi("http://192.168.10.156", {"headers": {"X-Requested-With": "homepage", "Accept": "a"},
+    integ = RestApi("http://192.168.50.156", {"headers": {"X-Requested-With": "homepage", "Accept": "a"},
                                            "auth": {"type": "header", "name": "Sec-Fetch-Site"}},
                  {"token": "same-origin"}, httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     await callmod.run(integ, {"method": "GET", "path": "/x", "headers": {"sec-fetch-mode": "cors"}})
@@ -397,7 +397,7 @@ async def test_van_buitenaf_met_echte_login_nog_2fa(authed):
     if st is None:
         st = AppState(key="oidc", value={})
         db.add(st)
-    st.value = {**(st.value or {}), "enabled": True, "issuer": "https://auth.jbogaert.be/", "client_id": "homepage"}
+    st.value = {**(st.value or {}), "enabled": True, "issuer": "https://auth.example.com/", "client_id": "homepage"}
     body = "PrivateKey = geheim\n"
     v = ConfigVersion(item="file:1:/etc/wireguard/wg0.conf", name="wg0.conf", kind="file", sha="f", size=len(body),
                       content=encrypt(body))
@@ -488,7 +488,7 @@ async def test_wachtwoord_raden(authed):
     for i in range(limit - 5):  # andere IP's thuis: samen tot de limiet per gebruikersnaam
         async with _client(f"192.168.0.{60 + i}") as c:
             assert (await c.post("/api/auth/password", json=wrong)).status_code == 401
-    async with _client("192.168.0.200") as c:
+    async with _client("192.168.40.200") as c:
         r = await c.post("/api/auth/password", json={"current": PASSWORD, "new": "een-nieuw-lang-wachtwoord"})
         assert r.status_code == 429, r.text
     # Met een echte login gaat het nog.
@@ -504,12 +504,12 @@ async def test_namen_overschrijven_de_stand_niet(authed):
     await authed.put("/api/outside/aanmelden", json={"mode": "uit"})
 
     class C:
-        headers = {"host": "nieuw.jbogaert.be"}
+        headers = {"host": "nieuw.example.com"}
     assert await zonderlogin.learn(C(), db, cfg)
     await db.commit()
     await agen.aclose()
     assert (await _state(zonderlogin.KEY)) == {"mode": "uit"}
-    assert "nieuw.jbogaert.be" in (await _state(zonderlogin.NAMES_KEY))["names"]
+    assert "nieuw.example.com" in (await _state(zonderlogin.NAMES_KEY))["names"]
 
 
 # --- WebSockets --------------------------------------------------------------------------------------------
@@ -517,7 +517,7 @@ async def test_namen_overschrijven_de_stand_niet(authed):
 class WS:
     """Een websocket zonder cookie, op een eigen IP en adres."""
 
-    def __init__(self, path: str, ip: str = LAN, host: str = "192.168.10.156", origin: str | None = None):
+    def __init__(self, path: str, ip: str = LAN, host: str = "192.168.50.156", origin: str | None = None):
         self.to_app: asyncio.Queue = asyncio.Queue()
         self.from_app: asyncio.Queue = asyncio.Queue()
         headers = [(b"host", host.encode()), (b"origin", (origin or f"http://{host}").encode())]

@@ -81,7 +81,7 @@
     active = uid
   }
 
-  // Snel verbinden zoals in PuTTY/RDM: "root@192.168.0.50:2222", "pve50" of een naam uit de lijst.
+  // Snel verbinden zoals in PuTTY/RDM: "root@192.168.40.50:2222", "pve50" of een naam uit de lijst.
   async function quickConnect(e) {
     e.preventDefault()
     const q = quick.trim()
@@ -187,7 +187,7 @@
   <div class="cols">
     <aside>
       <form class="qc" onsubmit={quickConnect}>
-        <input bind:value={quick} placeholder="snel: root@192.168.0.50" aria-label="Snel verbinden" />
+        <input bind:value={quick} placeholder="snel: root@192.168.40.50" aria-label="Snel verbinden" />
       </form>
       <input class="flt" bind:value={filter} placeholder="zoeken…" aria-label="Hosts zoeken" />
       <div class="ah">

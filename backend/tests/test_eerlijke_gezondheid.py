@@ -58,29 +58,29 @@ class _TwoClients(HttpClients):
 
 async def test_zelfondertekend_op_prive_ip_is_gezond_met_label():
     http = _TwoClients(SSL_SELF)
-    out = await run_check({"type": "http"}, "https://192.168.0.50:8006", http)
+    out = await run_check({"type": "http"}, "https://192.168.40.50:8006", http)
     assert out.ok and out.note == SELF_SIGNED
     # Op een naam hoort een echt certificaat: blijft down.
-    out = await run_check({"type": "http"}, "https://pve.jbogaert.be", http)
+    out = await run_check({"type": "http"}, "https://pve.example.com", http)
     assert not out.ok and out.error.startswith("Certificaat niet vertrouwd") and out.note is None
     # Een publiek IP: ook down.
     assert not (await run_check({"type": "http"}, "https://8.8.8.8", http)).ok
     # Zelf insecure gezet: gewoon gezond, zonder label.
-    out = await run_check({"type": "http", "insecure": True}, "https://192.168.0.50:8006", http)
+    out = await run_check({"type": "http", "insecure": True}, "https://192.168.40.50:8006", http)
     assert out.ok and out.note is None
     await http.aclose()
     # Verlopen blijft down, ook op een privé-IP.
     http = _TwoClients(SSL_EXPIRED)
-    out = await run_check({"type": "http"}, "https://192.168.0.50:8006", http)
+    out = await run_check({"type": "http"}, "https://192.168.40.50:8006", http)
     assert not out.ok and out.note is None
     await http.aclose()
-    assert not self_signed_ok("http://192.168.0.50", "Certificaat niet vertrouwd (x)")
+    assert not self_signed_ok("http://192.168.40.50", "Certificaat niet vertrouwd (x)")
 
 
 async def test_label_op_de_tegel(authed):
     agen, db, _ = await _setup()
     group = (await db.execute(select(Group))).scalars().first()
-    svc = Service(group_id=group.id, name="pve50", type="link", url="https://192.168.0.50:8006", check={"type": "http"})
+    svc = Service(group_id=group.id, name="pve50", type="link", url="https://192.168.40.50:8006", check={"type": "http"})
     db.add(svc)
     await db.flush()
     await record(db, svc, Outcome(True, 4.0, 200, note=SELF_SIGNED))
@@ -99,7 +99,7 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
     http = HttpClients(httpx.MockTransport(fake))
     await clusterforge.run_sync(db, http)
     await db.commit()
-    alive = {"https://homepage.jbogaert.be"}
+    alive = {"https://homepage.example.com"}
 
     async def probe(url):
         return url in alive
@@ -122,7 +122,7 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
     assert (await db.get(Group, home.group_id)).name == clusterforge.ARCHIVE
 
     # Stond al in het archief en leeft weer (H20): terug naar zijn groep, check weer aan, bron kwijt.
-    alive.add("https://homepage.jbogaert.be")
+    alive.add("https://homepage.example.com")
     await clusterforge.apply(db, conn, layout(("Media", tile("plex@plex1", "plex", "Plex"))), [], probe=probe)
     await db.commit()
     home = (await _services(db))["Homepage"]
@@ -132,7 +132,7 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
     # Terug in ClusterForge: het label gaat weg.
     await clusterforge.apply(db, conn, layout(
         ("Media", tile("plex@plex1", "plex", "Plex")),
-        ("Infrastructuur", tile("homepage@hp", "homepage", "Homepage", "homepage.png", "https://homepage.jbogaert.be"))),
+        ("Infrastructuur", tile("homepage@hp", "homepage", "Homepage", "homepage.png", "https://homepage.example.com"))),
         [], probe=probe)
     await db.commit()
     assert "cf_kwijt" not in (await _services(db))["Homepage"].config
@@ -140,10 +140,10 @@ async def test_weg_in_clusterforge_maar_leeft_is_bron_kwijt(client):
 
 
 async def test_probe_naam_die_npm_niet_kent_is_weg():
-    table = Table({"hosts": {"plex.jbogaert.be": {"why": "test"}}})
+    table = Table({"hosts": {"plex.example.com": {"why": "test"}}})
     http = HttpClients(httpx.MockTransport(lambda r: httpx.Response(200, text="Congratulations")))
     probe = clusterforge.make_probe(http, table)
     # NPM's standaardpagina antwoordt altijd 200: een naam die NPM niet kent telt toch als weg.
-    assert not await probe("https://oud.jbogaert.be")
-    assert await probe("http://192.168.0.27:8096")
+    assert not await probe("https://oud.example.com")
+    assert await probe("http://192.168.40.27:8096")
     await http.aclose()

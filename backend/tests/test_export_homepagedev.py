@@ -23,7 +23,7 @@ def test_omzetten():
     media = _P("Media", [_G("Films", [
         _S("Plex", "https://plex.example", "plex.svg", "films", {"type": "http"}),
         _S("NAS", "https://nas.example:5001", "mdi-nas", check={"type": "ping"}),
-        _S("Router", None, check={"type": "ping", "target": "192.168.0.1"}),
+        _S("Router", None, check={"type": "ping", "target": "192.168.40.1"}),
         _S("API", "https://api.example", check={"type": "http", "target": "https://api.example/health"}),
         _S("Kaal")])])
     [g] = homepage_dev([media])
@@ -31,7 +31,7 @@ def test_omzetten():
         {"Plex": {"href": "https://plex.example", "description": "films", "icon": "plex.svg",
                   "siteMonitor": "https://plex.example"}},
         {"NAS": {"href": "https://nas.example:5001", "icon": "mdi-nas", "ping": "nas.example"}},
-        {"Router": {"ping": "192.168.0.1"}},
+        {"Router": {"ping": "192.168.40.1"}},
         {"API": {"href": "https://api.example", "siteMonitor": "https://api.example/health"}},
         {"Kaal": {}}]}
     two = homepage_dev([media, _P("Net", [_G("Routers", [])])])

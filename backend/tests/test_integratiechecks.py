@@ -32,7 +32,7 @@ class FakePortainer:
             await asyncio.sleep(self.delay)
         if self.down:
             raise httpx.ConnectError("[Errno 111] Connection refused")
-        assert req.url.host == "portainer.jbogaert.be"
+        assert req.url.host == "portainer.example.com"
         assert req.headers["x-api-key"] == PKEY
         p = req.url.path
         if p == "/api/endpoints":
@@ -63,7 +63,7 @@ def pt():
 
 async def _portainer_tile(authed) -> tuple[int, int]:
     g = await _group(authed)
-    pid = await _svc(authed, g, "portainer", "https://portainer.jbogaert.be", secrets={"key": PKEY}, name="Portainer")
+    pid = await _svc(authed, g, "portainer", "https://portainer.example.com", secrets={"key": PKEY}, name="Portainer")
     return g, pid
 
 
@@ -97,7 +97,7 @@ async def test_container_states(authed, pt):
     assert [r.url.path for r in pt.requests[1:]] == ["/api/endpoints", "/api/endpoints/2/docker/containers/json"]
 
     # Geen of geen Portainer-tegel meer.
-    other = await _svc(authed, g, "link", "https://x.jbogaert.be", name="X")
+    other = await _svc(authed, g, "link", "https://x.example.com", name="X")
     for bad in (999, other, None, "abc"):
         out = await ic.check_container(db, _c(bad, "sonarr"), http)
         assert not out.ok and out.error == "Portainer-tegel bestaat niet meer", bad
@@ -189,7 +189,7 @@ class FakeApi:
         if p == "/fout500":
             return httpx.Response(500, text="Internal Server Error")
         if p == "/redirect":
-            return httpx.Response(302, headers={"location": f"https://auth.jbogaert.be/login?rd=/x&apikey={TOKEN}"})
+            return httpx.Response(302, headers={"location": f"https://auth.example.com/login?rd=/x&apikey={TOKEN}"})
         if p == "/traag":
             await asyncio.sleep(3)
             return httpx.Response(200, json={})
@@ -202,8 +202,8 @@ class FakeApi:
 
 async def _api_tile(authed, auth: dict, secrets: dict) -> tuple[int, int]:
     g = await _group(authed)
-    tile = await _svc(authed, g, "link", "https://radarr.jbogaert.be", name="Radarr")
-    r = await authed.post("/api/apis", json={"name": "Radarr", "url": "https://radarr.jbogaert.be",
+    tile = await _svc(authed, g, "link", "https://radarr.example.com", name="Radarr")
+    r = await authed.post("/api/apis", json={"name": "Radarr", "url": "https://radarr.example.com",
                                              "config": {"auth": auth}, "secrets": secrets})
     assert r.status_code == 201, r.text
     api = r.json()["id"]
@@ -252,7 +252,7 @@ async def test_api_check_with_bearer_and_json(authed):
     for path in ("/fout401", "/fout500", "/redirect"):
         out = await run(path=path)
         assert not out.ok and TOKEN not in out.error, out.error
-    assert (await run(path="/redirect")).error.startswith("Doorgestuurd (HTTP 302) naar https://auth.jbogaert.be/login")
+    assert (await run(path="/redirect")).error.startswith("Doorgestuurd (HTTP 302) naar https://auth.example.com/login")
     assert (await run(path="//evil.example/x")).error == "Ongeldig pad"  # blijft op de API zelf
     assert (await run(path="https://evil.example/x")).error.startswith("Een pad begint met /")
 
@@ -288,7 +288,7 @@ async def test_api_check_key_in_query_is_never_shown(authed):
 
 async def test_api_check_on_builtin_integration(authed):
     g = await _group(authed)
-    pve = await _svc(authed, g, "proxmox", "https://pve.jbogaert.be",
+    pve = await _svc(authed, g, "proxmox", "https://pve.example.com",
                      secrets={"username": "homepage@pve!dash", "password": "pve-geheim"}, name="pve")
     seen = []
 
@@ -315,7 +315,7 @@ async def test_api_check_on_builtin_integration(authed):
     assert not forbidden.ok and forbidden.status_code == 403 and "pve-geheim" not in forbidden.error
 
     # Een tegel zonder integratie of API.
-    link = await _svc(authed, g, "link", "https://x.jbogaert.be", name="X")
+    link = await _svc(authed, g, "link", "https://x.example.com", name="X")
     out = await ic.check_api(db, await db.get(Service, link), {"type": "api"}, http)
     assert not out.ok and out.error == ("Deze tegel heeft geen API of integratie: "
                                         "koppel er een via bewerken → Integratie en API")
@@ -331,7 +331,7 @@ async def test_containers_endpoint(authed, pt, monkeypatch):
                         {"name": "jellyfin", "env": 2, "state": "running"},
                         {"name": "radarr", "env": 2, "state": "exited"},
                         {"name": "sonarr", "env": 2, "state": "running"}]
-    other = await _svc(authed, g, "link", "https://x.jbogaert.be", name="X")
+    other = await _svc(authed, g, "link", "https://x.example.com", name="X")
     assert (await authed.get(f"/api/services/{other}/containers")).status_code == 400
     assert (await authed.get("/api/services/9999/containers")).status_code == 404
     ic.clear_cache()

@@ -64,7 +64,7 @@ async def test_proef_elk_soort(authed, monkeypatch):
     monkeypatch.setattr(monitoring, "PROEF_MAX", 1000)
     monkeypatch.setattr(monitoring, "_proef_calls", {})
     targets = {"http": "http://127.0.0.1:1/", "websocket": "ws://127.0.0.1:1/", "ping": "127.0.0.1",
-               "dns": "nas.jbogaert.be", "tcp": "127.0.0.1:1"}
+               "dns": "nas.example.com", "tcp": "127.0.0.1:1"}
     for kind in CHECK_TYPES:
         check = {"type": kind, "timeout": 2, "target": targets.get(kind, "127.0.0.1:1")}
         if kind == "dns":

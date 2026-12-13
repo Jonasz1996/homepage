@@ -24,7 +24,7 @@ FIELDS = ["name", "status", "rateDownload", "rateUpload", "leftUntilDone", "perc
 class Transmission(Integration):
     name = "transmission"
     label = "Transmission"
-    config_help: ClassVar[dict[str, str]] = {"url": "http://192.168.0.50:9091", "rpc_path": "/transmission/rpc (alleen als je het veranderde)"}
+    config_help: ClassVar[dict[str, str]] = {"url": "http://192.168.40.50:9091", "rpc_path": "/transmission/rpc (alleen als je het veranderde)"}
     secret_help: ClassVar[dict[str, str]] = {"username": "gebruiker (alleen met rpc-authentication-required)", "password": "wachtwoord"}
 
     def _path(self) -> str:

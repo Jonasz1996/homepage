@@ -98,7 +98,7 @@ def _opts(value) -> tuple[str, dict[str, str]]:
 
 def parse_net(key: str, value, kind: str) -> dict:
     """qemu: virtio=BC:24:11:..,bridge=vmbr0,tag=20 → model, mac, bridge, tag. lxc: name=eth0,bridge=vmbr0,
-    hwaddr=BC:..,ip=192.168.10.156/24,gw=...,tag=10 → mac, ip, gw, bridge, tag (ip=dhcp blijft "dhcp")."""
+    hwaddr=BC:..,ip=192.168.50.156/24,gw=...,tag=10 → mac, ip, gw, bridge, tag (ip=dhcp blijft "dhcp")."""
     _, o = _opts(value)
     out = {"if": key, "mac": None, "bridge": o.get("bridge"), "tag": int(o["tag"]) if o.get("tag", "").isdigit() else None,
            "ip": None, "gw": None, "model": None}
@@ -117,7 +117,7 @@ def parse_net(key: str, value, kind: str) -> dict:
 
 
 def parse_ipconfig(value) -> dict:
-    """cloud-init: ip=192.168.0.30/24,gw=192.168.0.1 → ip, gw (ip=dhcp → "dhcp"; ip6 telt niet)."""
+    """cloud-init: ip=192.168.40.30/24,gw=192.168.40.1 → ip, gw (ip=dhcp → "dhcp"; ip6 telt niet)."""
     _, o = _opts(value)
     return {"ip": o.get("ip") or None, "gw": o.get("gw") or None}
 

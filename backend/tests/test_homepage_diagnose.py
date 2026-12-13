@@ -65,7 +65,7 @@ def _omgeving(tmp: Path) -> dict:
     (conf / "secret.key").write_text(SECRET_KEY)
     (conf / "setup-token").write_text(SETUP + "\n")
     (conf / "versie").write_text("versie=v1.2.3\ncommit=abc123\nkanaal=stabiel\ndatum=2026-10-17T12:00:00+02:00\n")
-    (conf / "nginx").write_text("lan=dicht\nreden=\nnpm=192.168.0.245\n")
+    (conf / "nginx").write_text("lan=dicht\nreden=\nnpm=192.168.40.245\n")
     (conf / "homepage.env").write_text(
         f"# HOMEPAGE_OUD_PASSWORD=commentaar-geheim\n"
         f"HOMEPAGE_DATABASE_URL=postgresql+asyncpg://homepage:{DB_PW}@/homepage?host=/var/run/postgresql\n"

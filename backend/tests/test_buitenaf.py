@@ -144,10 +144,10 @@ def test_welke_routes_van_buitenaf_uit_staan():
 async def test_nieuwe_service_van_buitenaf_uit(authed):
     """Een nieuwe service maken of opruimen verandert NPM, Cloudflare en Proxmox: van buitenaf staat dat uit, ook de
     proef (die probeert een poort). Kijken gaat wel."""
-    new = {"name": "x", "ip": "192.168.0.27", "port": 80}
+    new = {"name": "x", "ip": "192.168.40.27", "port": 80}
     for path, body in (("/api/nieuweservice/proef", new), ("/api/nieuweservice/maken", {**new, "plan_hash": "0" * 16}),
-                       ("/api/nieuweservice/opruimen/proef", {"fqdn": "x.jbogaert.be"}),
-                       ("/api/nieuweservice/opruimen", {"fqdn": "x.jbogaert.be", "plan_hash": "0" * 16}),
+                       ("/api/nieuweservice/opruimen/proef", {"fqdn": "x.example.com"}),
+                       ("/api/nieuweservice/opruimen", {"fqdn": "x.example.com", "plan_hash": "0" * 16}),
                        ("/api/nieuweservice/runs/ns-x/ongedaan/proef", None),
                        ("/api/nieuweservice/runs/ns-x/ongedaan", {"plan_hash": "0" * 16})):
         r = await authed.post(path, json=body, headers=CF)
@@ -228,7 +228,7 @@ async def test_waar_komt_een_bezoek_vandaan(authed):
     db.add(AppState(key="public_ip", value={"ip": "94.224.1.7"}))
     await db.commit()
     w = lambda ip, h=None: outside.where(_Conn(ip, h), db)
-    assert (await w("192.168.0.20"))["outside"] is False
+    assert (await w("192.168.40.20"))["outside"] is False
     assert (await w("100.101.1.2"))["outside"] is False  # Tailscale
     assert (await w("81.82.83.84"))["outside"] is True
     assert (await w("94.224.1.7", {"x-homepage-via-cf": "1"}))["why"] == "je eigen publieke IP"
@@ -263,8 +263,8 @@ async def test_vervalste_cloudflare_header(authed, monkeypatch):
     assert r == {"outside": True, "via_cf": False, "ip": "94.224.1.7", "why": outside.FORGED_WHY}
     assert (await w("94.224.1.7", {**FORGED, "x-homepage-via-cf": "1"}))["why"] == outside.FORGED_WHY
     assert (await w("10.8.0.5", FORGED))["outside"] is True
-    assert (await w("192.168.0.20", FORGED))["outside"] is True
-    assert (await w("192.168.0.20", {"x-homepage-cf-forged": ""}))["outside"] is False
+    assert (await w("192.168.40.20", FORGED))["outside"] is True
+    assert (await w("192.168.40.20", {"x-homepage-cf-forged": ""}))["outside"] is False
 
     # Eén melding per uur in totaal, in het meldingencentrum en op de tijdlijn; meer adressen geven er geen extra.
     for ip in ("2a02:1810:1:2::5", "2a02:1810:1:3::5", "203.0.113.1", "::ffff:203.0.113.2"):
@@ -326,7 +326,7 @@ async def test_ipv4_in_ipv6_vorm(authed):
         "outside": False, "via_cf": True, "ip": "94.224.1.7", "why": "je eigen publieke IP"}
     assert (await w("::ffff:10.8.0.5"))["why"] == "thuisnetwerk 10.8.0.0/24"
     assert (await w("::ffff:81.82.83.84"))["why"] == "publiek IP"
-    assert (await w("::ffff:192.168.0.20"))["outside"] is False
+    assert (await w("::ffff:192.168.40.20"))["outside"] is False
     await agen.aclose()
 
 
@@ -346,7 +346,7 @@ async def test_vervalste_header_deelt_de_limieten(authed):
         assert (await client(f"203.0.113.{i}", FORGED).post("/api/auth/login", json=bad)).status_code == 401
     assert (await client("203.0.113.99", FORGED).post("/api/auth/login", json=bad)).status_code == 429
     # Zonder vervalste header telt elk IP apart; de eigenaar komt gewoon binnen.
-    owner = client("192.168.0.10")
+    owner = client("192.168.40.10")
     r = await owner.post("/api/auth/login", json={"username": "jonas", "password": "fout-wachtwoord"})
     assert r.status_code == 401
     r = await owner.post("/api/auth/login", json={"username": "jonas", "password": PASSWORD,
@@ -380,8 +380,8 @@ async def test_vervalste_cloudflare_header_via_de_api(authed):
     assert len(await _forged_notes(db)) == 1  # één keer per uur
     await agen.aclose()
     # healthz (zonder database) telt het ook als van buitenaf.
-    assert watchdog.is_outside(_Conn("192.168.0.20", FORGED)) is True
-    assert watchdog.is_outside(_Conn("192.168.0.20")) is False
+    assert watchdog.is_outside(_Conn("192.168.40.20", FORGED)) is True
+    assert watchdog.is_outside(_Conn("192.168.40.20")) is False
 
 
 async def test_terminal_websocket_van_buitenaf(authed, monkeypatch):
@@ -498,14 +498,14 @@ def test_regels_herschrijven():
             f'command="echo hi there",no-pty ssh-ed25519 {BLOB} met opties\n'
             f'from="10.0.0.1",no-pty ssh-ed25519 {BLOB}\n'
             "ssh-ed25519 AAAAandere jonas@pc\n")
-    new, n = ssh_pin.rewrite(text, BLOB, "192.168.10.156")
+    new, n = ssh_pin.rewrite(text, BLOB, "192.168.50.156")
     assert n == 3
     lines = new.splitlines()
     assert lines[0].startswith("# commentaar") and lines[4] == "ssh-ed25519 AAAAandere jonas@pc"
-    assert lines[1] == f'from="192.168.10.156" ssh-ed25519 {BLOB} homepage-homepage'
-    assert lines[2] == f'from="192.168.10.156",command="echo hi there",no-pty ssh-ed25519 {BLOB} met opties'
-    assert lines[3] == f'from="192.168.10.156",no-pty ssh-ed25519 {BLOB}'
-    assert ssh_pin.pinned_from(new, BLOB) == ["192.168.10.156"] * 3
+    assert lines[1] == f'from="192.168.50.156" ssh-ed25519 {BLOB} homepage-homepage'
+    assert lines[2] == f'from="192.168.50.156",command="echo hi there",no-pty ssh-ed25519 {BLOB} met opties'
+    assert lines[3] == f'from="192.168.50.156",no-pty ssh-ed25519 {BLOB}'
+    assert ssh_pin.pinned_from(new, BLOB) == ["192.168.50.156"] * 3
     back, _ = ssh_pin.rewrite(new, BLOB, None)
     assert back.splitlines()[1] == f"ssh-ed25519 {BLOB} homepage-homepage"
     assert back.splitlines()[2] == f'command="echo hi there",no-pty ssh-ed25519 {BLOB} met opties'
@@ -517,19 +517,19 @@ def test_vastzetten_alleen_eigen_ips(monkeypatch):
     """Ronde 3: from= krijgt alleen de IP's van de dashboard-container zelf. Wat een machine meldt (SSH_CLIENT) of wat
     andere machines ooit meldden, telt alleen als het een eigen IP is."""
     from app.monitoring import upgrade
-    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"192.168.10.156", "fd00::5"}), frozenset(), "hp"))
-    assert ssh_pin._pin_ips("192.168.10.156", {"10.6.6.6", "fd00::5"}) == "192.168.10.156,fd00::5"
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"192.168.50.156", "fd00::5"}), frozenset(), "hp"))
+    assert ssh_pin._pin_ips("192.168.50.156", {"10.6.6.6", "fd00::5"}) == "192.168.50.156,fd00::5"
     assert ssh_pin._pin_ips("10.6.6.6", set()) is None  # een gekaapte CT meldt een ander IP: niet vastzetten
     monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset(), frozenset(), "hp"))
     monkeypatch.setattr(ssh_pin.get_settings(), "syslog_target", "")
-    assert ssh_pin._pin_ips("192.168.10.156", {"10.6.6.6"}) == "192.168.10.156"
+    assert ssh_pin._pin_ips("192.168.50.156", {"10.6.6.6"}) == "192.168.50.156"
 
 
 def test_alleen_een_los_ip_adres():
     """Het IP komt van de machine zelf (SSH_CLIENT): alleen een los IPv4- of IPv6-adres mag in from=."""
-    assert ssh_pin.ip_literal("192.168.10.156") == "192.168.10.156"
+    assert ssh_pin.ip_literal("192.168.50.156") == "192.168.50.156"
     assert ssh_pin.ip_literal(" fd00:0::1 ") == "fd00::1"
-    for bad in ("", None, "*", "192.168.*", "?", "!10.0.0.1", "192.168.0.0/24", "10.0.0.1,10.0.0.2", "pve50.lan",
+    for bad in ("", None, "*", "192.168.*", "?", "!10.0.0.1", "192.168.40.0/24", "10.0.0.1,10.0.0.2", "pve50.lan",
                 '10.0.0.1"', '10.0.0.1",command="sh', 'fe80::1%x",command="sh', "fe80::1%eth0", "010.0.0.1"):
         assert ssh_pin.ip_literal(bad) is None, bad
 
@@ -542,10 +542,10 @@ def test_status_een_patroon_is_niet_vast():
     def state(frm: str, ip: str | None) -> dict:
         return ssh_pin._host_status(BLOB, ip, path, f'from="{frm}" ssh-ed25519 {BLOB} homepage\n')
 
-    assert state("192.168.10.156", "192.168.10.156")["state"] == "vast"
-    assert state("192.168.10.156,10.0.0.5", "10.0.0.5")["state"] == "vast"
-    assert state("10.0.0.5", "192.168.10.156")["state"] == "anders"
-    for frm in ("*", "192.168.10.*", "192.168.10.0/24", "192.168.10.156,*", "dashboard.lan", "!10.0.0.1,192.168.10.156"):
+    assert state("192.168.50.156", "192.168.50.156")["state"] == "vast"
+    assert state("192.168.50.156,10.0.0.5", "10.0.0.5")["state"] == "vast"
+    assert state("10.0.0.5", "192.168.50.156")["state"] == "anders"
+    for frm in ("*", "192.168.10.*", "192.168.50.0/24", "192.168.50.156,*", "dashboard.lan", "!10.0.0.1,192.168.50.156"):
         st = state(frm, frm.split(",")[-1])
         assert st["state"] == "los" and "geen los IP-adres" in st["text"], (frm, st)
     st = state("10.0.0.5", None)
@@ -680,9 +680,9 @@ async def test_vastzetten_met_het_eigen_ip_van_de_container(authed, pin_sshd, mo
     komt er niet meer in (ronde 3, Veiligheid)."""
     from app.config import get_settings
     from app.monitoring import upgrade
-    monkeypatch.setattr(get_settings(), "syslog_target", "192.168.10.156")
+    monkeypatch.setattr(get_settings(), "syslog_target", "192.168.50.156")
     # De test-sshd draait op loopback: hier is 127.0.0.1 "een eigen IP" van de container.
-    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"127.0.0.1", "192.168.10.156"}), frozenset(), "hp"))
+    monkeypatch.setattr(upgrade, "me", lambda: upgrade.Me(frozenset({"127.0.0.1", "192.168.50.156"}), frozenset(), "hp"))
     hid = await _pin_host(authed, pin_sshd)
     agen, db = await _db()
     # Wat een machine vroeger (voor deze controle) als afzender meldde, en een andere machine die 10.0.0.7 zag.
@@ -696,7 +696,7 @@ async def test_vastzetten_met_het_eigen_ip_van_de_container(authed, pin_sshd, mo
     res = r.json()["results"][str(hid)]
     assert res["state"] == "vast" and res["changed"] == 1, res
     text = pin_sshd["ak"].read_text()
-    assert f'from="127.0.0.1,192.168.10.156" {pin_sshd["key"].export_public_key().decode()}' in text, text
+    assert f'from="127.0.0.1,192.168.50.156" {pin_sshd["key"].export_public_key().decode()}' in text, text
 
     # Een syslog_target dat geen IP is (bv. een naam), komt er niet in.
     monkeypatch.setattr(get_settings(), "syslog_target", "homepage.lan")
@@ -717,37 +717,37 @@ async def test_vastzetten_vraagt_herbevestiging_en_mag_niet_van_buitenaf(authed,
 
 async def test_poortlijst(authed, monkeypatch):
     from app.config import get_settings
-    monkeypatch.setattr(get_settings(), "syslog_target", "192.168.10.156")
-    monkeypatch.setattr(get_settings(), "npm_ip", "192.168.0.245")
-    monkeypatch.setattr(ports, "nameservers", lambda: ["192.168.0.1"])
+    monkeypatch.setattr(get_settings(), "syslog_target", "192.168.50.156")
+    monkeypatch.setattr(get_settings(), "npm_ip", "192.168.40.245")
+    monkeypatch.setattr(ports, "nameservers", lambda: ["192.168.40.1"])
 
     async def fake_resolve(names):
-        known = {"plex.jbogaert.be": ["192.168.0.245"], "pve50.lan": ["192.168.0.50"]}
+        known = {"plex.example.com": ["192.168.40.245"], "pve50.lan": ["192.168.40.50"]}
         return {n: known.get(n, [n] if n[0].isdigit() else []) for n in names}
     monkeypatch.setattr(ports, "resolve", fake_resolve)
 
     page = (await authed.post("/api/pages", json={"name": "P"})).json()["id"]
     g = (await authed.post("/api/groups", json={"page_id": page, "name": "G"})).json()["id"]
-    await authed.post("/api/services", json={"group_id": g, "name": "Plex", "url": "https://plex.jbogaert.be",
+    await authed.post("/api/services", json={"group_id": g, "name": "Plex", "url": "https://plex.example.com",
                                              "type": "link", "check": {"type": "http", "interval": 60}})
-    await authed.post("/api/services", json={"group_id": g, "name": "pve50", "url": "https://192.168.0.50:8006",
+    await authed.post("/api/services", json={"group_id": g, "name": "pve50", "url": "https://192.168.40.50:8006",
                                              "type": "proxmox", "check": {"type": "ping", "interval": 60}})
     await authed.post("/api/services", json={"group_id": g, "name": "nas", "url": "http://nas.onbekend",
                                              "type": "link", "check": {"type": "tcp", "interval": 60}})
     await authed.post("/api/ssh/hosts", json={"name": "pve50", "host": "pve50.lan", "port": 22, "username": "root"})
-    await authed.post("/api/ssh/hosts", json={"name": "ct", "host": "192.168.10.20", "port": 2222, "username": "root"})
+    await authed.post("/api/ssh/hosts", json={"name": "ct", "host": "192.168.50.20", "port": 2222, "username": "root"})
 
     r = (await authed.get("/api/network/ports")).json()
     rows = {x["ip"]: x for x in r["rows"]}
-    assert rows["192.168.0.50"]["ports"] == ["ping", "22/tcp", "8006/tcp"]
-    assert rows["192.168.0.50"]["scope"] == "ander netwerk" and rows["192.168.0.50"]["names"] == ["pve50.lan"]
-    assert rows["192.168.0.245"]["ports"] == ["443/tcp"] and "Plex (check)" in rows["192.168.0.245"]["used_by"]
-    assert rows["192.168.10.20"]["scope"] == "zelfde netwerk"
-    assert rows["192.168.0.1"]["ports"] == ["53/udp"]
+    assert rows["192.168.40.50"]["ports"] == ["ping", "22/tcp", "8006/tcp"]
+    assert rows["192.168.40.50"]["scope"] == "ander netwerk" and rows["192.168.40.50"]["names"] == ["pve50.lan"]
+    assert rows["192.168.40.245"]["ports"] == ["443/tcp"] and "Plex (check)" in rows["192.168.40.245"]["used_by"]
+    assert rows["192.168.50.20"]["scope"] == "zelfde netwerk"
+    assert rows["192.168.40.1"]["ports"] == ["53/udp"]
     assert r["unresolved"] == [{"name": "nas.onbekend", "used_by": ["nas (check)"]}]
-    assert r["opnsense"] == {"hosts": ["192.168.0.1", "192.168.0.50", "192.168.0.245"], "tcp": [22, 443, 8006],
+    assert r["opnsense"] == {"hosts": ["192.168.40.1", "192.168.40.50", "192.168.40.245"], "tcp": [22, 443, 8006],
                              "udp": [53], "ping": True}
-    assert r["inbound"][0]["from"] == "192.168.0.245"
+    assert r["inbound"][0]["from"] == "192.168.40.245"
 
 
 # --- veiligheidscheck ----------------------------------------------------------------------------------------
@@ -763,7 +763,7 @@ async def test_veiligheidscheck(authed, monkeypatch):
 
     page = (await authed.post("/api/pages", json={"name": "P"})).json()["id"]
     g = (await authed.post("/api/groups", json={"page_id": page, "name": "G"})).json()["id"]
-    sid = (await authed.post("/api/services", json={"group_id": g, "name": "pve", "url": "https://192.168.0.50:8006",
+    sid = (await authed.post("/api/services", json={"group_id": g, "name": "pve", "url": "https://192.168.40.50:8006",
                                                     "type": "proxmox", "secrets": {"username": "lees@pve!d", "password": "a"}})).json()["id"]
     r = (await authed.get("/api/security/check")).json()
     c = {x["key"]: x for x in r["checks"]}
@@ -774,7 +774,7 @@ async def test_veiligheidscheck(authed, monkeypatch):
     assert c["tokens"]["level"] == "warn" and "één token voor alles" in c["tokens"]["items"][0]["text"]
 
     # Met een actietoken: het leestoken mag nog VM.PowerMgmt → nog altijd oranje, met een andere uitleg.
-    r = await authed.patch(f"/api/services/{sid}", json={"group_id": g, "name": "pve", "url": "https://192.168.0.50:8006",
+    r = await authed.patch(f"/api/services/{sid}", json={"group_id": g, "name": "pve", "url": "https://192.168.40.50:8006",
                                                          "type": "proxmox", "secrets": {"action_username": "doe@pve!a",
                                                                                         "action_password": "b"}})
     assert r.status_code == 200, r.text

@@ -54,7 +54,7 @@ def _name(value) -> str:
 
 
 def _host_path(uri: str) -> dict:
-    """"app.jbogaert.be/admin" of "https://app.jbogaert.be" → {host, path}."""
+    """"app.example.com/admin" of "https://app.example.com" → {host, path}."""
     u = re.sub(r"^[a-z][a-z0-9+.-]*://", "", str(uri or "").strip(), flags=re.I)
     host, sep, path = u.partition("/")
     return {"host": _name(host.split(":")[0]), "path": ("/" + path) if sep and path else None}
@@ -122,7 +122,7 @@ class CloudflareTunnel(Integration):
     config_help: ClassVar[dict[str, str]] = {
         "account": "account-id (32 tekens, rechts op de overzichtspagina van je domein in Cloudflare)",
         "tunnel": "optioneel: naam van één tunnel, anders alle",
-        "zones": "optioneel: alleen deze zones voor Netwerk › publiek (bv. jbogaert.be), anders alle",
+        "zones": "optioneel: alleen deze zones voor Netwerk › publiek (bv. example.com), anders alle",
     }
     secret_help: ClassVar[dict[str, str]] = {
         "token": "API-token met Account → Cloudflare Tunnel → Read; voor Netwerk › publiek ook Zone → Zone → Read, Zone → "
@@ -404,7 +404,7 @@ class CloudflareDns(Integration):
 
     name = "cloudflare"
     label = "Cloudflare DNS"
-    config_help: ClassVar[dict[str, str]] = {"zone": "je domein, bv. jbogaert.be",
+    config_help: ClassVar[dict[str, str]] = {"zone": "je domein, bv. example.com",
                    "account": "optioneel: account-id (32 tekens), alleen nodig als je namen via een Cloudflare Tunnel lopen"}
     secret_help: ClassVar[dict[str, str]] = {"token": "API-token: Zone → Zone → Read en Zone → DNS → Edit voor dit domein, "
                             "plus Account → Cloudflare Tunnel → Edit bij een tunnel (README)"}
@@ -451,7 +451,7 @@ class CloudflareDns(Integration):
 
     async def zone_id(self) -> str:
         if not self.zone:
-            raise IntegrationError("Zone ontbreekt in de instellingen (bv. jbogaert.be)")
+            raise IntegrationError("Zone ontbreekt in de instellingen (bv. example.com)")
         key = (self.zone, hashlib.sha256(self.need("token")[0].encode()).hexdigest()[:12])
         if key in _zones:
             return _zones[key]

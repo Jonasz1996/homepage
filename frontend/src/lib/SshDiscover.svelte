@@ -53,7 +53,7 @@
     {#each data.errors as e}<p class="e">{e.service}: {e.error}</p>{/each}
     {#if data.errors.some((e) => e.kind !== 'node')}
       <p class="hint small">Adres of token aanpassen: hangt de tegel aan een API, dan in API-beheer bij die API, anders via
-        ✎ bewerken → klik op de Proxmox-tegel. url = het IP van een node (bv. <code>https://192.168.0.50:8006</code>),
+        ✎ bewerken → klik op de Proxmox-tegel. url = het IP van een node (bv. <code>https://192.168.40.50:8006</code>),
         insecure <code>true</code>, geheimen <code>username</code> = token-id (<code>homepage@pve!dashboard</code>) en
         <code>password</code> = het token-geheim. Bij een cluster volstaat één API of tegel.</p>
     {/if}

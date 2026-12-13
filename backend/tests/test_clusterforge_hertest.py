@@ -34,47 +34,47 @@ def _old(conn_id, key, app, name, href, **cfg):
 
 def test_h6_302_found_krijgt_een_naam():
     # Op een IP, met een app-slug die zelf uit de paginatitel komt: dan de sleutel of de omschrijving.
-    assert clusterforge.clean_name("302 Found", "http://192.168.10.203", "302-found", "truenas@npm") == "TrueNAS"
-    assert clusterforge.clean_name("302 Found", "http://192.168.10.203", "192-168-10-203", "192.168.10.203@npm", "truenas · nas") == "TrueNAS"
-    assert clusterforge.clean_name("302 Found", "http://192.168.10.203:81", "", "192.168.10.203@npm") == "192.168.10.203:81"
+    assert clusterforge.clean_name("302 Found", "http://192.168.50.203", "302-found", "truenas@npm") == "TrueNAS"
+    assert clusterforge.clean_name("302 Found", "http://192.168.50.203", "192-168-10-203", "192.168.50.203@npm", "truenas · nas") == "TrueNAS"
+    assert clusterforge.clean_name("302 Found", "http://192.168.50.203:81", "", "192.168.50.203@npm") == "192.168.50.203:81"
     assert clusterforge.clean_name("Moved Permanently", None, "truenas", "truenas@npm") == "TrueNAS"
 
 
 async def test_h6_bestaande_tegel_302_found_hernoemd(client):
     agen, db, conn = await _setup()
     g = (await db.execute(select(Group))).scalars().first()
-    svc = _old(conn.id, "truenas@npm", "302-found", "302 Found", "http://192.168.10.203")
+    svc = _old(conn.id, "truenas@npm", "302-found", "302 Found", "http://192.168.50.203")
     svc.group_id = g.id
     db.add(svc)
     await db.commit()
-    s = await _run(db, layout(("Infrastructuur", tile("truenas@npm", "302-found", "302 Found", "nas.png", "http://192.168.10.203"))))
+    s = await _run(db, layout(("Infrastructuur", tile("truenas@npm", "302-found", "302 Found", "nas.png", "http://192.168.50.203"))))
     assert "302 Found" not in s and s["TrueNAS"].config["cf_name"] == "TrueNAS"
     await agen.aclose()
 
 
 def test_h7_authentik_via_npm_met_andere_slug_en_host():
-    lay = layout(("Infra", tile("authentik@cluster", "authentik", "Authentik (Authentik)", "authentik.png", "http://192.168.113.170:9000")),
-                 ("Overig", tile("auth@npm", "auth", "Authentik (npm)", "authentik.png", "https://auth.jbogaert.be")),
-                 ("Media", tile("wp@a", "wordpress", "Wordpress", "w.png", "https://blog1.jbogaert.be")),
-                 ("Media", tile("wp@b", "wordpress", "Wordpress", "w.png", "https://blog2.jbogaert.be")))
+    lay = layout(("Infra", tile("authentik@cluster", "authentik", "Authentik (Authentik)", "authentik.png", "http://192.168.62.170:9000")),
+                 ("Overig", tile("auth@npm", "auth", "Authentik (npm)", "authentik.png", "https://auth.example.com")),
+                 ("Media", tile("wp@a", "wordpress", "Wordpress", "w.png", "https://blog1.example.com")),
+                 ("Media", tile("wp@b", "wordpress", "Wordpress", "w.png", "https://blog2.example.com")))
     out = {o["key"]: o for o in clusterforge.prepare(lay)}
     assert set(out) == {"authentik@cluster", "wp@a", "wp@b"}  # twee echte instanties blijven twee
     assert out["authentik@cluster"]["name"] == "Authentik"
-    assert out["authentik@cluster"]["href"] == "https://auth.jbogaert.be"  # klikken opent de naam
+    assert out["authentik@cluster"]["href"] == "https://auth.example.com"  # klikken opent de naam
 
 
 async def test_h7_bestaande_dubbel_authentik_wordt_een(client):
     agen, db, conn = await _setup()
     g = (await db.execute(select(Group))).scalars().first()
-    for key, app, name, href in (("authentik@cluster", "authentik", "Authentik (Authentik)", "http://192.168.113.170:9000"),
-                                 ("auth@npm", "auth", "Authentik (npm)", "https://auth.jbogaert.be")):
+    for key, app, name, href in (("authentik@cluster", "authentik", "Authentik (Authentik)", "http://192.168.62.170:9000"),
+                                 ("auth@npm", "auth", "Authentik (npm)", "https://auth.example.com")):
         svc = _old(conn.id, key, app, name, href)
         svc.group_id = g.id
         db.add(svc)
     await db.commit()
     s = await _run(db, layout(
-        ("Infra", tile("authentik@cluster", "authentik", "Authentik (Authentik)", "authentik.png", "http://192.168.113.170:9000")),
-        ("Overig", tile("auth@npm", "auth", "Authentik (npm)", "authentik.png", "https://auth.jbogaert.be"))))
+        ("Infra", tile("authentik@cluster", "authentik", "Authentik (Authentik)", "authentik.png", "http://192.168.62.170:9000")),
+        ("Overig", tile("auth@npm", "auth", "Authentik (npm)", "authentik.png", "https://auth.example.com"))))
     assert sorted(s) == ["Authentik", "Eigen tegel"]
     await agen.aclose()
 
@@ -100,22 +100,22 @@ async def test_zes_dubbels_met_dezelfde_cf_key(client):
     """Proxmox-tegels van de eerste versie (api_id = de ClusterForge-API, geen cf_api), daarna overgezet naar de
     Proxmox-API, en een tweede set die ernaast kwam: na een ronde staat elke sleutel er nog één keer."""
     agen, db, conn = await _setup()
-    pve = ApiConnection(name="Proxmox", kind="proxmox", url="https://192.168.0.50:8006", config={},
+    pve = ApiConnection(name="Proxmox", kind="proxmox", url="https://192.168.40.50:8006", config={},
                         secrets=encrypt_json({"username": "u@pve!t", "password": "x"}))
     db.add(pve)
     await db.flush()
     g = (await db.execute(select(Group))).scalars().first()
     keys = ["domotica-pi@pve", "elitedeskmini@pve", "i9@pve", "ultra7plus@pve", "z2mini@pve", "proxmoxcluster@npm"]
     for k in keys:  # de oude set: type proxmox, zonder cf_api of managed_by
-        db.add(Service(group_id=g.id, type="proxmox", api_id=pve.id, name=f"Proxmox VE {k}", url=f"https://{k.split('@')[0]}.jbogaert.be",
+        db.add(Service(group_id=g.id, type="proxmox", api_id=pve.id, name=f"Proxmox VE {k}", url=f"https://{k.split('@')[0]}.example.com",
                        config={"cf_key": k, "app": "proxmox", "node": k.split("@")[0], "managed_by": "clusterforge"}))
     for k in keys:  # de nieuwe set
-        svc = _old(conn.id, k, "proxmox", f"Proxmox VE {k}", f"https://{k.split('@')[0]}.jbogaert.be")
+        svc = _old(conn.id, k, "proxmox", f"Proxmox VE {k}", f"https://{k.split('@')[0]}.example.com")
         svc.group_id = g.id
         db.add(svc)
     await db.commit()
     s = await _run(db, layout(*[("Infrastructuur", tile(k, "proxmox", f"Proxmox VE {k}", "proxmox.png",
-                                                        f"https://{k.split('@')[0]}.jbogaert.be")) for k in keys]))
+                                                        f"https://{k.split('@')[0]}.example.com")) for k in keys]))
     per_key = {}
     for svc in (await db.execute(select(Service))).scalars().all():
         if (svc.config or {}).get("cf_key"):
@@ -145,14 +145,14 @@ async def test_h20_levende_app_niet_in_het_archief(client):
     andere slug: de kopie in het archief gaat weg. Een sleutel die nu verandert (ook met een andere slug) blijft
     dezelfde tegel."""
     agen, db, conn = await _setup()
-    s = await _run(db, layout(("Media", tile("readarr@npm", "readarr", "Readarr", "r.png", "https://readarr.jbogaert.be")),
-                              ("Media", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.jbogaert.be")),
-                              ("Media", tile("sem@npm", "semaphore", "Semaphore", "s.png", "https://sem.jbogaert.be"))))
+    s = await _run(db, layout(("Media", tile("readarr@npm", "readarr", "Readarr", "r.png", "https://readarr.example.com")),
+                              ("Media", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.example.com")),
+                              ("Media", tile("sem@npm", "semaphore", "Semaphore", "s.png", "https://sem.example.com"))))
     gokapi_id = s["Gokapi"].id
     # Vroeger: readarr@npm verdween en een nieuwe tegel kwam ernaast (andere slug, ander adres).
-    s = await _run(db, layout(("Media", tile("readarr@docker", "linuxserver-readarr", "Readarr (Docker)", "r.png", "http://192.168.0.160:8787")),
-                              ("Media", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.jbogaert.be")),
-                              ("Media", tile("sem@npm", "semaphore", "Semaphore", "s.png", "https://sem.jbogaert.be")),
+    s = await _run(db, layout(("Media", tile("readarr@docker", "linuxserver-readarr", "Readarr (Docker)", "r.png", "http://192.168.40.160:8787")),
+                              ("Media", tile("gokapi@npm", "gokapi", "Gokapi", "g.png", "https://gokapi.example.com")),
+                              ("Media", tile("sem@npm", "semaphore", "Semaphore", "s.png", "https://sem.example.com")),
                               version="v2"))
     assert sorted(s) == ["Eigen tegel", "Gokapi", "Readarr", "Semaphore"]  # dezelfde tegel volgde de sleutel
     # Een tegel die al dubbel in het archief staat (oude versie): weg.
@@ -160,13 +160,13 @@ async def test_h20_levende_app_niet_in_het_archief(client):
                  position=2000, collapsed=True)
     db.add(arch)
     await db.flush()
-    old = _old(conn.id, "gokapi@oud", "gokapi-old", "Gokapi", "https://gokapi.jbogaert.be", cf_weg="2026-11-23")
+    old = _old(conn.id, "gokapi@oud", "gokapi-old", "Gokapi", "https://gokapi.example.com", cf_weg="2026-11-23")
     old.group_id = arch.id
     db.add(old)
     await db.commit()
-    s = await _run(db, layout(("Media", tile("readarr@docker", "linuxserver-readarr", "Readarr (Docker)", "r.png", "http://192.168.0.160:8787")),
+    s = await _run(db, layout(("Media", tile("readarr@docker", "linuxserver-readarr", "Readarr (Docker)", "r.png", "http://192.168.40.160:8787")),
                               ("Media", tile("gokapi@docker", "gokapi", "Gokapi (Docker)", "g.png", "")),
-                              ("Media", tile("sem@npm", "semaphore", "Semaphore", "s.png", "https://sem.jbogaert.be")),
+                              ("Media", tile("sem@npm", "semaphore", "Semaphore", "s.png", "https://sem.example.com")),
                               version="v3"))
     names = sorted(n for n in s)
     assert names == ["Eigen tegel", "Gokapi", "Readarr", "Semaphore"], names

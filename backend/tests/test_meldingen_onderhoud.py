@@ -27,7 +27,7 @@ async def _notes(db, source):
 
 async def test_webhooks_into_notification_center(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "", "https://pve.jbogaert.be", name="pve50")
+    sid = await _svc(authed, g, "", "https://pve.example.com", name="pve50")
     pve = (await authed.post("/api/webhooks", json={"name": "Proxmox", "kind": "proxmox", "service_id": sid})).json()
     kuma = (await authed.post("/api/webhooks", json={"name": "Kuma", "kind": "uptimekuma"})).json()
     assert len(pve["token"]) >= 40
@@ -63,8 +63,8 @@ async def test_webhooks_into_notification_center(authed):
 
 async def test_planned_maintenance(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "", "https://plex.jbogaert.be", name="plex")
-    other = await _svc(authed, g, "", "https://nas.jbogaert.be", name="nas")
+    sid = await _svc(authed, g, "", "https://plex.example.com", name="plex")
+    other = await _svc(authed, g, "", "https://nas.example.com", name="nas")
     start = datetime.now(timezone.utc) - timedelta(minutes=10)
     bad = await authed.post("/api/maintenance/windows", json={"name": "x", "start": start.isoformat(), "minutes": 30})
     assert bad.status_code == 422
@@ -102,7 +102,7 @@ async def test_planned_maintenance(authed):
 
 async def test_incident_notes(authed):
     g = await _group(authed)
-    sid = await _svc(authed, g, "", "https://plex.jbogaert.be", name="plex")
+    sid = await _svc(authed, g, "", "https://plex.example.com", name="plex")
     agen, db = await _db()
     notify(db, "plex is down", "timeout", level="err", source="monitor", service_id=sid)
     notify(db, "plex is weer up", None, level="ok", source="monitor", service_id=sid)
@@ -132,8 +132,8 @@ class Cluster:
         if p == "/api2/json/cluster/status":
             return httpx.Response(200, json={"data": [
                 {"type": "cluster", "name": "thuis", "quorate": self.quorate, "nodes": 2},
-                {"type": "node", "name": "pve50", "online": 1, "nodeid": 1, "ip": "192.168.0.50"},
-                {"type": "node", "name": "pve51", "online": self.quorate, "nodeid": 2, "ip": "192.168.0.51"}]})
+                {"type": "node", "name": "pve50", "online": 1, "nodeid": 1, "ip": "192.168.40.50"},
+                {"type": "node", "name": "pve51", "online": self.quorate, "nodeid": 2, "ip": "192.168.40.51"}]})
         if p == "/api2/json/cluster/ha/status/current":
             return httpx.Response(200, json={"data": [{"type": "quorum", "status": "OK"},
                                                       {"type": "service", "sid": "ct:105", "state": self.ha, "node": "pve50"}]})
@@ -147,9 +147,9 @@ async def test_cluster_status_alerts(authed):
     world = Cluster()
     http = HttpClients(httpx.MockTransport(world))
     g = await _group(authed)
-    await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets={"username": "a@pve!b", "password": "c"},
+    await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets={"username": "a@pve!b", "password": "c"},
                name="pve50")
-    await _svc(authed, g, "proxmox", "https://192.168.0.51:8006", secrets={"username": "a@pve!b", "password": "c"},
+    await _svc(authed, g, "proxmox", "https://192.168.40.51:8006", secrets={"username": "a@pve!b", "password": "c"},
                name="pve51")
     agen, db = await _db()
     v = await cluster.run_cluster(db, http)
@@ -180,7 +180,7 @@ async def test_cluster_onleesbaar_is_geen_herstel(authed):
     world = Cluster()
     http = HttpClients(httpx.MockTransport(world))
     g = await _group(authed)
-    await _svc(authed, g, "proxmox", "https://192.168.0.50:8006", secrets={"username": "a@pve!b", "password": "c"},
+    await _svc(authed, g, "proxmox", "https://192.168.40.50:8006", secrets={"username": "a@pve!b", "password": "c"},
                name="pve50")
     agen, db = await _db()
     await cluster.run_cluster(db, http)

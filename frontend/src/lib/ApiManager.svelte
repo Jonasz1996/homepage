@@ -408,7 +408,7 @@
             <label class="lbl" for="an-name">Naam</label>
             <input id="an-name" bind:value={nw.name} placeholder="bv. Radarr" maxlength="80" />
             <label class="lbl" for="an-url">Adres van de API</label>
-            <input id="an-url" bind:value={nw.url} placeholder="https://radarr.jbogaert.be" />
+            <input id="an-url" bind:value={nw.url} placeholder="https://radarr.example.com" />
             <label class="lbl" for="an-cat">Categorie</label>
             <input id="an-cat" bind:value={nw.category} list="api-cats" maxlength="40" />
             {#each nw.t.secrets as k}

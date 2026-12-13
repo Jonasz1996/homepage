@@ -41,7 +41,7 @@ async def _count(db, model, *where) -> int:
 
 
 async def _pve(authed, g) -> int:
-    return await _svc(authed, g, "proxmox", "https://pve.jbogaert.be", name="PVE",
+    return await _svc(authed, g, "proxmox", "https://pve.example.com", name="PVE",
                       secrets={"username": "homepage@pve!dash", "password": READ_SECRET,
                                "action_username": "homepage-acties@pve!acties", "action_password": ACTION_SECRET})
 
@@ -53,7 +53,7 @@ async def test_proef_installeren_in_ct_dezelfde_commandos_als_echt(authed, monke
     port = await node.start()
     hid = await _host(authed, "pve50", port, node.key, source="pve:9:node/pve50")
     g = await _group(authed)
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="plex")
     agen, db = await _db()
     s = await db.get(Service, plex)
     s.check = {"type": "tcp", "target": f"127.0.0.1:{port}", "interval": 60}
@@ -152,7 +152,7 @@ async def test_proef_vm_via_api_zonder_geheimen_en_zonder_open_transactie(authed
     assert calls == [("GET", "/api2/json/cluster/resources")] and vm.commands == []
     snap, inst, back = p["steps"]
     assert snap["via"] == "proxmox-api" and snap["call"] == "POST /api2/json/nodes/pve50/qemu/100/snapshot"
-    assert snap["machine"] == "qemu 100 op node pve50 (https://pve.jbogaert.be)"
+    assert snap["machine"] == "qemu 100 op node pve50 (https://pve.example.com)"
     assert snap["who"] == "API-token homepage-acties@pve!acties"
     name = snap["data"]["snapname"]
     assert name.startswith("hp-upd-") and snap["data"]["description"].startswith("voor updates via homepage")
@@ -390,7 +390,7 @@ async def test_opruimproef_stopt_waar_het_opruimen_stopt(authed):
     sid = await _pve(authed, g)
     agen, db = await _db()
     # Versleuteld met een andere sleutel (bv. na een nieuwe secret.key).
-    h = SshHost(name="pve50", host="192.168.0.50", password="gAAAAABnietmetdezesleutel0123456789abcdef",
+    h = SshHost(name="pve50", host="192.168.40.50", password="gAAAAABnietmetdezesleutel0123456789abcdef",
                 host_key="ssh-ed25519 AAAA")
     db.add(h)
     await db.flush()

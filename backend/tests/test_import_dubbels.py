@@ -7,11 +7,11 @@ from app.routers.importexport import exists, known_targets
 
 
 def test_vergelijken():
-    known = known_targets([("https://Plex.example/", None), (None, {"type": "tcp", "target": "192.168.0.20:22"}),
+    known = known_targets([("https://Plex.example/", None), (None, {"type": "tcp", "target": "192.168.40.20:22"}),
                            ("", {})])
-    assert known == {"https://plex.example", "192.168.0.20:22"}
+    assert known == {"https://plex.example", "192.168.40.20:22"}
     assert exists({"url": "https://plex.example"}, known)
-    assert exists({"url": None, "check": {"type": "tcp", "target": "192.168.0.20:22"}}, known)
+    assert exists({"url": None, "check": {"type": "tcp", "target": "192.168.40.20:22"}}, known)
     assert not exists({"url": "https://jelly.example", "check": {}}, known)
     assert not exists({"url": ""}, known)
 

@@ -16,7 +16,7 @@ from app.routers import heal as heal_router
 from .test_integrations import Fake as PveFake, _group, _svc
 from .test_upgrade_herstel import Node, _db, _maker_from
 
-PVE_URL = "https://pve.jbogaert.be"
+PVE_URL = "https://pve.example.com"
 PVE_SECRETS = {"username": "homepage@pve!dash", "password": "geheim",
                "action_username": "homepage-acties@pve!acties", "action_password": "actie-geheim-9876"}
 CT101 = {"kind": "integration", "action": "reboot", "label": "herstart CT 101",
@@ -135,7 +135,7 @@ def test_gates_in_dezelfde_volgorde_als_check():
 async def test_proef_proxmox_toont_de_call_zonder_ze_te_doen(authed, monkeypatch):
     g = await _group(authed)
     pve = await _svc(authed, g, "proxmox", PVE_URL, secrets=PVE_SECRETS, name="PVE")
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     rid = (await authed.post("/api/heal", json={"service_id": plex, "action": {**CT101, "service_id": pve}})).json()["id"]
     fake = PveFake()
     http = HttpClients(httpx.MockTransport(fake))
@@ -191,7 +191,7 @@ async def test_proef_via_ssh_kijkt_alleen(authed):
     node = StatusNode()
     hid, port = await _ssh_host(authed, node)
     g = await _group(authed)
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     action = {"kind": "ssh", "host_id": hid, "op": "systemctl", "name": "plexmediaserver"}
     rid = (await authed.post("/api/heal", json={"service_id": plex, "action": action})).json()["id"]
 
@@ -230,7 +230,7 @@ async def test_proef_van_een_regel_uit_het_formulier(authed):
     node = StatusNode()
     hid, port = await _ssh_host(authed, node, username="")
     g = await _group(authed)
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     bad = await authed.post("/api/heal/proef", json={"service_id": plex,
                                                      "action": {"kind": "ssh", "host_id": hid, "op": "rm", "name": "x"}})
     assert bad.status_code == 422
@@ -262,7 +262,7 @@ async def test_proef_van_een_regel_uit_het_formulier(authed):
 async def test_alleen_proef_automatisch(authed):
     g = await _group(authed)
     pve = await _svc(authed, g, "proxmox", PVE_URL, secrets=PVE_SECRETS, name="PVE")
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     r = await authed.post("/api/heal", json={"service_id": plex, "after": 3, "max_per_hour": 2, "dry_run": True,
                                              "action": {**CT101, "service_id": pve}})
     assert r.status_code == 201 and r.json()["dry_run"] is True
@@ -326,7 +326,7 @@ async def test_alleen_proef_automatisch(authed):
 async def test_geen_zelfherstel_tijdens_onderhoud(authed, monkeypatch):
     g = await _group(authed)
     pve = await _svc(authed, g, "proxmox", PVE_URL, secrets=PVE_SECRETS, name="PVE")
-    plex = await _svc(authed, g, "", "http://plex.jbogaert.be", name="Plex")
+    plex = await _svc(authed, g, "", "http://plex.example.com", name="Plex")
     rid = (await authed.post("/api/heal", json={"service_id": plex, "action": {**CT101, "service_id": pve}})).json()["id"]
     fake = PveFake()
     http = HttpClients(httpx.MockTransport(fake))
@@ -366,10 +366,10 @@ class ContainerFake(PveFake):
 
 async def test_proef_portainer_en_adguard_in_volgorde(authed, monkeypatch):
     g = await _group(authed)
-    ptr = await _svc(authed, g, "portainer", "https://portainer.jbogaert.be", secrets={"key": "ptr_geheim"}, name="Portainer")
-    adg = await _svc(authed, g, "adguard", "https://adguard.jbogaert.be",
+    ptr = await _svc(authed, g, "portainer", "https://portainer.example.com", secrets={"key": "ptr_geheim"}, name="Portainer")
+    adg = await _svc(authed, g, "adguard", "https://adguard.example.com",
                      secrets={"username": "admin", "password": "adg-geheim-55"}, name="AdGuard")
-    vw = await _svc(authed, g, "", "http://vw.jbogaert.be", name="Vaultwarden")
+    vw = await _svc(authed, g, "", "http://vw.example.com", name="Vaultwarden")
     restart = {"kind": "integration", "service_id": ptr, "action": "restart", "label": "herstart vaultwarden",
                "params": {"env": 2, "id": "a" * 64, "name": "vaultwarden"}}
     protect = {"kind": "integration", "service_id": adg, "action": "protection", "label": "bescherming aan",
@@ -382,12 +382,12 @@ async def test_proef_portainer_en_adguard_in_volgorde(authed, monkeypatch):
 
     p1 = (await authed.post(f"/api/heal/{r1}/proef")).json()
     (s1,) = p1["steps"]
-    assert s1["call"] == f"POST https://portainer.jbogaert.be/api/endpoints/2/docker/containers/{'a' * 64}/restart"
+    assert s1["call"] == f"POST https://portainer.example.com/api/endpoints/2/docker/containers/{'a' * 64}/restart"
     assert s1["via"] == "portainer-api" and s1["who"] == "API-sleutel"
     assert _check(p1, "container vaultwarden") == {"what": "container vaultwarden", "ok": True, "detail": "staat nu running"}
     p2 = (await authed.post(f"/api/heal/{r2}/proef")).json()
     (s2,) = p2["steps"]
-    assert s2["call"] == "POST https://adguard.jbogaert.be/control/protection" and s2["data"] == {"enabled": True}
+    assert s2["call"] == "POST https://adguard.example.com/control/protection" and s2["data"] == {"enabled": True}
     assert s2["via"] == "adguard-api" and s2["who"] == "gebruiker admin"
     assert all(c.method == "GET" for c in fake.calls) and len(fake.calls) == 1
     text = json.dumps([p1, p2])

@@ -13,9 +13,9 @@ from .test_capacity import _db
 
 async def _hosts():
     agen, db = await _db()
-    a = SshHost(name="plex", host="192.168.0.60", host_key="ssh-ed25519 AAAA")
-    b = SshHost(name="pve50", host="192.168.0.50", host_key="ssh-ed25519 BBBB")
-    c = SshHost(name="nieuw", host="192.168.0.70")
+    a = SshHost(name="plex", host="192.168.40.60", host_key="ssh-ed25519 AAAA")
+    b = SshHost(name="pve50", host="192.168.40.50", host_key="ssh-ed25519 BBBB")
+    c = SshHost(name="nieuw", host="192.168.40.70")
     db.add_all([a, b, c])
     await db.commit()
     ids = a.id, b.id, c.id
@@ -59,7 +59,7 @@ async def _wait(authed, run_id):
 async def test_maken_proef_en_uitvoeren(authed, monkeypatch):
     plex, pve, nieuw = await _hosts()
     calls = []
-    _fake_ssh(monkeypatch, {"192.168.0.60": (0, "gestopt\n"), "192.168.0.50": (1, "nee")}, calls)
+    _fake_ssh(monkeypatch, {"192.168.40.60": (0, "gestopt\n"), "192.168.40.50": (1, "nee")}, calls)
     body = {"name": "Alles afsluiten", "steps": [
         {"host_id": plex, "command": "systemctl stop plexmediaserver"},
         {"host_id": pve, "command": "shutdown -h now", "timeout": 60},
@@ -78,7 +78,7 @@ async def test_maken_proef_en_uitvoeren(authed, monkeypatch):
     assert done["status"] == "fout"
     assert [(x["host"], x["status"], x.get("rc")) for x in done["results"]] == [("plex", "ok", 0), ("pve50", "fout", 1)]
     assert done["results"][0]["out"] == "gestopt\n"
-    assert calls == [("192.168.0.60", "systemctl stop plexmediaserver"), ("192.168.0.50", "shutdown -h now")]
+    assert calls == [("192.168.40.60", "systemctl stop plexmediaserver"), ("192.168.40.50", "shutdown -h now")]
     lst = (await authed.get("/api/runbooks")).json()["runbooks"]
     assert lst[0]["last_run"]["status"] == "fout"
     runs = (await authed.get(f"/api/runbooks/{rid}/runs")).json()["runs"]
@@ -89,8 +89,8 @@ async def test_maken_proef_en_uitvoeren(authed, monkeypatch):
 async def test_verder_na_fout_en_geen_verbinding(authed, monkeypatch):
     plex, pve, _ = await _hosts()
     calls = []
-    _fake_ssh(monkeypatch, {"192.168.0.60": SshFail("SSH naar 192.168.0.60 mislukt: time-out"),
-                            "192.168.0.50": (0, "ok")}, calls)
+    _fake_ssh(monkeypatch, {"192.168.40.60": SshFail("SSH naar 192.168.40.60 mislukt: time-out"),
+                            "192.168.40.50": (0, "ok")}, calls)
     rid = (await authed.post("/api/runbooks", json={"name": "Twee", "steps": [
         {"host_id": plex, "command": "uptime", "on_error": "verder"},
         {"host_id": pve, "command": "uptime"}]})).json()["id"]
@@ -104,7 +104,7 @@ async def test_verder_na_fout_en_geen_verbinding(authed, monkeypatch):
 async def test_hostsleutel_nodig_en_stoppen(authed, monkeypatch):
     plex, _, nieuw = await _hosts()
     calls = []
-    _fake_ssh(monkeypatch, {"192.168.0.60": "traag"}, calls)
+    _fake_ssh(monkeypatch, {"192.168.40.60": "traag"}, calls)
     rid = (await authed.post("/api/runbooks", json={"name": "Nieuw", "steps": [
         {"host_id": nieuw, "command": "uptime"}]})).json()["id"]
     r = await authed.post(f"/api/runbooks/{rid}/run")

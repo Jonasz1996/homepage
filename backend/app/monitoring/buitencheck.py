@@ -170,7 +170,7 @@ def host_of(url: str | None) -> str:
 
 
 async def default_suffixes(db: AsyncSession) -> list[str]:
-    """De laatste twee labels van de meest voorkomende https-naam op de tegels (bv. jbogaert.be)."""
+    """De laatste twee labels van de meest voorkomende https-naam op de tegels (bv. example.com)."""
     count = Counter()
     for url in (await db.execute(select(Service.url).where(Service.url.is_not(None)))).scalars():
         if not str(url).lower().startswith("https://"):
