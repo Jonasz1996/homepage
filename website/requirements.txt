@@ -1,0 +1,4 @@
+# MkDocs 2.0 is not compatible with Material for MkDocs: stay on 1.x.
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocs-static-i18n==1.3.1

@@ -13,3 +13,6 @@ frontend/dist.vorige/
 *.egg-info/
 e2e/test-results/
 e2e/playwright-report/
+# Documentation site: build output, and the screenshot the Pages workflow copies in.
+/site/
+/website/assets/dashboard.png

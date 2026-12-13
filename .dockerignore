@@ -9,3 +9,6 @@ e2e
 backend/.venv
 .venv*
 docs/screenshots
+website
+site
+mkdocs.yml
