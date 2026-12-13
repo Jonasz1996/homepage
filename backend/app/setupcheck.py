@@ -96,7 +96,7 @@ async def proxmox(db: AsyncSession, clients, svcs: list[Service], results: dict[
     title = "Proxmox VE"
     if not svcs:
         return row("proxmox", "proxmox", title, "none", "Nog geen Proxmox-tegel of -API.",
-                   ["Maak op een node een token aan (README → Proxmox-token) en zet het in API-beheer, of maak een "
+                   ["Maak op een node een token aan (handleiding → Proxmox-token) en zet het in API-beheer, of maak een "
                     "tegel van type proxmox."], {"window": "api"})
     todo = _errors(svcs, results)
     tokens = await security.proxmox_tokens(db, clients)
@@ -117,9 +117,9 @@ async def proxmox(db: AsyncSession, clients, svcs: list[Service], results: dict[
                 todo.append(f"{name}: {what} kan niet, {'het actietoken' if integ.split else 'het token'} mist "
                             f"{', '.join(miss)}")
     if not tokens:
-        todo.append("Er staat nog geen token op de tegel: vul username en password in (README).")
+        todo.append("Er staat nog geen token op de tegel: vul username en password in (handleiding).")
     elif not split and not todo:
-        todo.append("Tip: een apart actietoken, zodat een gelekt leestoken niets kan uitzetten (README → Twee "
+        todo.append("Tip: een apart actietoken, zodat een gelekt leestoken niets kan uitzetten (handleiding → Twee "
                     "Proxmox-tokens).")
         return row("proxmox", "proxmox", title, "ok", "Werkt, met één token voor alles.", todo, {"window": "api"})
     if todo:
@@ -135,7 +135,7 @@ async def restore(db: AsyncSession) -> dict:
     if not cfg["enabled"]:
         return row("restoretest", "proxmox", title, "none", "Staat uit: niemand kijkt na of je back-ups ook echt "
                    "terug te zetten zijn.", ["Zet hem aan in het venster hersteltest (Ctrl+K → hersteltest). Het "
-                   "actietoken heeft dan extra rechten nodig (README)."], fix, optional=True)
+                   "actietoken heeft dan extra rechten nodig (handleiding)."], fix, optional=True)
     last = (rt.get("history") or [None])[0]
     when = f"elke maand op dag {cfg['day']} om {int(cfg['hour']):02d}:00"
     if cfg.get("dry"):
@@ -237,7 +237,7 @@ async def opnsense(db: AsyncSession, svcs: list[Service], results: dict[int, dic
     return _integration("opnsense", "netwerk", "OPNsense", svcs, results,
                         "Nog geen OPNsense-tegel: geen WAN-status, geen apparaten op je netwerk en geen kopie van "
                         "config.xml.", ["Maak in OPNsense een API-sleutel (System → Access → Users → API keys) met de "
-                                        "rechten uit de README, en zet die in API-beheer."],
+                                        "rechten uit de handleiding, en zet die in API-beheer."],
                         "WAN, apparaten en de kopie van config.xml werken.", extra=extra)
 
 
@@ -280,7 +280,7 @@ async def home_assistant(db: AsyncSession, clients, svcs: list[Service], results
     return _integration("homeassistant", "monitoring", "Home Assistant (stroom)", svcs, results,
                         "Nog geen Home Assistant-tegel: geen stroomverbruik en kosten per node.",
                         ["Long-lived token in Home Assistant (profiel → Beveiliging) en per node een power-sensor "
-                         "(README)."], "Stroomverbruik en kosten per node werken.", optional=True, extra=extra)
+                         "(handleiding)."], "Stroomverbruik en kosten per node werken.", optional=True, extra=extra)
 
 
 async def zabbix_row(db: AsyncSession, svcs: list[Service], results: dict[int, dict]) -> dict:
@@ -339,7 +339,7 @@ async def checks_row(db: AsyncSession, svcs: list[Service]) -> dict:
                                                                                       or timezone.utc) < timedelta(days=7)]
     if kuma:
         todo.append(f"Uptime Kuma stuurt nog meldingen (webhook {kuma[0].name}, laatst {_local(kuma[0].last_at)}): "
-                    "zet Kuma pas uit als alles hier staat (README → Uptime Kuma uitzetten).")
+                    "zet Kuma pas uit als alles hier staat (handleiding → Uptime Kuma uitzetten).")
     first = bare[0] if bare else next((s for s in running if states.get(s.id) and (
         states[s.id].stale or states[s.id].redirected_to)), None)
     fix = {"window": "edit", "service_id": first.id} if first else None
@@ -390,7 +390,7 @@ async def watcher_row(db: AsyncSession) -> dict:
     seen = await _state(db, watchdog.SEEN_KEY)
     at = datetime.fromisoformat(seen["at"]) if seen.get("at") else None
     how = ["Zet in Zabbix een web-scenario op http://<IP van de container>/api/healthz met statuscode 200 (503 = "
-           "worker of checks staan stil), en een trigger als het mislukt (README → Uptime Kuma vervangen)."]
+           "worker of checks staan stil), en een trigger als het mislukt (handleiding → Uptime Kuma vervangen)."]
     if not at:
         return row("wachter", "monitoring", title, "none", "Niets vraagt /api/healthz op: valt de hele container uit, "
                    "dan krijg je geen enkele melding.", how, fix)
@@ -695,7 +695,7 @@ async def nieuweservice_row(db: AsyncSession) -> dict:
     todo = []
     if not (npm.get("action_username") and npm.get("action_password")):
         todo.append("Eén NPM-gebruiker voor alles: maak een tweede met Proxy Hosts en Certificates op Manage en Item "
-                    "Visibility op All Items (README → Nieuwe service)")
+                    "Visibility op All Items (handleiding → Nieuwe service)")
     if await _first_secrets(db, "cloudflare") is None:
         todo.append("Geen Cloudflare DNS-API: alleen diensten voor thuis")
     if await _first_secrets(db, "adguard") is None:
@@ -764,7 +764,7 @@ async def run(db: AsyncSession, clients, results: dict[int, dict]) -> dict:
         _integration("pbs", "proxmox", "Proxmox Backup Server", of("proxmoxbackupserver"), results,
                      "Nog geen PBS-tegel: back-ups, verify en sync worden niet gevolgd.",
                      ["Token in PBS (Configuration → Access Control → API Token) met de rol DatastoreAudit, in "
-                      "API-beheer (README)."], "Back-ups, verify en sync worden gevolgd."),
+                      "API-beheer (handleiding)."], "Back-ups, verify en sync worden gevolgd."),
         await restore(db),
         await noodplan_row(db),
         *await homelab_rows(db, bool(of("proxmoxbackupserver"))),
@@ -777,7 +777,7 @@ async def run(db: AsyncSession, clients, results: dict[int, dict]) -> dict:
         await nieuweservice_row(db),
         _integration("cloudflared", "netwerk", "Cloudflare-tunnels", of("cloudflared"), results,
                      "Nog geen Cloudflare-tegel: de status van je tunnels zie je niet.",
-                     ["Cloudflare API-token met Account → Cloudflare Tunnel → Read, plus je account-id (README). Voor "
+                     ["Cloudflare API-token met Account → Cloudflare Tunnel → Read, plus je account-id (handleiding). Voor "
                       "Netwerk › publiek ook de rechten uit de rij 'Wat is publiek'."],
                      "De status van je tunnels wordt gevolgd.", optional=True,
                      extra=[e for s in of("cloudflared") if (e := (await _state(db, f"net_tunnel:{s.id}")).get("error"))]),

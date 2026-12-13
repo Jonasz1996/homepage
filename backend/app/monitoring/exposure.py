@@ -139,7 +139,7 @@ NOTE = {
     "single_host": "De toegangslijst laat alleen {ip} toe. Is dat de machine van cloudflared, dan komt via de tunnel "
                    "iedereen binnen.",
     "xrealip": "IP-slot achter Cloudflare: werkt zolang NPM X-Real-IP van Cloudflare niet gelooft. Zeker: "
-               "set_real_ip_from 192.0.2.255/32 bij deze host (README, Cloudflare).",
+               "set_real_ip_from 192.0.2.255/32 bij deze host (handleiding, Cloudflare).",
     "al_unknown": "Toegangslijst #{id} is niet leesbaar (NPM: Access Lists → View): niet na te gaan of ze via de tunnel "
                   "werkt.",
     "access_everyone": "Cloudflare Access laat iedereen met een e-mailadres toe (eenmalige code): dat is geen echte drempel.",

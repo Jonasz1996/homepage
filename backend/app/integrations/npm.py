@@ -56,7 +56,7 @@ class NginxProxyManager(Integration):
     secret_help: ClassVar[dict[str, str]] = {"username": "e-mailadres van de NPM-gebruiker (alle items zichtbaar; View op proxy, redirection en 404 "
                                "hosts, access lists en certificaten)", "password": "wachtwoord",
                    "action_username": "optioneel: e-mail van een tweede NPM-gebruiker om proxy hosts te maken en te "
-                                      "verwijderen (README)",
+                                      "verwijderen (handleiding)",
                    "action_password": "wachtwoord van die gebruiker"}
     call_prefix = "/api"
 

@@ -104,7 +104,7 @@ async def _report_forged(db: AsyncSession, ip: ipaddress.IPv4Address | ipaddress
            "rechtstreeks bereikt een ander IP voorwenden. Het dashboard telt het als van buitenaf, met het adres "
            "waarvan NPM het verzoek kreeg (meestal het echte; van het LAN kan het gekozen zijn). Een uur lang komt "
            "er geen nieuwe melding over. Kwam je zelf via Cloudflare binnen? Dan mist deploy/nginx-map.conf "
-           "misschien een nieuw blok van Cloudflare: zie de README (Installeren → Cloudflare).",
+           "misschien een nieuw blok van Cloudflare: zie de handleiding (Installeren → Cloudflare).",
            level="warn", source="auth", key=FORGED_KEY, data={"ip": who})
     await db.commit()
 

@@ -9,7 +9,7 @@ kies die API op de tegel: dan staan adres en sleutels op één plek en kunnen me
 - Zet de check van de tegel op **API van de tegel** ([Checks](checks.md)): dan wordt hij rood als de app
   niet antwoordt of zelf een probleem meldt.
 
-Meer uitleg per integratie staat in de [README](../README.md#integraties).
+Meer uitleg per integratie staat in de [handleiding](handleiding.md#integraties).
 
 ---
 
@@ -97,7 +97,7 @@ Sleutels:
 
 - `username`: e-mailadres van de NPM-gebruiker (alle items zichtbaar; View op proxy, redirection en 404 hosts, access lists en certificaten)
 - `password`: wachtwoord
-- `action_username`: optioneel: e-mail van een tweede NPM-gebruiker om proxy hosts te maken en te verwijderen (README)
+- `action_username`: optioneel: e-mail van een tweede NPM-gebruiker om proxy hosts te maken en te verwijderen (handleiding)
 - `action_password`: wachtwoord van die gebruiker
 
 
@@ -160,7 +160,7 @@ Instellingen:
 
 Sleutels:
 
-- `token`: API-token: Zone → Zone → Read en Zone → DNS → Edit voor dit domein, plus Account → Cloudflare Tunnel → Edit bij een tunnel (README)
+- `token`: API-token: Zone → Zone → Read en Zone → DNS → Edit voor dit domein, plus Account → Cloudflare Tunnel → Edit bij een tunnel (handleiding)
 
 
 ## homeassistant

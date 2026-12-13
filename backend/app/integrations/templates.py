@@ -62,7 +62,7 @@ _ACC = "data.viewer.accounts.0"
 TEMPLATES: dict[str, dict] = {
     # --- ingebouwd -------------------------------------------------------------
     "proxmox": {"label": "Proxmox VE", "category": "Proxmox en back-up", "kind": "proxmox", "match": ["proxmox", "pve"],
-                "config": {"insecure": True}, "hint": "Adres: https://<IP van een node>:8006, token zoals in de README."},
+                "config": {"insecure": True}, "hint": "Adres: https://<IP van een node>:8006, token zoals in de handleiding."},
     "pbs": {"label": "Proxmox Backup Server", "category": "Proxmox en back-up", "kind": "proxmoxbackupserver",
             "match": ["pbs", "backupserver"], "config": {"insecure": True}, "hint": "Adres: https://<IP>:8007."},
     "adguard": {"label": "AdGuard Home", "category": "Netwerk", "kind": "adguard", "match": ["adguard"]},
@@ -100,7 +100,7 @@ TEMPLATES: dict[str, dict] = {
                     "url": "https://api.cloudflare.com/client/v4",
                     "hint": "Instelling account: je account-id. Token met Account → Cloudflare Tunnel → Read; voor Netwerk › "
                             "publiek ook Zone → Zone → Read, Zone → DNS → Read en Account → Access: Apps and Policies → "
-                            "Read, met Zone Resources → je zone (README)."},
+                            "Read, met Zone Resources → je zone (handleiding)."},
     "cloudflare": {"label": "Cloudflare DNS", "category": "Netwerk", "kind": "cloudflare", "match": ["cloudflaredns"],
                    "url": "https://api.cloudflare.com/client/v4",
                    "hint": "Config: zone = example.com (account alleen bij een tunnel)."},

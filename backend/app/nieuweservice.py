@@ -1073,7 +1073,7 @@ async def plan_create(db: AsyncSession, clients, body, *, at_run: bool = False, 
         acc.warnings.append("De leesgebruiker van NPM ziet alleen zijn eigen hosts: hw → routes en de melding voor "
                             "nieuwe hosts missen de hosts van de schrijfgebruiker. Zet Item Visibility op All Items.")
     if not n.split:
-        acc.warnings.append("Eén NPM-gebruiker voor lezen en schrijven: maak een tweede (README → Nieuwe service).")
+        acc.warnings.append("Eén NPM-gebruiker voor lezen en schrijven: maak een tweede (handleiding → Nieuwe service).")
 
     if not at_run:
         reach, err = await routes._probe((ip, port))
@@ -1418,7 +1418,7 @@ async def _plan_backup_add(acc: _Acc, sysm: Systems, guest: dict, wanted: str | 
             reasons.append(f"rechten niet op te vragen: {mask(str(e))[:120]}")
             continue
         if missing:
-            reasons.append(f"het actietoken mist {', '.join(missing)} (README → Nieuwe service)")
+            reasons.append(f"het actietoken mist {', '.join(missing)} (handleiding → Nieuwe service)")
             continue
         try:
             if j.get("pool"):

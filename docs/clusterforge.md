@@ -18,7 +18,7 @@ ClusterForge → **Instellingen → Dashboard-API (homepage) → Token maken**, 
 clusters, ook nieuwe. Je krijgt een token `cfa_…`.
 
 Adres: dat van ClusterForge zonder `/api`, bv. `http://192.168.62.153:8080` (op IP: de tegels checken op IP, zie
-README). Zet bij `link` het adres waarmee je ClusterForge in de browser opent (bv.
+handleiding). Zet bij `link` het adres waarmee je ClusterForge in de browser opent (bv.
 `https://clusterforge.example.com`); dan linken de namen in het dashboard daarheen.
 
 ---
@@ -125,7 +125,7 @@ Draait het dashboard als cluster (template `homepage`), dan:
 - Nakijken: geen rode melding *Nieuwe versie gebouwd, maar de API draait nog de oude* onder **!**, en `Ctrl+K` →
   "wat is er nieuw" toont de nieuwe nummers.
 - **Terugzetten**: dezelfde plaats, de vorige versie, toepassen en herstarten. Databasemigraties gaan niet vanzelf
-  terug; zie de [draaiboeken](../README.md#draaiboeken).
+  terug; zie de [draaiboeken](handleiding.md#draaiboeken).
 - **Eén secret.key voor alle nodes**: de nodes delen één database, en daarin staan het client secret van Authentik en
   de API-sleutels versleuteld met `secret.key`. Elke node meldt bij het opstarten van de API een vingerafdruk van zijn
   sleutel (nooit de sleutel zelf) en of hij het client secret kan lezen. ⚿ → authentik → *Authentik nu testen* toont
@@ -137,7 +137,7 @@ Draait het dashboard als cluster (template `homepage`), dan:
   diagnosebestand bevat dezelfde tabel. De tabel toont ook wanneer de worker van elke node zich laatst meldde, en een
   node die weg is uit het cluster haal je eruit met *vergeet*. Het auditlog onthoudt per regel welke node het verzoek
   afhandelde, en een mislukte login via Authentik noemt de node. Een node toevoegen: zie de
-  [draaiboeken](../README.md#draaiboeken).
+  [draaiboeken](handleiding.md#draaiboeken).
 - **Klok, schijf en VIP per node**: de tabel *nodes* toont ook hoeveel de klok van elke node afwijkt van die van de
   database, de vrije schijf en de load (van de worker, elke minuut), en welke node nu de VIP heeft (uit de sync van
   ClusterForge). Wijkt een klok meer dan 30 seconden af, dan staat dat oranje in **!** Aandacht en zegt het

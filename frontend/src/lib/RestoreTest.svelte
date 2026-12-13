@@ -123,7 +123,7 @@
       {/if}
       <p class="hint small">Het Proxmox-token heeft daarvoor meer nodig dan lezen: VM.Allocate, VM.Config.Disk, VM.Config.Network,
         VM.Config.Options, VM.PowerMgmt, Datastore.AllocateSpace op de doelopslag en Datastore.Audit op de PBS-opslag
-        (zie README).</p>
+        (zie de handleiding).</p>
       <div class="line">
         <button class="mini" disabled={busy} onclick={save}>bewaren</button>
         <button class="mini" onclick={() => (form = null)}>annuleren</button>

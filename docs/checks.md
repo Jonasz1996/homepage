@@ -181,7 +181,7 @@ meteen ongeldig.
 Een check op `https://jelly.example.com` zou via DNS bij NPM uitkomen. Met een NPM-tegel stuurt het dashboard HTTP-
 checks rechtstreeks naar de server achter NPM (met dezelfde headers), en anders naar het IP van NPM met de naam erbij.
 Klik je op de tegel, dan opent nog altijd de naam. Ping en TCP testen de naam (dus NPM): vul het IP van de server in
-als doel als je de server zelf wil. Meer in de README, [Checks rechtstreeks, zonder DNS](../README.md#uptime-kuma-vervangen).
+als doel als je de server zelf wil. Meer in de handleiding, [Checks rechtstreeks, zonder DNS](handleiding.md#uptime-kuma-vervangen).
 
 ---
 

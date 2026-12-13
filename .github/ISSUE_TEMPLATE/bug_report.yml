@@ -1,0 +1,47 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please remove passwords, tokens, internal hostnames and IP addresses from logs and screenshots.
+        Security problems: do not file them here, see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Manage → About & updates (version and commit)
+      placeholder: v1.2.0 (abc1234)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Bootstrap script (Debian container or VM)
+        - ClusterForge cluster
+        - Docker Compose
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or diagnosis
+      description: "Attention (!) → diagnose, or `homepage-diagnose` on the container (it masks secrets)."
+      render: text
