@@ -26,3 +26,5 @@ browser; er is geen YAML om bij te houden.
 
 De volledige handleiding met elke functie:
 [docs/handleiding.md](https://github.com/Jonasz1996/homepage/blob/main/docs/handleiding.md).
+
+Licentie: [GNU AGPL v3.0](https://github.com/Jonasz1996/homepage/blob/main/LICENSE).

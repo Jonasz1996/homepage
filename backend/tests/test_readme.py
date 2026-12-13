@@ -50,3 +50,10 @@ def test_readme_links():
     for name in ("README.md", "README.nl.md"):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "docs/handleiding.md" in text and "SECURITY.md" in text and "telemet" in text.lower()
+
+
+def test_licentie_agpl():
+    lic = (ROOT / "LICENSE").read_text()
+    assert lic.startswith("GNU AFFERO GENERAL PUBLIC LICENSE") and "Version 3, 19 November 2007" in lic
+    for f in ("README.md", "README.nl.md"):
+        assert "](LICENSE)" in (ROOT / f).read_text(), f

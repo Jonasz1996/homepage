@@ -114,4 +114,5 @@ Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md). Do not 
 
 ## License
 
-To be decided by the maintainer before the public release.
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You may use, change and share the code; if you
+run a changed version as a service for others, you must offer them its source code too.

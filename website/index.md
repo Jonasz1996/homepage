@@ -24,3 +24,5 @@ browser; there is no YAML to maintain.
 
 The full manual with every feature is in Dutch for now:
 [docs/handleiding.md](https://github.com/Jonasz1996/homepage/blob/main/docs/handleiding.md).
+
+Licensed under the [GNU AGPL v3.0](https://github.com/Jonasz1996/homepage/blob/main/LICENSE).
