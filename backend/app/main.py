@@ -18,6 +18,7 @@ from .routers import (apis, attention, auth, backups, bestanden, buitencheck, ca
                       webpush, zabbix)
 from .routers import push
 from .routers import overupdates, taal
+from . import securitytxt
 from .routers import bans as bans_router
 from .routers import sleutels as sleutels_router
 from .routers import certdomein as certdomein_router
@@ -90,6 +91,7 @@ app = FastAPI(
 # Het echte adres van de bezoeker als de API niet achter de nginx van de container draait (app/proxy.py).
 app.add_middleware(ProxyMiddleware)
 
+app.include_router(securitytxt.router)
 app.include_router(forwardauth.router)
 app.include_router(auth.router)
 app.include_router(layout.router)
@@ -195,4 +197,17 @@ async def healthz(request: Request, db: AsyncSession = Depends(get_db)):
         return JSONResponse({"detail": "Not Found"}, status_code=404)
     # herstart: deze API draait oudere code dan er op schijf staat (gebouwd zonder herstart, codeversie.py).
     from . import codeversie
-    return JSONResponse({"ok": ok, "herstart": codeversie.api_stale()}, status_code=200 if ok else 503)
+    body = {"ok": ok, "herstart": codeversie.api_stale()}
+    if not ok:
+        # Uitrolbug 13/12: wacht de worker op het slot van de checks (ClusterForge)? Dat apart zeggen, en een verweesd
+        # slot vrijgeven (app/werkerslot.py).
+        from . import werkerslot
+        try:
+            slot = await werkerslot.status(db)
+            if slot and slot["wacht_s"] >= werkerslot.WAIT_WARN.total_seconds():
+                body["worker"] = "wacht op slot"
+                body["slot"] = {k: slot[k] for k in ("houder", "wachtend", "wacht_s", "verweesd")}
+                body["slot"]["vrijgegeven"] = await werkerslot.release_if_orphaned(db, slot)
+        except Exception:
+            log.exception("healthz: slot van de checks")
+    return JSONResponse(body, status_code=200 if ok else 503)

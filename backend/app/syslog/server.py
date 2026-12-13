@@ -538,6 +538,10 @@ class Receiver:
             await asyncio.sleep(0.05)
 
 
+# Zoveel TCP-afzenders tegelijk: ruim boven een homelab (één verbinding per host met rsyslog).
+MAX_TCP_CLIENTS = 512
+
+
 class Udp(asyncio.DatagramProtocol):
     def __init__(self, rx: Receiver) -> None:
         self.rx = rx
@@ -550,6 +554,12 @@ async def handle_tcp(rx: Receiver, reader: asyncio.StreamReader, writer: asyncio
     """TCP-syslog: octet counting ("123 <34>1 ...") of één bericht per regel. Zit de wachtrij vol, dan leest deze
     verbinding niet verder tot er plaats is (zie Receiver.accept_wait)."""
     ip = writer.get_extra_info("peername")[0]
+    # Security-bundel 13/12: een afzender buiten HOMEPAGE_SYSLOG_ALLOW (of boven MAX_TCP_CLIENTS verbindingen) meteen
+    # weg. Vroeger bleef zijn verbinding open en las de ontvanger alles, om het dan regel per regel te negeren: zo kon
+    # iedereen die poort 514 bereikt verbindingen en geheugen vasthouden.
+    if rx._allowed(ip) is None or len(rx.clients) >= MAX_TCP_CLIENTS:
+        writer.close()
+        return
     opened = time.monotonic()
     task = asyncio.current_task()
     rx.clients.add(task)

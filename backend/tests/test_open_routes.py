@@ -15,7 +15,7 @@ OPEN = {
     # Forward-auth: alleen met het geheim van NPM.
     "POST /api/auth/forward",
     # Leeft het? (Zabbix, de watchdog)
-    "GET /api/ping", "GET /api/healthz",
+    "GET /api/ping", "GET /api/healthz", "GET /.well-known/security.txt", "GET /api/security.txt",
     # Met een geheim token in het adres.
     "GET /api/push/{token}", "POST /api/push/{token}", "POST /api/hooks/{token}", "GET /api/ssh/files/dl/{token}",
     # Web push: een toestel vernieuwt zijn inschrijving met zijn eigen geheim.

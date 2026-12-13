@@ -101,6 +101,20 @@ async def test_tcp_octet_counting_and_lines(receiver):
     srv.close()
 
 
+async def test_tcp_niet_toegelaten_meteen_dicht(receiver):
+    """Security-bundel 13/12: een afzender buiten HOMEPAGE_SYSLOG_ALLOW krijgt meteen een gesloten verbinding."""
+    import ipaddress
+    rx, _ = receiver
+    rx.nets = [ipaddress.ip_network("10.99.0.0/16")]
+    srv = await asyncio.start_server(lambda r, w: handle_tcp(rx, r, w), "127.0.0.1", 0)
+    port = srv.sockets[0].getsockname()[1]
+    r, w = await asyncio.open_connection("127.0.0.1", port)
+    assert await asyncio.wait_for(r.read(10), 2) == b""  # EOF: de ontvanger sloot
+    assert not rx.clients
+    w.close()
+    srv.close()
+
+
 # --- database weg, wachtrij, stoppen en starten ---------------------------------------------------------------
 
 class Flaky:

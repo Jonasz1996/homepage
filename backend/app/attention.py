@@ -1143,6 +1143,58 @@ async def proxy_untrusted(db: AsyncSession, now: datetime, ctx: dict) -> list[di
                  {"window": "security", "tab": "outside"}, sig=h["proxy"])]
 
 
+async def worker_slot(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Uitrolbug 13/12: de worker wacht op het slot van de checks (ClusterForge) dat een andere sessie vasthoudt."""
+    from . import werkerslot
+
+    s = await werkerslot.status(db, now)
+    if not s or s["wacht_s"] < werkerslot.WAIT_WARN.total_seconds():
+        return []
+    await werkerslot.release_if_orphaned(db, s)
+    wie = ", ".join(map(str, s["wachtend"]))
+    houder = f"{s['houder']} (pid {s['houder_pid']}, {s['houder_idle_s'] // 60} min idle)" if s["houder"] else "niemand"
+    return [item("worker-slot", "err", "homepage", f"De worker wacht al {s['wacht_s'] // 60} min op het slot van de checks",
+                 f"{wie} wacht op het slot dat {houder} vasthoudt: er komen geen checkresultaten binnen en /api/healthz "
+                 "geeft 503. " + ("Geen enkele worker leeft: het dashboard geeft het slot zelf vrij."
+                                  if s["verweesd"] else
+                 f"Draait er op {s['houder']} geen worker meer, beëindig dan die sessie: "
+                 f"SELECT pg_terminate_backend({s['houder_pid']});"),
+                 {"window": "health", "tab": "homepage"}, sig=str(s["houder_pid"]))]
+
+
+async def proxy_no_xff(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Uitrolbug 13/12: NPM is vertrouwd, maar geeft het adres van de bezoeker niet mee."""
+    from . import proxy
+
+    h = proxy.no_xff_hint()
+    if not h:
+        return []
+    return [item("proxy-no-xff", "warn", "beveiliging",
+                 f"Proxy {h['proxy']} geeft het adres van de bezoeker niet mee",
+                 f"Verzoeken via {h['proxy']} hebben geen X-Forwarded-For of X-Real-IP met het adres van de bezoeker: "
+                 f"sessies en het auditlog tonen daardoor {h['proxy']}. Heeft de proxy host in NPM een eigen "
+                 "`location /` onder Advanced, zet daar dan: proxy_set_header X-Real-IP $remote_addr; "
+                 "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme;",
+                 {"window": "security", "tab": "outside"}, sig=h["proxy"])]
+
+
+async def proxy_direct(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
+    """Security-bundel 13/12: het dashboard werd rechtstreeks over gewone http geopend (geen TLS), niet via de proxy."""
+    from . import proxy
+
+    h = proxy.direct_hint()
+    if not h or proxy.guard_on():
+        return []
+    return [item("proxy-direct", "warn", "beveiliging",
+                 f"Het dashboard werd rechtstreeks over http geopend vanaf {h['peer']}",
+                 f"{h['peer']} kwam niet via je reverse proxy maar rechtstreeks op de API ({h['path']}), zonder TLS: "
+                 "wachtwoorden en sessies gaan dan onversleuteld over het netwerk. Laat de poort van de API (of de VIP) "
+                 "alleen toe vanaf de proxy (firewall; op ClusterForge in de specificatie), of zet "
+                 "HOMEPAGE_ALLEEN_VIA_PROXY=1: dan antwoordt de API rechtstreeks alleen nog op /api/healthz, /api/ping, "
+                 "push en webhooks. Niet nodig met de nginx van install.sh (HOMEPAGE_LAN_OPEN=0 doet dat al).",
+                 {"window": "security", "tab": "outside"}, sig=h["peer"])]
+
+
 async def node_klok(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
     """Ronde 33 nr. 1: een node waarvan de klok afwijkt (2FA-codes en tokens mislukken daar)."""
     from . import nodesleutel
@@ -1186,7 +1238,7 @@ async def cloud_quota(db: AsyncSession, now: datetime, ctx: dict) -> list[dict]:
 SOURCES = (services, backups, noodplan_items, clusters, hardware, capacity, network, outside_checks, homepage, zabbix,
            cron_jobs, updates, safety, maintenance, public_names, new_services, token_expiry, clusterforge_sync,
            clusterforge_nodes, clusterforge_failovers, clusterforge_soc, clusterforge_unprotected,
-           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, proxy_untrusted, node_klok, node_schijf, cloud_quota)
+           clusterforge_incidents, check_webhooks, sso_groups, lokale_beheerder, api_tokens, node_sleutels, node_versies, oidc_secret, oidc_redirect_http, worker_slot, proxy_untrusted, proxy_no_xff, proxy_direct, node_klok, node_schijf, cloud_quota)
 
 
 log = logging.getLogger("homepage.aandacht")

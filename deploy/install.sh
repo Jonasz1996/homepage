@@ -30,6 +30,25 @@ NPM_GOK=""
 # Een adres dat nooit bestaat (TEST-NET): tot het echte IP opgegeven is, blijft het LAN open (zie NPM_GOK).
 [ -n "$NPM_IP" ] || { NPM_IP=192.0.2.1; NPM_GOK=1; }
 
+# HOMEPAGE_NPM_IP mag een lijst zijn (een NPM-paar met failover, uitrolbug 13/12): "192.168.1.5,192.168.1.6" of met
+# een netwerk (192.168.1.4/30). NPM_REALIP: één set_real_ip_from per adres. NPM_IP_RE: de losse IP's voor de map
+# $homepage_from_npm (een netwerk kan daar niet in: geef dan ook de IP's zelf).
+npm_nginx() {
+  local a ips=() NPM_REALIP_L=""
+  IFS=',' read -ra _npm <<< "$NPM_IP"
+  for a in "${_npm[@]}"; do
+    a="${a//[[:space:]]/}"
+    [ -n "$a" ] || continue
+    case "$a" in *[!0-9a-fA-F.:/]*) warn "HOMEPAGE_NPM_IP: $a overgeslagen (geen IP of netwerk)"; continue ;; esac
+    NPM_REALIP_L="${NPM_REALIP_L}set_real_ip_from $a; "
+    case "$a" in */*) ;; *) ips+=("${a//./\\\\.}") ;; esac
+  done
+  [ -n "$NPM_REALIP_L" ] || NPM_REALIP_L="set_real_ip_from 192.0.2.1; "
+  NPM_REALIP="${NPM_REALIP_L% }"
+  [ "${#ips[@]}" -gt 0 ] || ips=("192\\\\.0\\\\.2\\\\.1")
+  NPM_IP_RE="(?:$(IFS='|'; echo "${ips[*]}"))"
+}
+
 say() { printf '\n\033[1;37m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!! %s\033[0m\n' "$*"; }
 
@@ -783,7 +802,7 @@ lan_bijgewerkt
 lan_keuze
 lan_netwerken
 [ -z "$LAN_NETS" ] || echo "Ook LAN voor nginx: $LAN_NETS"
-NPM_IP_RE="${NPM_IP//./\\\\.}"
+npm_nginx
 sed "s/__NPM_IP_RE__/$NPM_IP_RE/; s/__LAN_DICHT__/$LAN_DICHT/; s#__LAN_NETS__#$LAN_GEO#" \
   "$APP_DIR/deploy/nginx-map.conf" > /etc/nginx/conf.d/homepage-map.conf
 install -D -m 644 "$APP_DIR/deploy/nginx-headers.conf" /etc/nginx/snippets/homepage-headers.conf
@@ -813,7 +832,7 @@ if [ -n "$TLS_OK" ] && [ -z "$TLS_BEZET" ]; then
 else
   : > /etc/nginx/snippets/homepage-tls.conf
 fi
-sed "s/__NPM_IP__/$NPM_IP/" "$APP_DIR/deploy/nginx.conf" > /etc/nginx/sites-available/homepage
+sed "s#set_real_ip_from __NPM_IP__;#${NPM_REALIP:-set_real_ip_from $NPM_IP;}#" "$APP_DIR/deploy/nginx.conf" > /etc/nginx/sites-available/homepage
 # Zonder IPv6 in de container kan nginx niet op [::] luisteren.
 [ -e /proc/net/if_inet6 ] || sed -i '/listen \[::\]/d' /etc/nginx/sites-available/homepage \
   /etc/nginx/snippets/homepage-tls.conf

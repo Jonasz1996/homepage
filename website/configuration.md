@@ -20,6 +20,8 @@ homepage-worker homepage-syslog`, or `docker compose up -d`).
 | `HOMEPAGE_TIMEZONE` | `Europe/Brussels` | time zone for schedules and reports |
 | `HOMEPAGE_NPM_IP` | (empty) | IP of your reverse proxy |
 | `HOMEPAGE_TRUSTED_PROXIES` | (empty) | more proxies whose `X-Forwarded-For` counts (IPs or networks, comma-separated) |
+| `HOMEPAGE_ALLEEN_VIA_PROXY` | `0` | `1`: the API answers directly only on `/api/healthz`, `/api/ping`, push and webhooks; everything else only via the proxies above (for an API that listens on the network itself, e.g. ClusterForge; the Debian installer's nginx already does this) |
+| `HOMEPAGE_SECURITY_CONTACT` | (empty) | `Contact` in `/.well-known/security.txt` (`mailto:` or `https://`); empty = the repository's private advisory form |
 | `HOMEPAGE_PUBLIC_URL` | (empty) | the address you open the dashboard on (for the Authentik redirect URI) |
 | `HOMEPAGE_LAN_OPEN` | `0` | `1`: the whole LAN may open the dashboard directly |
 | `HOMEPAGE_LAN_NETS` | (empty) | extra networks that count as LAN |

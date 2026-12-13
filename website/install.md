@@ -57,6 +57,10 @@ From outside, the terminal, updates, actions and downloads stay closed without a
   `Server: openresty`, put `more_clear_headers Server;` under *Advanced*.
 - **Sign-in with Authentik.** Fill *Base URL* in *Security → Authentik* with the address you open
   (`https://homepage.example.com`), or set `HOMEPAGE_PUBLIC_URL`; then the redirect URI is always https.
+- **Your own `location /` in NPM.** A custom `location /` under *Advanced* replaces NPM's own proxy headers. Add
+  `proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;` to it, or every session shows NPM's address (*Attention* warns).
+  `HOMEPAGE_NPM_IP` may list several addresses for an NPM pair (`192.0.2.5,192.0.2.6`).
 - **Several proxies** (a load balancer, a second NPM): list them in `HOMEPAGE_TRUSTED_PROXIES`
   (comma-separated IPs or networks) so sessions and the audit log show the visitor's address, not the proxy's.
 

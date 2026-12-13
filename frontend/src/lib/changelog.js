@@ -4,6 +4,22 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 290,
+    datum: '2026-12-13',
+    titel: 'Beveiliging na de pentest, en twee uitrolbugs',
+    items: [
+      'Wacht de worker langer dan 2 minuten op het slot van de checks (ClusterForge), dan zegt Aandacht wie het vasthoudt en geeft /api/healthz "worker wacht op slot". Houdt een idle sessie het slot vast terwijl geen enkele worker leeft, dan geeft het dashboard het zelf vrij (HOMEPAGE_WORKER_SLOT_VRIJGEVEN=0 om alleen te melden).',
+      'Aandacht meldt het als NPM het adres van de bezoeker niet meegeeft (een eigen location / onder Advanced zonder X-Forwarded-For). HOMEPAGE_NPM_IP mag nu een lijst zijn, voor een NPM-paar met failover.',
+      'Aandacht meldt het als iemand het dashboard rechtstreeks over gewone http opent (zonder TLS, niet via NPM). Met HOMEPAGE_ALLEEN_VIA_PROXY=1 antwoordt de API rechtstreeks alleen nog op /api/healthz, /api/ping, push en webhooks.',
+      'Nieuw: /.well-known/security.txt, met het formulier voor een private melding op de repository (of HOMEPAGE_SECURITY_CONTACT).',
+      'Syslog over TCP: een afzender die niet in HOMEPAGE_SYSLOG_ALLOW staat, krijgt meteen een gesloten verbinding in plaats van een open verbinding die genegeerd werd.',
+    ],
+    instellen: [
+      'Op ClusterForge: HOMEPAGE_ALLEEN_VIA_PROXY=1 en HOMEPAGE_NPM_IP in de specificatie, of de poort van de VIP in de firewall alleen open voor NPM.',
+      'Na de update op elke node met de nginx van install.sh: install.sh zet de nieuwe location voor security.txt zelf.',
+    ],
+  },
+  {
     nr: 289,
     datum: '2026-12-13',
     titel: 'Bugfixes na de testronde van 13 december',

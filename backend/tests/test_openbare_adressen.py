@@ -36,7 +36,7 @@ def _open() -> set[str]:
 def _documented() -> set[str]:
     out = set()
     for cell in re.findall(r"`([^`]+)`", DOC.read_text(encoding="utf-8")):
-        if re.fullmatch(r"(GET|POST|PUT|PATCH|DELETE|WS) /api/\S+", cell):
+        if re.fullmatch(r"(GET|POST|PUT|PATCH|DELETE|WS) /(api|\.well-known)/\S+", cell):
             out.add(cell)
     return out
 

@@ -14,6 +14,8 @@ krijgen; de rest gaat gewoon door Authentik (zie [Authentik](authentik.md)).
 |---|---|---|
 | `GET /api/ping` | `{"ok": true}`: de API draait (voor de installer en de e2e-tests). | geen, er gebeurt niets |
 | `GET /api/healthz` | `{"ok": ..., "herstart": ...}`, 200 of 503: database, worker en of de API oude code draait. Voor Zabbix of een web scenario. Van buitenaf (niet het LAN): 404. | 5 s in het geheugen |
+| `GET /.well-known/security.txt` | security.txt (RFC 9116): `Contact` (HOMEPAGE_SECURITY_CONTACT of het meldformulier van de repository), `Expires`, `Policy`. 404 als er geen contact bekend is. | 1 dag (Cache-Control) |
+| `GET /api/security.txt` | Hetzelfde; nginx geeft het door als `/.well-known/security.txt`. | 1 dag |
 | `GET /api/push/{token}`, `POST /api/push/{token}` | Een push-check meldt zich, zoals bij Uptime Kuma: `?status=up&msg=OK&ping=`. Het token is het geheim. | 30 signalen per minuut per check; na 20 onbekende tokens per IP een 429; body tot 16 kB |
 | `POST /api/hooks/{token}` | Webhook van Proxmox, PBS, Home Assistant, Uptime Kuma of een eigen script: wordt een melding. | 60 per minuut per webhook; body tot 64 kB |
 
