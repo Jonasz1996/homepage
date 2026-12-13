@@ -4,6 +4,18 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 291,
+    datum: '2026-12-13',
+    titel: 'HSTS van het dashboard zelf',
+    items: [
+      'Het dashboard zet nu zelf Strict-Transport-Security (een jaar), alleen als je het over https opent. Een eigen location / in NPM liet de HSTS van NPM weg.',
+    ],
+    instellen: [
+      'Zet HSTS in NPM uit (SSL-tabblad van de proxy host), anders staat de header er twee keer.',
+      'Na de update op elke node: de nieuwe homepage-map.conf en homepage-headers.conf (install.sh of de ClusterForge-template zet ze), dan nginx -t en reload.',
+    ],
+  },
+  {
     nr: 290,
     datum: '2026-12-13',
     titel: 'Beveiliging na de pentest, en twee uitrolbugs',

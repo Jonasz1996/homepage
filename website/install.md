@@ -52,8 +52,8 @@ From outside, the terminal, updates, actions and downloads stay closed without a
 
 - **Security headers only in the dashboard.** The dashboard's own nginx sets `Content-Security-Policy`,
   `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` and
-  `X-Content-Type-Options`. Don't add them again on the proxy host (in NPM: no `add_header` under *Advanced*, and
-  leave *HSTS* to the SSL tab only): two values give the browser `DENY, SAMEORIGIN` or two CSPs. To hide NPM's own
+  `X-Content-Type-Options`, and `Strict-Transport-Security` when the visit came over https. Don't add them again on
+  the proxy host (in NPM: no `add_header` under *Advanced*, and *HSTS* off on the SSL tab): two values give the browser `DENY, SAMEORIGIN` or two CSPs. To hide NPM's own
   `Server: openresty`, put `more_clear_headers Server;` under *Advanced*.
 - **Sign-in with Authentik.** Fill *Base URL* in *Security → Authentik* with the address you open
   (`https://homepage.example.com`), or set `HOMEPAGE_PUBLIC_URL`; then the redirect URI is always https.

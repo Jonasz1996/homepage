@@ -1336,8 +1336,9 @@ De nginx van het dashboard zet de beveiligingsheaders zelf (`deploy/nginx-header
 `X-Frame-Options DENY`, `Referrer-Policy same-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy same-origin`,
 `X-Content-Type-Options nosniff`, en geen versienummer in `Server` (`server_tokens off`, uvicorn
 `--no-server-header`). Zet ze **niet** nog eens in NPM: geen `add_header` onder *Advanced* van de proxy host. Twee
-waarden geven de browser `DENY, SAMEORIGIN` of twee CSP's (die dan allebei gelden). HSTS mag wel op het SSL-tabblad
-van NPM: dat zet het dashboard niet. NPM's eigen `Server: openresty` verberg je met `more_clear_headers Server;`
+waarden geven de browser `DENY, SAMEORIGIN` of twee CSP's (die dan allebei gelden). Ook HSTS zet het dashboard
+zelf (`max-age=31536000`, alleen als het bezoek over https kwam): zet *HSTS* in NPM op het SSL-tabblad uit. Een eigen
+`location /` onder *Advanced* liet de HSTS van NPM trouwens al weg. NPM's eigen `Server: openresty` verberg je met `more_clear_headers Server;`
 onder *Advanced*. Na een update: `sudo cp /opt/homepage/deploy/nginx-headers.conf /etc/nginx/snippets/homepage-headers.conf
 && sudo nginx -t && sudo systemctl reload nginx` (install.sh doet dat zelf; onder ClusterForge op elke node).
 
