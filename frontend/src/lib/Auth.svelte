@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   import { stijl, loadLoginstijl } from './huisstijl.svelte.js'
   import { api } from './api.js'
   import Card from './Card.svelte'
@@ -100,7 +101,7 @@
   }
 
   const setup = () => run(async () => {
-    if (password !== password2) throw new Error('Wachtwoorden zijn niet gelijk')
+    if (password !== password2) throw new Error(t('auth.niet_gelijk'))
     await api('/auth/setup', { method: 'POST', body: { token, username, password } })
     try { sessionStorage.removeItem(RESET_KEY) } catch { /* */ }
     ondone()
@@ -135,10 +136,10 @@
     error = ''
   }
 
-  const fmtTijd = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const fmtTijd = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })
 
   const newPassword = () => run(async () => {
-    if (password !== password2) throw new Error('Wachtwoorden zijn niet gelijk')
+    if (password !== password2) throw new Error(t('auth.niet_gelijk'))
     await api('/auth/password/nieuw', { method: 'POST', body: { new: password } })
     password = password2 = ''
     ondone()
@@ -160,152 +161,144 @@
   <Card title={titles[mode]} glow>
     <div class="body">
       {#if mode === 'setup'}
-        <h1>Eerste account</h1>
+        <h1>{t('auth.eerste')}</h1>
         {#if fromReset}
           <p class="hint">
-            Fabrieksreset klaar: het dashboard is leeg. Maak opnieuw een account aan; de setup-code staat al ingevuld.
-            Daarna stel je 2FA in en kies je hoe je verder wil (importeren, Proxmox, achtergrond, ...).
+            {t('auth.na_reset')}
           </p>
         {:else}
           <p class="hint">
-            Vul de setup-code in die het installatiescript toonde
-            (ook te vinden in <code>/etc/homepage/setup-token</code>).
+            {t('auth.setup_uitleg')} <code>/etc/homepage/setup-token</code>).
           </p>
         {/if}
         <form onsubmit={(e) => { e.preventDefault(); setup() }}>
-          <label class="lbl" for="t">Setup-code</label>
+          <label class="lbl" for="t">{t('auth.setup_code')}</label>
           <input id="t" bind:value={token} autocomplete="off" required />
-          <label class="lbl" for="u">Gebruikersnaam</label>
+          <label class="lbl" for="u">{t('auth.gebruiker')}</label>
           <input id="u" bind:value={username} autocomplete="username" required />
-          <label class="lbl" for="p">Wachtwoord (minstens 12 tekens)</label>
+          <label class="lbl" for="p">{t('auth.ww_min')}</label>
           <input id="p" type="password" bind:value={password} autocomplete="new-password" minlength="12" required />
-          <label class="lbl" for="p2">Herhaal wachtwoord</label>
+          <label class="lbl" for="p2">{t('auth.herhaal')}</label>
           <input id="p2" type="password" bind:value={password2} autocomplete="new-password" required />
           <p class="err">{error}</p>
-          <button class="btn" disabled={busy}>Account aanmaken</button>
+          <button class="btn" disabled={busy}>{t('auth.aanmaken')}</button>
         </form>
       {:else if mode === 'nieuw'}
-        <h1>Kies een nieuw wachtwoord</h1>
+        <h1>{t('auth.nieuw_titel')}</h1>
         <p class="hint">
-          Je bent ingelogd met een tijdelijk wachtwoord. Kies nu je eigen wachtwoord; daarna stel je 2FA opnieuw in
-          met je authenticator-app.
+          {t('auth.nieuw_uitleg')}
         </p>
         <form onsubmit={(e) => { e.preventDefault(); newPassword() }}>
-          <label class="lbl" for="np">Nieuw wachtwoord (minstens 12 tekens)</label>
+          <label class="lbl" for="np">{t('auth.nieuw_min')}</label>
           <input id="np" type="password" bind:value={password} autocomplete="new-password" minlength="12" required />
-          <label class="lbl" for="np2">Herhaal wachtwoord</label>
+          <label class="lbl" for="np2">{t('auth.herhaal')}</label>
           <input id="np2" type="password" bind:value={password2} autocomplete="new-password" required />
           <p class="err">{error}</p>
-          <button class="btn" disabled={busy}>Opslaan en verder</button>
+          <button class="btn" disabled={busy}>{t('auth.opslaan_verder')}</button>
         </form>
       {:else if mode === 'kwijt'}
-        <h1>Toegang herstellen</h1>
+        <h1>{t('auth.herstel_titel')}</h1>
         {#if !verzoek}
           <p class="hint">
-            Geef je login in. Je krijgt een code die je aan je systeembeheerder geeft; die herstelt er je account mee.
+            {t('auth.herstel_uitleg')}
           </p>
           <form onsubmit={(e) => { e.preventDefault(); vraagCode() }}>
-            <label class="lbl" for="hl">Gebruikersnaam of e-mail</label>
+            <label class="lbl" for="hl">{t('auth.gebruiker_mail')}</label>
             <!-- svelte-ignore a11y_autofocus -->
             <input id="hl" bind:value={kwijtLogin} autocomplete="username" maxlength="254" autofocus required />
             <p class="err">{error}</p>
             <div class="row">
-              <button class="btn" disabled={busy}>Code aanvragen</button>
-              <button type="button" class="btn alt" onclick={terugNaarLogin}>Terug</button>
+              <button class="btn" disabled={busy}>{t('auth.code_aanvragen')}</button>
+              <button type="button" class="btn alt" onclick={terugNaarLogin}>{t('alg.terug')}</button>
             </div>
           </form>
         {:else}
           <p class="hint">
-            Je aanvraag is genoteerd. Bestaat er een account met deze login, dan kan je beheerder het met deze code
-            herstellen.
+            {t('auth.genoteerd')}
           </p>
-          <label class="lbl" for="hc">Je code</label>
+          <label class="lbl" for="hc">{t('auth.je_code')}</label>
           <pre id="hc" class="code">{verzoek.code}</pre>
           <p class="hint">
-            Vraag aan je systeembeheerder om je account te herstellen door dit commando uit te voeren (als root in de
-            container van het dashboard):
+            {t('auth.vraag_beheerder')}
           </p>
           <CopyCmd cmd={verzoek.commando} />
           <p class="hint">
-            Je krijgt dan een tijdelijk wachtwoord (1 uur geldig) waarmee je de toegang tot je account herstelt. Log
-            ermee in, kies een nieuw wachtwoord en stel daarna 2FA opnieuw in. De code geldt één keer, tot
-            {fmtTijd(verzoek.geldig_tot)}.
+            {t('auth.tijdelijk', { tot: fmtTijd(verzoek.geldig_tot) })}
           </p>
           <div class="row">
-            <button type="button" class="btn" onclick={terugNaarLogin}>Naar inloggen</button>
+            <button type="button" class="btn" onclick={terugNaarLogin}>{t('auth.naar_login')}</button>
           </div>
         {/if}
       {:else if mode === 'enroll'}
-        <h1>Twee-staps-verificatie</h1>
+        <h1>{t('auth.2fa_titel')}</h1>
         <p class="hint">
-          Scan de QR-code met je authenticator-app (Aegis, 2FAS, Google Authenticator, Vaultwarden...)
-          en vul de code van 6 cijfers in. Dit is verplicht omdat het dashboard van buitenaf bereikbaar is.
+          {t('auth.2fa_uitleg')}
         </p>
         {#if enroll}
           <div class="qr">{@html enroll.qr_svg}</div>
-          <label class="lbl" for="s">Of typ deze sleutel over</label>
+          <label class="lbl" for="s">{t('auth.sleutel')}</label>
           <pre id="s">{enroll.secret}</pre>
         {/if}
         <form onsubmit={(e) => { e.preventDefault(); enable() }}>
-          <label class="lbl" for="c">Code</label>
+          <label class="lbl" for="c">{t('auth.code')}</label>
           <input id="c" bind:value={code} inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
           <p class="err">{error}</p>
-          <button class="btn" disabled={busy}>Activeren</button>
+          <button class="btn" disabled={busy}>{t('auth.activeren')}</button>
         </form>
       {:else}
         {#if stijl.logo}<img class="logo" src={stijl.logo} alt="" />{/if}
-        <h1>Inloggen</h1>
+        <h1>{t('auth.inloggen')}</h1>
         <p class="hint">{stijl.titel || 'homepage'}<span class="cur"></span></p>
         {#if sso.plat && !needCode}
           <!-- Ronde 28 nr. 1: Authentik antwoordt niet, dus geen doorsturen; je eigen login werkt altijd. -->
-          <p class="warn" role="status">{sso.label} reageert niet: meld je hier aan met je eigen wachtwoord en 2FA.</p>
+          <p class="warn" role="status">{t('auth.sso_plat', { naam: sso.label })}</p>
         {/if}
         {#if sso.voorkeur && !needCode}
           {#if naarSso}
-            <p class="hint">Je gaat naar {sso.label}...</p>
+            <p class="hint">{t('auth.naar_sso', { naam: sso.label })}</p>
           {:else if !toonForm && error}
             <p class="err">{error}</p>
           {/if}
-          <a class="btn sso" href="/api/auth/oidc/start" onclick={startSso}>Inloggen met {sso.label}</a>
+          <a class="btn sso" href="/api/auth/oidc/start" onclick={startSso}>{t('auth.met_sso', { naam: sso.label })}</a>
           {#if !toonForm}
             <a class="linkbtn" href="#lokaal" onclick={(e) => { e.preventDefault(); lokaal = true }}>
-              Inloggen met je eigen wachtwoord en 2FA
+              {t('auth.lokaal')}
             </a>
           {:else}
-            <div class="or"><span>of met je eigen wachtwoord en 2FA</span></div>
+            <div class="or"><span>{t('auth.of_lokaal')}</span></div>
           {/if}
         {/if}
         {#if toonForm}
         <form onsubmit={(e) => { e.preventDefault(); login() }}>
           {#if !needCode}
-            <label class="lbl" for="u">Gebruikersnaam</label>
+            <label class="lbl" for="u">{t('auth.gebruiker')}</label>
             <input id="u" bind:value={username} autocomplete="username" required />
-            <label class="lbl" for="p">Wachtwoord</label>
+            <label class="lbl" for="p">{t('auth.wachtwoord')}</label>
             <input id="p" type="password" bind:value={password} autocomplete="current-password" required />
           {:else}
-            <label class="lbl" for="c">Code uit je authenticator-app</label>
+            <label class="lbl" for="c">{t('auth.code_app')}</label>
             <!-- svelte-ignore a11y_autofocus -->
             <input id="c" bind:value={code} inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus required />
           {/if}
           <p class="err">{error}</p>
           <div class="row">
-            <button class="btn" disabled={busy}>{needCode ? 'Bevestigen' : 'Inloggen'}</button>
+            <button class="btn" disabled={busy}>{needCode ? t('alg.bevestigen') : t('auth.inloggen')}</button>
             {#if needCode}
-              <button type="button" class="btn alt" onclick={() => { needCode = false; code = ''; error = '' }}>Terug</button>
+              <button type="button" class="btn alt" onclick={() => { needCode = false; code = ''; error = '' }}>{t('alg.terug')}</button>
             {/if}
           </div>
         </form>
         {/if}
         {#if sso.enabled && !sso.voorkeur && !needCode}
-          <div class="or"><span>of</span></div>
-          <a class="btn alt sso" href="/api/auth/oidc/start">Inloggen met {sso.label}</a>
+          <div class="or"><span>{t('auth.of')}</span></div>
+          <a class="btn alt sso" href="/api/auth/oidc/start">{t('auth.met_sso', { naam: sso.label })}</a>
         {/if}
         {#if auth.mfa_ok}
-          <a class="linkbtn" href="/">Terug zonder aanmelden</a>
+          <a class="linkbtn" href="/">{t('auth.zonder')}</a>
         {/if}
         {#if !needCode && toonForm}
           <a class="linkbtn" href="#herstel" onclick={(e) => { e.preventDefault(); openKwijt() }}>
-            Wachtwoord vergeten of kan niet inloggen?
+            {t('auth.vergeten')}
           </a>
         {/if}
       {/if}

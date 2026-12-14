@@ -32,8 +32,8 @@ lists below are what changed while preparing the public release.
   updates shows the `docker compose pull` command on Docker installations.
 - Demo data (`python -m app.demo`) and `e2e/demo/run.sh`, which makes the README screenshots and the demo GIF from it.
 - The start screen (greeting, date, status line, search, notifications, page buttons) is translated.
-- Documentation site in English and Dutch (`website/`, MkDocs): installation, configuration, backup, updating and
-  FAQ, with a GitHub Pages workflow that publishes it once Pages is switched on.
+- Documentation site in English and Dutch (`docs/`, MkDocs, `page.md` + `page.nl.md`): installation, configuration,
+  backup, updating, security and FAQ; published centrally, no Pages workflow in this repository.
 
 ### Changed
 - No personal domains, IP addresses or homelab defaults in the code; examples use `example.com`. The ntfy server, the
@@ -41,6 +41,10 @@ lists below are what changed while preparing the public release.
 - The full Dutch manual moved from README.md to docs/handleiding.md.
 
 ### Fixed
+- The dashboard no longer sends `Strict-Transport-Security` itself: the reverse proxy sets it for all apps, so the
+  header is never sent twice.
+- Sign-in screen (first account, 2FA enrolment, account recovery), confirmation and 2FA prompts and close buttons are
+  translated.
 - Proxmox API tokens with trailing whitespace no longer fail with `LocalProtocolError`; invalid headers get a clear
   message.
 - Health: one malformed disk report no longer hides the whole node; nodes without a confirmed SSH host key are listed.
@@ -63,7 +67,6 @@ lists below are what changed while preparing the public release.
 - The running version comes from the code on every node, also without `/etc/homepage/versie`.
 
 ### Security
-- `Strict-Transport-Security` (one year) from the dashboard itself, only on visits over https; turn HSTS off in NPM.
 - `Cross-Origin-Opener-Policy: same-origin`; no version in the `Server` header (nginx and uvicorn). Security headers
   are set only by the dashboard: don't add them again on the reverse proxy.
 - The API can refuse direct (non-proxy) access over plain http (`HOMEPAGE_ALLEEN_VIA_PROXY=1`); *Attention* warns

@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   import { layer } from './nav.js'
   import { PROMPT } from './prompt.js'
 
@@ -20,7 +21,7 @@
       <div class="dots"><i></i><i></i><i></i></div>
       <span class="title">{prompt} {title}</span>
       {#if actions}<div class="right acts">{@render actions()}</div>{/if}
-      <button class="mini x" onclick={onclose} aria-label="{label} sluiten">✕</button>
+      <button class="mini x" onclick={onclose} aria-label={t('alg.x_sluiten', { naam: label })}>✕</button>
     </div>
     {@render children()}
   </div>

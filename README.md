@@ -1,5 +1,7 @@
 # homepage
 
+**[Documentation](https://docs.jbogaert.be/homepage/)**
+
 A self-hosted homelab dashboard: tiles for all your services with live status and latency charts, per-service API
 widgets, a browser SSH terminal, central syslog, backups, alerts and much more, managed entirely from the browser.
 Inspired by homepage.dev, but everything is edited in the GUI instead of YAML.
@@ -85,8 +87,9 @@ one file: copy `frontend/src/lib/i18n/en.json` to `<code>.json` and translate it
   [Authentik](docs/authentik.md), [backups](docs/backups.md), [status page](docs/statuspagina.md),
   [public endpoints and API tokens](docs/api.md), [importing](docs/importeren.md),
   [ClusterForge](docs/clusterforge.md).
-- Documentation site in English and Dutch (installation, configuration, backup, updating, FAQ): source in
-  [`website/`](website/), built with MkDocs and published on GitHub Pages by `.github/workflows/docs.yml`.
+- Documentation site in English and Dutch (installation, configuration, backup, updating, security, FAQ): source in
+  [`docs/`](docs/) (`page.md` + `page.nl.md`, `mkdocs.yml` in the root), checked with `mkdocs build --strict` and
+  published centrally.
 
 ## Demo data
 

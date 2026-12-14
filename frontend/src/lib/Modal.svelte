@@ -4,6 +4,7 @@
 </script>
 
 <script>
+  import { t } from './i18n.js'
   import { onMount, tick } from 'svelte'
   import Card from './Card.svelte'
   import { ask } from './dialog.svelte.js'
@@ -91,7 +92,7 @@
   <div class="box" class:wide class:small role="dialog" aria-modal="true" aria-label={title} bind:this={box}
        oninput={edited} onchange={edited}>
     <Card {title} glow>
-      {#snippet right()}<button class="mini x" onclick={close} aria-label="Sluiten">✕</button>{/snippet}
+      {#snippet right()}<button class="mini x" onclick={close} aria-label={t('alg.sluiten')}>✕</button>{/snippet}
       <div class="body">{@render children()}</div>
     </Card>
   </div>

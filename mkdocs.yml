@@ -1,14 +1,35 @@
-# Documentation site (GitHub Pages), English and Dutch (page.md + page.nl.md). Locally:
-#   pip install -r website/requirements.txt && cp docs/screenshots/dashboard.png website/assets/ && mkdocs serve
+# Documentation site, English and Dutch (page.md + page.nl.md in docs/). Published centrally by the organisation's
+# workflow: no Pages workflow in this repository. Locally:
+#   pip install -r docs/requirements.txt && mkdocs build --strict    (or mkdocs serve)
 site_name: homepage
 site_description: Self-hosted homelab dashboard
-repo_url: https://github.com/Jonasz1996/homepage
-edit_uri: edit/main/website/
-docs_dir: website
+site_url: https://docs.jbogaert.be/homepage/
+repo_url: https://github.com/jbogaert-labs/homepage
+edit_uri: edit/main/docs/
+docs_dir: docs
 site_dir: site
 strict: true
+# The older, more detailed Dutch reference pages (docs/*.md without a .nl twin) and the release notes stay in the
+# repository but are not part of the site.
 exclude_docs: |
   requirements.txt
+  releases/
+  api.md
+  authentik.md
+  backups.md
+  beveiliging.md
+  checks.md
+  cloudapps.md
+  clusterforge.md
+  handleiding.md
+  importeren.md
+  integraties.md
+  meldingen.md
+  overstap-kuma.md
+  statuspagina.md
+  zoeken.md
+  screenshots/demo.gif
+  screenshots/lab.png
 
 theme:
   name: material
@@ -17,11 +38,11 @@ theme:
     primary: black
     accent: green
   font: false
+  # Not navigation.instant: it clashes with the language switch.
   features:
     - navigation.sections
-    - navigation.footer
+    - search.suggest
     - content.code.copy
-    - search.highlight
 
 plugins:
   - search
@@ -42,6 +63,7 @@ plugins:
             Configuration: Configuratie
             Backup: Back-up
             Updating: Bijwerken
+            Security: Beveiliging
 
 markdown_extensions:
   - admonition
@@ -60,6 +82,7 @@ nav:
   - Configuration: configuration.md
   - Backup: backup.md
   - Updating: updating.md
+  - Security: security.md
   - FAQ: faq.md
 
 extra:

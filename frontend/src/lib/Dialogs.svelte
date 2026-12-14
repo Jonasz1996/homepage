@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   import { answer, dialogs } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
 
@@ -15,11 +16,11 @@
 </script>
 
 {#each dialogs.list as d (d.id)}
-  <Modal title={d.title || (d.kind === 'text' ? 'read -p' : 'bevestigen')} small onclose={() => cancel(d)}>
+  <Modal title={d.title || (d.kind === 'text' ? 'read -p' : t('alg.bevestigen_titel'))} small onclose={() => cancel(d)}>
     <form onsubmit={(e) => submit(e, d)}>
       <p class="q">{d.text}</p>
       {#if d.lines?.length}
-        <ul class="lines" aria-label="wat er verandert">{#each d.lines as l, i (i)}<li>{l}</li>{/each}</ul>
+        <ul class="lines" aria-label={t('alg.wat_verandert')}>{#each d.lines as l, i (i)}<li>{l}</li>{/each}</ul>
       {/if}
       {#if d.kind === 'text'}
         <input value={values[d.id] ?? d.value} oninput={(e) => (values[d.id] = e.currentTarget.value)}
@@ -27,7 +28,7 @@
       {/if}
       <div class="row">
         <button class="btn" class:danger={d.danger}>{d.ok || 'OK'}</button>
-        <button type="button" class="btn alt" onclick={() => cancel(d)} use:safeFocus={d.danger && d.kind !== 'text'}>Annuleren</button>
+        <button type="button" class="btn alt" onclick={() => cancel(d)} use:safeFocus={d.danger && d.kind !== 'text'}>{t('alg.annuleren')}</button>
       </div>
     </form>
   </Modal>

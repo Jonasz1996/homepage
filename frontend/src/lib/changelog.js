@@ -4,6 +4,20 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 293,
+    datum: '2026-12-14',
+    titel: 'HSTS via de proxy, inlogscherm in het Engels, documentatie in docs/',
+    items: [
+      'Het dashboard zet zelf geen HSTS meer: dat doet de reverse proxy (NPM of ClusterForge) voor alle apps, zodat de header nooit dubbel staat.',
+      'Het inlogscherm (ook eerste account, 2FA instellen en toegang herstellen), de bevestigvragen, de 2FA-vraag en de sluitknoppen zijn nu ook in het Engels.',
+      'De documentatie staat nu in docs/ (pagina.md + pagina.nl.md) met een nieuwe pagina Beveiliging; mkdocs.yml in de root, centraal gepubliceerd.',
+    ],
+    instellen: [
+      'Zet HSTS aan in NPM (of ClusterForge). Heeft de proxy host een eigen location / onder Advanced, zet dan daar add_header Strict-Transport-Security "max-age=31536000" always; want dan geldt de HSTS-schakelaar van NPM niet.',
+      'Na de update op elke node de nieuwe homepage-headers.conf en homepage-map.conf (de ClusterForge-template of install.sh zet ze), dan nginx -t en reload.',
+    ],
+  },
+  {
     nr: 292,
     datum: '2026-12-14',
     titel: 'Webcheck: foutmeldingen, gedeelde opslag, clusternodes en updatemelding',
