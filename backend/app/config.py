@@ -82,7 +82,9 @@ class Settings(BaseSettings):
     # Security-bundel 13/12: Contact in /.well-known/security.txt (mailto:… of https://…); leeg = de repository.
     security_contact: str = ""
     docs_url: str = ""
-    koffie_url: str = ""
+    # Steunknoppen in Over & updates (Jonas 14/12); in het venster of homepage.env aan te passen.
+    koffie_url: str = "https://buymeacoffee.com/jbogaertlabs"
+    sponsor_url: str = "https://github.com/sponsors/Jonasz1996"
     # De zelfupdate (homepage-zelfupdate, als root): de API legt een aanvraag in aanvraag.d, systemd
     # (homepage-zelfupdate.path) start dan de update; status.json en log schrijft alleen root.
     zelfupdate_dir: Path = Path("/var/lib/homepage-zelfupdate")

@@ -170,14 +170,14 @@
  "over.geen_rechten": " (de API mag de aanvraag niet neerleggen)",
  "over.documentatie": "Documentatie",
  "over.alle_releases": "Alle releases",
- "over.koffie": "Wil je patches, nieuwe functies en nieuwe projecten blijven krijgen? Trakteer me dan op een koffie:",
+ "over.koffie": "Koop me een koffie als je updates, nieuwe features en projecten wil blijven ontvangen.",
  "over.instellingen": "Instellingen",
  "over.repo": "Repository voor releases (owner/repo of https://github.com/owner/repo; leeg = {leeg})",
  "over.repo_origin": "de origin van de code",
  "over.repo_geen": "niet ingesteld",
  "over.origin_let_op": "Let op: de knop Bijwerken haalt de code altijd van de origin van /opt/homepage ({origin}). Naar deze repository overschakelen, als root op de container:",
  "over.docs": "Documentatie (https; leeg = de README van de repository)",
- "over.koffie_url": "Buy me a coffee (https; leeg = geen link)",
+ "over.koffie_url": "Buy me a coffee (https; leeg = standaard)",
  "over.cf_url": "Adres van ClusterForge (voor de link in de stappen; leeg = geen link)",
  "over.voorlopig_tonen": "ook voorlopige versies (rc, beta) tonen",
  "over.stap.start": "starten",
@@ -327,5 +327,8 @@
  "alg.wat_verandert": "wat er verandert",
  "alg.annuleren": "Annuleren",
  "alg.geannuleerd": "Geannuleerd",
- "reauth.uitleg": "Bevestig met je 2FA-code. Daarna vraagt het dashboard 15 minuten niets meer."
+ "reauth.uitleg": "Bevestig met je 2FA-code. Daarna vraagt het dashboard 15 minuten niets meer.",
+ "plugin.experimental": "Experimental",
+ "plugin.experimental.title": "Nog niet stabiel: alleen getest met nagebootste antwoorden, niet met de echte dienst.",
+ "over.sponsor_url": "Sponsor on GitHub (https; leeg = standaard)"
 }

@@ -1,161 +1,110 @@
-# homepage
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Homepage" width="96">
+</p>
 
-A self-hosted homelab dashboard: live status of all your services, API mini dashboards, a browser SSH terminal,
-central syslog, backups and alerts, all managed from the browser.
+<h1 align="center">Homepage</h1>
 
-**[Documentation](https://docs.jbogaert.be/homepage/)** · [💬 Questions & ideas](https://github.com/orgs/jbogaert-labs/discussions) · [☕ Buy me a coffee](https://buymeacoffee.com/BMC_LINK)
+<p align="center">
+  <b>A dashboard for your homelab: live status tiles for all your services, plus health, capacity, updates and security at a glance.</b><br>
+  English · <a href="README.nl.md">Nederlands</a>
+</p>
 
-**Linux** (Docker; installs Docker first if it is missing):
+<p align="center">
+  <a href="https://github.com/jbogaert-labs/homepage/releases"><img src="https://img.shields.io/github/v/release/jbogaert-labs/homepage?include_prereleases" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jbogaert-labs/homepage" alt="License"></a>
+  <!-- Activated after the security test round:
+  <a href="https://scorecard.dev/viewer/?uri=github.com/jbogaert-labs/homepage"><img src="https://api.scorecard.dev/projects/github.com/jbogaert-labs/homepage/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/jbogaert-labs/homepage/actions/workflows/codeql.yml"><img src="https://github.com/jbogaert-labs/homepage/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://www.bestpractices.dev/projects/PROJECT_ID"><img src="https://www.bestpractices.dev/projects/PROJECT_ID/badge" alt="OpenSSF Best Practices"></a>
+  -->
+</p>
 
+<p align="center">
+  <a href="https://docs.jbogaert.be/homepage/"><b>📖 Documentation</b></a> ·
+  <a href="https://github.com/orgs/jbogaert-labs/discussions">💬 Questions &amp; ideas</a> ·
+  <a href="https://github.com/sponsors/Jonasz1996">💖 Sponsor</a> ·
+  <a href="https://buymeacoffee.com/jbogaertlabs">☕ Buy me a coffee</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/dashboard.png" alt="Homepage dashboard" width="900">
+</p>
+
+<details>
+<summary>More screenshots</summary>
+
+| | |
+|---|---|
+| ![Needs attention](docs/assets/screenshots/attention.png) | ![Disk health](docs/assets/screenshots/disk-health.png) |
+| ![Timeline](docs/assets/screenshots/timeline.png) | ![CVE radar](docs/assets/screenshots/cve-radar.png) |
+
+</details>
+
+> [!WARNING]
+> **Early stage.** Homepage is my own start page every day, but it is young software. Some integrations and plugins are **experimental**. Expect breaking changes before v1.0.
+
+## Key features
+
+- **Live tiles** for your services and servers, with status, version and key numbers from their APIs.
+- **Needs attention**: one list of what is down, outdated or almost full.
+- **Health and capacity**: disk health (SMART), storage and resource trends.
+- **Timeline** of updates, incidents and changes, and a **CVE radar** for the software you run.
+- **Web terminal** and cron overview for your hosts (optional, admin only).
+- **Plugins and branding**: themes, your own logo, extra integrations.
+- **Installable web app** with push notifications. Local login with MFA, SSO (OIDC) as an optional extra.
+- English and Dutch interface, built-in **About & updates**.
+
+## Quick start
+
+**Linux** (Debian, Ubuntu, Proxmox LXC, … with or without Docker installed):
 ```bash
 curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
 
-**Windows** (Docker Desktop, PowerShell):
-
+**Windows** (PowerShell, Docker Desktop):
 ```powershell
 irm https://docs.jbogaert.be/homepage/install.ps1 | iex
 ```
 
-Run the same command again to update: your `.env` with its secrets is kept.
+The script checks your system, offers to install Docker, creates a `.env` with random secrets and starts Homepage.
+Running the same command again updates it; your `.env` is never overwritten.
+Then open the URL it prints and create the first admin account with the setup code it shows.
 
 ## Requirements
 
-Measured on a fresh Debian 13 container after installing and setting up: about 300 MB RAM in use and 1.8 GB disk.
-
-**Without optional components** (tiles, checks, alerts, a few integrations; plugins off):
-
 | | Minimum | Recommended |
 |---|---|---|
-| CPU | 1 core, amd64 or arm64 | 2 cores |
+| CPU | 1 core (amd64 or arm64) | 2 cores |
 | RAM | 512 MB | 1 GB |
-| Free disk | 3 GB | 5 GB |
-| Software | Linux with Docker Engine and Compose v2, or Windows 10/11 with Docker Desktop (WSL 2) | Current Docker version |
+| Disk | 3 GB | 5 GB |
+| Software | Docker 24+ with Compose v2 |  |
 
-**With everything** (all plugins, central syslog from many machines, SSH terminals, months of check and metric
-history):
+## Other ways to install
 
-| | Minimum | Recommended |
-|---|---|---|
-| CPU | 2 cores | 4 cores |
-| RAM | 1 GB | 2 GB |
-| Free disk | 10 GB | 20 GB |
-
-The installers check CPU, RAM and disk against the first table: below the minimum they stop, below the recommended
-value they warn. The native installer for an empty Debian container (below) builds the app during the first
-installation: keep 2 GB RAM free for that step. In a ClusterForge cluster each node needs about the same, plus
-150-250 MB for PostgreSQL/Patroni.
-
-![Dashboard with demo data](docs/screenshots/dashboard.png)
-
-<details><summary>Short tour (GIF, 18 s)</summary>
-
-![Tour: tiles, a second page with a tile that is down, problems only, search by tag](docs/screenshots/demo.gif)
-
-</details>
-
-*Demo data, no real infrastructure (`python -m app.demo`, see [Demo data](#demo-data)). The interface is available in
-English and Dutch; not every window is translated yet (see [Languages](#languages)).*
-
-## Features
-
-- **Dashboard editing in the browser**: pages, groups and tiles with drag and drop; import from homepage.dev,
-  Uptime Kuma, Dashy, Homarr, Glance and Homer.
-- **Monitoring**: HTTP(S), TCP, TLS, ping, DNS, databases, MQTT, push checks and more, with uptime and latency history
-  (PostgreSQL + TimescaleDB), certificate expiry and a public status page with badges.
-- **Integrations with mini dashboards**: Proxmox VE, Proxmox Backup Server, Nginx Proxy Manager, AdGuard Home,
-  OPNsense, Cloudflare, Home Assistant, Zabbix, Authentik, Portainer, ClusterForge and your own REST/GraphQL calls.
-- **Operations**: SSH terminal and file browser, cron jobs across machines, apt updates with rollback, runbooks,
-  configuration diffs, central rsyslog with a log viewer, backup coverage and monthly restore tests.
-- **Alerts**: notification centre, web push on your phone and ntfy; "Attention" shows everything that is wrong now.
-- **Security**: local login with 2FA (always available), optional Authentik (OIDC / forward auth), read-only accounts,
-  audit log, "outside" mode that closes the terminal, updates and actions when you connect from the internet.
-- **Plugins**: optional features (widgets, security feeds, search, About & updates, ...) that you switch on or off.
-- **About & updates**: see the running version, new releases with their notes, and update with one click (backup
-  first, automatic rollback if the health check fails).
-
-## Quick start
-
-### Docker Compose
-
-Use the one-line installer above. It puts `compose.yaml` and a `.env` with random secrets (chmod 600) in
-`/opt/homepage` (Windows: `%USERPROFILE%\homepage`), pulls the images from GHCR (amd64 and arm64), starts them and
-prints the URL and the **setup code** for the first account. Options: `HOMEPAGE_DIR`, `HTTP_PORT`, `HOMEPAGE_TAAL`
-(`en`/`nl`) and `NONINTERACTIVE=1` (install Docker without asking). By hand: download `compose.yaml` and
-`deploy/docker/env.example` (as `.env`), set `POSTGRES_PASSWORD`, then `docker compose up -d`. Syslog listens on port
-514 (udp/tcp), the web UI on 8080.
-
-### Debian container or VM
-
-On an empty Debian 12/13 container or VM (for example a Proxmox LXC: unprivileged, `nesting=1`, 2 cores, 2 GB RAM
-for the first installation, 5 GB disk; see [Requirements](#requirements)), as root:
-
-```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
-```
-
-The script installs PostgreSQL, TimescaleDB, nginx and the app, and prints a **setup code** for the first account.
-Put the dashboard behind your reverse proxy (for example Nginx Proxy Manager with websockets on) and open it by its
-name. Pass the IP of your reverse proxy on the first run: `NPM_IP=<ip> bash <(curl ...)`.
-
-## Updating
-
-- **One click**: *Manage → About & updates → Update to vX.Y.Z*. It backs up `/etc/homepage` and the database,
-  installs the release, waits for the health check and rolls back automatically if the new version is not healthy.
-- **Docker**: `docker compose pull && docker compose up -d` (pin a version with `HOMEPAGE_VERSION` in `.env`); the
-  database migrates at start-up. The window shows this command instead of the button.
-- **Command line**: run the same bootstrap command again, or `homepage-terugzetten` to go back to the previous version.
-- **Managed by ClusterForge**: the button is disabled; update in ClusterForge (cluster → Specification → Change… →
-  Homepage version → Apply). The About & updates window shows the exact steps.
-
-Versions follow [semantic versioning](https://semver.org); see [CHANGELOG.md](CHANGELOG.md) and the release notes.
-
-## Languages
-
-English (default) and Dutch. Each user picks a language under *Settings → Appearance → Language*; an administrator sets
-the default for the installation there (or `HOMEPAGE_TAAL=nl` in `/etc/homepage/homepage.env`). Adding a language is
-one file: copy `frontend/src/lib/i18n/en.json` to `<code>.json` and translate it.
+- **Docker Compose by hand**: download [`compose.yaml`](compose.yaml) and [`deploy/docker/env.example`](deploy/docker/env.example) (save it as `.env`), fill in the secrets, `docker compose up -d`. See [Installation](https://docs.jbogaert.be/homepage/install/).
+- **High availability with ClusterForge**: install Homepage as an app on a 3-node ClusterForge cluster. See [ClusterForge](https://github.com/jbogaert-labs/clusterforge).
 
 ## Documentation
 
-- [Full manual (Dutch)](docs/handleiding.md): every feature, installation, updating and runbooks.
-- Topics: [checks](docs/checks.md), [integrations](docs/integraties.md), [notifications](docs/meldingen.md),
-  [Authentik](docs/authentik.md), [backups](docs/backups.md), [status page](docs/statuspagina.md),
-  [public endpoints and API tokens](docs/api.md), [importing](docs/importeren.md),
-  [ClusterForge](docs/clusterforge.md).
-- Documentation site in English and Dutch (installation, configuration, backup, updating, security, FAQ): source in
-  [`docs/`](docs/) (`page.md` + `page.nl.md`, `mkdocs.yml` in the root), checked with `mkdocs build --strict` and
-  published centrally.
-
-## Demo data
-
-Want to look around before adding your own services? On an empty installation:
-
-```bash
-docker compose exec api python -m app.demo --target http://api:8000/api/ping     # Docker
-cd /opt/homepage/backend && sudo -u homepage ../.venv/bin/python -m app.demo       # Debian container
-```
-
-It adds two pages with made-up services (`example.com`), a week of check history and one tile that is down. Delete
-the pages when you are done. The screenshots and the GIF above are made from this data with
-[`e2e/demo/run.sh`](e2e/demo/run.sh).
-
-## Privacy
-
-No telemetry, no analytics and no tracking. The dashboard only contacts what you configure (your services, APIs and
-notification servers) plus a few optional lookups that you can switch off: the GitHub Releases check of *About &
-updates* (plugin), your public IP (Cloudflare 1.1.1.1), weather (Open-Meteo) and the security feeds of the security
-plugins. Secrets such as API keys are stored encrypted in your own database.
+[Installation](https://docs.jbogaert.be/homepage/install/) ·
+[Configuration](https://docs.jbogaert.be/homepage/configuration/) ·
+[Backup](https://docs.jbogaert.be/homepage/backup/) ·
+[Updating](https://docs.jbogaert.be/homepage/updating/) ·
+[Security](https://docs.jbogaert.be/homepage/security/)
 
 ## Security
 
-Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md). Do not open a public issue for them.
+Found a vulnerability? Please **do not** open a public issue. Report it privately as described in [SECURITY.md](SECURITY.md).
 
-## License
+## Support the project
 
-[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You may use, change and share the code; if you
-run a changed version as a service for others, you must offer them its source code too.
+Homepage is free. If it helps you, you can [💖 sponsor me on GitHub](https://github.com/sponsors/Jonasz1996) or [☕ buy me a coffee](https://buymeacoffee.com/jbogaertlabs). It keeps the updates coming.
 
 ## About this project
 
 Built by a sysadmin as a homelab hobby, developed with the help of AI (Claude) and tested daily on a multi-node Proxmox cluster.
+The code is largely "vibe-coded" with Claude: I design, test and run it, the AI writes most of the code. Review it like you would any young project before trusting it with important data.
+
+## License
+
+[GNU AGPL-3.0](LICENSE). You may use, change and share it; if you offer a modified version as a service, you must share your changes too.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes docs/screenshots/*.png and demo.gif from demo data, on an empty database of its own.
+# Makes docs/assets/screenshots/*.png and demo.gif from demo data, on an empty database of its own.
 # Needs: PostgreSQL (DEMO_DB_URL, an empty database that may be overwritten), the backend's Python packages,
 # Node with the e2e packages (cd e2e && npm ci) and ffmpeg for the GIF.
 #   DEMO_DB_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1/homepage_demo e2e/demo/run.sh

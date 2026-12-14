@@ -55,6 +55,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setattr(s, "release_repo", "")
     monkeypatch.setattr(s, "docs_url", "")
     monkeypatch.setattr(s, "koffie_url", "")
+    monkeypatch.setattr(s, "sponsor_url", "")
     monkeypatch.setattr(s, "beheerd_door", "")
     return tmp_path
 
@@ -235,3 +236,11 @@ def test_zelfupdate_script_tag_controle(tag, ok):
     rc = subprocess.run(["bash", "-c", f'TAG="$1"; [[ $TAG =~ {rx} ]]', "_", tag], check=False).returncode
     assert (rc == 0) is ok
     assert bool(ou.TAG_RE.match(tag)) is ok
+
+
+def test_steunknoppen_standaard():
+    """Jonas 14/12: Sponsor on GitHub en Buy me a coffee in Over & updates, met deze adressen als standaard."""
+    from app.config import Settings
+    s = Settings()
+    assert s.koffie_url == "https://buymeacoffee.com/jbogaertlabs"
+    assert s.sponsor_url == "https://github.com/sponsors/Jonasz1996"

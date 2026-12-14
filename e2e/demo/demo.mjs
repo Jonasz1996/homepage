@@ -2,7 +2,7 @@
 // Run it through e2e/demo/run.sh, which starts an empty API with demo data and the frontend first.
 //   HOMEPAGE_URL   frontend (default http://127.0.0.1:4173)
 //   SETUP_TOKEN    setup token of that API (default demo-setup-token)
-//   OUT            output folder (default ../docs/screenshots)
+//   OUT            output folder (default docs/assets/screenshots)
 import { chromium } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
@@ -11,7 +11,7 @@ import { freshCode } from '../tests/totp.js'
 
 const BASE = process.env.HOMEPAGE_URL || 'http://127.0.0.1:4173'
 const TOKEN = process.env.SETUP_TOKEN || 'demo-setup-token'
-const OUT = resolve(process.env.OUT || new URL('../../docs/screenshots', import.meta.url).pathname)
+const OUT = resolve(process.env.OUT || new URL('../../docs/assets/screenshots', import.meta.url).pathname)
 const H = { 'X-Requested-With': 'homepage' }
 const VIEW = { width: 1440, height: 900 }
 mkdirSync(OUT, { recursive: true })
@@ -43,15 +43,31 @@ async function open(ctx) {
   return page
 }
 
-// 1. Screenshots at 2x for the README. Only views that are fully translated (the detail windows follow later).
+// 1. Screenshots at 2x for the README, each window on a fresh page.
 {
   const ctx = await browser.newContext({ baseURL: BASE, viewport: VIEW, deviceScaleFactor: 2, storageState,
     reducedMotion: 'reduce', colorScheme: 'dark' })
-  const page = await open(ctx)
-  await page.screenshot({ path: join(OUT, 'dashboard.png') })
-  await page.getByRole('button', { name: /^Lab/ }).click()
-  await pause(1200)
-  await page.screenshot({ path: join(OUT, 'lab.png') })
+  const infra = (name) => async (page) => {
+    await page.getByRole('button', { name: /^Infrastructure/ }).click()
+    await page.getByRole('menuitem', { name }).click()
+  }
+  const shots = {
+    'dashboard.png': null,
+    'attention.png': (page) => page.locator('button[title^="Attention:"]').first().click(),
+    // Health opens on the tab with a problem (the demo has no worker); the disks tab is the one to show.
+    'disk-health.png': async (page) => {
+      await infra(/^Health/)(page)
+      await page.getByRole('tab', { name: /^(schijven|disks)/ }).first().click()
+    },
+    'timeline.png': infra(/^Timeline/),
+    'cve-radar.png': infra(/^CVE radar/),
+  }
+  for (const [file, go] of Object.entries(shots)) {
+    const page = await open(ctx)
+    if (go) { await go(page); await pause(2000) }
+    await page.screenshot({ path: join(OUT, file) })
+    await page.close()
+  }
   await ctx.close()
 }
 

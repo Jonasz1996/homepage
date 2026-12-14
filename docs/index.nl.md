@@ -4,7 +4,7 @@ Een self-hosted dashboard voor je homelab: tegels voor al je diensten met live s
 dienst, een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel meer. Alles stel je in vanuit de
 browser; er is geen YAML om bij te houden.
 
-![Dashboard met voorbeeldgegevens](screenshots/dashboard.png)
+![Dashboard met voorbeeldgegevens](assets/screenshots/dashboard.png)
 
 ## Waar begin je
 

@@ -27,6 +27,9 @@ lists below are what changed while preparing the public release.
   installation.
 - Public README, Dutch README, SECURITY.md, issue templates and this changelog.
 - License: GNU AGPL v3.0 (`LICENSE`).
+- Sponsor and Buy me a coffee buttons under *Manage → About & updates*; an "Experimental" label on plugins that
+  are not stable yet.
+- New README landing page (English and Dutch) with screenshots from demo data in `docs/assets/screenshots/`.
 - Docker Compose installation with images on GHCR (`homepage` and `homepage-web`, amd64 and arm64), a one-line
   installers for Linux and Windows (`curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash`,
   `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`) that check the requirements, create `.env` with random
