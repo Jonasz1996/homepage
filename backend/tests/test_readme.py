@@ -46,10 +46,16 @@ def test_readme_links():
     assert "(statuspagina.md)" in readme[:3500] and "(meldingen.md)" in readme[:3500]
     assert "(backups.md)" in readme[:3500] and "(checks.md)" in readme[:3800]
     assert "(integraties.md)" in readme[:4000]
-    # De publieke README (Engels) en de Nederlandse wijzen naar de handleiding, SECURITY.md en de privacy.
+    # De publieke README (Engels) en de Nederlandse: zelfde opbouw (startpagina jbogaert-labs, 14/12), wijzen naar
+    # de docs-site en SECURITY.md, en de screenshots bestaan.
+    koppen = {}
     for name in ("README.md", "README.nl.md"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        assert "docs/handleiding.md" in text and "SECURITY.md" in text and "telemet" in text.lower()
+        assert "https://docs.jbogaert.be/homepage/" in text and "SECURITY.md" in text
+        koppen[name] = re.findall(r"^## ", text, re.M)
+        for img in re.findall(r'(docs/assets/[\w./-]+\.(?:png|svg))', text):
+            assert (ROOT / img).exists(), f"{name}: {img}"
+    assert len(koppen["README.md"]) == len(koppen["README.nl.md"]) == 9
 
 
 def test_licentie_agpl():

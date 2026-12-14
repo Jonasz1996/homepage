@@ -4,6 +4,15 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 295,
+    datum: '2026-12-14',
+    titel: 'Sponsor en koffie in Over & updates, label Experimental bij plugins',
+    items: [
+      'Beheer → Over & updates heeft twee knoppen om het project te steunen: Sponsor op GitHub en Koop me een koffie. Beide adressen kun je in de instellingen van dat venster aanpassen of leegmaken.',
+      'Plugins die nog niet stabiel zijn (Cloud-apps, Zoeken en de beveiligingsplugins) dragen in Huisstijl het label Experimental.',
+    ],
+  },
+  {
     nr: 294,
     datum: '2026-12-14',
     titel: 'Verse installatie: aanmelden standaard aan, geen standaard-NPM-IP',

@@ -19,7 +19,7 @@
   let open = $state({})
   let upd = $state(null)
   let lost = $state(false)
-  let form = $state({ repo: '', docs_url: '', koffie_url: '', voorlopig: false })
+  let form = $state({ repo: '', docs_url: '', koffie_url: '', sponsor_url: '', voorlopig: false })
   let timer = null
 
   const fill = (x) => { d = x; form = { ...x.instellingen } }
@@ -184,9 +184,14 @@
       {#if d.docs_url}<a href={d.docs_url} target="_blank" rel="noopener noreferrer">{t('over.documentatie')}</a>{/if}
       {#if d.repo}<a href={`${d.repo.web}/releases`} target="_blank" rel="noopener noreferrer">{t('over.alle_releases')}</a>{/if}
     </section>
-    {#if d.koffie_url}
-      <p class="koffie">{t('over.koffie')}
-        <a href={d.koffie_url} target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a></p>
+    {#if d.koffie_url || d.sponsor_url}
+      <section class="steun">
+        <p class="koffie">{t('over.koffie')}</p>
+        <div class="row">
+          {#if d.sponsor_url}<a class="btn alt" href={d.sponsor_url} target="_blank" rel="noopener noreferrer">💖 Sponsor on GitHub</a>{/if}
+          {#if d.koffie_url}<a class="btn alt" href={d.koffie_url} target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>{/if}
+        </div>
+      </section>
     {/if}
 
     {#if !dash.viewer}
@@ -201,7 +206,9 @@
         <label class="lbl" for="ou-docs">{t('over.docs')}</label>
         <input id="ou-docs" bind:value={form.docs_url} placeholder="https://" autocomplete="off" />
         <label class="lbl" for="ou-koffie">{t('over.koffie_url')}</label>
-        <input id="ou-koffie" bind:value={form.koffie_url} placeholder="https://" autocomplete="off" />
+        <input id="ou-koffie" bind:value={form.koffie_url} placeholder="https://buymeacoffee.com/…" autocomplete="off" />
+        <label class="lbl" for="ou-sponsor">{t('over.sponsor_url')}</label>
+        <input id="ou-sponsor" bind:value={form.sponsor_url} placeholder="https://github.com/sponsors/…" autocomplete="off" />
         <label class="lbl" for="ou-cf">{t('over.cf_url')}</label>
         <input id="ou-cf" bind:value={form.cf_url} placeholder="http://" autocomplete="off" />
         <label class="chk"><input type="checkbox" bind:checked={form.voorlopig} /> {t('over.voorlopig_tonen')}</label>
@@ -237,7 +244,9 @@
   .md :global(ul) { margin: 4px 0; padding-left: 20px }
   .md :global(p) { margin: 4px 0 }
   .links { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 13px }
-  .koffie { opacity: .75; font-size: 12px; margin: 0 0 12px }
+  .koffie { opacity: .75; font-size: 12px; margin: 0 0 8px }
+  .steun { margin: 0 0 12px }
+  .steun .btn { text-decoration: none }
   .cf { border-color: var(--warn, #d29922) }
   .cf.dk { border-color: var(--line-2) }
   .stappen { margin: 6px 0 0; padding-left: 20px }

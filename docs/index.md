@@ -4,7 +4,7 @@ A self-hosted dashboard for your homelab: tiles for all your services with live 
 API widgets, a browser SSH terminal, central syslog, backups, alerts and much more. Everything is edited in the
 browser; there is no YAML to maintain.
 
-![Dashboard with demo data](screenshots/dashboard.png)
+![Dashboard with demo data](assets/screenshots/dashboard.png)
 
 ## Where to start
 

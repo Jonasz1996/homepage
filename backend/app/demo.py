@@ -20,7 +20,9 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 
 from .db import get_maker
-from .models import CheckResult, Event, Group, Notification, Page, Service, ServiceState
+from .health import probe
+from .health import scan as health_scan
+from .models import AppState, CheckResult, Event, Group, Notification, Page, Reading, Service, ServiceState
 from .monitoring import rollup
 from .schemas import clean_check
 
@@ -141,8 +143,78 @@ async def seed(target: str = DEFAULT_TARGET, force: bool = False, days: int = 7,
                   note="Container restarted after an update; fixed by itself."),
             Event(ts=now - timedelta(days=2), kind="storing", level="err", title="Old NAS down", service_id=nas.id),
         ])
+        _extras(db, now, by_name)
         await db.commit()
         return {"pages": len(DEMO), "services": len(services), "checks": len(services) * n}
+
+
+def _disk(dev: str, model: str, serial: str, size_tb: float, temp: int, hours: int, ssd: bool = False,
+          realloc: int = 0, wear: int | None = None) -> dict:
+    """Een schijf zoals smartctl --json ze geeft (verzonnen, voor de demo)."""
+    attrs = [{"id": 5, "name": "Reallocated_Sector_Ct", "raw": {"value": realloc}}]
+    if wear is not None:
+        attrs.append({"id": 231, "name": "SSD_Life_Left", "value": 100 - wear, "raw": {"value": 100 - wear}})
+    return probe.smart(dev, {"model_name": model, "serial_number": serial,
+                             "user_capacity": {"bytes": int(size_tb * 1e12)}, "rotation_rate": 0 if ssd else 7200,
+                             "device": {"protocol": "ATA"}, "smart_status": {"passed": True},
+                             "power_on_time": {"hours": hours}, "temperature": {"current": temp},
+                             "ata_smart_attributes": {"table": attrs}})
+
+
+def _extras(db, now: datetime, by_name: dict) -> None:
+    """Gezondheid (schijven), tijdlijn en CVE-radar voor de screenshots. Alles verzonnen: example-namen, TEST-NET."""
+    nodes = [
+        {"key": "demo:1", "name": "pve-01", "host": "192.0.2.21", "virt": "none", "model": "Mini PC N100",
+         "cpu_temp": 47.0, "disks": [_disk("/dev/nvme0n1", "Example NVMe 1TB", "DEMO0001", 1.0, 41, 8120, ssd=True,
+                                           wear=12),
+                                     _disk("/dev/sda", "Example HDD 4TB", "DEMO0002", 4.0, 36, 23110)]},
+        {"key": "demo:2", "name": "pve-02", "host": "192.0.2.22", "virt": "none", "model": "Tower server",
+         "cpu_temp": 52.0, "disks": [_disk("/dev/sda", "Example SSD 500GB", "DEMO0003", 0.5, 39, 30880, ssd=True,
+                                           wear=83),
+                                     _disk("/dev/sdb", "Example HDD 8TB", "DEMO0004", 8.0, 44, 41870, realloc=8),
+                                     _disk("/dev/sdc", "Example HDD 8TB", "DEMO0005", 8.0, 43, 41870)]},
+    ]
+    for m in nodes:
+        health_scan.evaluate(m, now)
+        for i in range(36):  # zes uur temperatuur
+            ts = now - timedelta(minutes=10 * i)
+            db.add(Reading(target=m["key"], sensor="cpu", ts=ts, value=m["cpu_temp"] + math.sin(i / 4) * 3))
+    db.add(AppState(key=health_scan.STATE_KEY, value={"checked_at": now.isoformat(), "hosts": nodes}))
+
+    jelly = by_name.get("Jellyfin")
+    db.add_all([
+        Event(ts=now - timedelta(hours=3), kind="updates", level="ok", title="pve-01: 14 updates installed",
+              body="linux-image, openssl, ... (snapshot first, all services came back)"),
+        Event(ts=now - timedelta(hours=9), kind="backup", level="ok", title="Nightly backup finished",
+              body="12 guests, 38 GB, verified"),
+        Event(ts=now - timedelta(hours=20), kind="herstart", level="info", title="Jellyfin restarted",
+              service_id=jelly.id if jelly else None),
+        Event(ts=now - timedelta(days=3), kind="capaciteit", level="warn", title="pve-02/local-lvm 85% full",
+              body="full in about 40 days at this rate"),
+        Event(ts=now - timedelta(days=4), kind="updates", level="warn", title="pve-02: 3 security updates waiting"),
+    ])
+
+    rows = [
+        {"cve": "CVE-2099-0001", "merk": "OpenSSH", "leverancier": "Example", "product": "OpenSSH (demo)",
+         "naam": "Demo: remote code execution in an SSH server", "toegevoegd": (now - timedelta(days=2)).date().isoformat(),
+         "deadline": (now + timedelta(days=19)).date().isoformat(), "uitleg": "Fictional entry for the demo screenshots.",
+         "actie": "Apply the vendor update.", "ransomware": False, "epss": 0.9123, "percentiel": 0.998},
+        {"cve": "CVE-2099-0002", "merk": "nginx", "leverancier": "Example", "product": "nginx (demo)",
+         "naam": "Demo: request smuggling in a reverse proxy", "toegevoegd": (now - timedelta(days=11)).date().isoformat(),
+         "deadline": (now + timedelta(days=10)).date().isoformat(), "uitleg": "Fictional entry for the demo screenshots.",
+         "actie": "Apply the vendor update.", "ransomware": False, "epss": 0.4410, "percentiel": 0.971},
+        {"cve": "CVE-2099-0003", "merk": "Synology", "leverancier": "Example", "product": "NAS OS (demo)",
+         "naam": "Demo: authentication bypass in a NAS web interface",
+         "toegevoegd": (now - timedelta(days=25)).date().isoformat(),
+         "deadline": (now - timedelta(days=4)).date().isoformat(), "uitleg": "Fictional entry for the demo screenshots.",
+         "actie": "Apply the vendor update or disable the web interface.", "ransomware": True, "epss": 0.7302,
+         "percentiel": 0.993},
+    ]
+    db.add(AppState(key="sec:cveradar", value={
+        "ts": now.isoformat(), "poging": now.isoformat(), "nulmeting": False,
+        "data": {"rijen": rows, "totaal": 1400, "catalogus": "demo", "uitgebracht": now.isoformat(),
+                 "epss_fout": None, "merken": ["OpenSSH", "nginx", "Synology"], "nieuw": [],
+                 "gezien": [r["cve"] for r in rows]}}))
 
 
 def main(argv: list[str] | None = None) -> int:

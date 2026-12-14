@@ -95,3 +95,11 @@ async def test_kijker_ziet_welke_plugins_aan_staan():
     from app import viewer
     assert viewer.allowed("GET", "/api/plugins")
     assert not viewer.allowed("PUT", "/api/plugins/livestatus")
+
+
+async def test_plugins_experimental_label(authed):
+    """Jonas 14/12: plugins die nog niet stabiel zijn, krijgen het label Experimental."""
+    from app import plugins
+    lst = {p["key"]: p for p in (await authed.get("/api/plugins")).json()}
+    assert lst["cveradar"]["experimental"] is True and lst["huisstijl"]["experimental"] is False
+    assert plugins.EXPERIMENTAL.issubset(plugins.PLUGINS)

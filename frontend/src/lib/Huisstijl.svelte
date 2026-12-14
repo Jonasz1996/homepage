@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import { dash } from './dash.svelte.js'
@@ -92,6 +93,7 @@
       <li>
         <label class="chk"><input type="checkbox" checked={p.aan} onchange={() => toggle(p)} aria-label="Plugin {p.naam}" />
           <b>{p.naam}</b></label>
+        {#if p.experimental}<span class="exp" title={t('plugin.experimental.title')}>{t('plugin.experimental')}</span>{/if}
         <span class="hint small">{p.uitleg}</span>
       </li>
     {/each}
@@ -152,6 +154,8 @@
 </Modal>
 
 <style>
+  .exp { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; font-size: 10.5px;
+         border: 1px solid var(--mid, #c90); color: var(--mid, #c90); vertical-align: middle }
   .pl { list-style: none; padding: 0; margin: 0 0 6px }
   .pl li { display: flex; flex-direction: column; margin: 6px 0 }
   .palet { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px }

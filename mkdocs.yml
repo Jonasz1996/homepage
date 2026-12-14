@@ -28,8 +28,7 @@ exclude_docs: |
   overstap-kuma.md
   statuspagina.md
   zoeken.md
-  screenshots/demo.gif
-  screenshots/lab.png
+  assets/screenshots/demo.gif
 
 theme:
   name: material

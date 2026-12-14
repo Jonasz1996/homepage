@@ -183,7 +183,8 @@ async def load_settings(db: AsyncSession) -> dict:
     st = await db.get(AppState, SETTINGS_KEY)
     saved = (st.value or {}) if st else {}
     return {"repo": saved.get("repo", ""), "docs_url": saved.get("docs_url", ""),
-            "koffie_url": saved.get("koffie_url", ""), "cf_url": saved.get("cf_url", ""),
+            "koffie_url": saved.get("koffie_url", ""), "sponsor_url": saved.get("sponsor_url", ""),
+            "cf_url": saved.get("cf_url", ""),
             "voorlopig": bool(saved.get("voorlopig", False))}
 
 
@@ -194,13 +195,14 @@ def effective(cfg: dict) -> dict:
     repo = parse_repo(cfg["repo"] or s.release_repo or git_origin())
     docs = cfg["docs_url"] or s.docs_url or (f"{repo['web']}#readme" if repo and "github.com" in repo["web"] else "")
     return {"repo": repo, "repo_bron": bron if repo else None, "docs_url": docs,
-            "koffie_url": cfg["koffie_url"] or s.koffie_url}
+            "koffie_url": cfg["koffie_url"] or s.koffie_url, "sponsor_url": cfg.get("sponsor_url") or s.sponsor_url}
 
 
 class InstellingenIn(BaseModel):
     repo: str = Field("", max_length=300)
     docs_url: str = Field("", max_length=500)
     koffie_url: str = Field("", max_length=500)
+    sponsor_url: str = Field("", max_length=500)
     cf_url: str = Field("", max_length=500)
     voorlopig: bool = False
 
@@ -344,7 +346,7 @@ async def _payload(db: AsyncSession, force: bool = False) -> dict:
     laatste = lst[0] if lst else None
     status = read_status()
     return {"versie": cur, "instellingen": cfg, "repo": eff["repo"], "repo_bron": eff["repo_bron"],
-            "docs_url": eff["docs_url"], "koffie_url": eff["koffie_url"],
+            "docs_url": eff["docs_url"], "koffie_url": eff["koffie_url"], "sponsor_url": eff["sponsor_url"],
             "releases": lst[:MAX_RELEASES], "laatste": laatste, "nieuwe": [r["tag"] for r in nieuw],
             "update_beschikbaar": bool(nieuw), "gecontroleerd": rel.get("ts"), "fout": rel.get("fout"),
             "zelfupdate": {**zelfupdate_state(), "status": status, "bezig": busy(status)},
@@ -373,6 +375,7 @@ async def instellingen(data: InstellingenIn, request: Request, user: User = Depe
                                  "/releases eindigt")
     value = {"repo": repo, "docs_url": _https_or_empty(data.docs_url, "Documentatie"),
              "koffie_url": _https_or_empty(data.koffie_url, "Buy me a coffee"),
+             "sponsor_url": _https_or_empty(data.sponsor_url, "Sponsor"),
              "cf_url": _http_or_empty(data.cf_url, "ClusterForge"), "voorlopig": data.voorlopig}
     st = await ensure_state(db, SETTINGS_KEY, {})
     st.value = value

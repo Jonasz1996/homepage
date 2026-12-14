@@ -170,14 +170,14 @@
  "over.geen_rechten": " (the API may not place the request)",
  "over.documentatie": "Documentation",
  "over.alle_releases": "All releases",
- "over.koffie": "If you want to keep receiving patches, new features and new projects, consider buying me a coffee:",
+ "over.koffie": "Buy me a coffee if you want to keep receiving updates, new features and projects.",
  "over.instellingen": "Settings",
  "over.repo": "Repository for releases (owner/repo or https://github.com/owner/repo; empty = {leeg})",
  "over.repo_origin": "the origin of the code",
  "over.repo_geen": "not set",
  "over.origin_let_op": "Note: the Update button always fetches the code from the origin of /opt/homepage ({origin}). To switch to this repository, as root on the container:",
  "over.docs": "Documentation (https; empty = the repository's README)",
- "over.koffie_url": "Buy me a coffee (https; empty = no link)",
+ "over.koffie_url": "Buy me a coffee (https; empty = default)",
  "over.cf_url": "ClusterForge address (for the link in the steps; empty = no link)",
  "over.voorlopig_tonen": "also show pre-releases (rc, beta)",
  "over.stap.start": "starting",
@@ -327,5 +327,8 @@
  "alg.wat_verandert": "what changes",
  "alg.annuleren": "Cancel",
  "alg.geannuleerd": "Cancelled",
- "reauth.uitleg": "Confirm with your 2FA code. The dashboard then asks nothing for 15 minutes."
+ "reauth.uitleg": "Confirm with your 2FA code. The dashboard then asks nothing for 15 minutes.",
+ "plugin.experimental": "Experimental",
+ "plugin.experimental.title": "Not stable yet: only tested with simulated responses, not against the real service.",
+ "over.sponsor_url": "Sponsor on GitHub (https; empty = default)"
 }

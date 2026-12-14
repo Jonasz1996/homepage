@@ -86,8 +86,15 @@ class AanIn(BaseModel):
     aan: bool
 
 
+# Nog niet stabiel (Jonas 14/12: label "Experimental" in de app): de parsers zijn alleen tegen nagebootste antwoorden
+# getest, niet tegen de echte API's. Haal een plugin hier weg zodra hij een tijd echt gedraaid heeft.
+EXPERIMENTAL = frozenset({"cloudapps", "zoeken", "wan", "ipreputatie", "cveradar", "dreiging", "certdomein", "bans",
+                          "sleutels"})
+
+
 def _list(st: dict[str, bool]) -> list[dict]:
-    return [{"key": k, "naam": n, "uitleg": u, "aan": st[k]} for k, (n, u, _) in PLUGINS.items()]
+    return [{"key": k, "naam": n, "uitleg": u, "aan": st[k], "experimental": k in EXPERIMENTAL}
+            for k, (n, u, _) in PLUGINS.items()]
 
 
 @router.get("")
