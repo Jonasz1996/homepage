@@ -1,5 +1,7 @@
 # homepage (Nederlands)
 
+**[Documentation](https://docs.jbogaert.be/homepage/)**
+
 Een self-hosted homelab-dashboard: tegels voor al je diensten met live status en grafieken, API-widgets per dienst,
 een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel meer, helemaal vanuit de browser beheerd.
 
@@ -13,8 +15,9 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
 
 - **Volledige handleiding**: [docs/handleiding.md](docs/handleiding.md) (elke functie, installeren, bijwerken,
   draaiboeken).
-- **Documentatiesite** (Engels en Nederlands: installeren, configuratie, back-up, bijwerken, FAQ): bron in
-  [`website/`](website/), gebouwd met MkDocs en gepubliceerd op GitHub Pages.
+- **Documentatiesite** (Engels en Nederlands: installeren, configuratie, back-up, bijwerken, beveiliging, FAQ): bron
+  in [`docs/`](docs/) (`pagina.md` + `pagina.nl.md`, `mkdocs.yml` in de root), nagekeken met `mkdocs build --strict` en
+  centraal gepubliceerd.
 - **Snel installeren** op een lege Debian 12/13-container, als root:
 
   ```bash

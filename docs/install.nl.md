@@ -52,8 +52,9 @@ buitenaf blijven terminal, updates, acties en downloads dicht zonder volledige l
 
 - **Beveiligingsheaders alleen in het dashboard.** De nginx van het dashboard zet `Content-Security-Policy`,
   `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` en
-  `X-Content-Type-Options`, en `Strict-Transport-Security` als het bezoek over https kwam. Zet ze niet nog eens op
-  de proxy host (in NPM: geen `add_header` onder *Advanced*, en *HSTS* uit op het SSL-tabblad): twee waarden geven de browser `DENY, SAMEORIGIN` of twee CSP's. NPM's eigen
+  `X-Content-Type-Options`. Zet ze niet nog eens op de proxy host (in NPM: geen `add_header` hiervoor onder
+  *Advanced*): twee waarden geven de browser `DENY, SAMEORIGIN` of twee CSP's. HSTS is de uitzondering: het dashboard
+  stuurt het niet, zet het dus aan in de proxy (zie [Beveiliging](security.md)). NPM's eigen
   `Server: openresty` verberg je met `more_clear_headers Server;` onder *Advanced*.
 - **Aanmelden met Authentik.** Vul *Basis-URL* in bij *Beveiliging → Authentik* met het adres dat je opent
   (`https://homepage.example.com`), of zet `HOMEPAGE_PUBLIC_URL`; dan is de redirect-URI altijd https.

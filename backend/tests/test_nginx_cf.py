@@ -362,8 +362,8 @@ def _hsts(port: int, proto: str | None) -> str | None:
         conn.close()
 
 
-def test_hsts_alleen_over_https(nginx):
-    """Security-bundel 13/12, aanvulling 3: HSTS van het dashboard zelf, alleen als het bezoek over https kwam."""
-    assert _hsts(nginx, "https") == "max-age=31536000"
-    assert _hsts(nginx, "http") is None
-    assert _hsts(nginx, None) is None
+def test_geen_eigen_hsts(nginx):
+    """Webcheck ronde 2 (14/12): HSTS zet de reverse proxy/ClusterForge voor alle apps; het dashboard zelf niet, zodat
+    de header nooit dubbel staat."""
+    for proto in ("https", "http", None):
+        assert _hsts(nginx, proto) is None
