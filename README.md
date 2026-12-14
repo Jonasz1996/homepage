@@ -76,7 +76,7 @@ On an empty Debian 12/13 container or VM (for example a Proxmox LXC: unprivilege
 32 GB disk), as root:
 
 ```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/nieuwste/deploy/bootstrap.sh)
+apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
 ```
 
 The script installs PostgreSQL, TimescaleDB, nginx and the app, and prints a **setup code** for the first account.

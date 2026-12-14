@@ -50,7 +50,7 @@ async def _state(key: str) -> dict:
 
 
 def test_standaard_in_tests_uit():
-    """conftest zet de standaard voor de tests op "uit"; de echte standaard (thuis) test test_authentik_buiten.py."""
+    """conftest zet de standaard voor de tests op "uit"; de echte standaard (uit) test test_authentik_buiten.py."""
     assert zonderlogin.DEFAULT == "uit"
 
 

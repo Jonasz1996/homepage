@@ -259,7 +259,10 @@ async def test_update_met_gegevens():
                 for key in (rollup.KEY, "tijdlijn_audit_tot"):
                     assert (await conn.execute(text("SELECT count(*) FROM app_state WHERE key = :k"),
                                                {"k": key})).scalar() == 1, key
-                after["app_state"] -= 2
+                # 0040: een installatie met accounts zonder eigen keuze houdt "thuis zonder login".
+                assert (await conn.execute(text("SELECT value FROM app_state WHERE key = 'aanmelden'"))
+                        ).scalar() == {"mode": "thuis"}
+                after["app_state"] -= 3
                 # Andere tabellen van na VAN zijn nieuw (en leeg); wat er al was, is er nog, rij voor rij geteld.
                 assert {t: after[t] for t in before} == before
                 # 0019: oude meldingen gaan nooit meer naar de gsm.

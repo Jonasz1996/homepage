@@ -4,6 +4,16 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 294,
+    datum: '2026-12-14',
+    titel: 'Verse installatie: aanmelden standaard aan, geen standaard-NPM-IP',
+    items: [
+      'Een nieuwe installatie vraagt standaard altijd een login met 2FA, ook op het LAN. Zonder login (thuis of overal) is een bewuste keuze in Beveiliging → van buitenaf. Een bestaande installatie die nooit zelf koos, houdt "thuis zonder login".',
+      'Geef je bij het installeren geen IP van je reverse proxy op, dan blijft HOMEPAGE_NPM_IP leeg en vertrouwt het dashboard geen proxy (vroeger stond er een standaardadres).',
+      'Het installatiecommando haalt nu main op; de oude branch "nieuwste" wordt niet meer bijgewerkt.',
+    ],
+  },
+  {
     nr: 293,
     datum: '2026-12-14',
     titel: 'HSTS via de proxy, inlogscherm in het Engels, documentatie in docs/',

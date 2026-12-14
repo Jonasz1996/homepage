@@ -1208,7 +1208,7 @@ Kies een x86-node (niet de Raspberry Pi).
 Eén commando als root in de lege container (installeert alles, haalt de code op en start de services):
 
 ```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/nieuwste/deploy/bootstrap.sh)
+apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
 ```
 
 Het script vraagt de eerste keer welke versie je wil en onthoudt dat (in `/etc/homepage/kanaal`):

@@ -158,7 +158,8 @@ def test_update_die_mislukt_in_de_stap_nginx(tmp_path, etc):
 
 
 def test_nieuwe_installatie(tmp_path, etc):
-    """Met NPM_IP: dicht. Zonder: de standaard is een gok en het LAN blijft open, ook bij de volgende update."""
+    """Met NPM_IP: dicht. Zonder: geen proxy vertrouwd (HOMEPAGE_NPM_IP leeg) en het LAN blijft open, ook bij de
+    volgende update."""
     shutil.copy(DEPLOY / "homepage.env.example", etc / "homepage.env")
     v = _install(tmp_path, npm_ip="192.168.40.245")
     assert (v["NPM_GOK"], v["BIJGEWERKT"], v["LAN_DICHT"], v["LAN_STAAT"]) == ("", "", "1", "dicht")
@@ -170,8 +171,11 @@ def test_nieuwe_installatie(tmp_path, etc):
     v = _install(tmp_path)
     assert (v["NPM_GOK"], v["BIJGEWERKT"], v["LAN_DICHT"], v["LAN_REDEN"]) == ("1", "", "0", "npm-onbekend")
     assert _env(etc) == ["HOMEPAGE_LAN_OPEN=1"]
+    # Testinstallatie 14/12: geen standaardadres in homepage.env, ook niet bij de volgende update.
+    assert "\nHOMEPAGE_NPM_IP=\n" in (etc / "homepage.env").read_text()
     v = _install(tmp_path)
-    assert (v["NPM_GOK"], v["LAN_DICHT"], v["LAN_REDEN"]) == ("", "0", "npm-onbekend")
+    assert (v["NPM_GOK"], v["LAN_DICHT"], v["LAN_REDEN"]) == ("1", "0", "npm-onbekend")
+    assert "\nHOMEPAGE_NPM_IP=\n" in (etc / "homepage.env").read_text()
 
 
 def test_heel_oude_installatie_zonder_npm_ip(tmp_path, etc):
