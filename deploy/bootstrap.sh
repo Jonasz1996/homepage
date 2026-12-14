@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Eén commando op een lege Debian 12/13-container (als root):
-#   apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/nieuwste/deploy/bootstrap.sh)
+#   apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
 # Haalt de code op (of werkt ze bij) in /opt/homepage en voert daarna deploy/install.sh uit.
 # Opnieuw uitvoeren = bijwerken.
 #
 # Welke versie:
 #   stabiel   de laatste release (vX.Y.Z). Aanbevolen.
-#   nieuwste  wat net gebouwd is, om te testen (branch "nieuwste", of main als die er niet meer is).
+#   nieuwste  wat net gebouwd is, om te testen (de branch main; de oude branch "nieuwste" wordt niet meer bijgewerkt).
 # De eerste keer wordt het gevraagd en daarna onthouden in /etc/homepage/kanaal. Zelf kiezen of wisselen:
 #   KANAAL=stabiel bash <(curl ...)      of      KANAAL=nieuwste bash <(curl ...)
 # Een andere branch: BRANCH=naam bash <(curl ...). Een vorige versie terugzetten: homepage-terugzetten.
@@ -19,7 +19,7 @@ set -euo pipefail
 REPO="${REPO:-https://github.com/Jonasz1996/homepage}"
 APP_DIR=/opt/homepage
 CONF_DIR=/etc/homepage
-LATEST_BRANCH=nieuwste
+LATEST_BRANCH=main
 
 [ "$(id -u)" -eq 0 ] || { echo "Voer uit als root."; exit 1; }
 # Een node van een homepage-cluster van ClusterForge (template homepage: cf-homepage-api, /etc/cf-homepage): daar

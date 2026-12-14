@@ -25,9 +25,12 @@ TLS_DIR=/etc/ssl/homepage
 TLS_TMPFS=/dev/shm
 # NPM_IP: het IP van Nginx Proxy Manager. Wordt bij de eerste keer bewaard in homepage.env en daarna daar gelezen.
 NPM_IP="${NPM_IP:-$(sed -n 's/^HOMEPAGE_NPM_IP=//p' "$CONF_DIR/homepage.env" 2>/dev/null | tail -1 || true)}"
-# Niet opgegeven en nog niet bewaard: dan is de standaard een gok, en blijft het LAN open (zie nginx hieronder).
+# Niet opgegeven en nog niet bewaard: geen reverse proxy vertrouwd (testinstallatie 14/12: geen standaardadres), en
+# het LAN blijft open zodat je het dashboard rechtstreeks kan openen (met login, zonderlogin.DEFAULT). In homepage.env
+# blijft HOMEPAGE_NPM_IP dan leeg. 192.0.2.1 is wat een vorige versie als standaard wegschreef: ook niet opgegeven.
 NPM_GOK=""
-# Een adres dat nooit bestaat (TEST-NET): tot het echte IP opgegeven is, blijft het LAN open (zie NPM_GOK).
+[ "$NPM_IP" != 192.0.2.1 ] || NPM_IP=""
+# nginx heeft een adres nodig: een adres dat nooit bestaat (TEST-NET), dus vertrouwt nginx niemand.
 [ -n "$NPM_IP" ] || { NPM_IP=192.0.2.1; NPM_GOK=1; }
 
 # HOMEPAGE_NPM_IP mag een lijst zijn (een NPM-paar met failover, uitrolbug 13/12): "192.168.1.5,192.168.1.6" of met
@@ -660,11 +663,13 @@ sed -i -E 's/^HOMEPAGE_COOKIE_SECURE=(true|false)$/HOMEPAGE_COOKIE_SECURE=auto/'
 echo 'net.ipv4.ping_group_range = 0 2147483647' > /etc/sysctl.d/60-homepage-ping.conf
 sysctl -q -w net.ipv4.ping_group_range="0 2147483647" 2>/dev/null || warn "ping_group_range niet gezet; ping-checks kunnen falen"
 
-# NPM-IP bewaren zodat een volgende update het niet terugzet naar de standaard.
+# NPM-IP bewaren zodat een volgende update het niet vergeet; niet opgegeven = leeg (geen proxy vertrouwd).
+NPM_BEWAAR="$NPM_IP"
+[ -z "$NPM_GOK" ] || NPM_BEWAAR=""
 if grep -q '^HOMEPAGE_NPM_IP=' "$CONF_DIR/homepage.env"; then
-  sed -i "s/^HOMEPAGE_NPM_IP=.*/HOMEPAGE_NPM_IP=$NPM_IP/" "$CONF_DIR/homepage.env"
+  sed -i "s/^HOMEPAGE_NPM_IP=.*/HOMEPAGE_NPM_IP=$NPM_BEWAAR/" "$CONF_DIR/homepage.env"
 else
-  echo "HOMEPAGE_NPM_IP=$NPM_IP" >> "$CONF_DIR/homepage.env"
+  echo "HOMEPAGE_NPM_IP=$NPM_BEWAAR" >> "$CONF_DIR/homepage.env"
 fi
 # Was het IP van NPM een gok, dan blijft het LAN open, ook na volgende updates: anders sloot een verkeerd IP je bij
 # de volgende update buiten. Dichtzetten (HOMEPAGE_LAN_OPEN=0) doe je zelf, als het dashboard via NPM werkt.
@@ -914,9 +919,9 @@ bash $APP_DIR/deploy/install.sh
 EOF
 fi
 if [ -n "$NPM_GOK" ]; then
-  warn "Het IP van Nginx Proxy Manager was niet opgegeven: de standaard $NPM_IP staat nu in $CONF_DIR/homepage.env\
- (HOMEPAGE_NPM_IP). Daarom blijft het LAN open (HOMEPAGE_LAN_OPEN=1), zodat een verkeerd IP je niet buitensluit.\
- Kijk HOMEPAGE_NPM_IP na en zet HOMEPAGE_LAN_OPEN=0 zodra het dashboard via NPM werkt."
+  warn "Geen reverse proxy opgegeven (HOMEPAGE_NPM_IP is leeg in $CONF_DIR/homepage.env): het dashboard vertrouwt\
+ geen proxy en is rechtstreeks vanaf het LAN te openen, met login. Zet je het achter Nginx Proxy Manager of een andere\
+ proxy, vul dan HOMEPAGE_NPM_IP in, zet HOMEPAGE_LAN_OPEN=0 en voer dit script opnieuw uit."
 elif [ -n "$BIJGEWERKT" ]; then
   warn "Bijgewerkt van een versie zonder deze regel: het LAN blijft open (HOMEPAGE_LAN_OPEN=1 staat nu in\
  $CONF_DIR/homepage.env), want HOMEPAGE_NPM_IP=$NPM_IP is nog niet nagekeken. Open het dashboard via zijn naam in\

@@ -21,7 +21,7 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
 - **Snel installeren** op een lege Debian 12/13-container, als root:
 
   ```bash
-  apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/nieuwste/deploy/bootstrap.sh)
+  apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
   ```
 
 - **Met Docker** (één regel; installeert Docker eerst als het ontbreekt):

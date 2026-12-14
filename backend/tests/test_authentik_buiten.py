@@ -34,9 +34,12 @@ async def _rows(model, *where):
         await agen.aclose()
 
 
-def test_standaard_thuis():
-    """Zonder keuze: thuis zonder login, van buitenaf aanmelden. conftest zet het voor de tests op "uit"."""
-    assert '\nDEFAULT = "thuis"\n' in Path(zonderlogin.__file__).read_text()
+def test_standaard_aanmelden():
+    """Testinstallatie 14/12: een verse installatie meldt standaard aan (met 2FA); een bestaande zonder eigen keuze houdt
+    "thuis" via migratie 0040."""
+    assert '\nDEFAULT = "uit"\n' in Path(zonderlogin.__file__).read_text()
+    mig = next((Path(zonderlogin.__file__).parents[1] / "alembic" / "versions").glob("0040_*.py")).read_text()
+    assert "EXISTS (SELECT 1 FROM users)" in mig and "\"thuis\"" in mig
 
 
 async def test_standaard_buiten_vraagt_login(authed, monkeypatch):

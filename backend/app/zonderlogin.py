@@ -45,10 +45,10 @@ from .security import token_id
 KEY = "aanmelden"
 NAMES_KEY = "aanmelden_namen"
 MODES = ("uit", "thuis", "overal")
-# Wat geldt zolang er niets gekozen is: thuis zonder login, van buitenaf aanmelden (via Authentik, eigen login als
-# noodweg). Was "overal" (2026-10-17 tot 2026-11-29). Een stand die je zelf koos, blijft. De tests zetten dit op "uit"
-# (conftest), zodat ze aanmelden blijven testen.
-DEFAULT = "thuis"
+# Wat geldt zolang er niets gekozen is: altijd aanmelden met 2FA (testinstallatie 14/12: een publieke installatie meldt
+# standaard aan; zonder login is een bewuste keuze in ⚿ → van buitenaf). Was "thuis" (2026-11-29 tot 2026-12-14) en
+# "overal" (2026-10-17 tot 2026-11-29). Een bestaande installatie zonder eigen keuze houdt "thuis" (migratie 0040).
+DEFAULT = "uit"
 MAX_NAMES = 20
 NAME = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}\.)*[a-z0-9-]{1,63}$")
 LABELS = {"uit": "altijd met 2FA", "thuis": "thuis zonder login", "overal": "overal zonder login"}

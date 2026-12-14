@@ -43,6 +43,10 @@ lists below are what changed while preparing the public release.
 - The full Dutch manual moved from README.md to docs/handleiding.md.
 
 ### Fixed
+- Fresh installations require sign-in with 2FA by default, also on the LAN; existing installations that never chose
+  keep "no login at home".
+- The installer no longer writes a default reverse-proxy address: `HOMEPAGE_NPM_IP` stays empty unless you give one.
+- The Debian install command fetches `main` instead of the stale `nieuwste` branch.
 - The dashboard no longer sends `Strict-Transport-Security` itself: the reverse proxy sets it for all apps, so the
   header is never sent twice.
 - Sign-in screen (first account, 2FA enrolment, account recovery), confirmation and 2FA prompts and close buttons are
