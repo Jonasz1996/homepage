@@ -10,6 +10,7 @@
   import { rel } from './cronfmt.js'
   import { ask } from './dialog.svelte.js'
   import { bytes } from './format.js'
+  import { dash } from './dash.svelte.js'
 
   // Gezondheid van de hardware en van de homepage zelf: schijven (SMART, ZFS), temperaturen en throttling,
   // vergeten snapshots, vervaldatum van domeinen, en of de worker, de back-up en de kopie buiten de container in orde zijn.
@@ -190,10 +191,12 @@
             <small>{h.model || h.host}</small>
             <span class="right">
               {#if h.cpu_temp != null}<span class="t" class:hot={h.cpu_temp >= data.settings.cpu_warn}>cpu {h.cpu_temp.toFixed(0)} °C</span>{/if}
-              <span class="pill lv-{h.level}">{h.error ? 'niet bereikbaar' : LEVEL[h.level]}</span>
+              <span class="pill lv-{h.level}">{h.error ? 'niet bereikbaar' : h.todo ? 'nog in te stellen' : LEVEL[h.level]}</span>
             </span>
           </div>
           {#if h.error}<p class="e small">{h.error}</p>{/if}
+          {#if h.todo}<p class="dim small">{h.todo}{#if h.host_id}{' '}<button class="mini" onclick={() => dash.open('terminal', { hostId: h.host_id })}>terminal openen</button>{/if}</p>{/if}
+          {#if h.parse_errors?.length}<p class="w small">niet alles leesbaar: {h.parse_errors.join(' · ')}</p>{/if}
           {#if h.throttle?.now?.length}<p class="w small">⚡ nu: {h.throttle.now.join(', ')} — een Pi 5 wil een voeding van 5 V / 5 A.</p>
           {:else if h.throttle?.since_boot?.length}<p class="dim small">sinds opstarten: {h.throttle.since_boot.join(', ')}</p>{/if}
           {#if !h.error && h.smartctl === false}<p class="dim small">smartctl ontbreekt: <code>apt install smartmontools</code></p>{/if}

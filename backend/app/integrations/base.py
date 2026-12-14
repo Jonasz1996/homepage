@@ -67,6 +67,7 @@ _NET = (
     ("Connection refused", "verbinding geweigerd: draait de dienst op die poort?"),
     ("No route to host", "geen route naar host: firewall tussen de VLAN's?"),
     ("Network is unreachable", "netwerk onbereikbaar: firewall of routering"),
+    ("Illegal header value", "ongeldige header: een token of gebruikersnaam bevat een nieuwe regel of spatie; vul het opnieuw in"),
 )
 _TITLE = re.compile(rb"<title[^>]*>(.*?)</title>", re.I | re.S)
 
@@ -157,7 +158,9 @@ class Integration:
         missing = [k for k in keys if not self.secrets.get(k)]
         if missing:
             raise IntegrationError(f"Geheim ontbreekt: {', '.join(missing)}")
-        return [self.secrets[k] for k in keys]
+        # Webcheck 13/12: een token met een spatie of nieuwe regel erachter (geplakt) gaf "LocalProtocolError": een
+        # header mag dat niet bevatten. Witruimte rond een geheim telt nooit mee.
+        return [str(self.secrets[k]).strip() for k in keys]
 
     async def request(self, method: str, path: str, **kw) -> Any:
         r = await self._send(method, path, **kw)
@@ -188,8 +191,14 @@ class Integration:
             r = await self.client.request(method, self.base + path, timeout=timeout, follow_redirects=False, **kw)
         except httpx.TimeoutException as e:
             raise IntegrationError("Time-out") from e
+        except httpx.LocalProtocolError as e:
+            # Geen netwerkfout: het verzoek zelf kon niet weg (bv. een ongeldige header).
+            raise IntegrationError(f"Verzoek naar {self.base} niet te versturen: {_net_reason(e)}") from e
         except httpx.HTTPError as e:
             raise IntegrationError(f"Niet bereikbaar ({self.base}): {_net_reason(e)}") from e
+        except UnicodeEncodeError as e:
+            raise IntegrationError(f"Verzoek naar {self.base} niet te versturen: een token of gebruikersnaam bevat "
+                                   "een teken dat niet in een header mag (bv. een accent); vul het opnieuw in") from e
         if r.status_code == 401:
             if self.explain_401 and (why := self._error_detail(r)):
                 raise IntegrationError(why, status=401)

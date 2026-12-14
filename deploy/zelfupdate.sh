@@ -17,12 +17,13 @@
 {
 set -euo pipefail
 
-DIR=/var/lib/homepage-zelfupdate
+# De paden zijn alleen voor de test (tests/test_zelfupdate_echt.py) aan te passen; de dienst zet ze nooit.
+DIR=${HOMEPAGE_ZU_DIR:-/var/lib/homepage-zelfupdate}
 INBOX=$DIR/aanvraag.d
-APP_DIR=/opt/homepage
-CONF_DIR=/etc/homepage
-BK=/var/backups/homepage
-LOCK=/run/homepage-zelfupdate.lock
+APP_DIR=${HOMEPAGE_ZU_APP:-/opt/homepage}
+CONF_DIR=${HOMEPAGE_ZU_CONF:-/etc/homepage}
+BK=${HOMEPAGE_ZU_BK:-/var/backups/homepage}
+LOCK=${HOMEPAGE_ZU_LOCK:-/run/homepage-zelfupdate.lock}
 HEALTH_URL=${HOMEPAGE_HEALTH_URL:-http://127.0.0.1/api/healthz}
 HEALTH_SEC=${HOMEPAGE_HEALTH_SEC:-180}
 

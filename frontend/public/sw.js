@@ -20,7 +20,8 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     // Eerst het netwerk (nieuwe versie meteen zichtbaar), anders de laatst bekende pagina.
     e.respondWith(fetch(req).then((res) => {
-      if (res.ok) caches.open(CACHE).then((c) => c.put('/', res.clone()))
+      // Meteen klonen: na "return res" leest de pagina de body en is klonen te laat (de offline-pagina bleef leeg).
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('/', copy)) }
       return res
     }).catch(() => caches.match('/')))
     return

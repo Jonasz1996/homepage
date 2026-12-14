@@ -531,3 +531,24 @@ async def test_settings_and_scan_endpoints(authed):
     assert (await authed.put("/api/health/settings", json={"cpu_warn": 20, "disk_warn": 55, "snapshot_days": 14})
             ).status_code == 422
     assert Path(d["offsite_dir"]).name == "homepage-backup"
+
+
+def test_parse_overleeft_rare_uitvoer():
+    """Webcheck 13/12: een blok met een andere vorm gaf een AttributeError voor de hele machine."""
+    from app.health import probe as pr
+    text = "@@VIRT none\n@@LSBLK\n[1, 2]\n@@SMART sda\n{\"smartctl\": {\"messages\": [\"tekst\"]}, \"power_mode\": 3}\n"
+    out = pr.parse(text)
+    assert out["virt"] == "none" and len(out["disks"]) == 1 and out["disks"][0]["dev"] == "sda"
+
+
+async def test_pve_node_zonder_hostsleutel_staat_erbij(authed):
+    """Webcheck 13/12: Gezondheid toonde alleen I9; nodes zonder bevestigde hostsleutel vielen stil weg."""
+    from app.models import SshHost
+    agen, db = await _db()
+    db.add(SshHost(name="pve51", host="192.0.2.51", port=22, source="pve:1:node/pve51"))
+    await db.commit()
+    hosts = await hw.collect(db)
+    row = next(h for h in hosts if h["name"] == "pve51")
+    assert row["todo"].startswith("hostsleutel nog niet bevestigd") and not row["error"]
+    hw.evaluate(row, __import__("datetime").datetime.now(__import__("datetime").timezone.utc))
+    assert row["level"] == "unknown"

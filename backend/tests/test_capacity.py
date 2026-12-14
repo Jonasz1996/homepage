@@ -108,3 +108,24 @@ async def test_pbs_watch(authed):
     assert "hdd:vm/100: verify mislukt" in notes[0].body
     assert "hdd:vm/102: geen back-up in meer dan 26 uur" in notes[0].body
     assert agen
+
+
+def test_gedeelde_opslag_een_keer():
+    """Webcheck 13/12: PBS/NFS-opslag stond 5x in Capaciteit, één keer per node."""
+    from app.monitoring.capacity import _merge_shared
+
+    def t(name, typ, total, sid=1, ts=100):
+        return {"service_id": sid, "name": name, "type": typ, "used": 1, "total": total,
+                "rate_per_day": None, "days_left": None, "series": [[ts, 1.0]]}
+
+    items = [t(f"node{i}/PBS_RAID", "pbs", 6000 * GB, sid=i, ts=100 + i) for i in range(5)]
+    items += [t("node1/NFS", "nfs", 2000 * GB), t("node2/NFS", "nfs", 2010 * GB)]  # < 2 % verschil
+    items += [t("node1/local", "dir", 100 * GB), t("node2/local", "dir", 100 * GB)]  # lokaal: apart
+    items += [t("node1/DATA", "nfs", 50 * GB), t("node2/DATA", "nfs", 900 * GB)]  # andere schijf, zelfde naam
+    out = {(x["name"], x["total"]): x for x in _merge_shared(items)}
+    assert out[("PBS_RAID", 6000 * GB)]["nodes"] == [f"node{i}" for i in range(5)]
+    assert out[("PBS_RAID", 6000 * GB)]["series"][-1][0] == 104  # nieuwste meting
+    assert ("NFS", 2000 * GB) in out or ("NFS", 2010 * GB) in out
+    assert ("node1/local", 100 * GB) in out and ("node2/local", 100 * GB) in out
+    assert ("node1/DATA", 50 * GB) in out and ("node2/DATA", 900 * GB) in out
+    assert len(out) == 6

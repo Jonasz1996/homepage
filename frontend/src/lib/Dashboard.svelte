@@ -19,6 +19,7 @@
   import Sneltoetsen from './Sneltoetsen.svelte'
   import Topbar from './Topbar.svelte'
   import WindowHost from './WindowHost.svelte'
+  import UpdateToast from './UpdateToast.svelte'
   import { loadWall } from './wall.js'
   import { loadThema } from './thema.js'
   import { loadHuisstijl } from './huisstijl.svelte.js'
@@ -352,6 +353,7 @@
 
 <PageView part="forms" />
 <WindowHost onnews={markNews} />
+<UpdateToast />
 <OutsideDialog zonder={zonder && !sessie} onsettings={() => dash.open('security', { tab: 'outside' })} />
 <ReauthDialog />
 

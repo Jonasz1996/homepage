@@ -119,3 +119,21 @@ async def test_app_tegel_vraagt_cluster_voor_nodes():
     async with httpx.AsyncClient(transport=httpx.MockTransport(api)) as c:
         out = await _integ(c, "homepage").summary()
     assert [(f["label"], f["value"], f.get("level")) for f in out] == [("Nodes", "2/3", "err"), ("Versie", "abc1234", None)]
+
+
+async def test_app_zonder_clusterverwijzing_zoekt_cluster_op_naam():
+    """Webcheck 13/12: de CF-tegel toonde "Nodes 1/1" op een cluster van 3 (geen cluster in het app-antwoord)."""
+    def api(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/apps/media-platform"):
+            return httpx.Response(200, json={"status": "ok", "slug": "media-platform", "name": "Media platform",
+                                             "fields": [{"key": "nodes", "label": "Nodes", "value": "1/1"}]})
+        assert req.url.path == "/api/dashboard/v1/"
+        return httpx.Response(200, json={"clusters": [
+            {"slug": "homepage", "name": "Homepage", "nodes": "3/3", "nodes_down": []},
+            {"slug": "mediaplatform", "name": "Media Platform", "nodes": "2/3", "nodes_down": ["m3"]}]})
+    async with httpx.AsyncClient(transport=httpx.MockTransport(api)) as c:
+        out = await _integ(c, "media-platform").summary()
+    assert [(f["value"], f.get("level")) for f in out] == [("2/3", "err")]
+    # Twee treffers of geen: het veld van de app blijft
+    assert cf.match_cluster({"name": "x"}, "x", [{"slug": "x"}, {"name": "X"}]) is None
+    assert cf.match_cluster({}, "plex", [{"slug": "homepage"}]) is None

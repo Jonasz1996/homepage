@@ -165,6 +165,24 @@ test('titelbalk: Aandacht', async () => {
   await expect(closeButtons()).toHaveCount(0)
 })
 
+test('snel na elkaar: Cronjobs en dan Logs, Logs ligt bovenaan', async () => {
+  // Webcheck 13/12: het menu-item Logs bleef op het venster Cronjobs staan.
+  // Snel na elkaar: het tweede menu-item gaat al voor Cronjobs klaar is met laden (daarna ligt het venster over de
+  // titelbalk; dispatchEvent klikt dan toch, zoals een snelle klik vóór het venster er staat).
+  await menu('Infrastructuur', 'Cronjobs')
+  await page.getByRole('button', { name: /^Infrastructuur/ }).dispatchEvent('click')
+  await page.getByRole('menuitem', { name: /^Logs/ }).dispatchEvent('click')
+  const logs = page.getByRole('button', { name: 'Logs sluiten' })
+  await expect(logs).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)
+    return el?.closest('.bw')?.querySelector('[aria-label$=" sluiten"]')?.getAttribute('aria-label')
+  })).toBe('Logs sluiten')
+  await logs.click()
+  await page.getByRole('button', { name: 'Cron sluiten' }).click()
+  await expect(closeButtons()).toHaveCount(0)
+})
+
 test('terugknop sluit het bovenste venster, niet de pagina', async () => {
   const url = page.url()
   await menu('Infrastructuur', 'Gezondheid')

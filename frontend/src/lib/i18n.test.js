@@ -43,3 +43,27 @@ test('elke sleutel die in de code staat, bestaat', () => {
     for (const m of text.matchAll(/\bt\('([a-z]+\.[a-z0-9_.]+)'/g)) assert.ok(m[1] in en, `${f}: ${m[1]} staat niet in en.json`)
   }
 })
+
+test('elk venster en menu heeft een naam (en uitleg) in elke taal', async () => {
+  const { WINDOWS, MENUS } = await import('./windows.js')
+  for (const f of files) {
+    const d = load(f)
+    const missing = [
+      ...WINDOWS.flatMap((w) => [`win.${w.id}`, ...(w.hint ? [`win.${w.id}.hint`] : [])]),
+      ...MENUS.flatMap((m) => [`menu.${m.id}`, `menu.${m.id}.hint`]),
+    ].filter((k) => !(k in d))
+    assert.deepEqual(missing, [], `${f}: ontbrekende sleutels`)
+  }
+})
+
+// Client-apps-bundel 14/12: welke vensters hun tekst nog vast in het Nederlands hebben. Deze lijst mag alleen krimpen:
+// een nieuw venster gebruikt t() vanaf het begin. Vertaal je er een, haal het dan hier weg.
+const NOG_TE_VERTALEN = 100
+
+test('vensters zonder vertaling: de lijst groeit niet', () => {
+  const src = new URL('./', import.meta.url)
+  const todo = readdirSync(src).filter((x) => x.endsWith('.svelte'))
+    .filter((x) => !/from '\.\/i18n\.js'/.test(readFileSync(new URL(x, src), 'utf8')))
+  assert.ok(todo.length <= NOG_TE_VERTALEN,
+    `${todo.length} vensters zonder t() (max ${NOG_TE_VERTALEN}); een nieuw venster moet t() gebruiken:\n${todo.join(', ')}`)
+})
