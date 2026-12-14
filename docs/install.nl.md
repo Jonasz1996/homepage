@@ -33,12 +33,25 @@ toont het adres, de **setup-code** en deze documentatie. **Hetzelfde commando op
 
 ### Vereisten
 
+Gemeten op een verse Debian 13-container na installeren en inrichten: ongeveer 300 MB RAM in gebruik en 1,8 GB schijf.
+
+**Zonder optionele onderdelen** (tegels, checks, meldingen, een paar integraties; plugins uit):
+
 | | Minimum | Aanbevolen |
 |---|---|---|
 | CPU | 1 kern, amd64 of arm64 | 2 kernen |
-| RAM | 1 GB | 2 GB |
-| Vrije schijf | 5 GB | 20 GB |
+| RAM | 512 MB | 1 GB |
+| Vrije schijf | 3 GB | 5 GB |
 | Software | Linux met Docker Engine en Compose v2, of Windows 10/11 met Docker Desktop (WSL 2) | Recente Docker-versie |
+
+**Met alles** (alle plugins, centrale syslog van veel machines, SSH-terminals, maanden geschiedenis van checks en
+metingen):
+
+| | Minimum | Aanbevolen |
+|---|---|---|
+| CPU | 2 kernen | 4 kernen |
+| RAM | 1 GB | 2 GB |
+| Vrije schijf | 10 GB | 20 GB |
 
 Met de hand: download `compose.yaml` en `deploy/docker/env.example` (als `.env`) uit de repository, vul
 `POSTGRES_PASSWORD` in en dan `docker compose up -d`. De setup-code staat in `docker compose logs api`.
@@ -48,8 +61,8 @@ udp/tcp) en `web` (nginx, poort 8080). De gegevens staan in de volumes `db`, `co
 
 ## Debian-container of -VM
 
-Nodig: een lege Debian 12 of 13, bv. een Proxmox-LXC (unprivileged, `nesting=1`), 2 cores, 4 GB RAM, 32 GB schijf.
-Als root:
+Nodig: een lege Debian 12 of 13, bv. een Proxmox-LXC (unprivileged, `nesting=1`), 2 cores, 5 GB schijf,
+en 2 GB vrij RAM tijdens de eerste installatie (die bouwt de app; daarna gebruikt ze ongeveer 300 MB). Als root:
 
 ```bash
 apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)

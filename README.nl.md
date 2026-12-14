@@ -33,9 +33,12 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
   Windows (Docker Desktop, PowerShell): `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`.
   Zet `compose.yaml` en een `.env` met willekeurige geheimen (chmod 600) in `/opt/homepage`, start alles en toont het
   adres en de setup-code. Bijwerken: hetzelfde commando opnieuw (de `.env` blijft).
-- **Minimale vereisten** (Docker): CPU 1 kern amd64/arm64 (aanbevolen 2), RAM 1 GB (aanbevolen 2 GB), vrije schijf
-  5 GB (aanbevolen 20 GB), Linux met Docker Engine en Compose v2 of Windows 10/11 met Docker Desktop (WSL 2). De
-  installers controleren dit; zie de tabel in [README.md](README.md#requirements).
+- **Vereisten** (gemeten: ~300 MB RAM en 1,8 GB schijf na installeren en inrichten). Zonder optionele onderdelen:
+  minimum 1 kern amd64/arm64, 512 MB RAM, 3 GB vrije schijf; aanbevolen 2 kernen, 1 GB RAM, 5 GB. Met alles (alle
+  plugins, centrale syslog, maanden geschiedenis): minimum 2 kernen, 1 GB RAM, 10 GB; aanbevolen 4 kernen, 2 GB RAM,
+  20 GB. Software: Linux met Docker Engine en Compose v2, of Windows 10/11 met Docker Desktop (WSL 2). De installers
+  controleren de eerste waarden; de Debian-installer heeft bij de eerste installatie 2 GB vrij RAM nodig (bouwen).
+  Zie [docs/install.nl.md](docs/install.nl.md).
 - **Demodata** om eerst rond te kijken (op een lege installatie): `docker compose exec api python -m app.demo
   --target http://api:8000/api/ping`, of in de container `cd /opt/homepage/backend && sudo -u homepage ../.venv/bin/python -m app.demo`.
   Twee pagina's met verzonnen diensten, een week checks en één tegel die down is.

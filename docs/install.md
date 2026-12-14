@@ -32,12 +32,25 @@ overwritten. Options, set before the command:
 
 ### Requirements
 
+Measured on a fresh Debian 13 container after installing and setting up: about 300 MB RAM in use and 1.8 GB disk.
+
+**Without optional components** (tiles, checks, alerts, a few integrations; plugins off):
+
 | | Minimum | Recommended |
 |---|---|---|
 | CPU | 1 core, amd64 or arm64 | 2 cores |
-| RAM | 1 GB | 2 GB |
-| Free disk | 5 GB | 20 GB |
+| RAM | 512 MB | 1 GB |
+| Free disk | 3 GB | 5 GB |
 | Software | Linux with Docker Engine and Compose v2, or Windows 10/11 with Docker Desktop (WSL 2) | Current Docker version |
+
+**With everything** (all plugins, central syslog from many machines, SSH terminals, months of check and metric
+history):
+
+| | Minimum | Recommended |
+|---|---|---|
+| CPU | 2 cores | 4 cores |
+| RAM | 1 GB | 2 GB |
+| Free disk | 10 GB | 20 GB |
 
 By hand: download `compose.yaml` and `deploy/docker/env.example` (as `.env`) from the repository, set
 `POSTGRES_PASSWORD`, then `docker compose up -d`. The setup code is in `docker compose logs api`.
@@ -47,8 +60,8 @@ and `web` (nginx, port 8080). Data lives in the volumes `db`, `config` and `back
 
 ## Debian container or VM
 
-Requirements: an empty Debian 12 or 13, for example a Proxmox LXC (unprivileged, `nesting=1`), 2 cores, 4 GB RAM,
-32 GB disk. As root:
+Requirements: an empty Debian 12 or 13, for example a Proxmox LXC (unprivileged, `nesting=1`), 2 cores, 5 GB disk, and
+2 GB RAM free during the first installation (it builds the app; afterwards it uses about 300 MB). As root:
 
 ```bash
 apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)

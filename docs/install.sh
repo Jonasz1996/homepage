@@ -18,10 +18,10 @@ DOCS="https://docs.jbogaert.be/${REPO}/"
 DIR="${HOMEPAGE_DIR:-/opt/${REPO}}"
 
 # Minimum and recommended requirements: the same values as the table in README.md and docs/install.md.
-MIN_RAM_MB=1024
-REC_RAM_MB=2048
-MIN_DISK_GB=5
-REC_DISK_GB=20
+MIN_RAM_MB=512
+REC_RAM_MB=1024
+MIN_DISK_GB=3
+REC_DISK_GB=5
 
 say() { printf '==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }

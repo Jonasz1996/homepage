@@ -21,15 +21,30 @@ Run the same command again to update: your `.env` with its secrets is kept.
 
 ## Requirements
 
+Measured on a fresh Debian 13 container after installing and setting up: about 300 MB RAM in use and 1.8 GB disk.
+
+**Without optional components** (tiles, checks, alerts, a few integrations; plugins off):
+
 | | Minimum | Recommended |
 |---|---|---|
 | CPU | 1 core, amd64 or arm64 | 2 cores |
-| RAM | 1 GB | 2 GB |
-| Free disk | 5 GB | 20 GB |
+| RAM | 512 MB | 1 GB |
+| Free disk | 3 GB | 5 GB |
 | Software | Linux with Docker Engine and Compose v2, or Windows 10/11 with Docker Desktop (WSL 2) | Current Docker version |
 
-The installers check CPU, RAM and disk against these values. The native installer for an empty Debian container
-(below) asks for more: 2 cores, 4 GB RAM, 32 GB disk.
+**With everything** (all plugins, central syslog from many machines, SSH terminals, months of check and metric
+history):
+
+| | Minimum | Recommended |
+|---|---|---|
+| CPU | 2 cores | 4 cores |
+| RAM | 1 GB | 2 GB |
+| Free disk | 10 GB | 20 GB |
+
+The installers check CPU, RAM and disk against the first table: below the minimum they stop, below the recommended
+value they warn. The native installer for an empty Debian container (below) builds the app during the first
+installation: keep 2 GB RAM free for that step. In a ClusterForge cluster each node needs about the same, plus
+150-250 MB for PostgreSQL/Patroni.
 
 ![Dashboard with demo data](docs/screenshots/dashboard.png)
 
@@ -72,8 +87,8 @@ prints the URL and the **setup code** for the first account. Options: `HOMEPAGE_
 
 ### Debian container or VM
 
-On an empty Debian 12/13 container or VM (for example a Proxmox LXC: unprivileged, `nesting=1`, 2 cores, 4 GB RAM,
-32 GB disk), as root:
+On an empty Debian 12/13 container or VM (for example a Proxmox LXC: unprivileged, `nesting=1`, 2 cores, 2 GB RAM
+for the first installation, 5 GB disk; see [Requirements](#requirements)), as root:
 
 ```bash
 apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
