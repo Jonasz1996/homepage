@@ -1,23 +1,26 @@
-# A tag vX.Y.Z (pushed by a maintainer) becomes a GitHub release. The body is docs/releases/vX.Y.Z.md, or else the
-# section "## [X.Y.Z]" of CHANGELOG.md. A tag with a suffix (v1.0.0-rc.1) becomes a pre-release. The Docker images for
-# the tag are built by docker.yml.
+# Runs when a maintainer publishes a release in the GitHub web interface (Jonas publishes releases himself; no
+# workflow here creates one). It checks that the release has notes (docs/releases/vX.Y.Z.md or the section
+# "## [X.Y.Z]" of CHANGELOG.md) and that they contain no internal addresses. The Docker images for the tag are built
+# by docker.yml; the documentation is published centrally by the organisation's workflow.
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: release notes
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: release notes present and clean
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
           ver="${TAG#v}"
@@ -30,12 +33,7 @@ jobs:
               on { print }' CHANGELOG.md > notes.md
           fi
           [ -s notes.md ] || { echo "no release notes for $TAG (docs/releases/$TAG.md or CHANGELOG.md)" >&2; exit 1; }
-      - name: create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          pre=()
-          case "$TAG" in *-*) pre=(--prerelease) ;; esac
-          gh release create "$TAG" --verify-tag --title "homepage ${TAG#v}" --notes-file notes.md "${pre[@]}"
+          if grep -nE '(^|[^0-9])(192\.168\.|10\.[0-9]+\.[0-9]+\.[0-9]+)' notes.md; then
+            echo "internal addresses in the release notes" >&2
+            exit 1
+          fi

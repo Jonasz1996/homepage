@@ -11,7 +11,7 @@ installation, which the login screen uses too. A new installation starts in Engl
 ## Settings in a file
 
 A few settings are read at start-up from the environment: `/etc/homepage/homepage.env` on Debian, `.env` (passed on
-in `docker-compose.yml`) for Docker. Restart the services after a change (`systemctl restart homepage-api
+in `compose.yaml`) for Docker. Restart the services after a change (`systemctl restart homepage-api
 homepage-worker homepage-syslog`, or `docker compose up -d`).
 
 | Variable | Default | Meaning |

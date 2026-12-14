@@ -1,4 +1,4 @@
-# Images voor Docker Compose (docker-compose.yml): "app" (API, worker en syslog-ontvanger, Python) en "web" (nginx met
+# Images voor Docker Compose (compose.yaml): "app" (API, worker en syslog-ontvanger, Python) en "web" (nginx met
 # de gebouwde frontend, dezelfde nginx-configuratie als install.sh). De GitHub Action bouwt ze naar GHCR.
 #   docker build --target app -t homepage .      docker build --target web -t homepage-web .
 

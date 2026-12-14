@@ -9,7 +9,7 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
-      - docker-compose.yml
+      - compose.yaml
       - deploy/docker/**
       - .github/workflows/docker.yml
   workflow_dispatch:
