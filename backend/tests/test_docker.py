@@ -62,11 +62,15 @@ def test_vereisten_zelfde_waarden():
                for k in ("MIN_RAM_MB", "REC_RAM_MB", "MIN_DISK_GB", "REC_DISK_GB")}
     assert f"$MinRamMB = {waarden['MIN_RAM_MB']}; $RecRamMB = {waarden['REC_RAM_MB']}" in ps
     assert f"$MinDiskGB = {waarden['MIN_DISK_GB']}; $RecDiskGB = {waarden['REC_DISK_GB']}" in ps
-    ram = f"| {waarden['MIN_RAM_MB'] // 1024} GB | {waarden['REC_RAM_MB'] // 1024} GB |"
+    def mb(n: int) -> str:
+        return f"{n // 1024} GB" if n % 1024 == 0 else f"{n} MB"
+    # De eerste tabel (zonder optionele onderdelen) is wat de scripts controleren.
+    ram = f"| {mb(waarden['MIN_RAM_MB'])} | {mb(waarden['REC_RAM_MB'])} |"
     schijf = f"| {waarden['MIN_DISK_GB']} GB | {waarden['REC_DISK_GB']} GB |"
     for f in ("README.md", "docs/install.md", "docs/install.nl.md"):
         text = (ROOT / f).read_text()
-        assert ram in text and schijf in text, f
+        eerste = text[text.index("| RAM |"):][:200]
+        assert ram in eerste and schijf in eerste, f
 
 
 @pytest.mark.skipif(not shutil.which("shellcheck"), reason="shellcheck niet geïnstalleerd")

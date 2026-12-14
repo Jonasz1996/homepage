@@ -15,8 +15,8 @@ $ErrorActionPreference = 'Stop'
     $Dir = if ($env:HOMEPAGE_DIR) { $env:HOMEPAGE_DIR } else { Join-Path $env:USERPROFILE $Repo }
 
     # Minimum and recommended requirements: the same values as the table in README.md and docs/install.md.
-    $MinRamMB = 1024; $RecRamMB = 2048
-    $MinDiskGB = 5; $RecDiskGB = 20
+    $MinRamMB = 512; $RecRamMB = 1024
+    $MinDiskGB = 3; $RecDiskGB = 5
 
     function Say([string]$m) { Write-Host "==> $m" }
     function Warn([string]$m) { Write-Warning $m }

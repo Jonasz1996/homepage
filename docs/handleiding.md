@@ -1202,7 +1202,7 @@ overslaan: zet die uit als ze de checks tegenhoudt. De firewall moet de containe
 
 ## Installeren in een Proxmox-container
 
-Container: Debian 13 (of 12), unprivileged, `nesting=1`, 2 cores, 4 GB RAM, 32 GB disk, vast IP.
+Container: Debian 13 (of 12), unprivileged, `nesting=1`, 2 cores, 2 GB RAM (nodig tijdens de eerste installatie, daarna ~300 MB), 5 GB disk, vast IP.
 Kies een x86-node (niet de Raspberry Pi).
 
 Eén commando als root in de lege container (installeert alles, haalt de code op en start de services):
