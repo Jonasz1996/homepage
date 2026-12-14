@@ -36,7 +36,8 @@ def test_vaste_instellingen():
     assert i18n["docs_structure"] == "suffix"
     assert [(lang["locale"], lang.get("default", False)) for lang in i18n["languages"]] == [("en", True), ("nl", False)]
     assert cfg["site_url"].endswith("/homepage/") and cfg["repo_url"].endswith("/homepage")
-    assert "**[Documentation](" in (ROOT / "README.md").read_text().split("\n\n", 2)[1]
+    # Bovenaan de README: titel, één zin, dan de regel met de Documentation-link.
+    assert "**[Documentation](https://docs.jbogaert.be/homepage/)**" in (ROOT / "README.md").read_text().split("\n\n", 3)[2]
 
 
 def test_geen_eigen_pages_workflow():

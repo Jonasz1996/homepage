@@ -1,10 +1,35 @@
 # homepage
 
-**[Documentation](https://docs.jbogaert.be/homepage/)**
+A self-hosted homelab dashboard: live status of all your services, API mini dashboards, a browser SSH terminal,
+central syslog, backups and alerts, all managed from the browser.
 
-A self-hosted homelab dashboard: tiles for all your services with live status and latency charts, per-service API
-widgets, a browser SSH terminal, central syslog, backups, alerts and much more, managed entirely from the browser.
-Inspired by homepage.dev, but everything is edited in the GUI instead of YAML.
+**[Documentation](https://docs.jbogaert.be/homepage/)** · [💬 Questions & ideas](https://github.com/orgs/jbogaert-labs/discussions) · [☕ Buy me a coffee](https://buymeacoffee.com/BMC_LINK)
+
+**Linux** (Docker; installs Docker first if it is missing):
+
+```bash
+curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
+```
+
+**Windows** (Docker Desktop, PowerShell):
+
+```powershell
+irm https://docs.jbogaert.be/homepage/install.ps1 | iex
+```
+
+Run the same command again to update: your `.env` with its secrets is kept.
+
+## Requirements
+
+| | Minimum | Recommended |
+|---|---|---|
+| CPU | 1 core, amd64 or arm64 | 2 cores |
+| RAM | 1 GB | 2 GB |
+| Free disk | 5 GB | 20 GB |
+| Software | Linux with Docker Engine and Compose v2, or Windows 10/11 with Docker Desktop (WSL 2) | Current Docker version |
+
+The installers check CPU, RAM and disk against these values. The native installer for an empty Debian container
+(below) asks for more: 2 cores, 4 GB RAM, 32 GB disk.
 
 ![Dashboard with demo data](docs/screenshots/dashboard.png)
 
@@ -14,8 +39,8 @@ Inspired by homepage.dev, but everything is edited in the GUI instead of YAML.
 
 </details>
 
-*Demo data, no real infrastructure (`python -m app.demo`, see [Demo data](#demo-data)). The interface is available in English and Dutch; not every window is translated
-yet (see [Languages](#languages)).*
+*Demo data, no real infrastructure (`python -m app.demo`, see [Demo data](#demo-data)). The interface is available in
+English and Dutch; not every window is translated yet (see [Languages](#languages)).*
 
 ## Features
 
@@ -38,16 +63,12 @@ yet (see [Languages](#languages)).*
 
 ### Docker Compose
 
-On any host with Docker and the Compose plugin:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/docker/install.sh | bash
-```
-
-It creates `./homepage` with `docker-compose.yml` and a `.env` with a random database password, pulls the images
-from GHCR (`ghcr.io/jonasz1996/homepage` and `homepage-web`, amd64 and arm64), starts them and prints the URL and the
-**setup code**. By hand: download `docker-compose.yml` and `deploy/docker/env.example` (as `.env`), set
-`POSTGRES_PASSWORD`, then `docker compose up -d`. Syslog listens on port 514 (udp/tcp), the web UI on 8080.
+Use the one-line installer above. It puts `compose.yaml` and a `.env` with random secrets (chmod 600) in
+`/opt/homepage` (Windows: `%USERPROFILE%\homepage`), pulls the images from GHCR (amd64 and arm64), starts them and
+prints the URL and the **setup code** for the first account. Options: `HOMEPAGE_DIR`, `HTTP_PORT`, `HOMEPAGE_TAAL`
+(`en`/`nl`) and `NONINTERACTIVE=1` (install Docker without asking). By hand: download `compose.yaml` and
+`deploy/docker/env.example` (as `.env`), set `POSTGRES_PASSWORD`, then `docker compose up -d`. Syslog listens on port
+514 (udp/tcp), the web UI on 8080.
 
 ### Debian container or VM
 
@@ -119,3 +140,7 @@ Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md). Do not 
 
 [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You may use, change and share the code; if you
 run a changed version as a service for others, you must offer them its source code too.
+
+## About this project
+
+Built by a sysadmin as a homelab hobby, developed with the help of AI (Claude) and tested daily on a multi-node Proxmox cluster.

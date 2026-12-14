@@ -11,7 +11,7 @@ het loginscherm gebruikt. Een nieuwe installatie start in het Engels (`HOMEPAGE_
 ## Instellingen in een bestand
 
 Een paar instellingen worden bij het starten uit de omgeving gelezen: `/etc/homepage/homepage.env` op Debian, `.env`
-(doorgegeven in `docker-compose.yml`) bij Docker. Herstart de diensten na een wijziging (`systemctl restart
+(doorgegeven in `compose.yaml`) bij Docker. Herstart de diensten na een wijziging (`systemctl restart
 homepage-api homepage-worker homepage-syslog`, of `docker compose up -d`).
 
 | Variabele | Standaard | Betekenis |

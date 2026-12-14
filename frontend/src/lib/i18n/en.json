@@ -146,7 +146,7 @@
  "over.cf_knop": "Update: via ClusterForge",
  "over.cf_knop.title": "Managed by ClusterForge: update there",
  "over.docker_titel": "Docker installation: update with Docker Compose.",
- "over.docker_uitleg": "In the folder with docker-compose.yml, run (the database migrates by itself at start-up):",
+ "over.docker_uitleg": "In the folder with compose.yaml, run (the database migrates by itself at start-up):",
  "over.docker_vast": "Pinned to a version? Set HOMEPAGE_VERSION={tag} in .env first.",
  "over.zelfupdate": "Self-update {tag}",
  "over.herstart": "the homepage is restarting, please wait…",

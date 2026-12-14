@@ -3,27 +3,45 @@
 Twee manieren: Docker Compose op elke host, of de installer voor een lege Debian-container of -VM. Allebei eindigen
 ze met een **setup-code** voor het eerste account (gebruikersnaam, wachtwoord en tweestapsverificatie).
 
-## Docker Compose
+## In één regel (Docker)
 
-Nodig: Docker met de Compose-plugin, amd64 of arm64.
+Linux, als gebruiker met sudo of als root. Installeert eerst Docker met get.docker.com als het ontbreekt (het vraagt
+het; `NONINTERACTIVE=1` slaat de vraag over):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/docker/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
 
-Het script maakt `./homepage` met `docker-compose.yml` en een `.env` met een willekeurig databasewachtwoord, haalt de
-images op van GHCR, start ze en toont het adres en de setup-code. Opties, voor `bash` te zetten:
+Windows 10/11 met Docker Desktop (PowerShell; biedt `winget install -e --id Docker.DockerDesktop` aan als het
+ontbreekt):
+
+```powershell
+irm https://docs.jbogaert.be/homepage/install.ps1 | iex
+```
+
+Het script controleert CPU, RAM en vrije schijfruimte, zet `compose.yaml` en een `.env` met willekeurige geheimen
+(alleen voor jou leesbaar) in `/opt/homepage` (Windows: `%USERPROFILE%\homepage`), haalt de images op, start ze en
+toont het adres, de **setup-code** en deze documentatie. **Hetzelfde commando opnieuw = bijwerken**: een bestaande
+`.env` wordt nooit overschreven. Opties, vóór het commando:
 
 | Variabele | Standaard | Betekenis |
 |---|---|---|
-| `DIR` | `./homepage` | waar de bestanden komen |
-| `HOMEPAGE_VERSION` | `latest` | tag van de images, bv. `v0.9.0` |
-| `HTTP_PORT` | `8080` | poort van de webinterface |
-| `HOMEPAGE_TAAL` | `en` | standaardtaal (`en`, `nl`) |
+| `HOMEPAGE_DIR` | `/opt/homepage` | waar de bestanden komen |
+| `HTTP_PORT` | `8080` | poort van de webinterface (alleen bij een nieuwe `.env`) |
+| `HOMEPAGE_TAAL` | `en` | standaardtaal, `en` of `nl` (alleen bij een nieuwe `.env`) |
+| `NONINTERACTIVE` | | `1`: Docker installeren zonder te vragen |
 
-Met de hand: download [`docker-compose.yml`](https://github.com/Jonasz1996/homepage/blob/main/docker-compose.yml) en
-[`deploy/docker/env.example`](https://github.com/Jonasz1996/homepage/blob/main/deploy/docker/env.example) als `.env`,
-vul `POSTGRES_PASSWORD` in en start met `docker compose up -d`. De setup-code staat in `docker compose logs api`.
+### Vereisten
+
+| | Minimum | Aanbevolen |
+|---|---|---|
+| CPU | 1 kern, amd64 of arm64 | 2 kernen |
+| RAM | 1 GB | 2 GB |
+| Vrije schijf | 5 GB | 20 GB |
+| Software | Linux met Docker Engine en Compose v2, of Windows 10/11 met Docker Desktop (WSL 2) | Recente Docker-versie |
+
+Met de hand: download `compose.yaml` en `deploy/docker/env.example` (als `.env`) uit de repository, vul
+`POSTGRES_PASSWORD` in en dan `docker compose up -d`. De setup-code staat in `docker compose logs api`.
 
 De stack: TimescaleDB (PostgreSQL 17), `api`, `worker` (checks, meldingen, geplande taken), `syslog` (poort 514
 udp/tcp) en `web` (nginx, poort 8080). De gegevens staan in de volumes `db`, `config` en `backups`.

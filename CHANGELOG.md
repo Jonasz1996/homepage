@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format follows
 - **MINOR** for new features and plugins,
 - **PATCH** for fixes.
 
-Each release on GitHub uses `docs/releases/vX.Y.Z.md` (or else its section in this file) as release notes, made by
-`.github/workflows/release.yml` when the tag is pushed; the dashboard shows them under
+Each release is published by hand in the GitHub web interface with `docs/releases/vX.Y.Z.md` (or else its section in
+this file) as notes; `.github/workflows/release.yml` checks them when the release is published. The dashboard shows them under
 *Manage → About & updates*. A detailed per-feature history (in Dutch) is shown in the app under *What's new*.
 
 ## [Unreleased]
@@ -28,7 +28,9 @@ lists below are what changed while preparing the public release.
 - Public README, Dutch README, SECURITY.md, issue templates and this changelog.
 - License: GNU AGPL v3.0 (`LICENSE`).
 - Docker Compose installation with images on GHCR (`homepage` and `homepage-web`, amd64 and arm64), a one-line
-  installer (`deploy/docker/install.sh`) and a workflow that publishes images for `main` and every `v*` tag. About &
+  installers for Linux and Windows (`curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash`,
+  `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`) that check the requirements, create `.env` with random
+  secrets and update when run again, and a workflow that publishes images for `main` and every `v*` tag. About &
   updates shows the `docker compose pull` command on Docker installations.
 - Demo data (`python -m app.demo`) and `e2e/demo/run.sh`, which makes the README screenshots and the demo GIF from it.
 - The start screen (greeting, date, status line, search, notifications, page buttons) is translated.

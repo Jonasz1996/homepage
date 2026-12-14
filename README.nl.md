@@ -1,6 +1,6 @@
 # homepage (Nederlands)
 
-**[Documentation](https://docs.jbogaert.be/homepage/)**
+**[Documentation](https://docs.jbogaert.be/homepage/)** · [💬 Vragen & ideeën](https://github.com/orgs/jbogaert-labs/discussions) · [☕ Buy me a coffee](https://buymeacoffee.com/BMC_LINK)
 
 Een self-hosted homelab-dashboard: tegels voor al je diensten met live status en grafieken, API-widgets per dienst,
 een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel meer, helemaal vanuit de browser beheerd.
@@ -24,14 +24,18 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
   apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/nieuwste/deploy/bootstrap.sh)
   ```
 
-- **Met Docker** (images op GHCR, amd64 en arm64), op elke host met Docker en de Compose-plugin:
+- **Met Docker** (één regel; installeert Docker eerst als het ontbreekt):
 
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/docker/install.sh | bash
+  curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
   ```
 
-  Maakt `./homepage` met `docker-compose.yml` en een `.env` met een willekeurig databasewachtwoord, start alles en
-  toont het adres en de setup-code. Bijwerken: `docker compose pull && docker compose up -d`.
+  Windows (Docker Desktop, PowerShell): `irm https://docs.jbogaert.be/homepage/install.ps1 | iex`.
+  Zet `compose.yaml` en een `.env` met willekeurige geheimen (chmod 600) in `/opt/homepage`, start alles en toont het
+  adres en de setup-code. Bijwerken: hetzelfde commando opnieuw (de `.env` blijft).
+- **Minimale vereisten** (Docker): CPU 1 kern amd64/arm64 (aanbevolen 2), RAM 1 GB (aanbevolen 2 GB), vrije schijf
+  5 GB (aanbevolen 20 GB), Linux met Docker Engine en Compose v2 of Windows 10/11 met Docker Desktop (WSL 2). De
+  installers controleren dit; zie de tabel in [README.md](README.md#requirements).
 - **Demodata** om eerst rond te kijken (op een lege installatie): `docker compose exec api python -m app.demo
   --target http://api:8000/api/ping`, of in de container `cd /opt/homepage/backend && sudo -u homepage ../.venv/bin/python -m app.demo`.
   Twee pagina's met verzonnen diensten, een week checks en één tegel die down is.
@@ -44,3 +48,7 @@ een SSH-terminal in de browser, centrale syslog, back-ups, meldingen en veel mee
 - **Wijzigingen**: [CHANGELOG.md](CHANGELOG.md), versies volgens semver.
 - **Licentie**: [GNU AGPL v3.0](LICENSE). Je mag de code gebruiken, aanpassen en delen; bied je een aangepaste versie
   als dienst aan voor anderen, dan moet je hen ook de broncode geven.
+
+## Over dit project
+
+Gebouwd door een sysadmin als homelab-hobby, ontwikkeld met hulp van AI (Claude) en dagelijks getest op een Proxmox-cluster met meerdere nodes.

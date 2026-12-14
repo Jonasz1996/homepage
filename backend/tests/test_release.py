@@ -1,4 +1,4 @@
-"""Klaar voor een release: notes per tag, een sectie in CHANGELOG.md en de workflow die de release maakt."""
+"""Klaar voor een release: notes per tag, een sectie in CHANGELOG.md en de controle bij een gepubliceerde release."""
 import re
 from pathlib import Path
 
@@ -20,8 +20,10 @@ def test_notes_voor_elke_versie_in_de_changelog():
 
 
 def test_release_workflow():
-    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text())
+    """Vaste regel (Jonas 14/12): de workflow draait op een gepubliceerde release; zelf maakt hij er geen."""
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text()
+    wf = yaml.safe_load(text)
     # PyYAML leest de sleutel "on" als True.
-    assert wf[True]["push"]["tags"] == ["v*"]
-    run = "\n".join(s.get("run", "") for s in wf["jobs"]["release"]["steps"])
-    assert "docs/releases/$TAG.md" in run and "--verify-tag" in run and "--prerelease" in run
+    assert wf[True] == {"release": {"types": ["published"]}}
+    assert wf["permissions"] == {"contents": "read"}
+    assert "gh release create" not in text and "docs/releases/$TAG.md" in text

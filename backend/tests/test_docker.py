@@ -1,13 +1,17 @@
 """De Docker-bestanden: compose, Dockerfile, entrypoints en de installer van één regel."""
+import re
+import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_compose_diensten():
-    c = yaml.safe_load((ROOT / "docker-compose.yml").read_text())
+    c = yaml.safe_load((ROOT / "compose.yaml").read_text())
     assert set(c["services"]) == {"db", "api", "worker", "syslog", "web"}
     assert c["services"]["db"]["environment"]["TIMESCALEDB_TELEMETRY"] == "off"
     assert c["services"]["worker"]["command"] == "worker" and c["services"]["worker"]["healthcheck"]["disable"]
@@ -31,10 +35,45 @@ def test_entrypoints():
 
 
 def test_installer_een_regel():
-    inst = (ROOT / "deploy" / "docker" / "install.sh").read_text()
-    assert "openssl rand" in inst and "docker compose pull" in inst and ".env exists, kept" in inst
+    """Vaste regel (Jonas 14/12): docs/install.sh en docs/install.ps1, op docs.jbogaert.be/<repo>/."""
+    sh = (ROOT / "docs" / "install.sh").read_text()
+    assert sh.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in sh
+    for need in ("get.docker.com", "/dev/tty", "NONINTERACTIVE", "compose version", "compose.yaml",
+                 "/opt/${REPO}", "install -m 600", "compose pull", "compose up -d", "jbogaert-labs"):
+        assert need in sh, need
+    assert "if [ -f .env ]" in sh  # een bestaande .env nooit overschrijven
+    ps = (ROOT / "docs" / "install.ps1").read_text()
+    for need in ("RandomNumberGenerator", "winget install -e --id Docker.DockerDesktop", "Test-Path $envFile",
+                 "USERPROFILE", "compose.yaml", "docker compose pull", "Start-Process"):
+        assert need in ps, need
     env = (ROOT / "deploy" / "docker" / "env.example").read_text()
     assert "POSTGRES_PASSWORD=\n" in env
+    # Alleen docs.jbogaert.be van het eigen domein, geen interne adressen.
+    for text in (sh, ps):
+        assert not re.search(r"192\.168\.|(?<![\d.])10\.\d+\.\d+\.\d+", text)
+        assert set(re.findall(r"[a-z0-9.-]*jbogaert\.be", text)) <= {"docs.jbogaert.be"}
+
+
+def test_vereisten_zelfde_waarden():
+    """De tabel in README.md en docs/install(.nl).md gebruikt dezelfde waarden als de scripts."""
+    sh = (ROOT / "docs" / "install.sh").read_text()
+    ps = (ROOT / "docs" / "install.ps1").read_text()
+    waarden = {k: int(re.search(rf"^{k}=(\d+)", sh, re.M).group(1))
+               for k in ("MIN_RAM_MB", "REC_RAM_MB", "MIN_DISK_GB", "REC_DISK_GB")}
+    assert f"$MinRamMB = {waarden['MIN_RAM_MB']}; $RecRamMB = {waarden['REC_RAM_MB']}" in ps
+    assert f"$MinDiskGB = {waarden['MIN_DISK_GB']}; $RecDiskGB = {waarden['REC_DISK_GB']}" in ps
+    ram = f"| {waarden['MIN_RAM_MB'] // 1024} GB | {waarden['REC_RAM_MB'] // 1024} GB |"
+    schijf = f"| {waarden['MIN_DISK_GB']} GB | {waarden['REC_DISK_GB']} GB |"
+    for f in ("README.md", "docs/install.md", "docs/install.nl.md"):
+        text = (ROOT / f).read_text()
+        assert ram in text and schijf in text, f
+
+
+@pytest.mark.skipif(not shutil.which("shellcheck"), reason="shellcheck niet geïnstalleerd")
+def test_install_sh_shellcheck():
+    r = subprocess.run(["shellcheck", "-S", "warning", str(ROOT / "docs" / "install.sh")],
+                       capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stdout
 
 
 def test_ghcr_workflow():

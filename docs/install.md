@@ -3,27 +3,44 @@
 Two ways: Docker Compose on any host, or the installer for an empty Debian container or VM. Both end with a **setup
 code** for the first account (user name, password and two-factor authentication).
 
-## Docker Compose
+## One line (Docker)
 
-Requirements: Docker with the Compose plugin, amd64 or arm64.
+Linux, as a user with sudo or as root. Installs Docker with get.docker.com first if it is missing (it asks; set
+`NONINTERACTIVE=1` to skip the question):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/docker/install.sh | bash
+curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash
 ```
 
-The script creates `./homepage` with `docker-compose.yml` and a `.env` file with a random database password, pulls the
-images from GHCR, starts them and prints the address and the setup code. Options, set before `bash`:
+Windows 10/11 with Docker Desktop (PowerShell; offers `winget install -e --id Docker.DockerDesktop` if it is missing):
+
+```powershell
+irm https://docs.jbogaert.be/homepage/install.ps1 | iex
+```
+
+The script checks CPU, RAM and free disk, puts `compose.yaml` and a `.env` with random secrets (only readable by
+you) in `/opt/homepage` (Windows: `%USERPROFILE%\homepage`), pulls the images, starts them and prints the address,
+the **setup code** and this documentation. **Run the same command again to update**: an existing `.env` is never
+overwritten. Options, set before the command:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DIR` | `./homepage` | where the files go |
-| `HOMEPAGE_VERSION` | `latest` | image tag, e.g. `v0.9.0` |
-| `HTTP_PORT` | `8080` | port of the web interface |
-| `HOMEPAGE_TAAL` | `en` | default language (`en`, `nl`) |
+| `HOMEPAGE_DIR` | `/opt/homepage` | where the files go |
+| `HTTP_PORT` | `8080` | port of the web interface (new `.env` only) |
+| `HOMEPAGE_TAAL` | `en` | default language, `en` or `nl` (new `.env` only) |
+| `NONINTERACTIVE` | | `1`: install Docker without asking |
 
-By hand: download [`docker-compose.yml`](https://github.com/Jonasz1996/homepage/blob/main/docker-compose.yml) and
-[`deploy/docker/env.example`](https://github.com/Jonasz1996/homepage/blob/main/deploy/docker/env.example) as `.env`,
-set `POSTGRES_PASSWORD`, then `docker compose up -d`. The setup code is in `docker compose logs api`.
+### Requirements
+
+| | Minimum | Recommended |
+|---|---|---|
+| CPU | 1 core, amd64 or arm64 | 2 cores |
+| RAM | 1 GB | 2 GB |
+| Free disk | 5 GB | 20 GB |
+| Software | Linux with Docker Engine and Compose v2, or Windows 10/11 with Docker Desktop (WSL 2) | Current Docker version |
+
+By hand: download `compose.yaml` and `deploy/docker/env.example` (as `.env`) from the repository, set
+`POSTGRES_PASSWORD`, then `docker compose up -d`. The setup code is in `docker compose logs api`.
 
 The stack: TimescaleDB (PostgreSQL 17), `api`, `worker` (checks, alerts, scheduled jobs), `syslog` (port 514 udp/tcp)
 and `web` (nginx, port 8080). Data lives in the volumes `db`, `config` and `backups`.

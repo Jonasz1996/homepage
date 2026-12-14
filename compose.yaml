@@ -1,10 +1,10 @@
-# homepage met Docker Compose / with Docker Compose.
-#   cp deploy/docker/env.example .env   (set POSTGRES_PASSWORD)   then: docker compose up -d
-# Open http://<host>:8080, the setup code is in: docker compose logs api | grep -i setup
-# Update: docker compose pull && docker compose up -d   (the About & updates window shows this too)
+# homepage with Docker Compose. Easiest: the one-line installer (https://docs.jbogaert.be/homepage/install.sh),
+# which creates .env with random secrets. By hand: cp deploy/docker/env.example .env (set POSTGRES_PASSWORD),
+# then docker compose up -d. Open http://<host>:8080; the setup code is in: docker compose logs api | grep -i setup
+# Update: run the installer again, or docker compose pull && docker compose up -d
 
 x-app: &app
-  image: ${HOMEPAGE_IMAGE:-ghcr.io/jonasz1996/homepage}:${HOMEPAGE_VERSION:-latest}
+  image: ${HOMEPAGE_IMAGE:-ghcr.io/jbogaert-labs/homepage}:${HOMEPAGE_VERSION:-latest}
   restart: unless-stopped
   environment: &env
     HOMEPAGE_DATABASE_URL: postgresql+asyncpg://homepage:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db/homepage
@@ -64,7 +64,7 @@ services:
         condition: service_healthy
 
   web:
-    image: ${HOMEPAGE_WEB_IMAGE:-ghcr.io/jonasz1996/homepage-web}:${HOMEPAGE_VERSION:-latest}
+    image: ${HOMEPAGE_WEB_IMAGE:-ghcr.io/jbogaert-labs/homepage-web}:${HOMEPAGE_VERSION:-latest}
     restart: unless-stopped
     environment:
       HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
