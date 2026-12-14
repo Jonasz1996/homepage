@@ -14,7 +14,7 @@ this file) as notes; `.github/workflows/release.yml` checks them when the releas
 
 ## [Unreleased]
 
-## [0.9.0] - unreleased
+## [0.9.0] - 2026-12-14
 
 First public release. Release notes: [docs/releases/v0.9.0.md](docs/releases/v0.9.0.md). Everything built before
 this version (dashboard, monitoring, integrations, operations, alerts, security; see the README) is part of it; the
