@@ -64,7 +64,7 @@ Requirements: an empty Debian 12 or 13, for example a Proxmox LXC (unprivileged,
 2 GB RAM free during the first installation (it builds the app; afterwards it uses about 300 MB). As root:
 
 ```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
+apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)
 ```
 
 The installer sets up PostgreSQL with TimescaleDB, nginx, the app (in `/opt/homepage`, settings in `/etc/homepage`)

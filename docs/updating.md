@@ -1,7 +1,7 @@
 # Updating
 
 Versions follow [semantic versioning](https://semver.org). What changed is in the
-[changelog](https://github.com/Jonasz1996/homepage/blob/main/CHANGELOG.md) and in the release notes, which the
+[changelog](https://github.com/jbogaert-labs/homepage/blob/main/CHANGELOG.md) and in the release notes, which the
 dashboard also shows under *Manage → About & updates*.
 
 ## One click (Debian installation)

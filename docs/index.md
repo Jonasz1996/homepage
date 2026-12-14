@@ -23,6 +23,6 @@ browser; there is no YAML to maintain.
 - **English and Dutch.** Language per user, a default per installation; a new language is one translation file.
 
 The full manual with every feature is in Dutch for now:
-[docs/handleiding.md](https://github.com/Jonasz1996/homepage/blob/main/docs/handleiding.md).
+[docs/handleiding.md](https://github.com/jbogaert-labs/homepage/blob/main/docs/handleiding.md).
 
-Licensed under the [GNU AGPL v3.0](https://github.com/Jonasz1996/homepage/blob/main/LICENSE).
+Licensed under the [GNU AGPL v3.0](https://github.com/jbogaert-labs/homepage/blob/main/LICENSE).

@@ -2158,7 +2158,7 @@ test('ntfy: centrale server, minimale prioriteit en testmelding', async () => {
   // meldingsysteem (#445) gaan de prioriteiten 2 t/m 4.
   await page.goto('/?open=ntfy')
   const win = page.getByRole('dialog', { name: 'ntfy' })
-  await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.61.10')
+  await expect(win.locator('#nt-url')).toHaveAttribute('placeholder', 'http://192.168.40.11')
   await expect(win.locator('#nt-topic')).toHaveValue('homepage')
   await win.locator('#nt-prio').selectOption('4')
   await win.getByRole('button', { name: 'Bewaren' }).click()

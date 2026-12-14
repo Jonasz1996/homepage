@@ -29,6 +29,8 @@ lists below are what changed while preparing the public release.
 - License: GNU AGPL v3.0 (`LICENSE`).
 - Sponsor and Buy me a coffee buttons under *Manage → About & updates*; an "Experimental" label on plugins that
   are not stable yet.
+- Publication to jbogaert-labs/homepage as one clean release commit (`.github/workflows/publiceer.yml`, dry run by
+  default), with `.publicignore`, `.release-allow` and the public `release.yml` (images to GHCR, docs to Pages).
 - New README landing page (English and Dutch) with screenshots from demo data in `docs/assets/screenshots/`.
 - Docker Compose installation with images on GHCR (`homepage` and `homepage-web`, amd64 and arm64), a one-line
   installers for Linux and Windows (`curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash`,
@@ -86,5 +88,5 @@ lists below are what changed while preparing the public release.
 - Unsafe API requests that a browser marks as `Sec-Fetch-Site: cross-site` are refused, on top of the existing
   custom-header check.
 
-[Unreleased]: https://github.com/Jonasz1996/homepage/compare/v0.9.0...HEAD
-[0.9.0]: https://github.com/Jonasz1996/homepage/releases/tag/v0.9.0
+[Unreleased]: https://github.com/jbogaert-labs/homepage/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/jbogaert-labs/homepage/releases/tag/v0.9.0

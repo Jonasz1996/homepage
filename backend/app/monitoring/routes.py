@@ -95,7 +95,7 @@ def _forward(item: dict) -> tuple[str, str, int] | None:
     return scheme, host, port
 
 
-# Waar Docker zijn netwerken legt (172.17.0.1 is de server van NPM, gezien vanuit zijn container).
+# Waar Docker zijn netwerken legt (bv. het Docker-netwerk van NPM, gezien vanuit zijn container).
 _DOCKER = ipaddress.ip_network("172.16.0.0/12")
 
 

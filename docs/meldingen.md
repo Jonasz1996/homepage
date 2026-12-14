@@ -55,14 +55,14 @@ Wat altijd komt, ongeacht het niveau:
 ## ntfy
 
 Plugin **Meldingen (ntfy)** (aan/uit onder Instellingen → Huisstijl). Sinds 8/12/2026 draait ntfy centraal via
-ClusterForge (cluster Mailrelay, VIP `192.168.61.10`, topic `homepage`); de oude server `192.168.60.172:8093`
-(topic `jonas-alerts`) wordt uitgefaseerd en het venster waarschuwt als die nog ingesteld staat.
+ClusterForge (cluster Mailrelay, VIP `192.168.40.11`, topic `homepage`); de oude server `192.168.40.172:8093`
+(topic `alerts`) wordt uitgefaseerd en het venster waarschuwt als die nog ingesteld staat.
 
 **Via ClusterForge (normaal).** ClusterForge zet in de omgeving van `cf-homepage-api` en `cf-homepage-worker`:
 
 | Variabele | Standaard | |
 |---|---|---|
-| `NTFY_URL` | `http://192.168.61.10` | het interne VIP-adres, zodat melden werkt als NPM of Cloudflare plat ligt |
+| `NTFY_URL` | `http://192.168.40.11` | het interne VIP-adres, zodat melden werkt als NPM of Cloudflare plat ligt |
 | `NTFY_TOKEN` | leeg | het token van gebruiker `app-homepage` (alleen schrijven op `homepage` en `homepage-*`); leeg = melden uit |
 | `NTFY_TOPIC` | `homepage` | |
 
@@ -122,8 +122,8 @@ Verder:
 - Een oudere ntfy die `sequence_id` niet kent: de homepage stuurt dan zonder; de ID staat nog in de tekst.
 - "Kritiek" op een tegel en *Melden: ook meteen via ntfy* bestaan nog (ClusterForge-beheer, Kuma-import), maar sturen
   niets meer naar ntfy: up/down is van ClusterForge.
-- Firewall: elk privé-VLAN mag al naar `192.168.61.10` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar
-  192.168.61.10 (ntfy)*). Abonneer je in de ntfy-app op topic `homepage` (server `https://ntfy.example.com`).
+- Firewall: elk privé-VLAN mag al naar `192.168.40.11` TCP 80 (ClusterForge declareert *uitgaand TCP 80 naar
+  192.168.40.11 (ntfy)*). Abonneer je in de ntfy-app op topic `homepage` (server `https://ntfy.example.com`).
 
 ---
 

@@ -60,7 +60,7 @@
       {/each}
     </ul>
     <label class="lbl" for="wg-ics">agenda (ICS-adres)</label>
-    <input id="wg-ics" type="url" placeholder="http://192.168.60.172:5269/ics" bind:value={ics} />
+    <input id="wg-ics" type="url" placeholder="http://192.168.40.172:5269/ics" bind:value={ics} />
     <label class="lbl" for="wg-dagen">dagen vooruit</label>
     <input id="wg-dagen" type="number" min="1" max="60" bind:value={dagen} />
     <label class="lbl" for="wg-nas">NAS: deel van de naam van de opslag in Proxmox</label>

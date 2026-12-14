@@ -89,7 +89,7 @@ TEMPLATES: dict[str, dict] = {
                        "zonder /api. Sleutel: in VaultX je account → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…)."},
     "projectstatus": {"label": "Projectstatus (GitHub)", "category": "Overig", "kind": "projectstatus",
                       "match": ["github", "projectstatus"], "url": "https://api.github.com",
-                      "hint": "Instelling repos: eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, "
+                      "hint": "Instelling repos: eigenaar/naam, gescheiden door komma's (bv. acme/homepage, "
                               "acme/vaultx). Token: een read-only fine-grained token van GitHub (Settings → Developer "
                               "settings → Fine-grained tokens) met leesrecht op Metadata, Contents, Pull requests, "
                               "Deployments en Actions."},
