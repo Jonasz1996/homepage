@@ -1,7 +1,7 @@
 # Bijwerken
 
 Versies volgen [semantic versioning](https://semver.org). Wat er veranderde, staat in de
-[changelog](https://github.com/Jonasz1996/homepage/blob/main/CHANGELOG.md) en in de releasenotes, die het dashboard
+[changelog](https://github.com/jbogaert-labs/homepage/blob/main/CHANGELOG.md) en in de releasenotes, die het dashboard
 ook toont onder *Beheer → Over & updates*.
 
 ## Met één klik (Debian-installatie)

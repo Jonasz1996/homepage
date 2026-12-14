@@ -1,0 +1,31 @@
+# Publishes a clean release to the public repository jbogaert-labs/homepage: one release commit without history,
+# with tag vX.Y.Z, through the organisation's workflow. Default is a dry run (nothing is pushed; you get the export
+# and the notes as an artifact to review). Run it by hand: Actions → publiceer → Run workflow.
+# The export leaves out what .publicignore lists; the leak scan allows only what .release-allow lists.
+# .github/public-workflows/ becomes the public repository's .github/workflows/ (release.yml: images + docs).
+name: publiceer
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without v, for example 0.9.0 (needs a section '## [0.9.0]' in CHANGELOG.md)"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run: only build and scan the export, push nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    uses: jbogaert-labs/.github/.github/workflows/publish-to-public.yml@main
+    with:
+      version: ${{ inputs.version }}
+      public_repo: jbogaert-labs/homepage
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

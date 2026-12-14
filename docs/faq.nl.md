@@ -41,4 +41,4 @@ elk venster is vertaald.
 
 ## Hoe meld ik een beveiligingsprobleem?
 
-Privé, zoals beschreven in [SECURITY.md](https://github.com/Jonasz1996/homepage/blob/main/SECURITY.md).
+Privé, zoals beschreven in [SECURITY.md](https://github.com/jbogaert-labs/homepage/blob/main/SECURITY.md).

@@ -234,7 +234,7 @@ Sleutels:
 Instellingen:
 
 - `url`: https://api.github.com (of https://github.com/<eigenaar>; GitHub Enterprise: https://<server>/api/v3)
-- `repos`: repo's als eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, acme/vaultx)
+- `repos`: repo's als eigenaar/naam, gescheiden door komma's (bv. acme/homepage, acme/vaultx)
 - `owner`: optioneel, zonder repos: de laatst bijgewerkte repo's van deze gebruiker of organisatie (hoogstens 20)
 - `workflow`: optioneel: alleen deze workflow telt als uitrol (bv. deploy.yml); standaard de deployments van GitHub, anders de laatste Actions-run op de standaardbranch
 - `refresh`: om de hoeveel minuten GitHub opnieuw vragen (standaard 10)

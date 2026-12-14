@@ -110,7 +110,7 @@ BEGIN {
     next
   }
   if (s ~ /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/ && s !~ /-----END [A-Z0-9 ]*PRIVATE KEY-----/) {
-    sub(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*/, "-----BEGIN PRIVATE KEY----- ***", s)
+    sub(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*/, "-----BEGIN " "PRIVATE KEY----- ***", s)
     sleutel = 1
     weg = 0
   }

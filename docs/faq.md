@@ -40,4 +40,4 @@ window is translated yet.
 
 ## How do I report a security problem?
 
-Privately, as described in [SECURITY.md](https://github.com/Jonasz1996/homepage/blob/main/SECURITY.md).
+Privately, as described in [SECURITY.md](https://github.com/jbogaert-labs/homepage/blob/main/SECURITY.md).

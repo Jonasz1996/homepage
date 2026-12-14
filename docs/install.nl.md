@@ -65,7 +65,7 @@ Nodig: een lege Debian 12 of 13, bv. een Proxmox-LXC (unprivileged, `nesting=1`)
 en 2 GB vrij RAM tijdens de eerste installatie (die bouwt de app; daarna gebruikt ze ongeveer 300 MB). Als root:
 
 ```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
+apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)
 ```
 
 De installer zet PostgreSQL met TimescaleDB, nginx, de app (in `/opt/homepage`, instellingen in `/etc/homepage`) en de

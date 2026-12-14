@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Eén commando op een lege Debian 12/13-container (als root):
-#   apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
+#   apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)
 # Haalt de code op (of werkt ze bij) in /opt/homepage en voert daarna deploy/install.sh uit.
 # Opnieuw uitvoeren = bijwerken.
 #
@@ -16,7 +16,7 @@
 {
 set -euo pipefail
 
-REPO="${REPO:-https://github.com/Jonasz1996/homepage}"
+REPO="${REPO:-https://github.com/jbogaert-labs/homepage}"
 APP_DIR=/opt/homepage
 CONF_DIR=/etc/homepage
 LATEST_BRANCH=main

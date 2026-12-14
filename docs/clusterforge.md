@@ -17,7 +17,7 @@ Alles leest via de alleen-lezen dashboard-API van ClusterForge. Het dashboard ve
 ClusterForge → **Instellingen → Dashboard-API (homepage) → Token maken**, als beheerder. Niets aangevinkt = alle
 clusters, ook nieuwe. Je krijgt een token `cfa_…`.
 
-Adres: dat van ClusterForge zonder `/api`, bv. `http://192.168.62.153:8080` (op IP: de tegels checken op IP, zie
+Adres: dat van ClusterForge zonder `/api`, bv. `http://192.168.40.153:8080` (op IP: de tegels checken op IP, zie
 handleiding). Zet bij `link` het adres waarmee je ClusterForge in de browser opent (bv.
 `https://clusterforge.example.com`); dan linken de namen in het dashboard daarheen.
 

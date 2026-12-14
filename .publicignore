@@ -1,0 +1,20 @@
+# Left out of the public release (rsync --exclude-from, used by jbogaert-labs/.github publish-to-public.yml).
+# Always left out by that workflow as well: .git, .claude, CLAUDE.md, .env*, *.pem, *.key, .github/workflows,
+# .github/public-workflows (becomes .github/workflows), .publicignore and .release-allow.
+
+# Internal planning and the build history of the homelab
+/BACKLOG.md
+
+# Test data and test suites: fixtures with made-up LAN addresses, keys and tokens that trip the leak scan
+/backend/tests/
+/e2e/
+
+# Local build output, caches and virtualenvs (never in git, but keep them out of a local export too)
+node_modules/
+/frontend/dist/
+/frontend/dist.new/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv*/
+/site/

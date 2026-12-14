@@ -266,7 +266,7 @@ zegt het venster dat in plaats van "werkt". Dit stel je één keer in:
 5. **Certificaten**: heeft NPM nog geen wildcard `*.example.com`, maak die dan één keer zelf in NPM met de
    DNS-challenge (Cloudflare); het dashboard geeft zijn token niet aan NPM.
 6. **"Alleen thuis"**: een toegangslijst in NPM (bv. "LAN") met `allow 192.168.0.0/16` (plus het bereik van de VPN) en
-   verder niets, satisfy all. Ze moet ook het dashboard toelaten (het IP van de container, bv. 192.168.50.156), anders
+   verder niets, satisfy all. Ze moet ook het dashboard toelaten (het IP van de container, bv. 192.168.40.156), anders
    kleurt de check van de tegel rood. Gaat `*.example.com` via de tunnel naar NPM, dan kan "alleen thuis" niet: elke
    naam is dan publiek, en een toegangslijst helpt niet (dat verkeer komt van `cloudflared` op je LAN). Is dat niet na
    te gaan (een lokaal beheerde tunnel, of een vangregel naar een naam die het dashboard niet kent), dan rekent het op
@@ -794,7 +794,7 @@ buitensluit: [docs/authentik.md](authentik.md).
   de laatste release (of zonder release de laatste merge), het aantal open pull requests en de laatste uitrol. Adres
   `https://api.github.com` (een adres `https://github.com/<eigenaar>` of `…/<eigenaar>/<repo>` mag ook; GitHub
   Enterprise: `https://<server>/api/v3`). `repos`: `eigenaar/naam`, gescheiden door komma's (bv.
-  `Jonasz1996/homepage, acme/vaultx`, hoogstens 20); of `owner` zonder `repos`: de laatst bijgewerkte repo's van
+  `acme/homepage, acme/vaultx`, hoogstens 20); of `owner` zonder `repos`: de laatst bijgewerkte repo's van
   die gebruiker of organisatie. Geheim `token`: een read-only token van GitHub (Settings → Developer settings →
   **Fine-grained tokens**, repository access = de gekozen repo's, enkel **Read-only** op Metadata, Contents, Pull
   requests, Deployments en Actions; of een klassiek token zonder scopes voor publieke repo's). Zonder token werkt het
@@ -1208,7 +1208,7 @@ Kies een x86-node (niet de Raspberry Pi).
 Eén commando als root in de lege container (installeert alles, haalt de code op en start de services):
 
 ```bash
-apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)
+apt update && apt install -y curl && bash <(curl -fsSL https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)
 ```
 
 Het script vraagt de eerste keer welke versie je wil en onthoudt dat (in `/etc/homepage/kanaal`):

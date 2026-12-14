@@ -761,7 +761,7 @@ def _dashboard(value: dict, d: dict) -> list[tuple]:
            if dash.get("offsite_on") else ""),
         ["Geen back-up van de CT: nieuwe Debian-container, ",
          Code("apt update && apt install -y curl && bash <(curl -fsSL "
-              "https://raw.githubusercontent.com/Jonasz1996/homepage/main/deploy/bootstrap.sh)"),
+              "https://raw.githubusercontent.com/jbogaert-labs/homepage/main/deploy/bootstrap.sh)"),
          ", daarna:"],
     ]
     return [("h2", "8. Het dashboard zelf terugzetten", "dashboard"),

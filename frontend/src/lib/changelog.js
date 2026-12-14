@@ -288,7 +288,7 @@ export const CHANGELOG = [
     datum: '2026-12-07',
     titel: 'Widgets: taken, alarmen, back-ups, NAS, weer en agenda (plugin)',
     items: ['Nieuwe plugin Widgets: een rij kaartjes bovenaan met lopende ClusterForge-taken en incidenten, open Zabbix-alarmen, de back-updekking, het schijfgebruik van je NAS, het weer en je agenda (ICS). Klik een kaartje open voor details; wat nog niet ingesteld is, blijft weg; kiezen via Instellingen → Widgets, aan/uit onder Huisstijl.'],
-    instellen: ['Instellingen → Widgets: controleer het agenda-adres (standaard http://192.168.60.172:5269/ics) en zet bij NAS een stuk van de naam van de opslag in Proxmox.'],
+    instellen: ['Instellingen → Widgets: controleer het agenda-adres (standaard http://192.168.40.172:5269/ics) en zet bij NAS een stuk van de naam van de opslag in Proxmox.'],
   },
   {
     nr: 263,
@@ -1840,7 +1840,7 @@ export const CHANGELOG = [
     items: [
       'Instellingen → ntfy-samenvatting: elke dag op het uur dat je kiest één bericht in de ntfy-app met alles sinds de vorige samenvatting, per storing samengevat ("NAS down (14:02, 2×), hersteld 14:20"), open storingen bovenaan. Kies of er alleen storingen, ook waarschuwingen of alles in komt, en of er op een rustige dag ook een bericht komt.',
       'Kritieke diensten (vink ze aan in hetzelfde venster): een storing en het herstel komen meteen op ntfy, met hoge prioriteit. Ook beveiligingsmeldingen kunnen meteen. Een stortvloed wordt hoogstens vijf berichten.',
-      'Standaard je eigen ntfy-server (http://192.168.60.172:8093, topic jonas-alerts), zoals de rest van het homelab; een andere server kan ook, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
+      'Standaard je eigen ntfy-server (http://192.168.40.172:8093, topic alerts), zoals de rest van het homelab; een andere server kan ook, met een token (tk_…) of gebruiker:wachtwoord. Lukt versturen niet, dan probeert de homepage het later opnieuw en zie je de fout in het venster. Het meldingencentrum en de web push op je gsm blijven zoals ze zijn.',
     ],
     instellen: ['Instellingen → ntfy-samenvatting: server en topic staan al ingevuld (eventueel een token toevoegen), ntfy gebruiken aanvinken, Bewaren, dan Testbericht. Abonneer je in de ntfy-app op hetzelfde topic.'],
   },
@@ -1865,7 +1865,7 @@ export const CHANGELOG = [
     ],
     instellen: [
       'Op GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token, kies je repo\'s en geef enkel Read-only op Metadata, Contents, Pull requests, Deployments en Actions.',
-      'Hier: api → + API → sjabloon Projectstatus (GitHub), instelling repos = bv. Jonasz1996/homepage, acme/vaultx, geheim token = het nieuwe token. Maak er een tegel mee en zet de check op api.',
+      'Hier: api → + API → sjabloon Projectstatus (GitHub), instelling repos = bv. acme/homepage, acme/vaultx, geheim token = het nieuwe token. Maak er een tegel mee en zet de check op api.',
     ],
   },
   {
@@ -1960,7 +1960,7 @@ export const CHANGELOG = [
       'De check van de VaultX-tegel wordt rood als de database van VaultX weg is, de API-sleutel verlopen of ingetrokken is, of een NPM-sync in VaultX mislukt; je krijgt dan een melding zoals bij elke check.',
     ],
     instellen: [
-      'In VaultX: klik rechtsboven op je naam → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…, best als beheerder voor de cijfers van heel VaultX). Hier: api → + API → VaultX, adres http://<IP van VaultX> (op IP; poort 80 op de Debian-container, 8080 met Docker), token = de vxk_-sleutel. Maak een tegel van soort vaultx met die API en zet de check op api. Laat in OPNsense de container (192.168.50.156) toe naar VaultX op die poort.',
+      'In VaultX: klik rechtsboven op je naam → API-sleutels voor je dashboard → Sleutel aanmaken (vxk_…, best als beheerder voor de cijfers van heel VaultX). Hier: api → + API → VaultX, adres http://<IP van VaultX> (op IP; poort 80 op de Debian-container, 8080 met Docker), token = de vxk_-sleutel. Maak een tegel van soort vaultx met die API en zet de check op api. Laat in OPNsense de container (192.168.40.156) toe naar VaultX op die poort.',
     ],
   },
   {
@@ -1973,7 +1973,7 @@ export const CHANGELOG = [
       'Een tegel met soc = true toont het beveiligingsoverzicht van ClusterForge (niveau, score, aanvallen, bans) en wordt rood vanaf "verhoogd".',
     ],
     instellen: [
-      'In ClusterForge: Instellingen → Dashboard-API (homepage) → Token maken (niets aanvinken = alle clusters). Hier: api → + API → ClusterForge, adres http://<IP van ClusterForge>:8080 (op IP, zonder /api), token = het cfa_-token. Maak een tegel van soort clusterforge met die API en open zijn mini dashboard voor de tegels per cluster. Laat in OPNsense de container (192.168.50.156) toe naar ClusterForge op poort 8080.',
+      'In ClusterForge: Instellingen → Dashboard-API (homepage) → Token maken (niets aanvinken = alle clusters). Hier: api → + API → ClusterForge, adres http://<IP van ClusterForge>:8080 (op IP, zonder /api), token = het cfa_-token. Maak een tegel van soort clusterforge met die API en open zijn mini dashboard voor de tegels per cluster. Laat in OPNsense de container (192.168.40.156) toe naar ClusterForge op poort 8080.',
     ],
   },
   {

@@ -76,11 +76,11 @@
         Wijzigen doe je in ClusterForge.</p>
     {:else}
       <label class="lbl" for="nt-url">server</label>
-      <input id="nt-url" type="url" placeholder="http://192.168.61.10" bind:value={cfg.url} />
+      <input id="nt-url" type="url" placeholder="http://192.168.40.11" bind:value={cfg.url} />
       <label class="lbl" for="nt-topic">topic</label>
       <input id="nt-topic" placeholder="homepage" bind:value={cfg.topic} autocomplete="off" />
       {#if cfg.oude_server}<p class="err small">Dit is de oude ntfy-server, die wordt uitgefaseerd. Gebruik
-        http://192.168.61.10 met topic homepage (of laat ClusterForge het instellen).</p>{/if}
+        http://192.168.40.11 met topic homepage (of laat ClusterForge het instellen).</p>{/if}
       <p class="hint small">Standaard de centrale ntfy van het homelab (ClusterForge, cluster Mailrelay). Normaal zet
         ClusterForge server, topic en token zelf; vul ze hier alleen in voor een homepage buiten ClusterForge.</p>
       <label class="lbl" for="nt-token">token {cfg.token ? '(ingevuld)' : '(optioneel)'}</label>

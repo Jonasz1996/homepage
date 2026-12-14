@@ -11,7 +11,7 @@ Zoals de agenda (ics.py) haalt de tegel GitHub niet bij elke verversing op maar 
 en zonder deployments de laatste run van GitHub Actions op de standaardbranch. Met `workflow` (bv. deploy.yml)
 telt alleen die workflow.
 
-config: {"url": "https://api.github.com", "repos": "Jonasz1996/homepage, acme/vaultx", "owner": "Jonasz1996",
+config: {"url": "https://api.github.com", "repos": "acme/homepage, acme/vaultx", "owner": "acme",
          "workflow": "", "refresh": 10, "alert_failed": true}
 secrets: {"token": "github_pat_… of ghp_…"}
 """
@@ -63,7 +63,7 @@ def parse_repos(value: Any) -> list[str]:
         parts = s.split("/")
         s = "/".join(parts[:2])
         if not REPO.match(s):
-            raise IntegrationError(f"Geen repo: '{str(raw)[:60]}' (schrijf eigenaar/naam, bv. Jonasz1996/homepage)")
+            raise IntegrationError(f"Geen repo: '{str(raw)[:60]}' (schrijf eigenaar/naam, bv. acme/homepage)")
         if s.lower() not in {r.lower() for r in out}:
             out.append(s)
     return out[:MAX_REPOS]
@@ -116,7 +116,7 @@ class ProjectStatus(Integration):
     label = "Projectstatus (GitHub)"
     config_help: ClassVar[dict[str, str]] = {
         "url": f"{API} (of https://github.com/<eigenaar>; GitHub Enterprise: https://<server>/api/v3)",
-        "repos": "repo's als eigenaar/naam, gescheiden door komma's (bv. Jonasz1996/homepage, acme/vaultx)",
+        "repos": "repo's als eigenaar/naam, gescheiden door komma's (bv. acme/homepage, acme/vaultx)",
         "owner": "optioneel, zonder repos: de laatst bijgewerkte repo's van deze gebruiker of organisatie (hoogstens 20)",
         "workflow": "optioneel: alleen deze workflow telt als uitrol (bv. deploy.yml); standaard de deployments van "
                     "GitHub, anders de laatste Actions-run op de standaardbranch",
@@ -194,7 +194,7 @@ class ProjectStatus(Integration):
         if self.repos:
             return self.repos
         if not self.owner:
-            raise IntegrationError("Geen repo's: vul repos in (bv. Jonasz1996/homepage) of owner")
+            raise IntegrationError("Geen repo's: vul repos in (bv. acme/homepage) of owner")
         o = quote(self.owner, safe="")
         data = await self.get(f"/users/{o}/repos", {"sort": "pushed", "per_page": 100, "type": "owner"}, missing_ok=True)
         if data is None:
