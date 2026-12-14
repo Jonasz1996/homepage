@@ -188,7 +188,35 @@ async def storage_trends(db: AsyncSession, now: datetime | None = None) -> list[
                     "rate_per_day": rate, "days_left": days,
                     "series": [[int(p[0].timestamp()), round(p[1] / p[2] * 100, 2) if p[2] else None]
                                for p in pts[::step]]})
-    return sorted(out, key=lambda x: (x["days_left"] is None, x["days_left"] or 0, x["name"]))
+    return sorted(_merge_shared(out), key=lambda x: (x["days_left"] is None, x["days_left"] or 0, x["name"]))
+
+
+# Opslag op een andere machine: elke node (of elke losse Proxmox-dienst) ziet dezelfde schijf.
+NETWORK_STORAGE = {"pbs", "nfs", "cifs", "cephfs", "rbd", "glusterfs", "iscsi", "iscsidirect", "zfs", "esxi"}
+
+
+def _merge_shared(items: list[dict]) -> list[dict]:
+    """Toon gedeelde opslag één keer, ook als Proxmox ze per node meldt (zonder 'shared'-vlag)
+    of als elke node een eigen Proxmox-dienst is. Zelfde naam + netwerktype + zelfde grootte = één opslag."""
+    groups: dict[tuple, list[dict]] = {}
+    rest = []
+    for t in items:
+        base = t["name"].rsplit("/", 1)[-1]
+        if t.get("type") in NETWORK_STORAGE and t.get("total"):
+            # Kleine meetverschillen (< 2 %) tussen nodes splitsen de groep niet.
+            key = next((k for k in groups if k[0] == base and k[1] == t["type"]
+                        and abs(k[2] - t["total"]) <= 0.02 * k[2]), (base, t["type"], t["total"]))
+            groups.setdefault(key, []).append(t)
+        else:
+            rest.append(t)
+    for (base, _, _), members in groups.items():
+        if len(members) == 1:
+            rest.append(members[0])
+            continue
+        best = max(members, key=lambda m: m["series"][-1][0] if m["series"] else 0)
+        nodes = sorted({m["name"].rsplit("/", 1)[0] for m in members if "/" in m["name"]})
+        rest.append({**best, "name": base, "nodes": nodes})
+    return rest
 
 
 async def check_forecasts(db: AsyncSession, now: datetime | None = None) -> None:

@@ -41,6 +41,12 @@ lists below are what changed while preparing the public release.
 - The full Dutch manual moved from README.md to docs/handleiding.md.
 
 ### Fixed
+- Proxmox API tokens with trailing whitespace no longer fail with `LocalProtocolError`; invalid headers get a clear
+  message.
+- Health: one malformed disk report no longer hides the whole node; nodes without a confirmed SSH host key are listed.
+- Capacity: shared storage (PBS, NFS, ...) is listed once instead of once per node.
+- ClusterForge app tiles without a cluster reference take the node count from the cluster with the same name.
+- After an update the dashboard offers to reload; the service-worker cache name carries the app version.
 - Authentik redirect URI stays https behind a reverse proxy on the LAN (also without the bundled nginx); new
   *Base URL* field and `HOMEPAGE_PUBLIC_URL`.
 - Sessions and the audit log show the visitor's address instead of the proxy's (`HOMEPAGE_NPM_IP`,

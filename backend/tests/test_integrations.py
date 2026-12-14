@@ -454,3 +454,29 @@ def test_adguard_en_proxmox_bouwstenen():
     assert px.pool_update_request("backup", 123, remove=True)[2] == {"poolid": "backup", "vms": "123", "delete": 1}
     with pytest.raises(IntegrationError):
         px.pool_update_request("a/b", 123)
+
+
+async def test_token_met_witruimte_en_ongeldige_header():
+    """Webcheck 13/12: "LocalProtocolError" door een geplakt token met een nieuwe regel erachter."""
+    import httpx
+
+    from app.integrations.base import IntegrationError
+    from app.integrations.proxmox import Proxmox
+
+    seen = {}
+
+    def handler(req):
+        seen["auth"] = req.headers["authorization"]
+        return httpx.Response(200, json={"data": []})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        p = Proxmox("https://pve.example.com:8006", {}, {"username": "u@pve!t", "password": "geheim\n"}, c)
+        await p.get("/nodes")
+    assert seen["auth"] == "PVEAPIToken=u@pve!t=geheim"
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(
+            lambda r: (_ for _ in ()).throw(httpx.LocalProtocolError("Illegal header value b'x '")))) as c:
+        p = Proxmox("https://pve.example.com:8006", {}, {"username": "u", "password": "p"}, c)
+        with pytest.raises(IntegrationError, match="ongeldige header") as e:
+            await p.get("/nodes")
+        assert "LocalProtocolError" not in str(e.value)

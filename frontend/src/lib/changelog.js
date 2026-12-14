@@ -4,6 +4,18 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 292,
+    datum: '2026-12-14',
+    titel: 'Webcheck: foutmeldingen, gedeelde opslag, clusternodes en updatemelding',
+    items: [
+      'Proxmox-API: een token met een spatie of nieuwe regel op het einde gaf "LocalProtocolError". Die witruimte valt nu weg, en een ongeldige header geeft een duidelijke melding.',
+      'Gezondheid: één rare uitvoer van een schijf breekt niet meer de hele node ("AttributeError"); de fout staat bij die schijf. Proxmox-nodes waarvan de hostsleutel nog niet bevestigd is, staan erbij met "nog in te stellen" en een knop naar de terminal.',
+      'Capaciteit: gedeelde opslag (PBS, NFS, ...) staat één keer in de lijst, met de nodes die ze delen, in plaats van één keer per node.',
+      'ClusterForge: een app-tegel zonder clusterverwijzing neemt de nodes van het cluster met dezelfde naam ("1/1" op een cluster van 3).',
+      'Na een update: een melding "nieuwe versie, herladen" (ook als een venster van de oude versie niet meer laadt). De cache van de app draagt nu de versie in zijn naam.',
+    ],
+  },
+  {
     nr: 291,
     datum: '2026-12-13',
     titel: 'HSTS van het dashboard zelf',

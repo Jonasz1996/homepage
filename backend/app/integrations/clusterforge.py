@@ -156,6 +156,18 @@ def app_cluster_ref(t: dict) -> str | None:
     return None
 
 
+def _norm(v) -> str:
+    return "".join(ch for ch in str(v or "").lower() if ch.isalnum())
+
+
+def match_cluster(t: dict, app_key: str, clusters: list[dict]) -> dict | None:
+    """Geeft ClusterForge geen cluster bij een app, dan het cluster met dezelfde naam of slug (bv. app "homepage" op
+    cluster "Homepage"). Alleen bij precies één treffer: liever het veld van de app dan het verkeerde cluster."""
+    names = {_norm(x) for x in (app_key, t.get("slug"), t.get("name"), t.get("key")) if _norm(x)}
+    hits = [c for c in clusters if isinstance(c, dict) and names & {_norm(c.get("slug")), _norm(c.get("name"))}]
+    return hits[0] if len(hits) == 1 else None
+
+
 def score_text(c: dict) -> str:
     if c.get("score") is None:
         return "—"
@@ -498,9 +510,12 @@ class ClusterForge(Integration):
         if self.app_key:
             t = await self.app()
             cl = None
-            if (ref := app_cluster_ref(t)) and any(_is_kind(f, _NODE_WORDS) for f in t.get("fields") or []):
+            if any(_is_kind(f, _NODE_WORDS) for f in t.get("fields") or []):
                 try:
-                    cl = await self.cluster(ref)
+                    if ref := app_cluster_ref(t):
+                        cl = await self.cluster(ref)
+                    else:  # webcheck 13/12: geen clusterverwijzing in de app, dan op naam
+                        cl = match_cluster(t, self.app_key, await self.clusters())
                 except IntegrationError:
                     cl = None  # een token voor één app mag het cluster soms niet zien: dan het veld van de app
             fields = self.app_fields(t, cl)

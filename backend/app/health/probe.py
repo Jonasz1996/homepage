@@ -5,8 +5,11 @@ smartctl draait met -n standby, zodat een slapende harde schijf niet gewekt word
 """
 
 import json
+import logging
 import re
 from datetime import datetime
+
+log = logging.getLogger(__name__)
 
 PROBE = r"""
 v=$(systemd-detect-virt 2>/dev/null); [ -z "$v" ] && v=none
@@ -80,8 +83,9 @@ def smart(dev: str, d: dict | None, rota: bool | None = None) -> dict:
     if not isinstance(d, dict):
         out["error"] = "smartctl gaf geen uitvoer"
         return out
-    msgs = [m.get("string", "") for m in (d.get("smartctl") or {}).get("messages", []) if m.get("severity") == "error"]
-    if (d.get("power_mode") or "").upper() in ("STANDBY", "SLEEP") or any("STANDBY" in m.upper() for m in msgs):
+    sm = d.get("smartctl") if isinstance(d.get("smartctl"), dict) else {}
+    msgs = [str(m.get("string", "")) for m in sm.get("messages") or [] if isinstance(m, dict) and m.get("severity") == "error"]
+    if str(d.get("power_mode") or "").upper() in ("STANDBY", "SLEEP") or any("STANDBY" in m.upper() for m in msgs):
         out["standby"] = True
     out["model"] = d.get("model_name") or d.get("scsi_model_name")
     out["serial"] = d.get("serial_number")
@@ -247,33 +251,53 @@ def parse(text: str) -> dict:
     lsblk = {}
     zlist, zstatus = [], []
     for tag, rest, body in _blocks(text):
-        if tag == "VIRT":
-            out["virt"] = rest.strip()
-        elif tag == "MODEL":
-            a, _, b = rest.partition("|")
-            out["model"] = (a.strip() or b.strip()) or None
-        elif tag == "LSBLK":
-            j = _json(body) or {}
-            for b in j.get("blockdevices", []):
-                lsblk[b.get("name")] = b
-        elif tag == "SMART":
-            dev = rest.strip()
-            b = lsblk.get(dev, {})
-            d = smart(dev, _json(body), b.get("rota") in (True, "1", 1) if "rota" in b else None)
-            d["model"] = d["model"] or (b.get("model") or "").strip() or None
-            d["serial"] = d["serial"] or (b.get("serial") or "").strip() or None
-            d["size"] = d["size"] or (int(b["size"]) if str(b.get("size", "")).isdigit() else None)
-            d["tran"] = b.get("tran")
-            out["disks"].append(d)
-        elif tag == "NOSMART":
-            out["smartctl"] = False
-        elif tag == "ZLIST":
+        # Webcheck 13/12: één blok met een vorm die we niet verwachten (andere versie van smartctl, lsblk, zpool) gaf
+        # een AttributeError voor de hele machine. Nu: die ene schijf of dat ene blok met een fout, de rest blijft.
+        try:
+            _block(out, lsblk, tag, rest, body)
+        except (AttributeError, TypeError, ValueError, KeyError) as e:
+            log.warning("gezondheid: blok %s %s niet te lezen: %r", tag, rest.strip(), e)
+            if tag == "SMART":
+                d = smart(rest.strip(), None)
+                d["error"] = f"uitvoer van smartctl niet te lezen ({type(e).__name__})"
+                out["disks"].append(d)
+            else:
+                out.setdefault("parse_errors", []).append(f"{tag}: {type(e).__name__}: {e}"[:200])
+        if tag == "ZLIST":
             zlist = body
         elif tag == "ZSTATUS":
             zstatus = body
-        elif tag == "TEMPS":
-            out["temps"], out["cpu_temp"] = temps(body)
-        elif tag == "THROTTLE":
-            out["throttle"] = throttle(body)
-    out["pools"] = zfs(zlist, zstatus)
+    try:
+        out["pools"] = zfs(zlist, zstatus)
+    except (AttributeError, TypeError, ValueError, KeyError) as e:
+        log.warning("gezondheid: zpool-uitvoer niet te lezen: %r", e)
+        out.setdefault("parse_errors", []).append(f"ZFS: {type(e).__name__}: {e}"[:200])
     return out
+
+
+def _block(out: dict, lsblk: dict, tag: str, rest: str, body: list[str]) -> None:
+    if tag == "VIRT":
+        out["virt"] = rest.strip()
+    elif tag == "MODEL":
+        a, _, b = rest.partition("|")
+        out["model"] = (a.strip() or b.strip()) or None
+    elif tag == "LSBLK":
+        j = _json(body)
+        for b in (j.get("blockdevices") or []) if isinstance(j, dict) else []:
+            if isinstance(b, dict):
+                lsblk[b.get("name")] = b
+    elif tag == "SMART":
+        dev = rest.strip()
+        b = lsblk.get(dev, {})
+        d = smart(dev, _json(body), b.get("rota") in (True, "1", 1) if "rota" in b else None)
+        d["model"] = d["model"] or (b.get("model") or "").strip() or None
+        d["serial"] = d["serial"] or (b.get("serial") or "").strip() or None
+        d["size"] = d["size"] or (int(b["size"]) if str(b.get("size", "")).isdigit() else None)
+        d["tran"] = b.get("tran")
+        out["disks"].append(d)
+    elif tag == "NOSMART":
+        out["smartctl"] = False
+    elif tag == "TEMPS":
+        out["temps"], out["cpu_temp"] = temps(body)
+    elif tag == "THROTTLE":
+        out["throttle"] = throttle(body)

@@ -88,11 +88,23 @@ async def collect(db: AsyncSession) -> list[dict]:
     out = []
     for h, r in zip(todo, results):
         if isinstance(r, BaseException):
-            log.warning("gezondheid van %s mislukt: %r", h.name, r)
-            r = {"key": f"ssh:{h.id}", "name": h.name, "host_id": h.id, "host": h.host, "error": type(r).__name__}
+            # Webcheck 13/12: niet alleen "AttributeError", maar wat er misliep (en de stacktrace in het log).
+            log.warning("gezondheid van %s mislukt", h.name, exc_info=r)
+            why = str(r).strip()
+            r = {"key": f"ssh:{h.id}", "name": h.name, "host_id": h.id, "host": h.host,
+                 "error": f"onverwachte fout bij het uitlezen ({type(r).__name__}{': ' + why[:160] if why else ''}); "
+                          "details in de log van de worker"}
         out.append(r)
+    # Webcheck 13/12: een Proxmox-node uit ⟳ pve waarvan de hostsleutel nog niet bevestigd is, viel stil weg ("alleen
+    # I9"). Nu staat hij erbij, met wat je moet doen.
+    for h in (await db.execute(select(SshHost).where(SshHost.host_key.is_(None), SshHost.source.like("pve:%:node/%"))
+                               .order_by(SshHost.name))).scalars():
+        if any(t.host == h.host for t in todo):  # dezelfde machine staat er al (een eigen host met sleutel)
+            continue
+        out.append({"key": f"ssh:{h.id}", "name": h.name, "host_id": h.id, "host": h.host,
+                    "error": None, "todo": "hostsleutel nog niet bevestigd: open één keer een terminal naar deze node"})
     # Alleen fysieke machines (en wie niet bereikbaar was, zodat je dat ziet).
-    return [m for m in out if m.get("error") or m.get("virt") == "none"]
+    return [m for m in out if m.get("error") or m.get("todo") or m.get("virt") == "none"]
 
 
 def evaluate(m: dict, now: datetime) -> None:
@@ -104,12 +116,12 @@ def evaluate(m: dict, now: datetime) -> None:
     levels = [d["level"] for d in m.get("disks", [])] + [p["level"] for p in m.get("pools", [])]
     if (m.get("throttle") or {}).get("now"):
         levels.append("warn")
-    m["level"] = "err" if m.get("error") else max(levels, key=lambda x: RANK[x], default="ok")
+    m["level"] = "err" if m.get("error") else "unknown" if m.get("todo") else max(levels, key=lambda x: RANK[x], default="ok")
 
 
 def compare(db: AsyncSession, old: dict, m: dict, cfg: dict) -> None:
     """Meldingen voor wat er slechter werd sinds de vorige keer."""
-    if m.get("error"):
+    if m.get("error") or m.get("todo"):
         return
     name = m["name"]
     old_disks = {d.get("key"): d for d in old.get("disks", [])}

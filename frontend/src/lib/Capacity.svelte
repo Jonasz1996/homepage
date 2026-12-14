@@ -68,7 +68,7 @@
     {#each data.storage as s (s.service_id + s.name)}
       {@const p = pct(s.used, s.total)}
       <div class="st">
-        <div class="sn"><b>{s.name}</b><small>{s.type || ''}{data.storage.some((x) => x.service !== s.service) ? ` · ${s.service}` : ''}</small></div>
+        <div class="sn"><b>{s.name}</b><small>{s.type || ''}{s.nodes?.length ? ` · gedeeld door ${s.nodes.join(', ')}` : data.storage.some((x) => x.service !== s.service) ? ` · ${s.service}` : ''}</small></div>
         <div class="sm">
           <div class="meter"><i class={lvl(p)} style="width:{Math.min(100, p || 0)}%"></i></div>
           <small>{bytes(s.used)} van {bytes(s.total)} · {fmtPct(p)}</small>

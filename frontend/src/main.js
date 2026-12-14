@@ -30,7 +30,18 @@ watchInstall()
 
 // Service worker (installeerbaar als app, opent ook bij een slechte verbinding). Alleen in de build.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
+  window.addEventListener('load', () => {
+    // Stond er al een service worker en neemt een nieuwe het over, dan is er een update geïnstalleerd: melden
+    // (UpdateToast), niet zelf herladen (open terminals en halve formulieren blijven).
+    const had = !!navigator.serviceWorker.controller
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (had) window.dispatchEvent(new CustomEvent('hp-nieuwe-versie'))
+    })
+    navigator.serviceWorker.register('/sw.js').then((reg) => {
+      // Lang open tabblad (wandscherm): elk uur kijken of er een nieuwe versie is.
+      setInterval(() => reg.update().catch(() => {}), 3600_000)
+    }).catch(() => {})
+  })
 }
 
 // /status: de openbare statuspagina, zonder login en zonder de rest van het dashboard.

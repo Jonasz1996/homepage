@@ -276,5 +276,9 @@
  "news.alleen_nl": "De wijzigingen per update hieronder staan alleen in het Nederlands. De Engelse releasenotes staan onder Over & updates en in CHANGELOG.md.",
  "news.zelf_instellen": "zelf instellen",
  "news.terugzetten": "Werkt iets niet meer na een update? Typ {terug} in de container: dat zet de vorige versie terug, met de database van vlak voor de update. Wat er misliep, zet {diag} samen in één bestand.",
- "news.gezien": "Gezien"
+ "news.gezien": "Gezien",
+ "update.nieuw": "Er is een nieuwe versie van de homepage.",
+ "update.venster": "Dit venster hoort bij een oudere versie: de homepage is bijgewerkt.",
+ "update.herladen": "herladen",
+ "update.later": "later"
 }
