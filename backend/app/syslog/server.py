@@ -50,6 +50,12 @@ MAX_TCP_FRAME = 64 * 1024
 MAX_RAW = 16 * 1024
 # Zoveel hostnamen onthoudt Rules.first_ip.
 FIRST_IP_MAX = 2000
+# Zoveel verschillende hostnamen mogen per regel en per bron-IP een melding geven binnen één afkoeltijd. Een relay
+# (een Proxmox-host die de logs van zijn CT's doorstuurt, Docker die elke afzender als zijn gateway ziet) stuurt
+# terecht meerdere namen vanaf één IP; wie telkens een andere naam verzint, komt niet verder dan dit.
+HOSTS_PER_IP = 5
+# Rules.last_fire opruimen boven zoveel sleutels: wat ouder is dan de langste afkoeltijd (1440 min), telt niet meer.
+LAST_FIRE_MAX = 5000
 # Database weg: opnieuw na 1 s, dan telkens dubbel zo lang, hoogstens 30 s.
 RETRY_FIRST = 1.0
 RETRY_MAX = 30.0
@@ -75,9 +81,11 @@ class Rules:
 
     def __init__(self) -> None:
         self.rules: list[tuple[LogRule, re.Pattern | None]] = []
-        # Sleutel (regel, bron-IP): de hostnaam staat in het bericht zelf en kiest de afzender vrij. Een afzender die
-        # telkens een andere naam meestuurt, mag de afkoeltijd niet omzeilen.
-        self.last_fire: dict[tuple[int, str], float] = {}
+        # Sleutel (regel, bron-IP, hostnaam), plus HOSTS_PER_IP plaatsen per (regel, bron-IP): de hostnaam staat in
+        # het bericht zelf en kiest de afzender vrij. Een afzender die telkens een andere naam meestuurt, mag de
+        # afkoeltijd niet omzeilen; een relay met meerdere echte machines mag ze ook niet allemaal op één hoop gooien
+        # (review 20/12: sinds 0.10.2 gaf alleen de eerste machine achter een relay nog een melding).
+        self.last_fire: dict[tuple, float] = {}
         # Van welk IP elke hostnaam het eerst kwam: komt dezelfde naam later van een ander IP, dan staat dat IP in de
         # melding (een andere machine die zich zo noemt). Begrensd, oudste eerst weg.
         self.first_ip: dict[str, str] = {}
@@ -115,8 +123,8 @@ class Rules:
         fired: de cooldown van een batch die nog niet in de database staat. Die gaat pas na het wegschrijven naar
         last_fire (zie Receiver.store): een batch die niet weggeschreven raakt, mag de volgende melding niet
         onderdrukken. Zonder fired telt de cooldown meteen.
-        source_ip: het adres waar de regel vandaan kwam; de afkoeltijd telt per regel en per IP (zonder IP, zoals bij
-        containerlogs: per hostnaam)."""
+        source_ip: het adres waar de regel vandaan kwam; de afkoeltijd telt per regel, IP en hostnaam, met hoogstens
+        HOSTS_PER_IP namen per IP binnen een afkoeltijd (zonder IP, zoals bij containerlogs: per hostnaam)."""
         fired = self.last_fire if fired is None else fired
         notes = []
         now = time.monotonic()
@@ -127,10 +135,24 @@ class Rules:
                 continue
             if rx and not rx.search(p.msg):
                 continue
-            key = (r.id, source_ip or p.host)
-            if now - fired.get(key, self.last_fire.get(key, -1e9)) < r.cooldown_minutes * 60:
-                continue
-            fired[key] = now
+            wait = r.cooldown_minutes * 60
+
+            def recent(k, wait=wait):
+                return now - fired.get(k, self.last_fire.get(k, -1e9)) < wait
+
+            if not source_ip:
+                key = (r.id, p.host)
+                if recent(key):
+                    continue
+                fired[key] = now
+            else:
+                key = (r.id, source_ip, p.host.lower())
+                if recent(key):
+                    continue
+                slot = next((k for k in ((r.id, source_ip, i) for i in range(HOSTS_PER_IP)) if not recent(k)), None)
+                if slot is None:
+                    continue
+                fired[key] = fired[slot] = now
             # notifications.title is varchar(200): een lange hostnaam mag de batch niet laten weigeren.
             notes.append({
                 "title": f"{shown}: {r.name}"[:200],
@@ -339,6 +361,9 @@ class Receiver:
                 log.warning("Melding %r geweigerd door de database: %s", b.notes[0]["title"][:80], _why(e))
             b.notes.pop(0)
         self.rules.last_fire.update(b.fired)
+        if len(self.rules.last_fire) > LAST_FIRE_MAX:
+            old = time.monotonic() - 1440 * 60
+            self.rules.last_fire = {k: t for k, t in self.rules.last_fire.items() if t > old}
 
     async def flush(self, items: list[Line]) -> None:
         """Eén poging, zonder opnieuw proberen (dat doet write)."""
