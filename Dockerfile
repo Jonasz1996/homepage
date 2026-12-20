@@ -42,7 +42,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
 ENTRYPOINT ["homepage-entrypoint"]
 CMD ["api"]
 
-FROM nginx:1.29-alpine AS web
+FROM nginx:1.31-alpine AS web
 COPY --from=frontend /src/frontend/dist /opt/homepage/frontend/dist
 COPY deploy/nginx.conf deploy/nginx-map.conf deploy/nginx-headers.conf deploy/nginx-tls.conf /opt/homepage/deploy/
 COPY deploy/docker/web-entrypoint.sh /docker-entrypoint.d/40-homepage.sh
