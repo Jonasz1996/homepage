@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   let { keys = [], hosts = [], onclose, onchanged } = $props()
 
@@ -28,7 +29,7 @@
   }
 
   async function del(k) {
-    if (!(await ask(`Sleutel '${k.name}' verwijderen? Hosts die hem gebruiken vallen terug op een wachtwoord.`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('sshkeys.verwijderen', { naam: k.name }), { ok: t('alg.verwijderen'), danger: true }))) return
     try {
       await withReauth(() => api(`/ssh/keys/${k.id}`, { method: 'DELETE' }))
       onchanged()
@@ -50,7 +51,7 @@
   }
   async function pinSet(ids, on) {
     if (!ids.length) return
-    if (on && ids.length > 1 && !(await ask(`De sleutel op ${ids.length} hosts vastzetten op het IP van het dashboard?`, { ok: 'Vastzetten' }))) return
+    if (on && ids.length > 1 && !(await ask(t('sshkeys.vast_vraag', { n: ids.length }), { ok: t('sshkeys.vastzetten') }))) return
     pinBusy = on ? 'pin' : 'unpin'
     pinMsg = ''
     try {
@@ -58,13 +59,13 @@
       pin = r
       const errs = Object.values(r.results).filter((x) => x.error || x.state === 'fout').length
       const changed = Object.values(r.results).filter((x) => x.changed).length
-      pinMsg = `${changed} aangepast${errs ? `, ${errs} niet gelukt (zie lijst)` : ''}`
+      pinMsg = t('sshkeys.aangepast', { n: changed }) + (errs ? `, ${t('sshkeys.niet_gelukt', { n: errs })}` : '')
     } catch (e) { pinMsg = e.message } finally { pinBusy = '' }
   }
-  const PIN = { vast: 'vast', los: 'elk IP', anders: 'ander IP', geen: '—', fout: 'fout' }
+  const PIN = { vast: t('sshkeys.p_vast'), los: t('sshkeys.p_los'), anders: t('sshkeys.p_anders'), geen: '—', fout: t('logrules.fout') }
   let pinRows = $derived(hosts.map((h) => ({ h, r: pin.hosts?.[h.id] })))
   let loose = $derived(pinRows.filter(({ r }) => r && (r.state === 'los' || r.state === 'anders')).map(({ h }) => h.id))
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '')
 
   async function copy(k) {
     try { await navigator.clipboard.writeText(k.public_key); copied = k.id } catch { copied = null }
@@ -75,29 +76,25 @@
   {#each keys as k (k.id)}
     <div class="key">
       <div class="kh"><b>{k.name}</b><small>{k.fingerprint}</small>
-        <button class="mini" onclick={() => copy(k)}>{copied === k.id ? '✓ gekopieerd' : 'kopieer publieke sleutel'}</button>
+        <button class="mini" onclick={() => copy(k)}>{copied === k.id ? `✓ ${t('logsetup.gekopieerd')}` : t('sshkeys.kopieer')}</button>
         <button class="mini x" onclick={() => del(k)}>✕</button>
       </div>
       <code>{k.public_key}</code>
     </div>
   {:else}
-    <p class="hint">Nog geen sleutels.</p>
+    <p class="hint">{t('sshkeys.geen')}</p>
   {/each}
-  <p class="help">Zet de publieke sleutel op de server in <code>~/.ssh/authorized_keys</code>, bv. met
-    <code>echo '…' &gt;&gt; ~/.ssh/authorized_keys</code>. De private sleutel verlaat de server nooit.</p>
+  <p class="help">{@html t('sshkeys.help')}</p>
 
   <section class="pin">
     <div class="ph">
-      <b>vastzetten op het dashboard</b>
-      <span class="hint">{pin.checked_at ? `nagekeken ${when(pin.checked_at)}` : 'nog niet nagekeken'}</span>
-      <button class="mini" disabled={!!pinBusy} onclick={pinCheck}>{pinBusy === 'check' ? 'bezig…' : '⟳ nakijken'}</button>
+      <b>{t('sshkeys.pin_titel')}</b>
+      <span class="hint">{pin.checked_at ? t('sshkeys.nagekeken', { tijd: when(pin.checked_at) }) : t('sshkeys.niet_nagekeken')}</span>
+      <button class="mini" disabled={!!pinBusy} onclick={pinCheck}>{pinBusy === 'check' ? t('alg.bezig') : `⟳ ${t('sshkeys.nakijken')}`}</button>
       <button class="mini ok" disabled={!!pinBusy || !loose.length} onclick={() => pinSet(loose, true)}>
-        {pinBusy === 'pin' ? 'bezig…' : `alles vastzetten${loose.length ? ` (${loose.length})` : ''}`}</button>
+        {pinBusy === 'pin' ? t('alg.bezig') : `${t('sshkeys.alles_vast')}${loose.length ? ` (${loose.length})` : ''}`}</button>
     </div>
-    <p class="help">Zet <code>from="&lt;IP van het dashboard&gt;"</code> voor de sleutel in <code>authorized_keys</code> op elke host.
-      Een gestolen sleutel werkt dan nergens anders. Het dashboard kijkt na of het er daarna nog in kan, en zet anders
-      het oude bestand terug (kopie: <code>~/.ssh/authorized_keys.homepage-bak</code>). Op een Proxmox-node geldt het
-      voor de hele cluster. <b>Gebruik je een geïmporteerde sleutel ook vanaf je pc, zet hem dan niet vast.</b></p>
+    <p class="help">{@html t('sshkeys.pin_help')}</p>
     {#if pinMsg}<p class="hint">{pinMsg}</p>{/if}
     {#if hosts.length}
       <table>
@@ -109,9 +106,9 @@
               <td class="m">{r?.error || r?.text || ''}</td>
               <td class="nw">
                 {#if r?.state === 'los' || r?.state === 'anders'}
-                  <button class="mini" disabled={!!pinBusy} onclick={() => pinSet([h.id], true)}>vastzetten</button>
+                  <button class="mini" disabled={!!pinBusy} onclick={() => pinSet([h.id], true)}>{t('sshkeys.vastzetten_k')}</button>
                 {:else if r?.state === 'vast'}
-                  <button class="mini" disabled={!!pinBusy} onclick={() => pinSet([h.id], false)}>losmaken</button>
+                  <button class="mini" disabled={!!pinBusy} onclick={() => pinSet([h.id], false)}>{t('sshkeys.losmaken')}</button>
                 {/if}
               </td>
             </tr>
@@ -123,19 +120,19 @@
 
   <form onsubmit={add} class="add">
     <div class="row">
-      <label class="chk"><input type="radio" bind:group={mode} value="new" /> nieuw ed25519-sleutelpaar</label>
-      <label class="chk"><input type="radio" bind:group={mode} value="import" /> bestaande sleutel plakken</label>
+      <label class="chk"><input type="radio" bind:group={mode} value="new" /> {t('sshkeys.nieuw')}</label>
+      <label class="chk"><input type="radio" bind:group={mode} value="import" /> {t('sshkeys.plakken')}</label>
     </div>
-    <label class="lbl" for="sk-name">Naam</label>
+    <label class="lbl" for="sk-name">{t('alg.naam')}</label>
     <input id="sk-name" bind:value={name} maxlength="80" required />
     {#if mode === 'import'}
-      <label class="lbl" for="sk-priv">Private sleutel (OpenSSH of PEM)</label>
+      <label class="lbl" for="sk-priv">{t('sshkeys.priv')}</label>
       <textarea id="sk-priv" bind:value={priv} required placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
-      <label class="lbl" for="sk-pass">Wachtwoordzin (als de sleutel er een heeft)</label>
+      <label class="lbl" for="sk-pass">{t('sshkeys.zin')}</label>
       <input id="sk-pass" type="password" bind:value={passphrase} autocomplete="off" />
     {/if}
     <p class="err">{error}</p>
-    <button class="btn">{mode === 'new' ? 'Aanmaken' : 'Importeren'}</button>
+    <button class="btn">{mode === 'new' ? t('sshkeys.aanmaken') : t('import.importeren')}</button>
   </form>
 </Modal>
 

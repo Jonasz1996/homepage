@@ -54,7 +54,7 @@ def standaard(state: dict) -> str:
 
 
 async def voor(db: AsyncSession, user: User | None) -> str:
-    """De taal van deze gebruiker (ook voor meldingen die de backend in de toekomst vertaalt)."""
+    """De taal van deze gebruiker (per verzoek volgt de backend de taal van de browser, app/i18n.py)."""
     state = await _state(db)
     eigen = _valid((state.get("gebruikers") or {}).get(str(user.id))) if user else None
     return eigen or standaard(state)
@@ -107,4 +107,6 @@ async def set_standaard(data: StandaardIn, request: Request, user: User = Depend
     st.value = value
     await audit(db, request, user, "taal_standaard", taal=data.taal)
     await db.commit()
+    from .. import i18n
+    i18n.zet_standaard(standaard(value))
     return _out(value, user.id)

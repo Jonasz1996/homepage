@@ -24,11 +24,11 @@ previous version with the database from just before that update.
 ## Docker
 
 ```bash
-cd ~/homepage
+cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (or your HOMEPAGE_DIR)
 docker compose pull && docker compose up -d
 ```
 
-The database migrates at start-up. To stay on a version, set `HOMEPAGE_VERSION=v0.9.0` in `.env`. The dashboard shows
+The database migrates at start-up. To stay on a version, set `HOMEPAGE_VERSION=v0.10.1` in `.env` (with or without the `v`). The dashboard shows
 this command instead of the button.
 
 ## Managed by ClusterForge

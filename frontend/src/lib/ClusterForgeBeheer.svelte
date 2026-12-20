@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // ClusterForge beheert een deel van het dashboard: een groep per cluster, een tegel per cluster en per node.
   let { service, onchanged } = $props()
@@ -29,7 +30,7 @@
   let other = $derived(st?.service_id && st.service_id !== service.id ? st.sources.find((s) => s.id === st.service_id) : null)
 
   async function save(enable) {
-    if (!enable && !(await ask('Beheer door ClusterForge uitzetten? De tegels en groepen blijven staan, maar worden niet meer bijgewerkt.', { ok: 'Uitzetten' }))) return
+    if (!enable && !(await ask(t('cfb.uit_vraag'), { ok: t('cfb.uitzetten') }))) return
     busy = true
     error = ''
     try {
@@ -70,61 +71,58 @@
       busy = false
     }
   }
-  const when = (iso) => (iso ? new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '')
+  const when = (iso) => (iso ? new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '')
 </script>
 
 {#if st}
-  <p class="hint">Laat ClusterForge dit deel van het dashboard bijhouden: per cluster een groep met een tegel voor het
-    cluster en een tegel per node, nieuwe nodes en clusters komen er vanzelf bij, wat uit ClusterForge verdwijnt gaat
-    weg. Elke {Math.round(st.every / 60)} minuten. Tegels die je zelf maakt blijven altijd staan; van een beheerde tegel
-    neemt ClusterForge alleen naam, link, omschrijving en groep, je icoon, plaats en check blijven.</p>
-  {#if other}<p class="hint">Nu is <b>{other.name}</b> de bron. Aanzetten hier neemt het over.</p>{/if}
+  <p class="hint">{t('cfb.uitleg', { min: Math.round(st.every / 60) })}</p>
+  {#if other}<p class="hint">{@html tHtml('cfb.bron', { naam: other.name })}</p>{/if}
   <div class="row">
-    <label class="lbl" for="cfb-page">pagina</label>
+    <label class="lbl" for="cfb-page">{t('cfb.pagina')}</label>
     <select id="cfb-page" bind:value={pageId} disabled={busy}>
-      <option value="">eigen pagina "ClusterForge"</option>
+      <option value="">{t('cfb.eigen_pagina')}</option>
       {#each st.pages as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
     </select>
-    <label class="chk"><input type="checkbox" bind:checked={nodes} disabled={busy} /> ook een tegel per node</label>
+    <label class="chk"><input type="checkbox" bind:checked={nodes} disabled={busy} /> {t('cfb.per_node')}</label>
   </div>
   <div class="row">
     {#if on}
-      <span class="on">● aan</span>
-      <button class="mini" disabled={busy} onclick={() => save(true)}>opslaan</button>
-      <button class="mini" disabled={busy} onclick={syncNow}>nu synchroniseren</button>
-      <button class="mini x" disabled={busy} onclick={() => save(false)}>uitzetten</button>
+      <span class="on">● {t('cfb.aan')}</span>
+      <button class="mini" disabled={busy} onclick={() => save(true)}>{t('alg.bewaren_k')}</button>
+      <button class="mini" disabled={busy} onclick={syncNow}>{t('cfb.nu_sync')}</button>
+      <button class="mini x" disabled={busy} onclick={() => save(false)}>{t('cfb.uitzetten_k')}</button>
     {:else}
-      <button class="mini" disabled={busy} onclick={() => save(true)}>aanzetten met deze tegel</button>
+      <button class="mini" disabled={busy} onclick={() => save(true)}>{t('cfb.aanzetten')}</button>
     {/if}
-    <button class="mini" disabled={busy} onclick={testToken}>token testen</button>
-    <span class="cnt">{st.managed} beheerde tegels</span>
+    <button class="mini" disabled={busy} onclick={testToken}>{t('cfb.token_testen')}</button>
+    <span class="cnt">{t('cfb.beheerd', { n: st.managed })}</span>
   </div>
   {#if test}
     <div class="test" role="status">
       {#if !test.ok}
-        <p class="err">✕ {test.error}{test.status === 401 || test.status === 403 ? ' Maak een nieuw token in ClusterForge (Instellingen → Dashboard-API) en plak het in API-beheer.' : ''}</p>
+        <p class="err">✕ {test.error}{test.status === 401 || test.status === 403 ? ` ${t('cfb.nieuw_token')}` : ''}</p>
       {:else}
-        <p class="last">✓ Het token ziet {test.clusters.length} {test.clusters.length === 1 ? 'cluster' : 'clusters'}{test.clusters.length ? `: ${test.clusters.join(', ')}` : ''}.</p>
-        {#if test.nodes != null}<p class="last">✓ /nodes werkt: {test.nodes} nodes.</p>
+        <p class="last">✓ {t('cfb.ziet', { n: test.clusters.length })}{test.clusters.length ? `: ${test.clusters.join(', ')}` : ''}.</p>
+        {#if test.nodes != null}<p class="last">✓ {t('cfb.nodes_werkt', { n: test.nodes })}</p>
         {:else}<p class="warn">{test.nodes_error}</p>{/if}
-        {#if !test.clusters.length}<p class="warn">Geen enkel cluster: kijk in ClusterForge welke clusters dit token mag zien.</p>{/if}
+        {#if !test.clusters.length}<p class="warn">{t('cfb.geen_cluster')}</p>{/if}
       {/if}
     </div>
   {/if}
   {#if on && st.last}
     {#if st.last.error}
       <p class="err">{when(st.last.at)}: {st.last.error}</p>
-      <p class="last">{[st.failing_since && `Mislukt sinds ${when(st.failing_since)}`, st.last_ok ? `laatst gelukt ${when(st.last_ok)}` : 'nog nooit gelukt'].filter(Boolean).join(' · ')}.
-        Na een uur staat het ook in ! Aandacht.</p>
+      <p class="last">{[st.failing_since && t('cfb.mislukt_sinds', { tijd: when(st.failing_since) }), st.last_ok ? t('cfb.laatst_gelukt', { tijd: when(st.last_ok) }) : t('cfb.nooit_gelukt')].filter(Boolean).join(' · ')}.
+        {t('cfb.na_uur')}</p>
     {:else}
       <p class="last">{when(st.last.at)}: {st.last.clusters} clusters{st.last.nodes == null ? '' : `, ${st.last.nodes} nodes`} ·
-        {st.last.added} nieuw, {st.last.changed} bijgewerkt, {st.last.removed} weg{st.last.onderhoud ? `, ${st.last.onderhoud} in of uit onderhoud` : ""}</p>
+        {t('cfb.telling', { nieuw: st.last.added, bij: st.last.changed, weg: st.last.removed })}{st.last.onderhoud ? `, ${t('cfb.onderhoud', { n: st.last.onderhoud })}` : ''}</p>
       {#if st.last.added_names?.length || st.last.removed_names?.length}
-        <p class="last">{[st.last.added_names?.length && `nieuw: ${st.last.added_names.join(', ')}`, st.last.removed_names?.length && `weg: ${st.last.removed_names.join(', ')}`].filter(Boolean).join(' · ')}</p>
+        <p class="last">{[st.last.added_names?.length && `${t('cfb.nieuw')}: ${st.last.added_names.join(', ')}`, st.last.removed_names?.length && `${t('cfb.weg')}: ${st.last.removed_names.join(', ')}`].filter(Boolean).join(' · ')}</p>
       {/if}
-      {#if st.last.nodes == null && nodes}<p class="warn">Deze ClusterForge geeft nog geen nodes (/api/dashboard/v1/nodes): werk ClusterForge bij, dan komen de nodetegels er vanzelf bij.</p>{/if}
-      {#if st.last.held}<p class="warn">{st.last.held} tegels zouden in één keer weggaan; de worker liet ze staan. Klopt het, kies dan "nu synchroniseren".</p>
-        {#if st.last.held_names?.length}<p class="last held">Dat zijn: {st.last.held_names.join(', ')}{st.last.held > st.last.held_names.length ? `, en nog ${st.last.held - st.last.held_names.length}` : ''}.</p>{/if}
+      {#if st.last.nodes == null && nodes}<p class="warn">{t('cfb.geen_nodes')}</p>{/if}
+      {#if st.last.held}<p class="warn">{t('cfb.held', { n: st.last.held })}</p>
+        {#if st.last.held_names?.length}<p class="last held">{t('cfb.dat_zijn', { namen: st.last.held_names.join(', ') })}{st.last.held > st.last.held_names.length ? `, ${t('cfb.en_nog', { n: st.last.held - st.last.held_names.length })}` : ''}.</p>{/if}
       {/if}
     {/if}
   {/if}

@@ -3,6 +3,7 @@
 //   wall: er is een eigen afbeelding
 //   wall-plain: zonder de effecten van aiverslag erboven (geen gloed, scanlijnen of zwevende punten)
 import { api } from './api.js'
+import { t } from './i18n.js'
 
 const KEY = 'hp-wall'
 
@@ -65,5 +66,5 @@ export async function shrink(file, max = 2560, limit = 3_800_000) {
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', q))
     if (blob && blob.size <= limit) return blob
   }
-  throw new Error('De afbeelding blijft te groot, kies een kleinere')
+  throw new Error(t('wall.te_groot'))
 }

@@ -4,6 +4,7 @@
   import { ask, askText } from './dialog.svelte.js'
   import { dash } from './dash.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // net → publiek: per naam of iemand op internet erbij kan, en welke login ervoor staat (Cloudflare Access, Authentik,
   // een toegangslijst in NPM). Het dashboard leest alleen: oplossen doe je in Cloudflare of NPM, of je markeert een naam
@@ -36,36 +37,37 @@
   }
 
   const MARKABLE = ['open', 'wildcard', 'wees', 'verborgen', 'elders']
-  const markLabel = (r) => (['wees', 'elders'].includes(r.base) ? 'bewust zo…' : 'bewust open…')
+  const markLabel = (r) => (['wees', 'elders'].includes(r.base) ? t('exp.bewust_zo') : t('exp.bewust_open'))
   async function intend(r) {
-    const reason = await askText(`Waarom is ${r.name} zo in orde?`,
-      { title: markLabel(r).replace('…', ''), ok: 'Bewaren', placeholder: 'bv. publieke blog, eigen login, VPN-adres' })
+    const reason = await askText(t('exp.waarom', { naam: r.name }),
+      { title: markLabel(r).replace('…', ''), ok: t('alg.bewaren'), placeholder: t('exp.waarom_ph') })
     if (!reason?.trim()) return
     try { got(await withReauth(() => api('/exposure/intended', { method: 'PUT', body: { name: r.name, reason: reason.trim() } }))) }
     catch (e) { error = e.message }
   }
   async function unintend(r) {
-    if (!(await ask(`${r.name} weer als probleem tonen?`, { ok: 'Ja' }))) return
+    if (!(await ask(t('exp.weer', { naam: r.name }), { ok: t('exp.ja') }))) return
     try { got(await api(`/exposure/intended/${encodeURIComponent(r.name)}`, { method: 'DELETE' })) } catch (e) { error = e.message }
   }
 
-  const STATE = { open: 'open zonder login', overname: 'kan overgenomen worden', wildcard: 'wildcard', wees: 'DNS zonder host',
-    verborgen: 'open via thuis-IP', onbekend: 'niet na te gaan', slot: 'login ervoor', dicht: 'dicht van buitenaf',
-    elders: 'elders', doorverwijzing: 'doorverwijzing', intern: 'alleen intern', bewust: 'bewust' }
-  const PATH = { tunnel: 'tunnel', proxied: 'oranje wolk', 'dns-only': 'grijze wolk (rechtstreeks)',
-    thuis: 'thuis-IP (langs Cloudflare heen)', extern: 'extern' }
+  const STATE = { open: t('exp.s_open'), overname: t('exp.s_overname'), wildcard: 'wildcard', wees: t('exp.s_wees'),
+    verborgen: t('exp.s_verborgen'), onbekend: t('exp.s_onbekend'), slot: t('exp.s_slot'), dicht: t('exp.s_dicht'),
+    elders: t('exp.s_elders'), doorverwijzing: t('exp.s_doorverwijzing'), intern: t('exp.s_intern'), bewust: t('exp.s_bewust') }
+  const PATH = { tunnel: 'tunnel', proxied: t('exp.oranje'), 'dns-only': t('exp.grijs_direct'),
+    thuis: t('exp.thuis'), extern: t('exp.extern') }
   const KIND = { proxy: 'proxy host', redirect: 'redirection host', dead: '404-host' }
-  const MANAGED = { cloudflare: 'beheerd in Cloudflare', local: 'lokaal beheerd (config.yml)' }
+  const MANAGED = { cloudflare: t('exp.m_cf'), local: t('exp.m_local') }
   // De rechten met hun naam zoals in Cloudflare en NPM (zelfde lijst als exposure.NEEDED en OPTIONAL).
-  const NEEDED = { tunnel_config: 'Account → Cloudflare Tunnel → Read (instellingen van de tunnels)',
-    access_read: 'Account → Access: Apps and Policies → Read', npm_access_lists: 'NPM: View op Access Lists',
-    npm_redirects: 'NPM: View op Redirection Hosts en 404 Hosts' }
+  const NEEDED = { tunnel_config: t('exp.need_tunnel'),
+    access_read: 'Account → Access: Apps and Policies → Read', npm_access_lists: t('exp.need_al'),
+    npm_redirects: t('exp.need_redir') }
   const OPTIONAL = { zone_settings: 'Zone → Zone Settings → Read', access_zone: 'Zone → Access: Apps and Policies → Read' }
+  const FLABEL = { alles: t('cve.alles'), rood: t('exp.f_rood'), 'let op': t('bk.let_op'), bewust: t('exp.s_bewust'), 'in orde': t('exp.f_ok'), overig: t('hist.ks_overig') }
   const FILTERS = [['alles', null], ['rood', (r) => r.level === 'err'], ['let op', (r) => r.level === 'warn'],
     ['bewust', (r) => r.state === 'bewust'], ['in orde', (r) => r.level === 'ok'],
     ['overig', (r) => r.level === 'muted' || (r.level === 'info' && r.state !== 'bewust')]]
 
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
   const hay = (r) => [r.name, ...(r.dns || []).map((d) => d.to), r.npm?.target || ''].join(' ').toLowerCase()
   let rows = $derived(data?.rows || [])
   let counts = $derived(Object.fromEntries(FILTERS.map(([k, f]) => [k, f ? rows.filter(f).length : rows.length])))
@@ -81,15 +83,15 @@
 
   function npmPart(r) {
     if (!r.npm) return 'NPM'
-    if (r.npm.kind === 'redirect') return 'NPM (doorverwijzing)'
+    if (r.npm.kind === 'redirect') return `NPM (${t('exp.s_doorverwijzing')})`
     if (r.npm.kind === 'dead') return 'NPM (404)'
     return `NPM → ${r.npm.target || '?'}`
   }
   // Regel 2 van een rij: de weg van het record tot de app.
   function route(r) {
     const d = r.dns?.[0]
-    if (!d) return r.state === 'verborgen' ? 'geen publiek DNS-record, maar bereikbaar via je thuis-IP' : 'geen publiek DNS-record'
-    const out = [d.wildcard ? `${d.wildcard} (wildcard)` : null, d.proxied ? 'Cloudflare (oranje wolk)' : 'grijze wolk']
+    if (!d) return r.state === 'verborgen' ? t('exp.geen_dns_thuis') : t('exp.geen_dns')
+    const out = [d.wildcard ? `${d.wildcard} (wildcard)` : null, d.proxied ? `Cloudflare (${t('exp.oranje')})` : t('exp.grijs')]
     if (r.tunnel) out.push(`tunnel ${r.tunnel.name}`, ['direct', 'dicht'].includes(r.tunnel.target) ? r.tunnel.service : npmPart(r))
     else if (/^thuis-IP|\(NPM\)|→ thuis-IP/.test(d.to)) out.push(d.to, npmPart(r))
     else out.push(d.to)
@@ -97,102 +99,99 @@
   }
   const noLogin = (r) => !r.login?.length && ['open', 'verborgen', 'wildcard'].includes(r.base)
   function listText(al) {
-    if (al.readable === false) return `toegangslijst #${al.id} (niet leesbaar)`
-    const parts = [al.users ? `${al.users} gebruiker${al.users === 1 ? '' : 's'}` : '', ...(al.rules || [])].filter(Boolean)
-    return `toegangslijst '${al.name}'${parts.length ? ` (${parts.join(', ')})` : ''}${al.satisfy_any ? ' · één van beide volstaat' : ''}`
+    if (al.readable === false) return t('exp.al_onleesbaar', { id: al.id })
+    const parts = [al.users ? t('exp.gebruikers', { n: al.users }) : '', ...(al.rules || [])].filter(Boolean)
+    return `${t('exp.al', { naam: al.name })}${parts.length ? ` (${parts.join(', ')})` : ''}${al.satisfy_any ? ` · ${t('exp.een_volstaat')}` : ''}`
   }
 </script>
 
 {#if error}<p class="err">{error}</p>{/if}
 
 {#if data === null}
-  {#if !error}<p class="hint">laden…</p>{/if}
+  {#if !error}<p class="hint">{t('alg.laden')}</p>{/if}
 {:else if !data.configured?.cloudflare}
-  <p class="hint">Nog geen Cloudflare-API. Zet je Cloudflare-token in API-beheer (soort Cloudflare Tunnel) met Zone → Zone →
-    Read, Zone → DNS → Read en Access: Apps and Policies → Read. Dan zie je hier welke namen publiek zijn.</p>
-  <button class="mini" onclick={() => dash.open('apis')}>API-beheer openen</button>
+  <p class="hint">{t('exp.geen_cf')}</p>
+  <button class="mini" onclick={() => dash.open('apis')}>{t('exp.apis_open')}</button>
 {:else}
-  <p class="hint intro">Per naam: staat er een DNS-record in Cloudflare, en zo ja, staat er een login voor (Cloudflare Access,
-    Authentik of een toegangslijst in NPM)? Rood = van buitenaf bereikbaar zonder login ervoor.</p>
+  <p class="hint intro">{t('exp.intro')}</p>
 
   {#if data.errors?.length}
     <section class="box warn">
-      <b>niet gelukt</b>
+      <b>{t('exp.niet_gelukt')}</b>
       {#each data.errors as e, i (i)}<p>{e}</p>{/each}
     </section>
   {/if}
 
   {#if missing.length}
     <section class="box warn">
-      <b>rechten ontbreken</b>
-      <p>Daardoor zijn sommige namen niet na te gaan. Geef het Cloudflare-token of de NPM-gebruiker:</p>
+      <b>{t('exp.rechten')}</b>
+      <p>{t('exp.rechten_uitleg')}</p>
       <ul>{#each missing as k (k)}<li>{NEEDED[k]}</li>{/each}</ul>
-      {#if optional.length}<p class="sm">Optioneel (dan ontbreekt alleen een detail): {optional.map((k) => OPTIONAL[k]).join(', ')}.</p>{/if}
+      {#if optional.length}<p class="sm">{t('exp.optioneel')}: {optional.map((k) => OPTIONAL[k]).join(', ')}.</p>{/if}
     </section>
   {:else if optional.length && data.at}
-    <p class="sm m">Optioneel (dan ontbreekt alleen een detail): {optional.map((k) => OPTIONAL[k]).join(', ')}.</p>
+    <p class="sm m">{t('exp.optioneel')}: {optional.map((k) => OPTIONAL[k]).join(', ')}.</p>
   {/if}
 
   {#if !data.at}
-    <p class="hint">{data.errors?.length ? 'Nog niet gelukt: zie de fout hierboven.' : 'Nog niet nagekeken. De worker doet dit elk uur.'}</p>
-    <button class="mini" disabled={busy} onclick={refresh}>{busy ? 'bezig…' : 'nu nagaan'}</button>
+    <p class="hint">{data.errors?.length ? t('exp.nog_niet_gelukt') : t('exp.nog_niet')}</p>
+    <button class="mini" disabled={busy} onclick={refresh}>{busy ? t('alg.bezig') : t('exp.nagaan')}</button>
   {:else}
-    {#if data.stale}<p class="w sm">Laatst gelukt {when(data.at)}: ouder dan 3 uur.</p>{/if}
+    {#if data.stale}<p class="w sm">{t('exp.stale', { tijd: when(data.at) })}</p>{/if}
     {#if !data.configured?.npm}
-      <p class="w sm">Nog geen NPM-tegel of -API: je ziet de DNS-records, maar niet of er een login voor staat.</p>
+      <p class="w sm">{t('exp.geen_npm')}</p>
     {/if}
 
     <div class="status">
-      <small>laatst nagekeken {when(data.checked_at || data.at)} · elk uur</small>
+      <small>{t('exp.nagekeken', { tijd: when(data.checked_at || data.at) })}</small>
       <span class="sp"></span>
-      <button class="mini" disabled={busy} onclick={refresh}>{busy ? 'bezig…' : 'vernieuwen'}</button>
-      <button class="mini" onclick={calls}>welke calls?</button>
+      <button class="mini" disabled={busy} onclick={refresh}>{busy ? t('alg.bezig') : t('exp.vernieuwen')}</button>
+      <button class="mini" onclick={calls}>{t('exp.calls')}</button>
     </div>
     {#if plan}<ProefPlan {plan} onclose={() => (plan = null)} />{/if}
 
     {#if inb}
       <section class="box in">
-        <b>hoe het binnenkomt</b>
+        <b>{t('exp.binnen')}</b>
         {#if inb.ip_known}
-          <p>publiek IP <span class="v">{inb.public_ip}</span></p>
+          <p>{t('exp.publiek_ip')} <span class="v">{inb.public_ip}</span></p>
         {:else}
-          <p class="w">publiek IP onbekend: {inb.ip_why || 'nog niet gekend'}</p>
+          <p class="w">{t('exp.ip_onbekend', { x: inb.ip_why || t('exp.niet_gekend') })}</p>
         {/if}
         {#each inb.recent || [] as p (p.ip)}
-          <p class="w">vorig IP {p.ip} tot {when(p.until)}: telt nog een dag als thuis</p>
+          <p class="w">{t('exp.vorig_ip', { ip: p.ip, tijd: when(p.until) })}</p>
         {/each}
         {#if origin}
           {#if origin.open === true}
-            <p><span class="e">rechtstreeks naar NPM: open voor iedereen.</span> {origin.text}</p>
+            <p><span class="e">{t('exp.origin_open')}</span> {origin.text}</p>
           {:else if origin.open === false}
-            <p><span class="g">{origin.basis === 'cloudflare' ? 'alleen Cloudflare.' : 'geen doorverwijzing naar NPM.'}</span> {origin.text}</p>
+            <p><span class="g">{origin.basis === 'cloudflare' ? t('exp.alleen_cf') : t('exp.geen_fw')}</span> {origin.text}</p>
           {:else}
-            <p><span class="w">niet na te gaan.</span> Zet de nachtelijke kopie van OPNsense aan (Beheer → Configuratiewijzigingen):
-              dan weet het dashboard of poort 443 open staat.</p>
+            <p><span class="w">{t('exp.s_onbekend')}.</span> {t('exp.opn_kopie')}</p>
           {/if}
         {/if}
-        {#each inb.tunnels || [] as t, i (i)}
-          <p class="sm">tunnel {t.name} · {t.deleted ? 'verwijderd' : t.status}{t.managed ? ` · ${MANAGED[t.managed] || t.managed}` : ''} · {t.names} {t.names === 1 ? 'naam' : 'namen'}</p>
+        {#each inb.tunnels || [] as tn, i (i)}
+          <p class="sm">tunnel {tn.name} · {tn.deleted ? t('exp.verwijderd') : tn.status}{tn.managed ? ` · ${MANAGED[tn.managed] || tn.managed}` : ''} · {t('exp.namen', { n: tn.names })}</p>
         {/each}
         {#if inb.forwards}
           {#if inb.forwards.status === 'ok'}
-            <p class="sm m">{inb.forwards.label}: {inb.forwards.rules.length ? 'doorverwijzingen op WAN' : 'geen doorverwijzingen op WAN'}</p>
+            <p class="sm m">{inb.forwards.label}: {inb.forwards.rules.length ? t('exp.fw_wan') : t('exp.geen_fw_wan')}</p>
             {#each inb.forwards.rules as f, i (i)}
-              <p class="sm fw">{f.ext}{f.proto !== 'tcp' ? `/${f.proto}` : ''} → {f.to_ip}{f.to_port ? `:${f.to_port}` : ''}{f.descr ? ` (${f.descr})` : ''} · van: {f.from}{f.from_cf ? ' (Cloudflare)' : ''}</p>
+              <p class="sm fw">{f.ext}{f.proto !== 'tcp' ? `/${f.proto}` : ''} → {f.to_ip}{f.to_port ? `:${f.to_port}` : ''}{f.descr ? ` (${f.descr})` : ''} · {t('bk.van')}: {f.from}{f.from_cf ? ' (Cloudflare)' : ''}</p>
             {/each}
           {:else}
-            <p class="sm w">{inb.forwards.label}: niet te lezen ({inb.forwards.why})</p>
+            <p class="sm w">{inb.forwards.label}: {t('exp.onleesbaar', { x: inb.forwards.why })}</p>
           {/if}
         {/if}
-        <p class="sm m">tunnel {inb.paths?.tunnel || 0} · oranje wolk {inb.paths?.proxied || 0} · grijze wolk {inb.paths?.['dns-only'] || 0}</p>
+        <p class="sm m">tunnel {inb.paths?.tunnel || 0} · {t('exp.oranje')} {inb.paths?.proxied || 0} · {t('exp.grijs')} {inb.paths?.['dns-only'] || 0}</p>
       </section>
     {/if}
 
     <div class="filters">
       {#each FILTERS as [k] (k)}
-        <button class="mini" class:on={filter === k} aria-pressed={filter === k} onclick={() => (filter = k)}>{k} <b>{counts[k]}</b></button>
+        <button class="mini" class:on={filter === k} aria-pressed={filter === k} onclick={() => (filter = k)}>{FLABEL[k]} <b>{counts[k]}</b></button>
       {/each}
-      <input type="search" bind:value={q} placeholder="zoek een naam" aria-label="zoek een naam" />
+      <input type="search" bind:value={q} placeholder={t('exp.zoek')} aria-label={t('exp.zoek')} />
     </div>
 
     {#each shown as r (r.name)}
@@ -202,8 +201,8 @@
           <span class="l2">{route(r)}</span>
           {#if r.login?.length || noLogin(r) || r.https_forced != null}
             <span class="l2 l3">
-              {#if r.login?.length}<span>login: {r.login.join(', ')}</span>{:else if noLogin(r)}<span class:e={r.level === 'err'}>geen login ervoor</span>{/if}
-              {#if r.https_forced === true}<span>https afgedwongen</span>{:else if r.https_forced === false}<span class="w">geen https-doorverwijzing</span>{/if}
+              {#if r.login?.length}<span>login: {r.login.join(', ')}</span>{:else if noLogin(r)}<span class:e={r.level === 'err'}>{t('exp.geen_login')}</span>{/if}
+              {#if r.https_forced === true}<span>{t('exp.https_ok')}</span>{:else if r.https_forced === false}<span class="w">{t('exp.https_nee')}</span>{/if}
             </span>
           {/if}
         </button>
@@ -212,9 +211,9 @@
             <p class="why">{r.why}</p>
             <dl>
               <dt>DNS</dt>
-              <dd>{#each r.dns || [] as d, i (i)}<span class="ln">{d.type} → {d.to}{d.proxied ? ' (oranje wolk)' : ' (grijze wolk)'}{d.wildcard ? ` via ${d.wildcard}` : ''}</span>{:else}geen publiek record{/each}</dd>
+              <dd>{#each r.dns || [] as d, i (i)}<span class="ln">{d.type} → {d.to}{d.proxied ? ` (${t('exp.oranje')})` : ` (${t('exp.grijs')})`}{d.wildcard ? ` via ${d.wildcard}` : ''}</span>{:else}{t('exp.geen_record')}{/each}</dd>
               {#if r.paths?.length}
-                <dt>wegen naar binnen</dt>
+                <dt>{t('exp.wegen')}</dt>
                 <dd>{#each r.paths as p, i (i)}<span class="ln">{PATH[p.path] || p.path}: {STATE[p.state] || p.state}{p.login?.length ? ` (${p.login.join(', ')})` : ''}</span>{/each}</dd>
               {/if}
               {#if r.tunnel}
@@ -223,27 +222,27 @@
               {/if}
               {#if r.npm}
                 <dt>NPM</dt>
-                <dd><span class="ln">{r.npm.source} · {KIND[r.npm.kind] || r.npm.kind}{r.npm.target ? ` → ${r.npm.target}` : ''}{r.npm.enabled === false ? ' · staat uit' : ''}</span>
+                <dd><span class="ln">{r.npm.source} · {KIND[r.npm.kind] || r.npm.kind}{r.npm.target ? ` → ${r.npm.target}` : ''}{r.npm.enabled === false ? ` · ${t('exp.staat_uit')}` : ''}</span>
                   {#if r.npm.access_list}<span class="ln">{listText(r.npm.access_list)}</span>{/if}
-                  {#if r.npm.config_login}<span class="ln">eigen nginx-config: {r.npm.config_login}</span>{/if}</dd>
+                  {#if r.npm.config_login}<span class="ln">{t('exp.nginx')}: {r.npm.config_login}</span>{/if}</dd>
               {/if}
-              <dt>login ervoor</dt>
-              <dd>{r.login?.length ? r.login.join(', ') : 'geen'}</dd>
+              <dt>{t('exp.s_slot')}</dt>
+              <dd>{r.login?.length ? r.login.join(', ') : t('alg.geen')}</dd>
               {#if r.npm?.kind === 'proxy'}
                 <dt>https</dt>
-                <dd>{r.npm.cert ? 'certificaat' : 'geen certificaat'} · {r.npm.forced ? 'afgedwongen' : 'niet afgedwongen'}{r.npm.hsts ? ' · HSTS' : ''}</dd>
+                <dd>{r.npm.cert ? t('exp.cert') : t('exp.geen_cert')} · {r.npm.forced ? t('exp.afgedwongen') : t('exp.niet_afgedwongen')}{r.npm.hsts ? ' · HSTS' : ''}</dd>
               {/if}
               {#if r.notes?.length}
-                <dt>opmerkingen</dt>
+                <dt>{t('exp.opmerkingen')}</dt>
                 <dd>{#each r.notes as n, i (i)}<span class="ln" class:w={n.level === 'warn'}>{n.text}</span>{/each}</dd>
               {/if}
               {#if r.intended}
-                <dt>bewust</dt>
+                <dt>{t('exp.s_bewust')}</dt>
                 <dd>{r.intended.reason} · {r.intended.by} · {when(r.intended.at)}</dd>
               {/if}
             </dl>
             {#if r.state === 'bewust'}
-              <button class="mini" onclick={() => unintend(r)}>niet meer bewust</button>
+              <button class="mini" onclick={() => unintend(r)}>{t('exp.niet_bewust')}</button>
             {:else if MARKABLE.includes(r.base)}
               <button class="mini" onclick={() => intend(r)}>{markLabel(r)}</button>
             {/if}
@@ -251,7 +250,7 @@
         {/if}
       </div>
     {:else}
-      <p class="hint">Niets in deze lijst.</p>
+      <p class="hint">{t('exp.leeg')}</p>
     {/each}
   {/if}
 {/if}

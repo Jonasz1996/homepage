@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { api } from './api.js'
   import { KIND, dur, hm, rel } from './cronfmt.js'
+  import { dateLocale, lang, t, tHtml } from './i18n.js'
 
   // Wanneer loopt wat: per machine een tijdlijn, zware jobs (back-ups, syncs, verify, gc) gemarkeerd,
   // en een lijst van jobs die tegelijk op dezelfde opslag of machine inhakken.
@@ -42,32 +43,32 @@
   })
   let maxBusy = $derived(Math.max(1, ...(data?.busy || [0])))
   const label = (d) => (d.getHours() === 0 || hours > 48
-    ? d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric' }) + (d.getHours() ? ` ${d.getHours()}u` : '')
+    ? d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric' }) + (d.getHours() ? ` ${d.getHours()}${lang() === 'nl' ? 'u' : 'h'}` : '')
     : `${String(d.getHours()).padStart(2, '0')}:00`)
 </script>
 
 <div class="wrap">
   <div class="filters">
-    {#each [[24, '24 uur'], [48, '2 dagen'], [168, 'week']] as [h, l]}
+    {#each [[24, t('alg.n_u', { n: 24 })], [48, t('alg.n_dagen', { n: 2 })], [168, t('agenda.week')]] as [h, l]}
       <button class="mini" class:on={hours === h} onclick={() => (hours = h)}>{l}</button>
     {/each}
-    <label class="chk"><input type="checkbox" bind:checked={system} /> systeemjobs</label>
-    <span class="legend"><i class="lg heavy"></i> zwaar (back-up, sync, verify, gc) <i class="lg"></i> licht</span>
+    <label class="chk"><input type="checkbox" bind:checked={system} /> {t('agenda.systeemjobs')}</label>
+    <span class="legend"><i class="lg heavy"></i> {t('agenda.zwaar')} <i class="lg"></i> {t('agenda.licht')}</span>
   </div>
   {#if error}<p class="err">{error}</p>{/if}
   {#if data}
     {#if data.conflicts.length}
       <div class="conf">
-        <b>⚠ {data.conflicts.length} botsing{data.conflicts.length === 1 ? '' : 'en'}</b>
+        <b>⚠ {t(data.conflicts.length === 1 ? 'agenda.botsing' : 'agenda.botsingen', { n: data.conflicts.length })}</b>
         {#each data.conflicts.slice(0, 8) as c}
           <div>
             {rel(c.at)}:
-            <button class="lnk" onclick={() => onjob(c.a)}>{c.a_name}</button> en
+            <button class="lnk" onclick={() => onjob(c.a)}>{c.a_name}</button> {t('agenda.en')}
             <button class="lnk" onclick={() => onjob(c.b)}>{c.b_name}</button>
-            lopen {dur(c.overlap_s)} tegelijk op <b>{c.on_label}</b>
+            {@html tHtml('agenda.tegelijk', { duur: dur(c.overlap_s), op: c.on_label })}
           </div>
         {/each}
-        <small>Schuif één van beide op, dan concurreren ze niet om dezelfde schijf of hetzelfde netwerk.</small>
+        <small>{t('agenda.schuif')}</small>
       </div>
     {/if}
 
@@ -77,29 +78,29 @@
         <svg class="busy" viewBox="0 0 {data.busy.length} 10" preserveAspectRatio="none" aria-hidden="true">
           {#each data.busy as b, i}<rect x={i + 0.08} width="0.84" y={10 - (b / maxBusy) * 10} height={(b / maxBusy) * 10} />{/each}
         </svg>
-        {#each ticks as t}<span class="tick" style="left:{x(t)}%">{label(t)}</span>{/each}
+        {#each ticks as tk}<span class="tick" style="left:{x(tk)}%">{label(tk)}</span>{/each}
       </div>
       {#each data.rows as row (row.target)}
         <div class="lab" title={row.name}>{row.name}
-          {#if row.dense.length}<small title={row.dense.map((d) => `${d.name}: ${d.when}`).join('\n')}>+ {row.dense.length} vaak (elke paar min)</small>{/if}
+          {#if row.dense.length}<small title={row.dense.map((d) => `${d.name}: ${d.when}`).join('\n')}>+ {t('agenda.vaak', { n: row.dense.length })}</small>{/if}
         </div>
         <div class="track">
-          {#each ticks as t}<i class="gl" style="left:{x(t)}%"></i>{/each}
+          {#each ticks as tk}<i class="gl" style="left:{x(tk)}%"></i>{/each}
           <i class="now" style="left:{x(data.now)}%"></i>
           {#each row.items as it, k (k)}
             <button class="it k-{it.kind}" class:heavy={it.heavy} class:bad={it.status === 'fout' || it.status === 'gemist'}
                     style="left:{x(it.start)}%; width:{w(it.start, it.end)}%"
                     onmouseenter={() => (hover = it)} onmouseleave={() => (hover = null)} onclick={() => onjob(it.job)}
-                    aria-label="{it.name} om {hm(it.start)}"></button>
+                    aria-label={t('agenda.om', { naam: it.name, tijd: hm(it.start) })}></button>
           {/each}
         </div>
       {:else}
-        <p class="hint">Niets gepland in deze periode.</p>
+        <p class="hint">{t('agenda.niets')}</p>
       {/each}
     </div>
-    <p class="hint tip">{#if hover}<b>{hover.name}</b> · {KIND[hover.kind] || hover.kind} · {hm(hover.start)}–{hm(hover.end)} ({rel(hover.start)}){:else}Wijs een blokje aan; klik voor de details. De lengte is de gemiddelde duur van de vorige runs.{/if}</p>
+    <p class="hint tip">{#if hover}<b>{hover.name}</b> · {KIND[hover.kind] || hover.kind} · {hm(hover.start)}–{hm(hover.end)} ({rel(hover.start)}){:else}{t('agenda.tip')}{/if}</p>
   {:else if !error}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
 </div>
 

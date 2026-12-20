@@ -1,24 +1,25 @@
 <script>
   // Ronde 9 nr. 7: de sneltoetsen van het dashboard, met ? op te roepen (zoals GitHub en Gmail).
   import Modal from './Modal.svelte'
+  import { t } from './i18n.js'
 
   let { onclose } = $props()
 
   const KEYS = [
-    ['Ctrl+K of /', 'naar het zoekveld (tegels, vensters en acties van alle pagina’s)'],
-    ['Enter', 'in het zoekveld: het eerste resultaat openen'],
-    ['?vraag', 'in het zoekveld: op het web zoeken, met Enter'],
-    ['#tag', 'in het zoekveld: de tegels met die tag (meer tags: allemaal)'],
-    ['↓ / ↑', 'in het zoekveld: naar de resultaten en ertussen; ↑ op het eerste terug naar het zoekveld'],
-    ['-#tag, is:down', 'in het zoekveld: een tag uitsluiten, of op de stand filteren (typ help voor alle tips)'],
-    ['Esc', 'het zoekveld leegmaken (vanuit de resultaten: terug naar het zoekveld), of het bovenste venster sluiten'],
-    ['Tab', 'als eerste: "naar de inhoud", om de kopbalk over te slaan'],
-    ['Ctrl+Shift+← / →', 'in de terminal: naar de vorige of volgende sessie'],
-    ['?', 'dit overzicht'],
+    [t('keys.k_ctrlk'), t('keys.ctrlk')],
+    ['Enter', t('keys.enter')],
+    [t('keys.k_vraag'), t('keys.vraag')],
+    ['#tag', t('keys.tag')],
+    ['↓ / ↑', t('keys.pijlen')],
+    ['-#tag, is:down', t('keys.filter')],
+    ['Esc', t('keys.esc')],
+    ['Tab', t('keys.tab')],
+    ['Ctrl+Shift+← / →', t('keys.sessie')],
+    ['?', t('keys.dit')],
   ]
 </script>
 
-<Modal title="sneltoetsen" small guard={false} {onclose}>
+<Modal title={t('keys.titel')} small guard={false} {onclose}>
   <table class="keys">
     <tbody>
       {#each KEYS as [k, what]}

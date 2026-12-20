@@ -4,6 +4,7 @@
   import { bytes } from './format.js'
   import Modal from './Modal.svelte'
   import Nightly from './Nightly.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Capaciteit: opslag met voorspelling, en CPU/RAM/schijf van alle nodes en VM's/CT's.
   let { onclose } = $props()
@@ -32,10 +33,10 @@
   const lvl = (p) => (p == null ? '' : p >= 92 ? 'e' : p >= 80 ? 'w' : '')
   const fmtPct = (p) => (p == null ? '—' : `${p.toFixed(0)}%`)
   function left(d) {
-    if (d == null) return 'stabiel'
-    if (d < 1) return 'vol binnen een dag'
-    if (d > 365) return 'meer dan een jaar'
-    return `vol over ${Math.round(d)} dagen`
+    if (d == null) return t('cap.stabiel')
+    if (d < 1) return t('cap.dag')
+    if (d > 365) return t('cap.jaar')
+    return t('cap.over', { n: Math.round(d) })
   }
   const leftLvl = (d) => (d == null ? '' : d <= 3 ? 'e' : d <= 14 ? 'w' : '')
   const rate = (r) => (r == null ? '' : `${r >= 0 ? '+' : '−'}${bytes(Math.abs(r))}/dag`)
@@ -61,7 +62,7 @@
 <Modal title="df -h && top" {onclose} wide>
   {#if error}<p class="err">{error}</p>{/if}
   {#if data && !data.storage.length && !data.nodes.length && !power.length}
-    <p class="hint">Nog geen metingen. Voeg een service van type <b>proxmox</b> toe; de worker meet elke 10 minuten.</p>
+    <p class="hint">{@html t('cap.geen')}</p>
   {:else if data}
     {#if data.storage.length}
     <span class="lbl">Opslag</span>
@@ -77,31 +78,31 @@
         <div class="fc {leftLvl(s.days_left)}"><b>{left(s.days_left)}</b><small>{rate(s.rate_per_day)}</small></div>
       </div>
     {/each}
-    <p class="hint small">Voorspelling op basis van de laatste 7 dagen. Melding als iets binnen 14 en binnen 3 dagen vol loopt.</p>
+    <p class="hint small">{t('cap.voorspelling')}</p>
     {/if}
 
     {#each power as pw (pw.service_id)}
-      <span class="lbl">Stroom · {pw.service}</span>
+      <span class="lbl">{t('cap.stroom')} · {pw.service}</span>
       {#if pw.error}<p class="err">{pw.error}</p>{/if}
       <table class="tbl">
-        <thead><tr><th>node</th><th>nu</th><th>gem. 24u</th><th>deze maand</th><th>kost</th><th>prognose maand</th><th>30 dagen</th></tr></thead>
+        <thead><tr><th>node</th><th>{t('cap.nu')}</th><th>{t('cap.gem24')}</th><th>{t('cap.maand')}</th><th>{t('cap.kost')}</th><th>{t('cap.prognose')}</th><th>{t('cap.d30')}</th></tr></thead>
         <tbody>
           {#each pw.nodes as n (n.name)}
             <tr>
               <td>{n.name}</td>
               <td>{n.watts != null ? `${Math.round(n.watts)} W` : '—'}</td>
               <td class="m">{n.avg_24h != null ? `${Math.round(n.avg_24h)} W` : '—'}</td>
-              <td>{kwh(n.month_kwh)}{#if n.measured}<small title="Uit de eigen metingen om de 10 minuten (geen energy-sensor)"> ≈</small>{/if}</td>
+              <td>{kwh(n.month_kwh)}{#if n.measured}<small title={t('cap.gemeten')}> ≈</small>{/if}</td>
               <td>{eur(n.month_cost)}</td>
               <td class="m">{kwh(n.forecast_kwh)} <small>{eur(n.forecast_cost)}</small></td>
               <td><svg viewBox="0 0 124 22" class="pb" aria-hidden="true">{#each bars(n.days) as b}<rect x={b.x} y={22 - b.h} width="3" height={b.h} />{/each}</svg></td>
             </tr>
           {/each}
           {#if pw.nodes.length > 1}
-            {@const t = (k) => pw.nodes.reduce((a, n) => (n[k] == null ? a : (a ?? 0) + n[k]), null)}
+            {@const som = (k) => pw.nodes.reduce((a, n) => (n[k] == null ? a : (a ?? 0) + n[k]), null)}
             <tr class="sum">
-              <td>totaal</td><td>{t('watts') != null ? `${Math.round(t('watts'))} W` : '—'}</td><td></td>
-              <td>{kwh(t('month_kwh'))}</td><td>{eur(t('month_cost'))}</td><td class="m">{kwh(t('forecast_kwh'))} <small>{eur(t('forecast_cost'))}</small></td><td></td>
+              <td>{t('cap.totaal')}</td><td>{som('watts') != null ? `${Math.round(som('watts'))} W` : '—'}</td><td></td>
+              <td>{kwh(som('month_kwh'))}</td><td>{eur(som('month_cost'))}</td><td class="m">{kwh(som('forecast_kwh'))} <small>{eur(som('forecast_cost'))}</small></td><td></td>
             </tr>
           {/if}
         </tbody>
@@ -129,17 +130,17 @@
     </table>
 
     <div class="gh">
-      <span class="lbl">VM's en containers</span>
+      <span class="lbl">{t('cap.gasten')}</span>
       <input class="q" bind:value={filter} placeholder="filter…" />
-      <select bind:value={sort} aria-label="Sorteren">
-        <option value="mem">meeste ram</option>
-        <option value="cpu">meeste cpu</option>
-        <option value="disk">volste schijf</option>
-        <option value="name">op id</option>
+      <select bind:value={sort} aria-label={t('cap.sorteren')}>
+        <option value="mem">{t('cap.s_mem')}</option>
+        <option value="cpu">{t('cap.s_cpu')}</option>
+        <option value="disk">{t('cap.s_disk')}</option>
+        <option value="name">{t('cap.s_id')}</option>
       </select>
     </div>
     <table class="tbl">
-      <thead><tr><th>naam</th><th>node</th><th>cpu</th><th>ram</th><th>ram piek 24u</th><th>schijf</th></tr></thead>
+      <thead><tr><th>{t('cap.naam')}</th><th>node</th><th>cpu</th><th>ram</th><th>{t('cap.piek')}</th><th>{t('cap.schijf')}</th></tr></thead>
       <tbody>
         {#each guests as g (g.service_id + g.name)}
           {@const m = pct(g.mem, g.mem_total)}
@@ -147,7 +148,7 @@
           <tr class:off={g.cpu == null}>
             <td>{g.label}</td>
             <td class="m">{g.node}</td>
-            <td>{g.cpu == null ? 'uit' : fmtPct(g.cpu * 100)}</td>
+            <td>{g.cpu == null ? t('sl.uit') : fmtPct(g.cpu * 100)}</td>
             <td class={lvl(m)}>{fmtPct(m)} <small>{g.mem != null ? bytes(g.mem) : ''} / {bytes(g.mem_total)}</small></td>
             <td class="m">{fmtPct(pct(g.mem_max_24h, g.mem_total))}</td>
             <td class={lvl(d)}>{d == null ? '—' : fmtPct(d)} <small>{d == null ? '' : `${bytes(g.disk)} / ${bytes(g.disk_total)}`}</small></td>
@@ -155,11 +156,11 @@
         {/each}
       </tbody>
     </table>
-    <p class="hint small">Bij VM's meldt Proxmox geen schijfgebruik, alleen bij containers.
-      {#if data.sampled_at}Laatste meting {new Date(data.sampled_at).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}.{/if}</p>
+    <p class="hint small">{t('cap.vm_schijf')}
+      {#if data.sampled_at}{t('cap.laatste')} {new Date(data.sampled_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}.{/if}</p>
     {/if}
   {:else}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {#if data}<Nightly />{/if}
 </Modal>

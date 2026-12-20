@@ -5,6 +5,7 @@
   import Modal from './Modal.svelte'
   import { forgetWall } from './wall.js'
   import { forgetThema } from './thema.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Instellingen → Fabrieksreset: alles wissen en terug naar de eerste start. Eerst een back-up aanbieden, dan de
   // zin WIS ALLES laten typen, dan nog eens vragen. Alleen thuis (de server weigert het van buitenaf hoe dan ook).
@@ -21,16 +22,16 @@
     try { info = await api('/fabrieksreset') } catch (e) { error = e.message }
   })
 
-  const n = (x) => Number(x || 0).toLocaleString('nl-BE')
-  const when = (iso) => new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-  const mb = (b) => (b / 1048576).toLocaleString('nl-BE', { maximumFractionDigits: 1 }) + ' MB'
+  const n = (x) => Number(x || 0).toLocaleString(dateLocale())
+  const when = (iso) => new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const mb = (b) => (b / 1048576).toLocaleString(dateLocale(), { maximumFractionDigits: 1 }) + ' MB'
 
   // Binair, dus niet via api(): zelf ophalen en als bestand bewaren. Vraagt de server een verse 2FA: één keer vragen.
   async function getBackup() {
     const once = async () => {
       const r = await fetch('/api/fabrieksreset/backup', { headers: { 'X-Requested-With': 'homepage' }, credentials: 'same-origin' })
       if (!r.ok) {
-        let msg = `Mislukt (fout ${r.status})`
+        let msg = t('api.mislukt', { status: r.status })
         try { msg = (await r.json()).detail || msg } catch { /* geen JSON */ }
         throw new ApiError(msg, r.status)
       }
@@ -73,8 +74,7 @@
 
   async function wipe() {
     if (zin.trim().toUpperCase() !== info.zin) return
-    const ok = await ask('Echt alles wissen? Tegels, pagina\'s, API\'s en geheimen, SSH, geschiedenis, meldingen, instellingen en je account. Dit kan je niet ongedaan maken, alleen met een back-up terugzetten.',
-      { ok: 'Alles wissen', danger: true })
+    const ok = await ask(t('reset.vraag'), { ok: t('reset.wissen'), danger: true })
     if (!ok) return
     busy = 'reset'; error = ''
     try {
@@ -90,60 +90,52 @@
   }
 </script>
 
-<Modal title="fabrieksreset" {onclose}>
-  <p class="hint">Het hele dashboard wissen en opnieuw beginnen zoals na de installatie: account aanmaken, 2FA, en dan
-    een leeg dashboard met de eerste stappen. De container zelf blijft zoals hij is.</p>
+<Modal title={t('reset.titel')} {onclose}>
+  <p class="hint">{t('reset.uitleg')}</p>
 
   {#if error}<p class="err">{error}</p>{/if}
 
   {#if info && !info.thuis}
-    <p class="warn">Je bent nu van buitenaf verbonden. Een fabrieksreset kan alleen thuis (op het LAN of via VPN), ook
-      met een echte login.</p>
+    <p class="warn">{t('reset.buiten')}</p>
   {:else if info}
-    <h3 class="h">Wat weg gaat</h3>
+    <h3 class="h">{t('reset.weg')}</h3>
     <ul class="list">
-      <li>{n(info.telling.paginas)} pagina's met {n(info.telling.tegels)} tegels, hun checks, notities en API-velden</li>
-      <li>{n(info.telling.apis)} API's met hun sleutels, {n(info.telling.ssh_hosts)} SSH-hosts met sleutels en logins</li>
-      <li>alle geschiedenis: {n(info.telling.checks)} checks, {n(info.telling.logregels)} logregels, {n(info.telling.meldingen)} meldingen, tijdlijn, metingen</li>
-      <li>cronjobs, zelfherstel, webhooks, gsm's, onderhoud, instellingen van buitenaf en aanmelden, de achtergrond</li>
-      <li>je account, 2FA en alle sessies (ook op je andere toestellen)</li>
+      <li>{t('reset.w1', { p: n(info.telling.paginas), n: n(info.telling.tegels) })}</li>
+      <li>{t('reset.w2', { a: n(info.telling.apis), s: n(info.telling.ssh_hosts) })}</li>
+      <li>{t('reset.w3', { c: n(info.telling.checks), l: n(info.telling.logregels), m: n(info.telling.meldingen) })}</li>
+      <li>{t('reset.w4')}</li>
+      <li>{t('reset.w5')}</li>
     </ul>
-    <p class="hint small">Wat blijft: de bestanden op de container (<code>/etc/homepage</code> met secret.key en de
-      setup-code, de dagelijkse back-ups in <code>{info.backup_dir}</code>). Op je machines blijft alles staan
-      (rsyslog, cronjobs zelf, SSH-sleutels in authorized_keys).</p>
+    <p class="hint small">{@html tHtml('reset.blijft', { dir: info.backup_dir })}</p>
 
-    <h3 class="h">1. Eerst een back-up</h3>
+    <h3 class="h">{t('reset.stap1')}</h3>
     {#if info.laatste_backup}
-      <p class="hint small">Laatste dagelijkse back-up op de container: {info.laatste_backup.name}
-        ({when(info.laatste_backup.at)}, {mb(info.laatste_backup.size)}).</p>
+      <p class="hint small">{t('reset.laatste', { naam: info.laatste_backup.name, tijd: when(info.laatste_backup.at), grootte: mb(info.laatste_backup.size) })}</p>
     {:else}
-      <p class="hint small">Op de container staat nog geen dagelijkse back-up.</p>
+      <p class="hint small">{t('reset.geen_backup')}</p>
     {/if}
     <div class="row">
       {#if info.backup_download}
         <button class="btn" disabled={!!busy} onclick={getBackup}>
-          {busy === 'backup' ? 'Back-up maken…' : 'Volledige back-up downloaden'}
+          {busy === 'backup' ? t('reset.maken') : t('reset.download')}
         </button>
       {/if}
-      <button class="btn alt" disabled={!!busy} onclick={exportYaml}>Alleen de tegels (YAML)</button>
+      <button class="btn alt" disabled={!!busy} onclick={exportYaml}>{t('reset.yaml')}</button>
     </div>
-    <p class="hint small">De volledige back-up is een pg_dump zoals de dagelijkse (alles behalve de logregels, geheimen
-      versleuteld): terugzetten gaat zoals in het noodplan (Infrastructuur → Noodplan, sectie 8), met dezelfde
-      <code>/etc/homepage/secret.key</code>. De YAML met alleen de tegels kan je na de reset gewoon importeren (zonder
-      geheimen).</p>
-    {#if backedUp}<p class="ok small">Back-up gedownload.</p>{/if}
-    <label class="chk"><input type="checkbox" bind:checked={skip} /> ik heb een back-up, of ik wil er geen</label>
+    <p class="hint small">{@html t('reset.backup_uitleg')}</p>
+    {#if backedUp}<p class="ok small">{t('reset.gedownload')}</p>{/if}
+    <label class="chk"><input type="checkbox" bind:checked={skip} /> {t('reset.skip')}</label>
 
-    <h3 class="h">2. Bevestigen</h3>
-    <label class="lbl" for="fr-zin">typ {info.zin}</label>
+    <h3 class="h">{t('reset.stap2')}</h3>
+    <label class="lbl" for="fr-zin">{t('reset.typ', { zin: info.zin })}</label>
     <form class="row" onsubmit={(e) => { e.preventDefault(); wipe() }}>
       <input id="fr-zin" bind:value={zin} autocomplete="off" spellcheck="false" placeholder={info.zin} disabled={!(backedUp || skip)} />
       <button class="btn danger" disabled={!!busy || !(backedUp || skip) || zin.trim().toUpperCase() !== info.zin}>
-        {busy === 'reset' ? 'Wissen…' : 'Alles wissen'}
+        {busy === 'reset' ? t('reset.wissen_bezig') : t('reset.wissen')}
       </button>
     </form>
   {:else if !error}
-    <p class="hint">Laden…<span class="cur"></span></p>
+    <p class="hint">{t('alg.laden')}<span class="cur"></span></p>
   {/if}
 </Modal>
 

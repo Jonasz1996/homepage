@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { statusChanges } from './announce.js'
+import nl from './i18n/nl.json' with { type: 'json' }
+import { useDict } from './i18n.js'
+
+// De verwachte teksten hieronder zijn Nederlands.
+useDict('nl', nl)
 
 const names = { 1: 'NAS', 2: 'Plex', 3: 'Wiki', 4: 'A', 5: 'B', 6: 'C' }
 

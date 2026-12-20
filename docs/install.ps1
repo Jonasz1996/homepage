@@ -2,15 +2,17 @@
 #
 #   irm https://docs.jbogaert.be/homepage/install.ps1 | iex
 #
-# Running the same command again updates: the existing .env is never overwritten, only compose.yaml and the images
-# are refreshed. Options (environment variables): HOMEPAGE_DIR (default %USERPROFILE%\homepage), HTTP_PORT (8080),
-# HOMEPAGE_TAAL (en or nl), HOMEPAGE_RAW (base URL of the repository files, for a fork or a mirror).
+# Running the same command again updates: the existing .env is never overwritten, only compose.yaml (from the
+# latest release, or the version pinned in .env) and the images are refreshed. Options (environment variables): HOMEPAGE_DIR (default %USERPROFILE%\homepage), HTTP_PORT (8080),
+# HOMEPAGE_TAAL (en or nl), HOMEPAGE_REPO (owner/repo of a fork) or HOMEPAGE_RAW (base URL of the repository files,
+# for a mirror). compose.yaml comes from the release that matches the images, not from main.
 
 $ErrorActionPreference = 'Stop'
 
 & {
     $Repo = 'homepage'
-    $Raw = if ($env:HOMEPAGE_RAW) { $env:HOMEPAGE_RAW } else { "https://raw.githubusercontent.com/jbogaert-labs/$Repo/main" }
+    $Owner = if ($env:HOMEPAGE_REPO) { ($env:HOMEPAGE_REPO -split '/')[0] } else { 'jbogaert-labs' }
+    $Raw = $env:HOMEPAGE_RAW
     $Docs = "https://docs.jbogaert.be/$Repo/"
     $Dir = if ($env:HOMEPAGE_DIR) { $env:HOMEPAGE_DIR } else { Join-Path $env:USERPROFILE $Repo }
 
@@ -56,11 +58,41 @@ $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0) { Fail 'Docker Compose v2 is missing (docker compose). Update Docker Desktop.' }
     Say (docker compose version | Select-Object -First 1)
 
-    # 4. compose.yaml from the repository (always the newest: that is how the same command updates).
+    # 4. compose.yaml of the same release as the images: the version pinned in .env, otherwise the latest release
+    #    (not main). The previous file is kept as compose.yaml.previous.
     New-Item -ItemType Directory -Force -Path $Dir | Out-Null
     Set-Location $Dir
     Say "Directory: $Dir"
-    Invoke-WebRequest -UseBasicParsing -Uri "$Raw/compose.yaml" -OutFile (Join-Path $Dir 'compose.yaml')
+    if (-not $Raw) {
+        $tag = ''
+        $envPath = Join-Path $Dir '.env'
+        if (Test-Path $envPath) {
+            $line = Get-Content $envPath | Where-Object { $_ -match '^HOMEPAGE_VERSION=' } | Select-Object -Last 1
+            if ($line) { $tag = ($line -replace '^HOMEPAGE_VERSION=', '').Trim() }
+        }
+        if ($tag -eq 'latest') { $tag = '' }
+        if ($tag -match '^[0-9]') { $tag = "v$tag" }
+        if (-not $tag) {
+            try {
+                $tag = (Invoke-RestMethod -UseBasicParsing -TimeoutSec 10 -Uri "https://api.github.com/repos/$Owner/$Repo/releases/latest").tag_name
+            } catch { $tag = '' }
+        }
+        if ($tag) { $Raw = "https://raw.githubusercontent.com/$Owner/$Repo/$tag" }
+        else {
+            Warn 'Could not look up the latest release on GitHub; using compose.yaml from main.'
+            $Raw = "https://raw.githubusercontent.com/$Owner/$Repo/main"
+        }
+    }
+    Say "compose.yaml from $Raw"
+    $composeFile = Join-Path $Dir 'compose.yaml'
+    $newFile = Join-Path $Dir 'compose.yaml.new'
+    Invoke-WebRequest -UseBasicParsing -Uri "$Raw/compose.yaml" -OutFile $newFile
+    if (-not (Select-String -Path $newFile -Pattern '^services:' -Quiet)) { Remove-Item $newFile; Fail "$Raw/compose.yaml is not a compose file." }
+    if ((Test-Path $composeFile) -and ((Get-FileHash $composeFile).Hash -ne (Get-FileHash $newFile).Hash)) {
+        Copy-Item $composeFile (Join-Path $Dir 'compose.yaml.previous') -Force
+        Say 'Kept the previous compose.yaml as compose.yaml.previous'
+    }
+    Move-Item $newFile $composeFile -Force
 
     # 5. .env with random secrets, only when there is none yet: never overwrite an existing one.
     $envFile = Join-Path $Dir '.env'

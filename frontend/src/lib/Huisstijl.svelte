@@ -54,7 +54,7 @@
       msg = ok
     } catch (e) { error = e.message } finally { busy = false }
   }
-  const save = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent, titel: titel.trim() } }), 'Opgeslagen.')
+  const save = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent, titel: titel.trim() } }), t('wg.opgeslagen'))
   const reset = () => run(() => api('/huisstijl', { method: 'PUT', body: { accent: null, titel: titel.trim() } }), 'Terug naar de gewone kleur.')
   const upload = (f) => run(async () => api('/huisstijl/logo', { method: 'POST', body: await shrink(f, 512, 500_000) }))
   const fetchUrl = () => run(() => api('/huisstijl/logo/url', { method: 'POST', body: { url: url.trim() } }))
@@ -98,56 +98,55 @@
       </li>
     {/each}
   </ul>
-  <p class="hint small">Aanmelden met je eigen wachtwoord en 2FA is geen plugin en werkt altijd. Inloggen met Authentik
-    zet je aan onder ⚿ → authentik; een Authentik-account koppel je daar zelf aan je account (nooit vanzelf).</p>
+  <p class="hint small">{t('hs.login')}</p>
 
   {#if cfg && aan}
-    <h3 class="h th">Accentkleur</h3>
-    <div class="palet" role="group" aria-label="palet">
+    <h3 class="h th">{t('hs.accent')}</h3>
+    <div class="palet" role="group" aria-label={t('hs.palet')}>
       {#each PALET as c (c)}
-        <button class="sw" class:sel={c === accent} style="background: {c}" aria-label="kleur {c}" onclick={() => preview(c)}></button>
+        <button class="sw" class:sel={c === accent} style="background: {c}" aria-label={t('hs.kleur', { c })} onclick={() => preview(c)}></button>
       {/each}
     </div>
     <div class="row rgb">
-      <input type="color" value={accent} oninput={(e) => preview(e.currentTarget.value)} aria-label="Kleurkiezer" />
+      <input type="color" value={accent} oninput={(e) => preview(e.currentTarget.value)} aria-label={t('hs.kiezer')} />
       {#each ['R', 'G', 'B'] as k, i (k)}
         <label>{k} <input type="number" min="0" max="255" bind:value={rgb[i]} oninput={fromRgb} aria-label="{k} (0-255)" /></label>
       {/each}
       <code>{accent}</code>
     </div>
 
-    <label class="lbl" for="hs-titel">naam (titel van het tabblad en het loginscherm)</label>
+    <label class="lbl" for="hs-titel">{t('hs.naam')}</label>
     <input id="hs-titel" maxlength="40" placeholder="homepage" bind:value={titel} />
 
     <h3 class="h th">Logo</h3>
     <div class="row">
       <input bind:this={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden onchange={pick} />
-      <button class="btn alt" disabled={busy} onclick={() => file.click()}>Kies een logo…</button>
-      {#if cfg.logo}<button class="btn alt danger" disabled={busy} onclick={removeLogo}>Logo weg</button>{/if}
+      <button class="btn alt" disabled={busy} onclick={() => file.click()}>{t('hs.kies_logo')}</button>
+      {#if cfg.logo}<button class="btn alt danger" disabled={busy} onclick={removeLogo}>{t('hs.logo_weg')}</button>{/if}
     </div>
     <form class="row" onsubmit={(e) => { e.preventDefault(); if (url.trim()) fetchUrl() }}>
-      <input type="url" placeholder="https://…/logo.png" bind:value={url} aria-label="Logo van een adres" />
-      <button class="btn alt" disabled={busy || !url.trim()}>Ophalen</button>
+      <input type="url" placeholder="https://…/logo.png" bind:value={url} aria-label={t('hs.logo_url')} />
+      <button class="btn alt" disabled={busy || !url.trim()}>{t('welkom.ophalen')}</button>
     </form>
-    <p class="hint small">PNG, JPEG, WebP, GIF of AVIF (geen SVG), hoogstens 500 kB; een grote foto wordt eerst verkleind.</p>
+    <p class="hint small">{t('hs.formaten')}</p>
 
-    <h3 class="h th">Voorbeeld</h3>
-    <div class="pv" aria-label="voorbeeld" style="--accent: {rgb.join(', ')}">
+    <h3 class="h th">{t('hs.voorbeeld')}</h3>
+    <div class="pv" aria-label={t('hs.voorbeeld')} style="--accent: {rgb.join(', ')}">
       <div class="bar">
         {#if cfg.logo}<img src={cfg.logo.url} alt="" />{/if}
         <span>{titel.trim() || 'homepage'}</span>
       </div>
-      <div class="tile"><i class="dot"></i> Plex <small>bereikbaar</small></div>
-      <button class="btn" tabindex="-1">Knop</button>
+      <div class="tile"><i class="dot"></i> Plex <small>{t('hs.bereikbaar')}</small></div>
+      <button class="btn" tabindex="-1">{t('hs.knop')}</button>
     </div>
 
     <div class="row">
-      <button class="btn" disabled={busy} onclick={save}>opslaan</button>
-      {#if cfg.accent}<button class="btn alt" disabled={busy} onclick={reset}>gewone kleur</button>{/if}
-      <button class="btn alt" onclick={() => dash.open('weergave')}>achtergrond…</button>
+      <button class="btn" disabled={busy} onclick={save}>{t('hs.opslaan')}</button>
+      {#if cfg.accent}<button class="btn alt" disabled={busy} onclick={reset}>{t('hs.gewoon')}</button>{/if}
+      <button class="btn alt" onclick={() => dash.open('weergave')}>{t('hs.achtergrond')}</button>
     </div>
   {:else if cfg}
-    <p class="hint">De plugin Huisstijl staat uit: het dashboard toont de gewone kleuren.</p>
+    <p class="hint">{t('hs.uit')}</p>
   {/if}
   {#if msg}<p class="ok" role="status">{msg}</p>{/if}
   {#if error}<p class="err">{error}</p>{/if}

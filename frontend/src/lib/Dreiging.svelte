@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Plugin Dreigingsfeeds (Jonas, 2026-12-08): tellers uit abuse.ch, Spamhaus DROP en de Tor-exitlijst, en of je
   // publieke IP erop staat. Backend: backend/app/routers/dreiging.py.
@@ -29,49 +30,48 @@
     const r = await api('/dreiging/settings', { method: 'PUT', body })
     key = ''
     return r
-  }, 'Bewaard.')
+  }, t('alg.bewaard'))
   const wis = () => run(() => api('/dreiging/settings', { method: 'PUT', body: { feeds: aan, melden, abusech_key: '' } }))
   const flip = (f) => { aan = aan.includes(f) ? aan.filter((x) => x !== f) : [...aan, f] }
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
-  const n = (x) => x?.toLocaleString('nl-BE')
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const n = (x) => x?.toLocaleString(dateLocale())
   const unsaved = () => !!d && (!!key.trim() || melden !== d.instellingen.melden || aan.join() !== d.instellingen.feeds.join())
 </script>
 
-<Modal title="dreigingsfeeds" {onclose} wide guard={unsaved}>
-  <p class="hint">Tellers uit openbare dreigingsfeeds, om de 6 uur. Staat je publieke IP{d?.wan ? ` (${d.wan})` : ''} op
-    Feodo, Spamhaus DROP of de Tor-lijst, dan krijg je een melding.
-    <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? 'Bezig…' : 'Vernieuwen'}</button></p>
+<Modal title={t('dreiging.titel')} {onclose} wide guard={unsaved}>
+  <p class="hint">{t('dreiging.uitleg', { wan: d?.wan ? ` (${d.wan})` : '' })}
+    <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? t('alg.bezig') : t('alg.vernieuwen')}</button></p>
   {#if d}
     <div class="cards">
       {#each d.feeds.filter((f) => f.aan) as f (f.feed)}
         <div class="card" class:hit={f.data?.wan_erop} class:old={f.verouderd}>
-          <p class="t"><b>{f.naam}</b>{#if f.verouderd}<span class="tag">verouderd</span>{/if}</p>
+          <p class="t"><b>{f.naam}</b>{#if f.verouderd}<span class="tag">{t('alg.verouderd')}</span>{/if}</p>
           {#if f.data}
             <p class="big">{n(f.data.aantal)}</p>
             <p class="hint small">{f.uitleg}{f.data.online != null ? `, ${n(f.data.online)} online` : ''}</p>
-            {#if f.data.top?.length}<p class="small">{f.data.top.map((t) => `${t.naam} ${t.n}`).join(' · ')}</p>{/if}
-            {#if f.data.wan_erop}<p class="err small">Je publieke IP staat op deze lijst.</p>
-            {:else if f.data.wan_erop === false}<p class="good small">Je publieke IP staat er niet op.</p>{/if}
+            {#if f.data.top?.length}<p class="small">{f.data.top.map((x) => `${x.naam} ${x.n}`).join(' · ')}</p>{/if}
+            {#if f.data.wan_erop}<p class="err small">{t('dreiging.erop')}</p>
+            {:else if f.data.wan_erop === false}<p class="good small">{t('dreiging.niet_erop')}</p>{/if}
             <p class="hint small">{when(f.ts)}</p>
           {/if}
           {#if f.fout}<p class="err small">{f.fout}</p>{/if}
         </div>
       {/each}
     </div>
-    <h3 class="h">Instellingen</h3>
+    <h3 class="h">{t('alg.instellingen')}</h3>
     <div class="row wrap">
       {#each d.feeds as f (f.feed)}<label class="chk"><input type="checkbox" checked={aan.includes(f.feed)} onchange={() => flip(f.feed)} aria-label="Feed {f.naam}" /> {f.naam}</label>{/each}
     </div>
-    <label class="lbl" for="dr-key">Auth-Key van abuse.ch (gratis, auth.abuse.ch) {d.instellingen.abusech_key ? `(${d.instellingen.abusech_key})` : ''}</label>
+    <label class="lbl" for="dr-key">{t('dreiging.key')} {d.instellingen.abusech_key ? `(${d.instellingen.abusech_key})` : ''}</label>
     <div class="row">
-      <input id="dr-key" type="password" bind:value={key} placeholder={d.instellingen.abusech_key ? 'leeg laten = ongewijzigd' : 'plakken'} autocomplete="new-password" />
-      {#if d.instellingen.abusech_key}<button class="mini" onclick={wis}>wissen</button>{/if}
+      <input id="dr-key" type="password" bind:value={key} placeholder={d.instellingen.abusech_key ? t('alg.leeg_ongewijzigd') : t('dreiging.plakken')} autocomplete="new-password" />
+      {#if d.instellingen.abusech_key}<button class="mini" onclick={wis}>{t('dreiging.wissen')}</button>{/if}
     </div>
-    <label class="chk"><input type="checkbox" bind:checked={melden} /> melden als mijn publieke IP op een lijst staat</label>
-    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>Bewaren</button></div>
+    <label class="chk"><input type="checkbox" bind:checked={melden} /> {t('dreiging.melden')}</label>
+    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>{t('alg.bewaren')}</button></div>
     {#if ok}<p class="good">{ok}</p>{/if}
   {:else if !error}
-    <p class="hint">Laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
 </Modal>

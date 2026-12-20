@@ -8,6 +8,7 @@
   import NpmRoutes from './NpmRoutes.svelte'
   import ClusterForgeImport from './ClusterForgeImport.svelte'
   import ClusterForgeBeheer from './ClusterForgeBeheer.svelte'
+  import { t, tHtml } from './i18n.js'
 
   // Gegevens en acties van de integratie in het mini dashboard.
   let { service, groups = [], onchanged } = $props()
@@ -38,7 +39,7 @@
 
   async function run(a) {
     if (a.confirm && !(await ask(a.subject ? `${a.label}: ${a.subject}?` : `${a.label}?`,
-      { ok: a.subject ? `${a.label} ${a.subject.split(' op ')[0]}` : 'Uitvoeren', danger: true }))) return
+      { ok: a.subject ? `${a.label} ${a.subject.split(' op ')[0].split(' on ')[0]}` : t('integ.uitvoeren'), danger: true }))) return
     busy = true
     msg = ''
     try {
@@ -81,27 +82,27 @@
 
 {#if !missing}
   <section class="integ">
-    <span class="lbl">{data?.label || 'integratie'}</span>
+    <span class="lbl">{data?.label || t('integ.integratie')}</span>
     {#if error}
       <p class="err">{error}</p>
-      <p class="hint">Controleer de url en de geheimen onder <b>bewerken → Integratie en API</b>.</p>
+      <p class="hint">{@html t('integ.controleer')}</p>
       {#if service.type === 'npm'}
         <!-- Ook als NPM even niet antwoordt: de checks gebruiken de laatste routes, en hier zet je ze uit. -->
         <div class="sec">
-          <div class="sh"><span class="st">rechtstreeks (checks zonder DNS)</span></div>
+          <div class="sh"><span class="st">{t('integ.rechtstreeks')}</span></div>
           <NpmRoutes />
         </div>
       {/if}
     {:else if !data}
-      <p class="hint">laden…</p>
+      <p class="hint">{t('alg.laden')}</p>
     {:else}
       {#if pending}
         <form class="reauth" onsubmit={confirmCode}>
-          <span>Bevestig <b>{pending.label}</b> met je 2FA-code</span>
+          <span>{@html tHtml('integ.bevestig', { x: pending.label })}</span>
           <!-- svelte-ignore a11y_autofocus -->
           <input bind:value={code} inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" autofocus />
-          <button class="mini">bevestig</button>
-          <button type="button" class="mini x" onclick={() => (pending = null)}>annuleer</button>
+          <button class="mini">{t('integ.bevestig_k')}</button>
+          <button type="button" class="mini x" onclick={() => (pending = null)}>{t('alg.annuleren_k')}</button>
         </form>
       {/if}
       {#if msg}<p class="msg">{msg}</p>{/if}
@@ -110,7 +111,7 @@
         <div class="sec">
           <div class="sh">
             <span class="st">{sec.title}</span>
-            {#if sec.href}<a class="open" href={sec.href} target="_blank" rel="noopener">openen ↗</a>{/if}
+            {#if sec.href}<a class="open" href={sec.href} target="_blank" rel="noopener">{t('alg.openen')} ↗</a>{/if}
             {#if sec.filter && sec.rows.length > 8}
               <input class="filter" placeholder="filter" bind:value={filters[i]} />
             {/if}
@@ -133,7 +134,7 @@
                 {#if b.note}<small class="note">{value(b.note)}</small>{/if}
               </div>
             {:else}
-              <p class="hint">Geen gegevens.</p>
+              <p class="hint">{t('integ.geen')}</p>
             {/each}
           {:else if sec.kind === 'table'}
             <div class="tw">
@@ -152,7 +153,7 @@
                       {/if}
                     </tr>
                   {:else}
-                    <tr><td colspan={sec.columns.length} class="lv-muted">{sec.empty || 'Niets te tonen.'}</td></tr>
+                    <tr><td colspan={sec.columns.length} class="lv-muted">{sec.empty || t('integ.niets')}</td></tr>
                   {/each}
                 </tbody>
               </table>

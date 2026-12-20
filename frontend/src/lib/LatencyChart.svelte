@@ -1,4 +1,5 @@
 <script>
+  import { dateLocale, t } from './i18n.js'
   // Latency over tijd: gemiddelde als lijn, min-max als band, tijdvakken met fouten als rode strook onderaan.
   let { points = [], bucketSeconds = 60 } = $props()
 
@@ -41,10 +42,10 @@
   const fmtTime = (ts) => {
     const d = new Date(ts)
     return bucketSeconds >= 86400
-      ? d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })
+      ? d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
       : bucketSeconds >= 3600
-        ? d.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-        : d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+        ? d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   }
   const fmtMs = (v) => (v == null ? '—' : v < 10 ? `${v.toFixed(1)} ms` : `${Math.round(v)} ms`)
 
@@ -60,9 +61,9 @@
 
 <div class="chart" bind:clientWidth={width}>
   {#if data.length === 0}
-    <p class="empty">Nog geen metingen in deze periode.</p>
+    <p class="empty">{t('latency.geen')}</p>
   {:else}
-    <svg viewBox="0 0 {width} {H}" width={width} height={H} role="img" aria-label="Latency in milliseconden over tijd"
+    <svg viewBox="0 0 {width} {H}" width={width} height={H} role="img" aria-label={t('latency.label')}
          onpointermove={move} onpointerleave={() => (hover = null)}>
       {#each [0, 0.5, 1] as f}
         <line x1={pad.l} x2={width - pad.r} y1={y(yMax * f)} y2={y(yMax * f)} class="grid" />
@@ -86,9 +87,9 @@
     {#if hover}
       <div class="tip" style="left:{Math.min(x(mid(hover)) + 12, width - 190)}px">
         <b>{fmtTime(hover.ts)}</b>
-        <span>gem. {fmtMs(hover.avg)}</span>
+        <span>{t('latency.gem')} {fmtMs(hover.avg)}</span>
         <span>min {fmtMs(hover.min)} · max {fmtMs(hover.max)}</span>
-        <span class:bad={hover.up < 1}>{Math.round((hover.up ?? 0) * 1000) / 10}% gelukt</span>
+        <span class:bad={hover.up < 1}>{t('latency.gelukt', { n: Math.round((hover.up ?? 0) * 1000) / 10 })}</span>
       </div>
     {/if}
   {/if}

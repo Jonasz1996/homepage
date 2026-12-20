@@ -25,22 +25,38 @@ passwords cannot be decrypted).
 
 ## Docker
 
-The nightly timers do not run in Docker. Back up the database and the config volume yourself, for example from cron:
+- **Every night after 03:30** the worker makes a dump of the database in the `backups` volume
+  (`/var/backups/homepage` in the containers), without the log lines, with the same script as on Debian. The 5 newest
+  are kept. *Infrastructure → Health → homepage itself* shows the newest one.
+- **Keep `secret.key` somewhere safe**, once: without it the stored API keys and passwords cannot be decrypted.
+- **A copy outside the machine** is up to you, for example from cron on the host:
 
 ```bash
-cd ~/homepage
-docker compose exec -T db pg_dump -U homepage -Fc homepage > homepage-$(date +%F).dump
-docker compose cp api:/etc/homepage/secret.key ./secret.key   # once, keep it somewhere safe
+cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (or your HOMEPAGE_DIR)
+docker compose cp api:/etc/homepage/secret.key ./secret.key                      # once, keep it safe
+docker compose cp worker:/var/backups/homepage ./backups                          # the nightly dumps
+docker compose exec -T db pg_dump -U homepage -Fc homepage > homepage-$(date +%F).dump   # or a dump right now
 ```
 
-Restore into a fresh stack:
+Restore (same or new machine, after the install command; the database name, user and TimescaleDB version stay the
+same):
 
 ```bash
-docker compose up -d db
-docker compose exec -T db pg_restore -U homepage -d homepage --clean --if-exists < homepage-2026-12-01.dump
-docker compose cp ./secret.key api:/etc/homepage/secret.key
+cd /opt/homepage
+docker compose stop api worker syslog web
+docker compose exec -T db dropdb -U homepage --force --if-exists homepage
+docker compose exec -T db createdb -U homepage -T template0 homepage
+docker compose exec -T db psql -X -U homepage -d homepage -c "CREATE EXTENSION IF NOT EXISTS timescaledb" -c "SELECT timescaledb_pre_restore()"
+docker compose exec -T db pg_restore -U homepage -d homepage --no-owner < homepage-2026-12-01.dump
+docker compose exec -T db psql -X -U homepage -d homepage -c "SELECT timescaledb_post_restore()"
+# secret.key into the config volume, owned by the user of the app containers (uid 1000):
+docker compose run --rm --no-deps --user 0 -v "$PWD/secret.key:/tmp/secret.key:ro" --entrypoint install api \
+  -o 1000 -g 1000 -m 600 /tmp/secret.key /etc/homepage/secret.key
 docker compose up -d
 ```
+
+The API runs the database migrations itself when it starts. Something wrong afterwards: *Manage → Crash log* shows the
+errors of the API and the worker.
 
 ## Your other systems
 

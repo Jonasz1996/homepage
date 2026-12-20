@@ -86,7 +86,10 @@ BEHEER_SCRIPT = Path(__file__).resolve().parents[3] / "deploy" / "beheer.sh"
 
 
 def herstel_commando() -> str:
-    """Het begin van het commando voor accountherstel, zoals de beheerder het als root in de container typt."""
+    """Het begin van het commando voor accountherstel, zoals de beheerder het als root in de container typt. In Docker
+    bestaat deploy/ niet in het image: dan via docker compose, in de map van compose.yaml (de installer: /opt/homepage)."""
+    if get_settings().beheerd_door.strip().lower() == "docker":
+        return "docker compose exec api python -m app.beheer"
     return "homepage-beheer" if BEHEER_LINK.exists() else f"bash {BEHEER_SCRIPT}"
 
 

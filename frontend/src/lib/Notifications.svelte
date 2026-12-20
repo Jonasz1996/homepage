@@ -1,5 +1,5 @@
 <script>
-  import { t } from './i18n.js'
+  import { t, dateLocale } from './i18n.js'
   import { bolt, boom, sparkle } from './fx.js'
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
@@ -17,7 +17,7 @@
   let bell = $state()
   let top = $state(56)
 
-  const fmt = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   let unread = $derived(dash.notif.unread)
 
   async function load() {
@@ -101,31 +101,31 @@
   ◉<span class="ml">{t('dash.meldingen')}</span>{#if unread > 0}<b>{unread}</b>{/if}
 </button>
 {#if dash.notifOpen}
-  <div class="npanel card" style:top="{top}px" role="dialog" aria-label="Meldingen">
+  <div class="npanel card" style:top="{top}px" role="dialog" aria-label={t('dash.meldingen')}>
     <div class="head">
-      <span>meldingen</span>
-      <button class="mini" onclick={readAll}>alles gelezen</button>
-      <button class="mini x" onclick={clearRead}>wis gelezen</button>
+      <span>{t('notif.kop')}</span>
+      <button class="mini" onclick={readAll}>{t('notif.alles_gelezen')}</button>
+      <button class="mini x" onclick={clearRead}>{t('notif.wis_gelezen')}</button>
     </div>
-    {#if data.nachtrust?.nu}<p class="kept">Nachtrust tot {data.nachtrust.tot}:00: alleen rood komt nu meteen op je gsm en via ntfy; de rest staat hier en komt na de nacht.</p>{/if}
-    {#if kept}<p class="kept">{kept} {kept === 1 ? 'melding is' : 'meldingen zijn'} nog niet naar je gsm gestuurd: {kept === 1 ? 'die blijft' : 'die blijven'} staan tot dat gebeurd is.</p>{/if}
+    {#if data.nachtrust?.nu}<p class="kept">{t('notif.nachtrust', { tot: data.nachtrust.tot })}</p>{/if}
+    {#if kept}<p class="kept">{kept === 1 ? t('notif.kept_1') : t('notif.kept_n', { n: kept })}</p>{/if}
     <div class="items">
       {#each data.items as n (n.id)}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="n {n.level}" class:unread={!n.read} class:go={clickable(n)} role={clickable(n) ? 'button' : undefined}
              tabindex={clickable(n) ? 0 : undefined} onclick={() => pick(n)} onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); pick(n) } }}>
-          <div class="t"><span class="lvl">{n.level}</span>{n.title}{#if n.count > 1}<span class="cnt" title="{n.count} keer, de nieuwste staat hier">×{n.count}</span>{/if}</div>
+          <div class="t"><span class="lvl">{n.level}</span>{n.title}{#if n.count > 1}<span class="cnt" title={t('notif.cnt_t', { n: n.count })}>×{n.count}</span>{/if}</div>
           {#if n.body}<div class="b">{n.body}</div>{/if}
-          <div class="ts">{fmt(n.ts)} · {n.source}{#if n.source === 'rapport'} · <u>volledig rapport</u>{/if}</div>
+          <div class="ts">{fmt(n.ts)} · {n.source}{#if n.source === 'rapport'} · <u>{t('notif.rapport')}</u>{/if}</div>
         </div>
       {:else}
-        <p class="empty">{loading ? 'Laden…' : 'Geen meldingen.'}</p>
+        <p class="empty">{loading ? t('alg.laden') : t('notif.leeg')}</p>
       {/each}
     </div>
     <div class="foot">
-      <button class="lnk" onclick={() => go('history')} title="Alles wat er gebeurde: storingen, herstarts, back-ups">tijdlijn (archief)</button>
-      <button class="lnk" onclick={() => go('webhooks')} title="Meldingen van Proxmox, PBS, Uptime Kuma, ... ontvangen">webhooks</button>
-      <button class="lnk" onclick={() => go('webpush')} title="Meldingen op je gsm, ook als het dashboard dicht is (web push)">op je gsm</button>
+      <button class="lnk" onclick={() => go('history')} title={t('notif.tl_t')}>{t('notif.tl')}</button>
+      <button class="lnk" onclick={() => go('webhooks')} title={t('notif.wh_t')}>webhooks</button>
+      <button class="lnk" onclick={() => go('webpush')} title={t('notif.push_t')}>{t('notif.push')}</button>
     </div>
   </div>
 {/if}

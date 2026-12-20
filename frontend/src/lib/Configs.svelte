@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Configuratiewijzigingen: elke nacht een kopie van OPNsense, NPM, Proxmox en gekozen bestanden, met een diff.
   let { onclose, initialItem = null } = $props()
@@ -18,8 +19,8 @@
   let msg = $state('')
   let busy = $state(false)
 
-  const TABS = [{ key: 'lijst', label: 'configuraties' }, { key: 'instellingen', label: 'instellingen' }]
-  const KIND = { opnsense: 'OPNsense', npm: 'Nginx Proxy Manager', pve: 'Proxmox: VM en CT', file: 'Bestanden' }
+  const TABS = [{ key: 'lijst', label: t('cfg.tab_lijst') }, { key: 'instellingen', label: t('cfg.tab_inst') }]
+  const KIND = { opnsense: 'OPNsense', npm: 'Nginx Proxy Manager', pve: t('cfg.k_pve'), file: t('cfg.k_file') }
 
   async function load() {
     try {
@@ -69,7 +70,7 @@
         await load()
         if (!data?.running) break
       }
-      msg = data?.last ? `✓ ${data.last.items} configuraties bekeken, ${data.last.changed} gewijzigd` : ''
+      msg = data?.last ? `✓ ${t('cfg.bekeken', { n: data.last.items, c: data.last.changed })}` : ''
     } catch (e) { msg = `✕ ${e.message}` } finally { busy = false }
   }
 
@@ -82,13 +83,13 @@
     try {
       const body = { ...cfg, hour: Number(cfg.hour), files: cfg.files.filter((f) => f.host_id && f.path.trim()).map((f) => ({ host_id: Number(f.host_id), path: f.path.trim() })) }
       cfg = await withReauth(() => api('/configs/settings', { method: 'PUT', body }))
-      msg = '✓ bewaard'
+      msg = `✓ ${t('cfg.bewaard')}`
       await load()
     } catch (e) { msg = `✕ ${e.message}` }
   }
 
   const stamp = (ts) => new Date(ts).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   const lineClass = (l) => (l.startsWith('+++') || l.startsWith('---') ? 'h' : l.startsWith('@@') ? 'at' : l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : '')
   let groups = $derived.by(() => {
     const g = {}
@@ -100,7 +101,7 @@
 <Modal title="git log -p /etc" {onclose} wide>
   <Tabs items={TABS} bind:value={tab} onselect={(k) => k === 'instellingen' && openSettings()}>
     {#snippet extra()}
-      <button class="mini" disabled={busy || data?.running} onclick={runNow}>{busy || data?.running ? 'ophalen…' : 'nu ophalen'}</button>
+      <button class="mini" disabled={busy || data?.running} onclick={runNow}>{busy || data?.running ? t('cfg.ophalen') : t('cfg.nu_ophalen')}</button>
     {/snippet}
   </Tabs>
   {#if error}<p class="err">{error}</p>{/if}
@@ -108,11 +109,9 @@
   {#if data?.last?.errors?.length}{#each data.last.errors as e}<p class="e small">{e.source}: {e.error}</p>{/each}{/if}
 
   {#if tab === 'lijst'}
-    {#if !data}<p class="hint">laden…</p>
+    {#if !data}<p class="hint">{t('alg.laden')}</p>
     {:else if !data.items.length}
-      <p class="hint">Nog geen kopieën. Elke nacht om {data.settings.hour}:00 haalt de homepage de config.xml van OPNsense, de
-        proxy hosts van NPM en de .conf van elke VM en container op, plus de bestanden die je onder <b>instellingen</b> kiest.
-        Klik op <b>nu ophalen</b> voor een eerste kopie.</p>
+      <p class="hint">{@html tHtml('cfg.geen', { uur: data.settings.hour })}</p>
     {:else}
       <div class="split">
         <div class="list">
@@ -121,31 +120,31 @@
             {#each items as it (it.item)}
               <button class="it" class:on={sel?.item === it.item} onclick={() => pick(it)}>
                 <span class="nm">{it.name}</span>
-                <small>{it.versions} versie{it.versions === 1 ? '' : 's'} · {when(it.ts)}
+                <small>{t('cfg.versies', { n: it.versions })} · {when(it.ts)}
                   {#if it.added || it.removed}<span class="add">+{it.added}</span> <span class="del">−{it.removed}</span>{/if}</small>
               </button>
             {/each}
           {/each}
-          {#if data.last}<p class="hint small">laatst opgehaald {when(data.last.at)}</p>{/if}
+          {#if data.last}<p class="hint small">{t('cfg.laatst', { tijd: when(data.last.at) })}</p>{/if}
         </div>
         <div class="view">
-          {#if !sel}<p class="hint">Kies links een configuratie om de wijzigingen te zien.</p>
+          {#if !sel}<p class="hint">{t('cfg.kies')}</p>
           {:else}
             <div class="vers">
               {#each versions as v, i (v.id)}
                 <div class="v" class:on={cur?.version.id === v.id}>
                   <button class="link" onclick={() => show(v)}>{when(v.ts)}</button>
-                  <small>{i === versions.length - 1 ? 'eerste kopie' : `+${v.added} −${v.removed}`}</small>
+                  <small>{i === versions.length - 1 ? t('cfg.eerste') : `+${v.added} −${v.removed}`}</small>
                   {#if cur && cur.version.id !== v.id && v.ts < cur.version.ts}
-                    <button class="mini" title="Vergelijk de gekozen versie met deze" onclick={() => show(cur.version, v.id)}>vergelijk</button>
+                    <button class="mini" title={t('cfg.vergelijk_t')} onclick={() => show(cur.version, v.id)}>{t('cfg.vergelijk')}</button>
                   {/if}
-                  <button class="mini" title="Volledige inhoud downloaden (vraagt 2FA)" onclick={() => download(v)}>↓</button>
+                  <button class="mini" title={t('cfg.download_t')} onclick={() => download(v)}>↓</button>
                 </div>
               {/each}
             </div>
             {#if cur}
-              <p class="small m">{cur.against ? `${when(cur.against.ts)} → ${when(cur.version.ts)}` : 'eerste kopie'} · wachtwoorden en sleutels zijn gemaskeerd</p>
-              <pre class="diff">{#each (cur.diff || '(geen verschil)').split('\n') as l}<span class={lineClass(l)}>{l}
+              <p class="small m">{cur.against ? `${when(cur.against.ts)} → ${when(cur.version.ts)}` : t('cfg.eerste')} · {t('cfg.gemaskeerd')}</p>
+              <pre class="diff">{#each (cur.diff || t('cfg.geen_verschil')).split('\n') as l}<span class={lineClass(l)}>{l}
 </span>{/each}</pre>
             {/if}
           {/if}
@@ -154,12 +153,12 @@
     {/if}
   {:else if cfg}
     <div class="form">
-      <label class="row">Elke nacht om
+      <label class="row">{t('cfg.elke_nacht')}
         <select bind:value={cfg.hour}>{#each Array(24) as _, h}<option value={h}>{String(h).padStart(2, '0')}:00</option>{/each}</select></label>
-      <label class="chk"><input type="checkbox" bind:checked={cfg.opnsense} /> OPNsense: config.xml (API-recht "Diagnostics: Configuration History")</label>
+      <label class="chk"><input type="checkbox" bind:checked={cfg.opnsense} /> {t('cfg.opn')}</label>
       <label class="chk"><input type="checkbox" bind:checked={cfg.npm} /> Nginx Proxy Manager: proxy hosts, redirections, streams</label>
-      <label class="chk"><input type="checkbox" bind:checked={cfg.pve} /> Proxmox: de .conf van elke VM en container</label>
-      <span class="lbl">Eigen bestanden of mappen (via SSH, tot 256 kB per bestand)</span>
+      <label class="chk"><input type="checkbox" bind:checked={cfg.pve} /> {t('cfg.pve')}</label>
+      <span class="lbl">{t('cfg.eigen')}</span>
       {#each cfg.files as f, i}
         <div class="row">
           <select bind:value={f.host_id}>
@@ -167,17 +166,15 @@
             {#each hosts as h}<option value={h.id}>{h.name}</option>{/each}
           </select>
           <input class="path" bind:value={f.path} placeholder="/etc/nginx" />
-          <button class="mini x" onclick={() => cfg.files.splice(i, 1)} aria-label="Weg">✕</button>
+          <button class="mini x" onclick={() => cfg.files.splice(i, 1)} aria-label={t('cfg.weg')}>✕</button>
         </div>
       {/each}
       <div class="row">
-        <button class="mini" onclick={() => cfg.files.push({ host_id: null, path: '' })}>+ bestand of map</button>
+        <button class="mini" onclick={() => cfg.files.push({ host_id: null, path: '' })}>+ {t('cfg.bestand')}</button>
         <span class="sp"></span>
-        <button class="mini" onclick={save}>bewaren</button>
+        <button class="mini" onclick={save}>{t('alg.bewaren_k')}</button>
       </div>
-      <p class="hint small">Een map wordt volledig gelezen (alleen tekstbestanden). Een nieuwe versie wordt alleen bewaard als
-        er iets veranderd is; je krijgt dan een melding en een regel op de tijdlijn. De laatste 90 versies per bestand blijven
-        bewaard, versleuteld.</p>
+      <p class="hint small">{t('cfg.uitleg')}</p>
     </div>
   {/if}
 </Modal>

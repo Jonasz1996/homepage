@@ -1,6 +1,7 @@
 <script>
   import { untrack } from 'svelte'
   import { api } from './api.js'
+  import { t } from './i18n.js'
 
   // Een tegel per ClusterForge-cluster: zelfde API en sleutels, check rood zolang het cluster niet in orde is.
   let { service, groups = [], onchanged } = $props()
@@ -26,7 +27,7 @@
     const chosen = clusters.filter((c) => picked[c.slug] && !c.exists).map((c) => c.slug)
     try {
       const r = await api(`/services/${service.id}/clusterforge/import`, { method: 'POST', body: { group_id: groupId, clusters: chosen, monitor } })
-      result = `${r.added} tegels toegevoegd.`
+      result = t('cfimport.toegevoegd', { n: r.added })
       await open()
       onchanged?.()
     } catch (e) {
@@ -37,27 +38,26 @@
 </script>
 
 {#if !clusters}
-  <p class="hint">Maak een eigen tegel per cluster, met status, nodes, VIP, database, incidenten en updates. Zijn check
-    wordt rood zolang het cluster niet in orde is. Clusters die al een tegel hebben worden overgeslagen.</p>
-  <button class="mini" onclick={open}>clusters ophalen</button>
+  <p class="hint">{t('cfimport.uitleg')}</p>
+  <button class="mini" onclick={open}>{t('cfimport.ophalen')}</button>
 {:else}
   <div class="list">
     {#each clusters as c (c.slug)}
       <label class="chk" class:dim={c.exists}>
         <input type="checkbox" bind:checked={picked[c.slug]} disabled={c.exists} />
         <span class="n">{c.name}</span><span class="u" class:bad={!c.ok}>{c.status_label}</span>
-        {#if c.exists}<span class="tag">heeft al een tegel</span>{/if}
+        {#if c.exists}<span class="tag">{t('cfimport.heeft_tegel')}</span>{/if}
       </label>
     {:else}
-      <p class="hint">Het token mag geen enkel cluster zien.</p>
+      <p class="hint">{t('cfimport.geen')}</p>
     {/each}
   </div>
   <div class="row">
     <select bind:value={groupId}>
       {#each groups as g (g.id)}<option value={g.id}>{g.label}</option>{/each}
     </select>
-    <label class="chk"><input type="checkbox" bind:checked={monitor} /> check aanzetten</label>
-    <button class="mini" disabled={!count || !groupId} onclick={run}>{count} toevoegen</button>
+    <label class="chk"><input type="checkbox" bind:checked={monitor} /> {t('cfimport.check_aan')}</label>
+    <button class="mini" disabled={!count || !groupId} onclick={run}>{t('cfimport.toevoegen', { n: count })}</button>
   </div>
 {/if}
 {#if result}<p class="ok">{result}</p>{/if}

@@ -4,6 +4,7 @@
   import { rel } from './cronfmt.js'
   import CopyCmd from './CopyCmd.svelte'
   import { ask } from './dialog.svelte.js'
+  import { t } from './i18n.js'
 
   // Push-monitor (zoals in Uptime Kuma): een script roept het geheime adres aan. Blijft dat langer stil dan het
   // interval, dan gaat de tegel down.
@@ -28,7 +29,7 @@
     } catch (e) { error = e.message } finally { busy = false }
   }
   async function rotate() {
-    if (!(await ask('Een nieuw adres maken? Het huidige werkt dan meteen niet meer: pas je scripts aan.', { ok: 'Vervangen', danger: true }))) return
+    if (!(await ask(t('push.vervangen_vraag'), { ok: t('push.vervangen'), danger: true }))) return
     act('/rotate')
   }
   async function setOutside(e) {
@@ -40,7 +41,7 @@
 
   let url = $derived(data?.path ? location.origin + data.path : '')
   let every = $derived(Number(service.check?.interval) || 60)
-  const per = (s) => (s % 3600 === 0 ? `${s / 3600} u` : s % 60 === 0 ? `${s / 60} min` : `${s} s`)
+  const per = (s) => (s % 3600 === 0 ? t('alg.n_u', { n: s / 3600 }) : s % 60 === 0 ? `${s / 60} min` : `${s} s`)
   // Een cronregel die past bij het interval: zo vaak of iets vaker.
   let when = $derived.by(() => {
     const m = Math.max(1, Math.floor(every / 60))
@@ -55,50 +56,49 @@
   })
   let slug = $derived((service.name || 'tegel').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'tegel')
   let curl = $derived(`curl -fsS -m 10 "${url}?status=up&msg=OK"`)
-  let cron = $derived(`${when} /pad/naar/script.sh && curl -fsS -m 10 "${url}?status=up" || curl -fsS -m 10 "${url}?status=down&msg=fout"`)
-  let ha = $derived(`rest_command:\n  push_${slug}:\n    url: "${url}?status=up&msg=OK"\n    method: get\n# in een automatisering: action: rest_command.push_${slug}`)
+  let cron = $derived(`${when} /path/to/script.sh && curl -fsS -m 10 "${url}?status=up" || curl -fsS -m 10 "${url}?status=down&msg=fout"`)
+  let ha = $derived(`rest_command:\n  push_${slug}:\n    url: "${url}?status=up&msg=OK"\n    method: get\n# ${t('push.ha_automatisering')}: action: rest_command.push_${slug}`)
 </script>
 
 <div class="pm">
   <div class="top">
     <span class="lbl">push-monitor</span>
-    <small class="st">verwacht elke {per(every)}</small>
+    <small class="st">{t('push.verwacht', { per: per(every) })}</small>
     <span class="sp"></span>
-    {#if data?.path}<button class="mini" disabled={busy} onclick={rotate}>nieuw adres</button>{/if}
+    {#if data?.path}<button class="mini" disabled={busy} onclick={rotate}>{t('push.nieuw_adres')}</button>{/if}
   </div>
   {#if error}<p class="err">{error}</p>{/if}
 
   {#if data && !data.path}
-    <p class="hint small">Een script, een automatisering in Home Assistant of een back-up roept een geheim adres aan.
-      Blijft dat langer dan {per(every)} stil, of meldt het status=down, dan gaat deze tegel down.</p>
-    <button class="mini" disabled={busy} onclick={() => act('')}>push-adres maken</button>
+    <p class="hint small">{t('push.uitleg', { per: per(every) })}</p>
+    <button class="mini" disabled={busy} onclick={() => act('')}>{t('push.maken')}</button>
   {:else if data}
     <CopyCmd cmd={url} />
     <div class="last">
       {#if data.last_at}
-        <span>laatste signaal {rel(data.last_at)}</span>
+        <span>{t('push.laatste', { tijd: rel(data.last_at) })}</span>
         <span class:g={data.last_ok} class:e={!data.last_ok}>{data.last_ok ? 'up' : 'down'}</span>
         {#if data.last_msg}<span class="m">{data.last_msg}</span>{/if}
         {#if data.last_ping != null}<span class="m">{data.last_ping} ms</span>{/if}
-        <span class="m">{data.count} {data.count === 1 ? 'signaal' : 'signalen'}</span>
+        <span class="m">{t(data.count === 1 ? 'push.signaal' : 'push.signalen', { n: data.count })}</span>
       {:else}
-        <span class="m">nog geen signaal</span>
+        <span class="m">{t('push.nog_geen')}</span>
       {/if}
     </div>
     <label class="chk"><input type="checkbox" checked={data.outside} disabled={busy} onchange={setOutside} />
-      ook van buitenaf (via Cloudflare)</label>
+      {t('push.buiten')}</label>
     {#if data.outside}
-      <p class="hint small">Zet dan in Cloudflare Access of Authentik een uitzondering voor /api/push/*.</p>
+      <p class="hint small">{t('push.buiten_tip')}</p>
     {/if}
     <details>
-      <summary class="small">voorbeelden</summary>
-      <span class="small m">Eén signaal (status=up of down, msg en ping in ms mogen erbij, zoals in Kuma):</span>
+      <summary class="small">{t('push.voorbeelden')}</summary>
+      <span class="small m">{t('push.vb_curl')}</span>
       <CopyCmd cmd={curl} />
-      <span class="small m">Cron: up als het script lukt, anders down:</span>
+      <span class="small m">{t('push.vb_cron')}</span>
       <CopyCmd cmd={cron} />
       <span class="small m">Home Assistant (configuration.yaml):</span>
       <CopyCmd cmd={ha} />
-      <p class="hint small">Het pad werkt op elk adres van het dashboard, ook het interne.</p>
+      <p class="hint small">{t('push.pad')}</p>
     </details>
   {/if}
 </div>

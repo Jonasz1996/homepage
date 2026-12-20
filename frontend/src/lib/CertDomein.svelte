@@ -3,6 +3,7 @@
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Plugin Certificaten en domein (Jonas, 2026-12-08): geldige certificaten uit de CT-logs (crt.sh), alarm bij een
   // onbekende uitgever, en de vervaldatum van het domein (RDAP, uit Gezondheid). Backend: backend/app/routers/certdomein.py.
@@ -25,53 +26,52 @@
   }
   const split = (s) => s.split(',').map((x) => x.trim()).filter(Boolean)
   const vernieuw = () => run(() => api('/certdomein/vernieuwen', { method: 'POST' }))
-  const bewaar = () => run(() => api('/certdomein/settings', { method: 'PUT', body: { domeinen: split(domeinen), uitgevers: split(uitgevers), melden } }), 'Bewaard.')
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const bewaar = () => run(() => api('/certdomein/settings', { method: 'PUT', body: { domeinen: split(domeinen), uitgevers: split(uitgevers), melden } }), t('alg.bewaard'))
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   const unsaved = () => !!d && (domeinen !== d.instellingen.domeinen.join(', ') || uitgevers !== d.instellingen.uitgevers.join(', ') || melden !== d.instellingen.melden)
 </script>
 
-<Modal title="certificaten en domein" {onclose} wide guard={unsaved}>
-  <p class="hint">Alle geldige certificaten voor je domein uit de openbare Certificate Transparency-logs (crt.sh), om de
-    6 uur. Een certificaat van een uitgever die niet in je lijst staat, is een rode melding.
-    <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? 'Bezig (crt.sh is traag)…' : 'Vernieuwen'}</button></p>
+<Modal title={t('cert.titel')} {onclose} wide guard={unsaved}>
+  <p class="hint">{t('cert.uitleg')}
+    <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? t('cert.bezig') : t('alg.vernieuwen')}</button></p>
   {#if d}
     {#each d.domeinen as x (x.domein)}
       <section class="dom">
-        <h3 class="h">{x.domein} {#if x.verouderd}<span class="tag">verouderd</span>{/if}</h3>
+        <h3 class="h">{x.domein} {#if x.verouderd}<span class="tag">{t('alg.verouderd')}</span>{/if}</h3>
         {#if x.rdap}
-          <p class="small">Domein verloopt {x.rdap.expires ? `op ${x.rdap.expires} (over ${x.rdap.days_left} dagen)` : 'op een onbekende datum (vul ze in bij Gezondheid → Domeinen)'}{x.rdap.registrar ? ` · ${x.rdap.registrar}` : ''}
-            · <button class="lnk" onclick={() => dash.open('health')}>Gezondheid</button></p>
+          <p class="small">{x.rdap.expires ? t('cert.verloopt_op', { datum: x.rdap.expires, n: x.rdap.days_left }) : t('cert.verloopt_onbekend')}{x.rdap.registrar ? ` · ${x.rdap.registrar}` : ''}
+            · <button class="lnk" onclick={() => dash.open('health')}>{t('win.health')}</button></p>
         {:else}
-          <p class="hint small">Vervaldatum: de eerste RDAP-ronde van Gezondheid → Domeinen loopt nog.</p>
+          <p class="hint small">{t('cert.rdap_loopt')}</p>
         {/if}
         {#if x.fout}<p class="err small">crt.sh{x.fout_ts ? ` (${when(x.fout_ts)})` : ''}: {x.fout}</p>{/if}
         {#if x.data}
-          <p>{x.data.aantal} geldige certificaten voor {x.data.aantal_namen} namen · {x.data.uitgevers.map((u) => `${u.naam} ${u.n}`).join(' · ')}
+          <p>{t('cert.aantal', { n: x.data.aantal, namen: x.data.aantal_namen })} · {x.data.uitgevers.map((u) => `${u.naam} ${u.n}`).join(' · ')}
             <span class="hint small">· {when(x.ts)}</span></p>
-          {#if x.data.eerst_verloopt}<p class="hint small">Eerst verloopt: {x.data.eerst_verloopt.naam} op {x.data.eerst_verloopt.tot}.</p>{/if}
+          {#if x.data.eerst_verloopt}<p class="hint small">{t('cert.eerst', { naam: x.data.eerst_verloopt.naam, datum: x.data.eerst_verloopt.tot })}</p>{/if}
           {#if x.data.vreemd.length}
-            <p class="err">Onbekende uitgever:</p>
+            <p class="err">{t('cert.onbekend')}</p>
             <ul class="lst bad">
-              {#each x.data.vreemd as c (c.id)}<li><a href={c.url} target="_blank" rel="noopener noreferrer">{c.naam}</a> · {c.uitgever} · {c.vanaf} tot {c.tot}</li>{/each}
+              {#each x.data.vreemd as c (c.id)}<li><a href={c.url} target="_blank" rel="noopener noreferrer">{c.naam}</a> · {c.uitgever} · {t('cert.van_tot', { van: c.vanaf, tot: c.tot })}</li>{/each}
             </ul>
           {/if}
-          <p class="small">Nieuwste:</p>
+          <p class="small">{t('cert.nieuwste')}</p>
           <ul class="lst">
-            {#each x.data.nieuwste as c (c.id)}<li><a href={c.url} target="_blank" rel="noopener noreferrer">{c.naam}</a> · {c.uitgever} · {c.vanaf} tot {c.tot}</li>{/each}
+            {#each x.data.nieuwste as c (c.id)}<li><a href={c.url} target="_blank" rel="noopener noreferrer">{c.naam}</a> · {c.uitgever} · {t('cert.van_tot', { van: c.vanaf, tot: c.tot })}</li>{/each}
           </ul>
         {/if}
       </section>
     {/each}
-    <h3 class="h">Instellingen</h3>
-    <label class="lbl" for="cd-dom">domeinen (met komma's)</label>
+    <h3 class="h">{t('alg.instellingen')}</h3>
+    <label class="lbl" for="cd-dom">{t('cert.domeinen')}</label>
     <input id="cd-dom" bind:value={domeinen} autocomplete="off" />
-    <label class="lbl" for="cd-uit">bekende uitgevers (organisatie in het certificaat bevat de naam)</label>
+    <label class="lbl" for="cd-uit">{t('cert.uitgevers')}</label>
     <input id="cd-uit" bind:value={uitgevers} autocomplete="off" />
-    <label class="chk"><input type="checkbox" bind:checked={melden} /> melden bij een onbekende uitgever</label>
-    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>Bewaren</button></div>
+    <label class="chk"><input type="checkbox" bind:checked={melden} /> {t('cert.melden')}</label>
+    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>{t('alg.bewaren')}</button></div>
     {#if ok}<p class="good">{ok}</p>{/if}
   {:else if !error}
-    <p class="hint">Laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
 </Modal>

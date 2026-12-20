@@ -1,6 +1,7 @@
 <script>
   import { untrack } from 'svelte'
   import { api } from './api.js'
+  import { t } from './i18n.js'
 
   // Proxy hosts uit NPM in één keer als tegels toevoegen.
   let { service, groups = [], onchanged } = $props()
@@ -26,7 +27,7 @@
     const chosen = hosts.filter((h) => picked[h.url])
     try {
       const r = await api(`/services/${service.id}/npm/import`, { method: 'POST', body: { group_id: groupId, hosts: chosen, monitor } })
-      result = `${r.added} services toegevoegd.`
+      result = t('npmimport.toegevoegd', { n: r.added })
       await open()
       onchanged?.()
     } catch (e) {
@@ -37,15 +38,15 @@
 </script>
 
 {#if !hosts}
-  <p class="hint">Maak in één keer tegels van je proxy hosts. Hosts die al een tegel hebben worden overgeslagen.</p>
-  <button class="mini" onclick={open}>proxy hosts ophalen</button>
+  <p class="hint">{t('npmimport.uitleg')}</p>
+  <button class="mini" onclick={open}>{t('npmimport.ophalen')}</button>
 {:else}
   <div class="list">
     {#each hosts as h (h.url)}
       <label class="chk" class:dim={h.exists}>
         <input type="checkbox" bind:checked={picked[h.url]} disabled={h.exists} />
         <span class="n">{h.name}</span><span class="u">{h.url}</span>
-        {#if h.exists}<span class="tag">bestaat al</span>{:else if !h.enabled}<span class="tag">uit in NPM</span>{/if}
+        {#if h.exists}<span class="tag">{t('npmimport.bestaat')}</span>{:else if !h.enabled}<span class="tag">{t('npmimport.uit')}</span>{/if}
       </label>
     {/each}
   </div>
@@ -53,8 +54,8 @@
     <select bind:value={groupId}>
       {#each groups as g (g.id)}<option value={g.id}>{g.label}</option>{/each}
     </select>
-    <label class="chk"><input type="checkbox" bind:checked={monitor} /> HTTP-check aanzetten</label>
-    <button class="mini" disabled={!count || !groupId} onclick={run}>{count} toevoegen</button>
+    <label class="chk"><input type="checkbox" bind:checked={monitor} /> {t('npmimport.check_aan')}</label>
+    <button class="mini" disabled={!count || !groupId} onclick={run}>{t('cfimport.toevoegen', { n: count })}</button>
   </div>
 {/if}
 {#if result}<p class="ok">{result}</p>{/if}

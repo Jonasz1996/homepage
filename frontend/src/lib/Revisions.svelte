@@ -3,12 +3,13 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   let { onclose, ondone } = $props()
   let items = $state([])
   let error = $state('')
 
-  const fmt = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const fmt = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
 
   async function load() {
     items = await api('/revisions')
@@ -18,8 +19,8 @@
     // Ronde 23 nr. 2: wat het terugzetten t.o.v. nu verandert, in de vraag zelf.
     let lines = []
     try { lines = (await api(`/revisions/${r.id}/diff?tegen=nu`)).changes } catch { /* dan zonder lijst */ }
-    const text = `Layout terugzetten naar "${r.summary}" (${fmt(r.created_at)})?` +
-      (lines.length ? ' Dit verandert er t.o.v. nu:' : ' Er verandert niets t.o.v. nu.')
+    const text = t('rev.vraag', { naam: r.summary, tijd: fmt(r.created_at) }) + ' ' +
+      (lines.length ? t('rev.verandert') : t('rev.niets'))
     if (!(await ask(text, { ok: 'Terugzetten', danger: true, lines }))) return
     try {
       // Zet de oude versie checks stil (gepauzeerd, verwijderd, meldingen uit), dan vraagt dat een recente 2FA.
@@ -37,7 +38,7 @@
     if (open[r.id]) { open = { ...open, [r.id]: null }; return }
     try {
       const d = await api(`/revisions/${r.id}/diff`)
-      open = { ...open, [r.id]: d.changes.length ? d.changes : ['geen verschil met de vorige versie'] }
+      open = { ...open, [r.id]: d.changes.length ? d.changes : [t('rev.geen_verschil')] }
     } catch (e) { error = e.message }
   }
 
@@ -45,7 +46,7 @@
 </script>
 
 <Modal title="git log --layout" {onclose}>
-  <p class="hint">Elke wijziging bewaart een versie van de volledige layout. Terugzetten is zelf ook een nieuwe versie.</p>
+  <p class="hint">{t('rev.uitleg')}</p>
   <p class="err">{error}</p>
   <div class="list">
     {#each items as r, i (r.id)}
@@ -53,16 +54,16 @@
         <span class="ts">{fmt(r.created_at)}</span>
         <span class="sum">{r.summary}</span>
         <button class="mini" onclick={() => toggle(r)} aria-expanded={!!open[r.id]}
-                title="Wat deze versie veranderde t.o.v. de vorige">{open[r.id] ? 'minder' : 'wat?'}</button>
-        {#if i > 0}<button class="mini" onclick={() => restore(r)}>Terugzetten</button>{:else}<span class="now">huidig</span>{/if}
+                title={t('rev.wat_t')}>{open[r.id] ? t('alg.minder') : t('rev.wat')}</button>
+        {#if i > 0}<button class="mini" onclick={() => restore(r)}>{t('rev.terugzetten')}</button>{:else}<span class="now">{t('rev.huidig')}</span>{/if}
       </div>
       {#if open[r.id]}
-        <ul class="diff" aria-label="wijzigingen in {r.summary}">
+        <ul class="diff" aria-label={t('rev.wijzigingen', { naam: r.summary })}>
           {#each open[r.id] as line, j (j)}<li>{line}</li>{/each}
         </ul>
       {/if}
     {:else}
-      <p class="hint">Nog geen versies.</p>
+      <p class="hint">{t('rev.geen')}</p>
     {/each}
   </div>
 </Modal>

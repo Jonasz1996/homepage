@@ -80,7 +80,7 @@ if ! [[ $TAG =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]{1,30})?$ ]]; then
   exit 1
 fi
 [ -d "$APP_DIR/.git" ] || { status mislukt start "$APP_DIR is geen git-repository."; exit 1; }
-git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+git config --global --get-all safe.directory 2>/dev/null | grep -qxF "$APP_DIR" || git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
 PREV=$(git -C "$APP_DIR" rev-parse HEAD)
 
 say "Zelfupdate naar $TAG (nu ${VAN:-${PREV:0:7}}, gevraagd door ${DOOR:-?})"

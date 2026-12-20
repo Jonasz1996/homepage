@@ -3,6 +3,7 @@
   import { api, ApiError, poll, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
+  import { t } from './i18n.js'
 
   // Eén run van een nieuwe service (maken, opruimen of ongedaan maken), stap per stap. Loopt hij nog, dan kijkt dit
   // elke 1,5 s opnieuw. undo: bij een run die halverwege stopte de knoppen om weg te halen wat hij al maakte.
@@ -31,9 +32,9 @@
   onDestroy(() => stop?.())
 
   const ICON = { wacht: '○', bezig: '✱', ok: '✓', fout: '✕', overgeslagen: '–', onbekend: '?' }
-  const WORD = { wacht: 'wacht', bezig: 'bezig…', ok: 'gelukt', fout: 'mislukt', overgeslagen: 'overgeslagen', onbekend: 'onbekend' }
-  const STATUS = { bezig: 'bezig', klaar: 'klaar', gestopt: 'gestopt', onderbroken: 'onderbroken', ongedaan: 'ongedaan gemaakt' }
-  const KIND = { maken: 'maken', opruimen: 'opruimen', ongedaan: 'ongedaan maken' }
+  const WORD = { wacht: t('runsteps.w_wacht'), bezig: t('alg.bezig'), ok: t('runsteps.w_ok'), fout: t('runsteps.w_fout'), overgeslagen: t('runsteps.w_over'), onbekend: t('runsteps.w_onbekend') }
+  const STATUS = { bezig: t('ns.s_bezig'), klaar: t('ns.s_klaar'), gestopt: t('ns.s_gestopt'), onderbroken: t('ns.s_onderbroken'), ongedaan: t('ns.s_ongedaan') }
+  const KIND = { maken: t('ns.k_maken'), opruimen: t('ns.k_opruimen'), ongedaan: t('ns.k_ongedaan') }
   const labels = (items) => items.map((c) => c.label || c.kind).join(', ')
   let failed = $derived(run.steps?.find((s) => s.status === 'fout' && s.fatal !== false) || run.steps?.find((s) => s.status === 'onbekend'))
   let level = $derived(run.status === 'klaar' ? (run.warning ? 'w' : 'g') : run.status === 'bezig' ? '' : 'e')
@@ -49,7 +50,7 @@
     try { plan = (await api(`/nieuweservice/runs/${run.id}/ongedaan/proef`, { method: 'POST' })).plan } catch (e) { error = e.message } finally { busy = false }
   }
   async function undoRun() {
-    if (!(await ask(`Wat deze run maakte weer weghalen? ${plan.steps.length} stappen.`, { ok: 'Ongedaan maken', danger: true }))) return
+    if (!(await ask(t('runsteps.undo_vraag', { n: plan.steps.length }), { ok: t('runsteps.ongedaan_k'), danger: true }))) return
     busy = true
     error = ''
     note = ''
@@ -60,9 +61,9 @@
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.message === 'plan_veranderd') {
         await undoProef()
-        note = 'Het plan is intussen veranderd: hier is het nieuwe.'
+        note = t('cleanup.plan_veranderd')
       } else if (e instanceof ApiError && e.status === 409 && e.message === 'bezig') {
-        error = 'Er loopt al iets: wacht tot het klaar is.'
+        error = t('cleanup.loopt_al')
       } else error = e.message
     } finally { busy = false }
   }
@@ -82,27 +83,25 @@
     {/each}
   </ol>
   {#if run.status === 'gestopt' && failed}
-    <div class="box e">Gestopt bij stap {failed.nr} ({failed.title}): {failed.detail}</div>
+    <div class="box e">{t('runsteps.gestopt', { nr: failed.nr, stap: failed.title, x: failed.detail })}</div>
   {:else if run.status === 'onderbroken'}
-    <div class="box e">Onderbroken: de homepage herstartte tijdens stap {failed?.nr ?? '?'}. Wat die stap deed, is niet
-      zeker: de proef van ongedaan maken kijkt het na.</div>
+    <div class="box e">{t('runsteps.onderbroken', { nr: failed?.nr ?? '?' })}</div>
   {/if}
   {#if run.warning}
-    <div class="box w">{run.kind === 'maken' ? 'Back-up niet ingesteld' : 'Let op'}: {run.warning}</div>
+    <div class="box w">{run.kind === 'maken' ? t('runsteps.geen_backup') : t('runsteps.letop')}: {run.warning}</div>
   {/if}
   {#if run.kind === 'maken' && run.created?.length && run.status !== 'klaar'}
-    <div class="made">Al gemaakt: {labels(run.created)}</div>
+    <div class="made">{t('runsteps.al_gemaakt')}: {labels(run.created)}</div>
   {:else if run.kind !== 'maken' && run.removed?.length}
-    <div class="made">{run.status === 'klaar' ? 'Weg' : 'Al verwijderd'}: {labels(run.removed)}</div>
+    <div class="made">{run.status === 'klaar' ? t('runsteps.weg') : t('runsteps.al_weg')}: {labels(run.removed)}</div>
   {/if}
 
   {#if undo && run.can_undo}
     <div class="btns">
-      <button class="mini" disabled={busy} onclick={undoProef}>proef van ongedaan maken</button>
-      {#if plan?.steps?.length && echt}<button class="mini x" disabled={busy} onclick={undoRun}>ongedaan maken</button>{/if}
+      <button class="mini" disabled={busy} onclick={undoProef}>{t('runsteps.proef_ongedaan')}</button>
+      {#if plan?.steps?.length && echt}<button class="mini x" disabled={busy} onclick={undoRun}>{t('ns.k_ongedaan')}</button>{/if}
     </div>
-    {#if plan?.steps?.length && !echt}<p class="hint small">Echt uitvoeren staat uit: zet het bovenaan aan om dit echt
-      ongedaan te maken.</p>{/if}
+    {#if plan?.steps?.length && !echt}<p class="hint small">{t('runsteps.echt_uit')}</p>{/if}
     {#if note}<p class="hint small">{note}</p>{/if}
     {#if error}<p class="err">{error}</p>{/if}
     {#if plan}<ProefPlan {plan} onclose={() => (plan = null)} />{/if}

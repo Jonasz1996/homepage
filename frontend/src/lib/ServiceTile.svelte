@@ -178,8 +178,8 @@
   {:else}
     {#if !dash.viewer}<button class="info" onclick={detail} aria-label={t('dash.details_van', { naam: service.name })} title={t('dash.details')}>▤</button>{/if}
     <button class="fav" class:on={fav} class:solo={dash.viewer} onclick={star} aria-pressed={fav}
-            aria-label={fav ? `${service.name} uit je favorieten` : `${service.name} bij je favorieten`}
-            title={fav ? 'Uit je favorieten' : 'Bij je favorieten (bovenaan elke pagina)'}>{fav ? '★' : '☆'}</button>
+            aria-label={fav ? t('tile.fav_uit', { naam: service.name }) : t('tile.fav_bij', { naam: service.name })}
+            title={fav ? t('tile.fav_uit_t') : t('tile.fav_bij_t')}>{fav ? '★' : '☆'}</button>
   {/if}
 </a>
 

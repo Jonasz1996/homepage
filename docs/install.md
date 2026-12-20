@@ -18,17 +18,50 @@ Windows 10/11 with Docker Desktop (PowerShell; offers `winget install -e --id Do
 irm https://docs.jbogaert.be/homepage/install.ps1 | iex
 ```
 
-The script checks CPU, RAM and free disk, puts `compose.yaml` and a `.env` with random secrets (only readable by
-you) in `/opt/homepage` (Windows: `%USERPROFILE%\homepage`), pulls the images, starts them and prints the address,
-the **setup code** and this documentation. **Run the same command again to update**: an existing `.env` is never
-overwritten. Options, set before the command:
+The installer (v2):
+
+1. shows this machine next to the minimum and recommended requirements (CPU, memory, disk) and stops below the
+   minimum (`HOMEPAGE_SKIP_CHECKS=1` to continue anyway);
+2. offers to install Docker with get.docker.com when it is missing, and checks Docker Compose v2;
+3. on a new install checks that the ports of the web interface (8080) and syslog (514, udp and tcp) are free, and
+   lets you choose others when they are not;
+4. asks the default language of the installation (English or Dutch; everyone can still choose their own);
+5. offers **HTTPS with a self-signed certificate** made with openssl (the browser warns once);
+6. puts `compose.yaml` and a `.env` with random secrets (only readable by root) in `/opt/homepage`, pulls the images
+   and starts them;
+7. prints the address and the **setup code**; on an update it offers to restore an account that cannot sign in
+   (temporary password, 2FA off).
+
+**Run the same command again to update**: an existing `.env` is never overwritten. Options go after `bash -s --`:
+
+```bash
+curl -fsSL https://docs.jbogaert.be/homepage/install.sh | bash -s -- --https
+```
+
+| Option | Meaning |
+|---|---|
+| `--https` | set up HTTPS (also on an existing install), without asking |
+| `--no-https` | no HTTPS and no question |
+| `--renew-cert` | a new self-signed certificate (e.g. after a new IP address) |
+| `--reset-admin` | only restore an account that cannot sign in |
+| `--yes` | take every default (same as `NONINTERACTIVE=1`) |
+
+Environment variables, set before `bash`:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `HOMEPAGE_DIR` | `/opt/homepage` | where the files go |
-| `HTTP_PORT` | `8080` | port of the web interface (new `.env` only) |
-| `HOMEPAGE_TAAL` | `en` | default language, `en` or `nl` (new `.env` only) |
-| `NONINTERACTIVE` | | `1`: install Docker without asking |
+| `HTTP_PORT` | `8080` | port of the web interface (new install) |
+| `HTTPS_PORT` | `8443` | port of https, when HTTPS is set up |
+| `SYSLOG_PORT` | `514` | port of the syslog receiver, udp and tcp (new install) |
+| `HOMEPAGE_TAAL` | ask, else `en` | default language, `en` or `nl` (new install) |
+| `HOMEPAGE_HTTPS` | ask | `1`: set up HTTPS; `0`: don't |
+| `HOMEPAGE_TLS_NAMES` | | extra names or IPs in the certificate, comma separated |
+| `NONINTERACTIVE` | | `1`: no questions (installs Docker, takes the next free port) |
+
+With HTTPS the certificate is in `/opt/homepage/tls` (replace `homepage.crt` and `homepage.key` with your own and the
+installer keeps them) and `compose.override.yaml` publishes port 443 of the `web` container. Behind Nginx Proxy
+Manager you don't need it: let NPM do TLS and set `HOMEPAGE_NPM_IP` in `.env`.
 
 ### Requirements
 

@@ -768,6 +768,47 @@ def _dashboard(value: dict, d: dict) -> list[tuple]:
             ("table", ["wat", "hier"], rows, "kv"), ("ul", scen), ("pre", leesmij(v))]
 
 
+# --- vertalen -------------------------------------------------------------------------------------------------------
+
+def vertaal(bl: list[tuple]) -> list[tuple]:
+    """De blokken in de taal van het verzoek (app/i18n.py; de worker: de standaardtaal). Commando's (Code), adressen
+    (Link), <pre>, ankers en klassen blijven zoals ze zijn."""
+    from ..i18n import BRON, huidige, tr
+
+    if huidige() == BRON:
+        return bl
+
+    def t(x):
+        if x is None or isinstance(x, (Code, Link)):
+            return x
+        if isinstance(x, Bad):
+            return Bad(tr(str(x)))
+        if isinstance(x, str):
+            return tr(x)
+        if isinstance(x, list):
+            return [t(i) for i in x]
+        if isinstance(x, tuple):
+            return tuple(t(i) for i in x)
+        return x
+
+    out = []
+    for b in bl:
+        kind = b[0]
+        if kind in ("h1", "h2", "h3", "p", "meta"):
+            out.append((kind, t(b[1]), *b[2:]))
+        elif kind in ("ul", "ol"):
+            out.append((kind, [t(i) for i in b[1]], *b[2:]))
+        elif kind == "note":
+            out.append((kind, b[1], t(b[2]), *b[3:]))
+        elif kind == "table":
+            rows = [(r[0], t(r[1]), *r[2:]) if isinstance(r, tuple) and r and r[0] == "svc" else [t(c) for c in r]
+                    for r in b[2]]
+            out.append((kind, [t(h) for h in b[1]], rows, *b[3:]))
+        else:
+            out.append(b)
+    return out
+
+
 # --- omzetten ------------------------------------------------------------------------------------------------------
 
 def _esc(s) -> str:
@@ -793,7 +834,9 @@ def _h(x) -> str:
 
 
 def to_html(bl: list[tuple], title: str) -> str:
-    out = ['<!doctype html>\n<html lang="nl"><head><meta charset="utf-8">'
+    from ..i18n import huidige
+
+    out = [f'<!doctype html>\n<html lang="{_esc(huidige())}"><head><meta charset="utf-8">'
            '<meta name="viewport" content="width=device-width, initial-scale=1">'
            f"<title>{_esc(title)}</title><style>{CSS}</style></head><body>"]
     for b in bl:

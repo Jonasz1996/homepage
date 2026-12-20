@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api, poll } from './api.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Checks rechtstreeks naar de server achter NPM (zonder DNS): per tegel hoe de check loopt, aan/uit, firewall.
   let data = $state(null)
@@ -50,34 +51,28 @@
     }
   }
 
-  const when = (iso) => (iso ? new Date(iso).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '')
+  const when = (iso) => (iso ? new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
   let walled = $derived((data?.blocked || []).filter((b) => !b.refused))
   let refused = $derived((data?.blocked || []).filter((b) => b.refused))
   let rows = $derived((data?.rows || []).filter((r) => !filter || `${r.name} ${r.host} ${r.to || r.why || ''}`.toLowerCase().includes(filter.toLowerCase())))
 </script>
 
-<p class="hint">
-  Een check op een naam die NPM kent, gaat rechtstreeks naar de server erachter: zonder DNS en zonder NPM, met dezelfde
-  headers als NPM. Bereikt het dashboard die server niet, dan gaat de check naar het IP van NPM, ook zonder DNS. Klik
-  je op een tegel, dan opent nog altijd de naam.
-</p>
+<p class="hint">{t('routes.uitleg')}</p>
 {#if data}
   <div class="row">
-    <label class="chk"><input type="checkbox" checked={data.enabled} disabled={busy} onchange={toggle} /> rechtstreeks checken</label>
-    <button class="mini" disabled={busy} onclick={refresh}>{busy ? 'bezig…' : 'nu vernieuwen'}</button>
-    {#if data.at}<span class="dim">opgehaald {when(data.at)}</span>{/if}
+    <label class="chk"><input type="checkbox" checked={data.enabled} disabled={busy} onchange={toggle} /> {t('routes.rechtstreeks_k')}</label>
+    <button class="mini" disabled={busy} onclick={refresh}>{busy ? t('alg.bezig') : t('routes.vernieuwen')}</button>
+    {#if data.at}<span class="dim">{t('alg.opgehaald', { tijd: when(data.at) })}</span>{/if}
   </div>
   {#each data.errors as e}<p class="err">NPM: {e}</p>{/each}
   {#if data.enabled}
     <p class="sum">
-      <b class="okc">{data.counts.direct}</b> rechtstreeks, <b class:warnc={data.counts.npm}>{data.counts.npm}</b> via NPM zonder DNS,
-      <b class:warnc={data.counts.naam}>{data.counts.naam}</b> via de naam
-      {#if !data.at}(de proxy hosts worden zo opgehaald){/if}
+      {@html tHtml('routes.tellers', { direct: data.counts.direct, npm: data.counts.npm, naam: data.counts.naam, wnpm: data.counts.npm ? 'warnc' : '', wnaam: data.counts.naam ? 'warnc' : '' })}
+      {#if !data.at}{t('routes.zo_opgehaald')}{/if}
     </p>
     {#if walled.length}
       <div class="fw">
-        Het dashboard bereikt deze servers niet, dus die checks gaan nog door NPM. Laat in OPNsense het dashboard naar
-        die poorten toe (net → firewall geeft de regel), en klik dan op nu vernieuwen:
+        {t('routes.walled')}
         <ul>
           {#each walled as b (b.endpoint)}<li><code>{b.endpoint}</code> <span class="dim">{b.tiles.join(', ')}</span></li>{/each}
         </ul>
@@ -85,8 +80,7 @@
     {/if}
     {#if refused.length}
       <div class="fw">
-        Deze servers weigeren de verbinding. Staat de service uit, luistert ze op een andere poort dan in NPM, of weigert
-        een firewallregel (reject) het dashboard? Tot dan gaan die checks door NPM:
+        {t('routes.refused')}
         <ul>
           {#each refused as b (b.endpoint)}<li><code>{b.endpoint}</code> <span class="dim">{b.tiles.join(', ')}</span></li>{/each}
         </ul>
@@ -96,15 +90,15 @@
     {#if data.rows.length}
       <div class="tw">
         <table>
-          <thead><tr><th>tegel</th><th>naam</th><th>check gaat</th></tr></thead>
+          <thead><tr><th>{t('routes.tegel')}</th><th>{t('routes.naam')}</th><th>{t('routes.gaat')}</th></tr></thead>
           <tbody>
             {#each rows as r (r.service_id)}
               <tr>
                 <td>{r.name}</td>
                 <td class="dim">{r.host}</td>
                 {#if r.direct}<td class="okc">→ {r.to}</td>
-                {:else if r.npm}<td class:warnc={r.blocked}>via NPM ({r.npm}): {r.why}</td>
-                {:else}<td class="dim">via de naam: {r.why}</td>{/if}
+                {:else if r.npm}<td class:warnc={r.blocked}>{t('routes.via_npm', { npm: r.npm, x: r.why })}</td>
+                {:else}<td class="dim">{t('routes.via_naam', { x: r.why })}</td>{/if}
               </tr>
             {/each}
           </tbody>
@@ -112,7 +106,7 @@
       </div>
     {/if}
   {:else}
-    <p class="sum">Uit: elke check vraagt DNS en gaat door NPM.</p>
+    <p class="sum">{t('routes.uit')}</p>
   {/if}
 {/if}
 <p class="err">{error}</p>

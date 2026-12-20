@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { t } from './i18n.js'
 
   // Meldingsregels: een logregel die overeenkomt, verschijnt in het meldingencentrum.
   let { hosts = [], onclose } = $props()
@@ -43,7 +44,7 @@
   }
 
   async function del(r) {
-    if (!(await ask(`Regel '${r.name}' verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('logrules.verwijderen', { naam: r.name }), { ok: t('alg.verwijderen'), danger: true }))) return
     error = ''
     try {
       await withReauth(() => api(`/logs/rules/${r.id}`, { method: 'DELETE' }))
@@ -54,22 +55,22 @@
 
 <Modal title="grep -E … | notify" {onclose} wide>
   <table class="tbl">
-    <thead><tr><th>naam</th><th>patroon</th><th>machine</th><th>vanaf</th><th></th></tr></thead>
+    <thead><tr><th>{t('routes.naam')}</th><th>{t('logrules.patroon')}</th><th>machine</th><th>{t('logrules.vanaf')}</th><th></th></tr></thead>
     <tbody>
       {#each rules as r (r.id)}
         <tr class:off={!r.enabled}>
           <td>{r.name}</td>
-          <td><code>{r.pattern || '(alles)'}</code></td>
-          <td>{r.host || 'alle'}</td>
+          <td><code>{r.pattern || `(${t('cve.alles')})`}</code></td>
+          <td>{r.host || t('tokens.alle_p')}</td>
           <td>{SEV[r.max_severity]}</td>
           <td class="acts">
-            <button class="mini" onclick={() => toggle(r)}>{r.enabled ? 'uit' : 'aan'}</button>
+            <button class="mini" onclick={() => toggle(r)}>{r.enabled ? t('cron.uit') : t('cfb.aan')}</button>
             <button class="mini" onclick={() => (form = { ...r, pattern: r.pattern || '', host: r.host || '' })}>✎</button>
             <button class="mini x" onclick={() => del(r)}>✕</button>
           </td>
         </tr>
       {:else}
-        <tr><td colspan="5" class="m">Nog geen regels.</td></tr>
+        <tr><td colspan="5" class="m">{t('logrules.geen')}</td></tr>
       {/each}
     </tbody>
   </table>
@@ -78,45 +79,45 @@
     <form onsubmit={save} class="f">
       <div class="grid">
         <div>
-          <label class="lbl" for="lr-name">Naam</label>
+          <label class="lbl" for="lr-name">{t('alg.naam')}</label>
           <!-- svelte-ignore a11y_autofocus -->
-          <input id="lr-name" bind:value={form.name} required maxlength="80" autofocus placeholder="SSH-aanvallen" />
+          <input id="lr-name" bind:value={form.name} required maxlength="80" autofocus placeholder={t('logrules.naam_ph')} />
         </div>
         <div>
-          <label class="lbl" for="lr-pat">Patroon (regex, hoofdletterongevoelig)</label>
+          <label class="lbl" for="lr-pat">{t('logrules.patroon_lbl')}</label>
           <input id="lr-pat" bind:value={form.pattern} maxlength="500" placeholder="Failed password|Invalid user" />
         </div>
         <div>
-          <label class="lbl" for="lr-host">Machine</label>
-          <input id="lr-host" bind:value={form.host} list="lr-hosts" placeholder="alle" />
+          <label class="lbl" for="lr-host">{t('alg.machine')}</label>
+          <input id="lr-host" bind:value={form.host} list="lr-hosts" placeholder={t('tokens.alle_p')} />
           <datalist id="lr-hosts">{#each hosts as h}<option value={h}></option>{/each}</datalist>
         </div>
         <div>
-          <label class="lbl" for="lr-sev">Vanaf ernst</label>
+          <label class="lbl" for="lr-sev">{t('logrules.ernst')}</label>
           <select id="lr-sev" bind:value={form.max_severity}>
-            {#each SEV as s, i}<option value={i}>{s}{i === 7 ? ' (alles)' : ' en erger'}</option>{/each}
+            {#each SEV as s, i}<option value={i}>{s}{i === 7 ? ` (${t('cve.alles')})` : ` ${t('logrules.erger')}`}</option>{/each}
           </select>
         </div>
         <div>
-          <label class="lbl" for="lr-lvl">Melding als</label>
+          <label class="lbl" for="lr-lvl">{t('logrules.melding')}</label>
           <select id="lr-lvl" bind:value={form.level}>
-            <option value="info">info</option><option value="warn">waarschuwing</option><option value="err">fout</option>
+            <option value="info">info</option><option value="warn">{t('zbx.s2')}</option><option value="err">{t('logrules.fout')}</option>
           </select>
         </div>
         <div>
-          <label class="lbl" for="lr-cd">Niet vaker dan elke … minuten (per machine)</label>
+          <label class="lbl" for="lr-cd">{t('logrules.cooldown')}</label>
           <input id="lr-cd" bind:value={form.cooldown_minutes} inputmode="numeric" />
         </div>
       </div>
       <p class="err">{error}</p>
       <div class="row">
-        <button class="btn">Opslaan</button>
-        <button type="button" class="btn alt" onclick={() => (form = null)}>Annuleren</button>
+        <button class="btn">{t('alg.bewaren')}</button>
+        <button type="button" class="btn alt" onclick={() => (form = null)}>{t('alg.annuleren')}</button>
       </div>
     </form>
   {:else}
     {#if error}<p class="err">{error}</p>{/if}
-    <button class="mini add" onclick={() => (form = blank())}>+ regel</button>
+    <button class="mini add" onclick={() => (form = blank())}>+ {t('logrules.regel')}</button>
   {/if}
 </Modal>
 

@@ -41,6 +41,8 @@ export const WINDOWS = [
     load: () => import('./RestoreTestWindow.svelte') },
   { id: 'overupdates', menu: 'beheer', label: 'Over & updates', plugin: 'overupdates', hint: 'versie, nieuwe releases, bijwerken met één knop, documentatie',
     load: () => import('./OverUpdates.svelte') },
+  { id: 'crashlog', menu: 'beheer', label: 'Crashlog', hint: 'fouten van API, worker en syslog, exporteren en een bug melden',
+    load: () => import('./Crashlog.svelte') },
 
   { id: 'security', menu: 'instellingen', label: 'Beveiliging', code: '⚿', hint: 'sessies, auditlog, wachtwoord, van buitenaf, Authentik, alleen-lezen accounts',
     load: () => import('./Security.svelte') },

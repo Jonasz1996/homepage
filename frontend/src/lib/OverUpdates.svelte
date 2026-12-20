@@ -21,6 +21,8 @@
   let lost = $state(false)
   let form = $state({ repo: '', docs_url: '', koffie_url: '', sponsor_url: '', voorlopig: false })
   let timer = null
+  let logEl = $state(null)
+  let volgen = $state(true)
 
   const fill = (x) => { d = x; form = { ...x.instellingen } }
   const load = async () => { try { fill(await api('/over')) } catch (e) { error = e.message } }
@@ -42,7 +44,7 @@
     try {
       upd = await api('/over/update'); lost = false
     } catch { lost = true }
-    if (!upd || upd.bezig || lost) timer = setTimeout(poll, 3000)
+    if (!upd || upd.bezig || lost) timer = setTimeout(poll, 2000)
     else await load()
   }
   function follow() { clearTimeout(timer); poll() }
@@ -74,6 +76,10 @@
   const cfRel = $derived(d ? (d.releases.find((r) => r.nieuwer) || d.laatste) : null)
   const cfTag = $derived(cfRel?.tag || '')
   const cfBranch = $derived(cfRel?.branch && !/^[0-9a-f]{40}$/.test(cfRel.branch) ? cfRel.branch : '')
+  // Live log: mee naar onder scrollen zolang "volgen" aan staat.
+  $effect(() => {
+    if (upd?.log?.length && logEl && volgen) logEl.scrollTop = logEl.scrollHeight
+  })
   const dirty = $derived(!!d && JSON.stringify(form) !== JSON.stringify(d.instellingen))
 </script>
 
@@ -86,6 +92,11 @@
           {#if d.repo?.web?.includes('github.com')}<a href={`${d.repo.web}/commit/${d.versie.commit}`} target="_blank" rel="noopener noreferrer">{d.versie.commit.slice(0, 7)}</a>{:else}{d.versie.commit.slice(0, 7)}{/if}
         </span>{/if}
         {#if d.versie.kanaal}<span class="tag">{d.versie.kanaal}</span>{/if}
+      </p>
+      <p class="ver small">{t('over.huidig')}: <b>{d.versie.versie}</b>
+        {#if d.laatste}· {t('over.nieuwste_versie')}: <b>{d.laatste.tag}</b>
+          {#if d.update_beschikbaar}<span class="tag warn">{t('over.update_klaar')}</span>{:else}<span class="tag">{t('over.up_to_date')}</span>{/if}
+        {/if}
       </p>
       <p class="hint small">
         {#if d.versie.gebouwd}{t('over.gebouwd', { datum: when(d.versie.gebouwd) })}{/if}
@@ -106,6 +117,7 @@
       {#if cf}
         <div class="cf" role="alert">
           <b>{t('over.cf_titel')}</b>
+          <p class="small warnc">{t('over.cf_waarschuwing')}</p>
           <p class="small">{t('over.cf_uitleg', { wat: t(cfTag ? 'over.cf_wat_release' : 'over.cf_wat_versie') })}</p>
           <ol class="small stappen">
             <li>{#each t('over.cf_stap1').split('{cf}') as part, i}{#if i}{#if d.instellingen.cf_url}<a href={d.instellingen.cf_url} target="_blank" rel="noopener noreferrer">ClusterForge</a>{:else}ClusterForge{/if}{/if}{part}{/each}
@@ -137,7 +149,11 @@
           {#if st.toestand === 'bezig'}<span class="tag">{stap(st.stap)}…</span>{:else}<span class="tag">{toestand(st.toestand)}</span>{/if}
           {#if lost}<span class="hint small">{t('over.herstart')}</span>{/if}
           {#if st.bericht}<p class="small">{st.bericht}</p>{/if}
-          {#if upd?.log?.length}
+          {#if upd?.log?.length && (upd.bezig || st.toestand === 'bezig')}
+            <div class="loghead"><span class="small">{t('over.log_live')}</span>
+              <label class="chk small"><input type="checkbox" bind:checked={volgen} /> {t('over.log_auto')}</label></div>
+            <pre class="log" bind:this={logEl}>{upd.log.join('\n')}</pre>
+          {:else if upd?.log?.length}
             <details><summary class="hint small">{t('over.log')}</summary><pre class="log">{upd.log.join('\n')}</pre></details>
           {:else if !upd}
             <button class="mini" onclick={follow}>{t('over.log_tonen')}</button>
@@ -183,6 +199,7 @@
     <section class="blok links">
       {#if d.docs_url}<a href={d.docs_url} target="_blank" rel="noopener noreferrer">{t('over.documentatie')}</a>{/if}
       {#if d.repo}<a href={`${d.repo.web}/releases`} target="_blank" rel="noopener noreferrer">{t('over.alle_releases')}</a>{/if}
+      {#if !dash.viewer}<button class="mini" onclick={() => { onclose?.(); dash.open('crashlog') }}>{t('over.crashlog')}</button>{/if}
     </section>
     {#if d.koffie_url || d.sponsor_url}
       <section class="steun">
@@ -234,6 +251,8 @@
   .upd.fout { border-color: var(--bad, #e5534b) }
   .upd.terug { border-color: var(--warn, #d29922) }
   .upd.klaar { border-color: var(--good, #3fb950) }
+  .loghead { display: flex; gap: 12px; align-items: center; margin-top: 6px }
+  .loghead .chk { margin: 0 }
   .log { max-height: 220px; overflow: auto; font-size: 11px; white-space: pre-wrap; margin: 6px 0 0 }
   .rel { padding: 8px 0; border-top: 1px solid var(--line) }
   .rel.nieuw .rh b { color: var(--text-h) }

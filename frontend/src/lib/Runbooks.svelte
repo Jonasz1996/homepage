@@ -3,6 +3,7 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Runbooks: een opgeslagen reeks stappen over meerdere machines (bv. "alles netjes afsluiten"), met één knop en de
   // uitvoer per stap. Een stap is een commando op een SSH-host uit de terminal.
@@ -20,8 +21,8 @@
   let timer = null
 
   const hostName = (id) => hosts.find((h) => h.id === id)?.name || `host ${id}`
-  const STATUS = { bezig: 'bezig…', klaar: 'klaar', fout: 'mislukt', gestopt: 'gestopt', onderbroken: 'onderbroken (de homepage herstartte)' }
-  const when = (t) => (t ? new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '')
+  const STATUS = { bezig: t('alg.bezig'), klaar: t('rb.klaar'), fout: t('rb.mislukt'), gestopt: t('cronjob.gestopt'), onderbroken: t('rb.onderbroken') }
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '')
 
   async function load() {
     try {
@@ -88,7 +89,7 @@
     } catch (e) { error = e.message }
   }
   async function remove() {
-    if (!(await ask(`Runbook "${form.name}" verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('rb.verwijderen', { naam: form.name }), { ok: t('alg.verwijderen'), danger: true }))) return
     try {
       await withReauth(() => api(`/runbooks/${sel}`, { method: 'DELETE' }))
       sel = null
@@ -101,7 +102,7 @@
   async function start() {
     const b = books.find((x) => x.id === sel)
     const lijst = b.steps.map((s, i) => `${i + 1}. ${hostName(s.host_id)}: ${s.command}`).join('\n')
-    if (!(await ask(`"${b.name}" nu uitvoeren? De stappen lopen na elkaar:\n${lijst}`, { ok: 'Uitvoeren', danger: true }))) return
+    if (!(await ask(`${t('rb.vraag', { naam: b.name })}\n${lijst}`, { ok: t('integ.uitvoeren'), danger: true }))) return
     try {
       run = await withReauth(() => api(`/runbooks/${sel}/run`, { method: 'POST' }))
       error = ''
@@ -134,72 +135,72 @@
     {#each books as b (b.id)}
       <button class="item" onclick={() => open(b)}>
         <b>{b.name}</b>
-        <small>{b.steps.length} stap{b.steps.length === 1 ? '' : 'pen'} · {[...new Set(b.steps.map((s) => hostName(s.host_id)))].join(', ')}
-          {#if b.last_run} · laatst {when(b.last_run.started_at)}: <span class="st {b.last_run.status}">{STATUS[b.last_run.status]}</span>{/if}</small>
+        <small>{t('rb.stappen', { n: b.steps.length })} · {[...new Set(b.steps.map((s) => hostName(s.host_id)))].join(', ')}
+          {#if b.last_run} · {t('hooks.laatst', { tijd: when(b.last_run.started_at) })}: <span class="st {b.last_run.status}">{STATUS[b.last_run.status]}</span>{/if}</small>
       </button>
     {:else}
-      <p class="hint">Nog geen runbooks. Een runbook is een reeks commando's op je machines die je met één knop na elkaar laat lopen, bv. eerst de CT's netjes stoppen en dan de nodes afsluiten.</p>
+      <p class="hint">{t('rb.geen')}</p>
     {/each}
     <div class="row">
       <button class="btn" onclick={nieuw} disabled={!hosts.length}>+ runbook</button>
-      {#if !hosts.length}<span class="hint">Voeg eerst SSH-hosts toe in Beheer → Terminal.</span>{/if}
+      {#if !hosts.length}<span class="hint">{t('rb.eerst_hosts')}</span>{/if}
     </div>
   {:else}
-    <div class="row top"><button class="mini" onclick={() => { sel = null; clearInterval(timer) }}>← alle runbooks</button></div>
+    <div class="row top"><button class="mini" onclick={() => { sel = null; clearInterval(timer) }}>← {t('rb.alle')}</button></div>
     <div class="grid">
-      <label>Naam<input id="rb-name" bind:value={form.name} maxlength="80" /></label>
-      <label>Uitleg (optioneel)<input id="rb-desc" bind:value={form.description} maxlength="2000" /></label>
+      <label>{t('rb.naam')}<input id="rb-name" bind:value={form.name} maxlength="80" /></label>
+      <label>{t('rb.uitleg')}<input id="rb-desc" bind:value={form.description} maxlength="2000" /></label>
     </div>
     <ol class="steps">
       {#each form.steps as s, i (i)}
         <li>
           <div class="sr">
-            <select bind:value={s.host_id} aria-label="Host van stap {i + 1}">
+            <select bind:value={s.host_id} aria-label={t('rb.host_lbl', { n: i + 1 })}>
               {#each hosts as h (h.id)}<option value={h.id}>{h.folder ? `${h.folder} / ` : ''}{h.name}</option>{/each}
             </select>
-            <label class="sm">time-out <input type="number" min="5" max={limits.max_timeout} bind:value={s.timeout} aria-label="Time-out van stap {i + 1} in seconden" /> s</label>
-            <select bind:value={s.on_error} aria-label="Bij een fout in stap {i + 1}">
-              <option value="stop">bij fout: stoppen</option>
-              <option value="verder">bij fout: verder</option>
+            <label class="sm">time-out <input type="number" min="5" max={limits.max_timeout} bind:value={s.timeout} aria-label={t('rb.timeout_lbl', { n: i + 1 })} /> s</label>
+            <select bind:value={s.on_error} aria-label={t('rb.fout_lbl', { n: i + 1 })}>
+              <option value="stop">{t('rb.fout_stop')}</option>
+              <option value="verder">{t('rb.fout_verder')}</option>
             </select>
-            <button class="mini" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Stap {i + 1} omhoog">↑</button>
-            <button class="mini" disabled={i === form.steps.length - 1} onclick={() => move(i, 1)} aria-label="Stap {i + 1} omlaag">↓</button>
-            <button class="mini x" disabled={form.steps.length === 1} onclick={() => delStep(i)} aria-label="Stap {i + 1} weg">✕</button>
+            <button class="mini" disabled={i === 0} onclick={() => move(i, -1)} aria-label={t('rb.omhoog', { n: i + 1 })}>↑</button>
+            <button class="mini" disabled={i === form.steps.length - 1} onclick={() => move(i, 1)} aria-label={t('rb.omlaag', { n: i + 1 })}>↓</button>
+            <button class="mini x" disabled={form.steps.length === 1} onclick={() => delStep(i)} aria-label={t('rb.weg', { n: i + 1 })}>✕</button>
           </div>
-          <textarea class="cmd" rows="2" bind:value={s.command} spellcheck="false" placeholder="bv. pct shutdown 105 --timeout 120" aria-label="Commando van stap {i + 1}"></textarea>
+          <textarea class="cmd" rows="2" bind:value={s.command} spellcheck="false" placeholder={t('rb.cmd_ph')} aria-label={t('rb.cmd_lbl', { n: i + 1 })}></textarea>
         </li>
       {/each}
     </ol>
     <div class="row">
-      <button class="mini" onclick={addStep} disabled={form.steps.length >= limits.max_steps}>+ stap</button>
-      <button class="btn" onclick={save} disabled={!valid || (sel !== 'nieuw' && !dirty)}>Bewaren</button>
+      <button class="mini" onclick={addStep} disabled={form.steps.length >= limits.max_steps}>+ {t('rb.stap')}</button>
+      <button class="btn" onclick={save} disabled={!valid || (sel !== 'nieuw' && !dirty)}>{t('alg.bewaren')}</button>
       {#if sel !== 'nieuw'}
-        <button class="btn alt" onclick={check} disabled={dirty}>proef</button>
-        <button class="btn danger" onclick={start} disabled={dirty || run?.status === 'bezig'}>▶ uitvoeren</button>
-        <button class="mini" onclick={duplicate} disabled={dirty} title="Een kopie maken als nieuw runbook">dupliceren</button>
-        <button class="mini x" onclick={remove}>verwijderen</button>
+        <button class="btn alt" onclick={check} disabled={dirty}>{t('proef.tag')}</button>
+        <button class="btn danger" onclick={start} disabled={dirty || run?.status === 'bezig'}>▶ {t('rb.uitvoeren')}</button>
+        <button class="mini" onclick={duplicate} disabled={dirty} title={t('rb.dup_t')}>{t('rb.dup')}</button>
+        <button class="mini x" onclick={remove}>{t('rb.verwijder')}</button>
       {/if}
     </div>
-    {#if dirty}<p class="hint">Bewaar eerst je wijzigingen; dan kan je het runbook uitvoeren.</p>{/if}
+    {#if dirty}<p class="hint">{t('rb.eerst_bewaren')}</p>{/if}
     {#if proef}
       <div class="proef">
-        <p><b>Proef</b>: er is niets uitgevoerd. Zo zou het lopen:</p>
-        <ol>{#each proef.steps as s, i (i)}<li><b>{s.host}</b>: <code>{s.command}</code>{s.on_error === 'verder' ? ' (bij fout: verder)' : ''}</li>{/each}</ol>
-        {#if proef.problems.length}{#each proef.problems as p (p)}<p class="e">{p}</p>{/each}{:else}<p class="ok">Alle hosts zijn bekend en hun hostsleutel is bevestigd.</p>{/if}
+        <p>{@html t('rb.proef')}</p>
+        <ol>{#each proef.steps as s, i (i)}<li><b>{s.host}</b>: <code>{s.command}</code>{s.on_error === 'verder' ? ` (${t('rb.fout_verder')})` : ''}</li>{/each}</ol>
+        {#if proef.problems.length}{#each proef.problems as p (p)}<p class="e">{p}</p>{/each}{:else}<p class="ok">{t('rb.hosts_ok')}</p>{/if}
       </div>
     {/if}
     {#if run}
       <div class="run" aria-live="polite">
-        <p><b>Run van {when(run.started_at)}</b>: <span class="st {run.status}">{STATUS[run.status]}</span>
-          {#if run.status === 'bezig'}<button class="mini x" onclick={stop}>stoppen</button>{/if}
+        <p><b>{t('rb.run_van', { tijd: when(run.started_at) })}</b>: <span class="st {run.status}">{STATUS[run.status]}</span>
+          {#if run.status === 'bezig'}<button class="mini x" onclick={stop}>{t('cronjob.stoppen')}</button>{/if}
           {#if runs.length > 1}
-            <select class="runs" value={run.id} onchange={(e) => showRun(Number(e.currentTarget.value))} aria-label="Eerdere runs" data-nodirty>
-              {#each runs as x (x.id)}<option value={x.id}>{when(x.started_at)} · {STATUS[x.status]}{x.failed ? ` · ${x.failed} mislukt` : ''}</option>{/each}
+            <select class="runs" value={run.id} onchange={(e) => showRun(Number(e.currentTarget.value))} aria-label={t('rb.eerdere')} data-nodirty>
+              {#each runs as x (x.id)}<option value={x.id}>{when(x.started_at)} · {STATUS[x.status]}{x.failed ? ` · ${t('rb.n_mislukt', { n: x.failed })}` : ''}</option>{/each}
             </select>
           {/if}</p>
         {#each run.results as r (r.step)}
           <details open={r.status !== 'ok'}>
-            <summary><span class="st {r.status === 'ok' ? 'klaar' : 'fout'}">{r.status === 'ok' ? '✓' : '✕'}</span> stap {r.step} · {r.host || hostName(r.host_id)} · <code>{r.command}</code>
+            <summary><span class="st {r.status === 'ok' ? 'klaar' : 'fout'}">{r.status === 'ok' ? '✓' : '✕'}</span> {t('rb.stap')} {r.step} · {r.host || hostName(r.host_id)} · <code>{r.command}</code>
               <small>{r.rc !== undefined ? `exit ${r.rc} · ` : ''}{r.seconds} s</small></summary>
             {#if r.error}<p class="e">{r.error}</p>{/if}
             {#if r.out}<pre>{r.out}</pre>{/if}

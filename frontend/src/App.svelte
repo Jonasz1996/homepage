@@ -5,6 +5,7 @@
   import Dashboard from './lib/Dashboard.svelte'
   import Dialogs from './lib/Dialogs.svelte'
   import { hideWall } from './lib/wall.js'
+  import { t } from './lib/i18n.js'
 
   let state = $state(null)
   // ?aanmelden=1: thuis zonder login toch echt aanmelden (bv. om je Authentik-account te koppelen, Security.svelte).
@@ -64,15 +65,13 @@
 
 {#if error && !state}
   <div class="boot">
-    <p class="err">API niet bereikbaar: {error}</p>
-    <p class="hint">{retryIn > 0 ? `Opnieuw proberen over ${retryIn} s.` : 'Bezig...'}
-      <button class="mini" onclick={retryNow}>nu opnieuw</button></p>
-    <p class="hint small">Geen bereik, of het dashboard wordt net bijgewerkt? Dan lukt het vanzelf. Staat Cloudflare Access
-      of Authentik ervoor, dan kan je login daar verlopen zijn: <a href="/">pagina herladen</a> brengt je naar hun
-      loginscherm.</p>
+    <p class="err">{t('app.api_weg', { fout: error })}</p>
+    <p class="hint">{retryIn > 0 ? t('app.opnieuw_over', { s: retryIn }) : t('alg.bezig')}
+      <button class="mini" onclick={retryNow}>{t('app.nu_opnieuw')}</button></p>
+    <p class="hint small">{t('app.uitleg1')} <a href="/">{t('app.herladen')}</a> {t('app.uitleg2')}</p>
   </div>
 {:else if !state}
-  <p class="boot hint">Laden...<span class="cur"></span></p>
+  <p class="boot hint">{t('alg.laden')}<span class="cur"></span></p>
 {:else if state.mfa_ok && !(aanmelden && !state.sessie)}
   <Dashboard user={state.user} zonder={state.zonder_login} sessie={state.sessie} onlogout={refresh} />
 {:else}

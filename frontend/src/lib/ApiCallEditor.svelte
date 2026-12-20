@@ -5,6 +5,7 @@
   import { ask } from './dialog.svelte.js'
   import { value } from './format.js'
   import JsonTree from './JsonTree.svelte'
+  import { t } from './i18n.js'
 
   // Eén call van een API: pad en methode, uitproberen, en met een klik op het antwoord de velden voor de tegel
   // of een tabel voor het mini dashboard kiezen.
@@ -42,7 +43,7 @@
   }
 
   async function tryIt() {
-    if (writes && !(await ask(`Dit voert de ${method}-call echt uit op ${conn.name}. Doorgaan?`, { ok: 'Uitvoeren', danger: true }))) return
+    if (writes && !(await ask(t('ace.echt', { m: method, naam: conn.name }), { ok: t('integ.uitvoeren'), danger: true }))) return
     busy = true
     error = ''
     try {
@@ -59,14 +60,14 @@
       // Van buitenaf vraagt een nieuwe of gewijzigde call een verse 2FA (thuis niet).
       if (call) await withReauth(() => api(`/apis/calls/${call.id}`, { method: 'PATCH', body: draft() }))
       else await withReauth(() => api(`/apis/${conn.id}/calls`, { method: 'POST', body: draft() }))
-      msg = 'Bewaard. De tegels tonen het bij hun volgende verversing.'
+      msg = t('ace.bewaard')
       onsaved?.()
       if (!call) onclose()
     } catch (e) { error = e.message } finally { busy = false }
   }
 
   async function del() {
-    if (!(await ask(`Call '${call.name}' verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('ace.verwijderen', { naam: call.name }), { ok: t('alg.verwijderen'), danger: true }))) return
     try {
       await api(`/apis/calls/${call.id}`, { method: 'DELETE' })
       onsaved?.()
@@ -117,34 +118,34 @@
 
 <div class="ed">
   <div class="top">
-    <input class="nm" bind:value={name} placeholder="naam van de call, bv. wachtrij" maxlength="80" aria-label="Naam van de call" />
-    <button class="mini" onclick={onclose}>← terug</button>
+    <input class="nm" bind:value={name} placeholder={t('ace.naam_ph')} maxlength="80" aria-label={t('ace.naam')} />
+    <button class="mini" onclick={onclose}>← {t('ace.terug')}</button>
   </div>
 
   <div class="req">
-    <select bind:value={method} aria-label="Methode">
+    <select bind:value={method} aria-label={t('ace.methode')}>
       {#each ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as m}<option>{m}</option>{/each}
     </select>
     <span class="base" title={conn.url + prefix}>{conn.url.replace(/^https?:\/\//, '')}{prefix}</span>
-    <input class="path" bind:value={path} placeholder="/api/v3/queue" aria-label="Pad"
+    <input class="path" bind:value={path} placeholder="/api/v3/queue" aria-label={t('ace.pad')}
            onkeydown={(e) => {
              // Zonder preventDefault klikt dezelfde Enter meteen de knop van de vraag die tryIt() opent.
              if (e.key === 'Enter') { e.preventDefault(); tryIt() }
            }} />
-    <button class="btn" onclick={tryIt} disabled={busy}>▶ probeer</button>
+    <button class="btn" onclick={tryIt} disabled={busy}>▶ {t('ace.probeer')}</button>
   </div>
-  <p class="hint">Pad achter het adres van de API. <code>{'{node}'}</code> en andere <code>{'{namen}'}</code> komen uit de instellingen van de tegel.
-    {#if writes}Iets anders dan GET is altijd een knop in het mini dashboard, en vraagt een recente 2FA (behalve een GraphQL-query naar …/graphql, die alleen leest).{/if}</p>
+  <p class="hint">{@html t('ace.pad_uitleg')}
+    {#if writes}{t('ace.writes')}{/if}</p>
 
   <details class="more" open={query.length + headers.length > 0 || (method !== 'GET' && !!body)}>
-    <summary>parameters, headers{method !== 'GET' ? ' en body' : ''}</summary>
+    <summary>{t('ace.params')}{method !== 'GET' ? ` ${t('ace.en_body')}` : ''}</summary>
     <div class="kvs">
-      <span class="lbl">query (?naam=waarde)</span>
+      <span class="lbl">{t('ace.query')}</span>
       {#each query as r, i}
         <div class="kv"><input bind:value={r.k} placeholder="pageSize" /><input bind:value={r.v} placeholder="50" /><button class="mini x" onclick={() => query.splice(i, 1)}>✕</button></div>
       {/each}
       <button class="mini" onclick={() => query.push({ k: '', v: '' })}>+ parameter</button>
-      <span class="lbl">headers (niet geheim; de sleutel staat bij de API)</span>
+      <span class="lbl">{t('ace.headers')}</span>
       {#each headers as r, i}
         <div class="kv"><input bind:value={r.k} placeholder="Accept" /><input bind:value={r.v} placeholder="application/json" /><button class="mini x" onclick={() => headers.splice(i, 1)}>✕</button></div>
       {/each}
@@ -157,65 +158,65 @@
   </details>
 
   <div class="showrow">
-    <span class="lbl">waar</span>
+    <span class="lbl">{t('ace.waar')}</span>
     {#each Object.entries(SHOW) as [k, label]}
       <label class="chk"><input type="radio" bind:group={show} value={k} disabled={writes && k !== 'action'} /> {label}</label>
     {/each}
-    {#if show === 'action'}<label class="chk"><input type="checkbox" bind:checked={confirm} /> eerst bevestigen</label>{/if}
+    {#if show === 'action'}<label class="chk"><input type="checkbox" bind:checked={confirm} /> {t('ace.bevestigen')}</label>{/if}
   </div>
 
   {#if error}<p class="e">{error}</p>{/if}
 
   <div class="split">
     <div class="resp">
-      <div class="rh"><b>antwoord</b>{#if result}<small>{result.ms} ms · klik op een waarde om ze te tonen</small>{/if}</div>
+      <div class="rh"><b>{t('ace.antwoord')}</b>{#if result}<small>{result.ms} ms · {t('ace.klik_waarde')}</small>{/if}</div>
       {#if result}
         <JsonTree data={result.data} {onpick} {used} />
       {:else}
-        <p class="hint">Druk op ▶ probeer: je ziet hier het antwoord van de API. Klik dan op een waarde om er een veld voor de tegel van te maken, of op "▦ tabel" bij een lijst.</p>
+        <p class="hint">{t('ace.druk')}</p>
       {/if}
     </div>
 
     <div class="cfg">
       {#if show !== 'action'}
-        <div class="rh"><b>velden</b><small>{show === 'tile' ? 'op de tegel en in het mini dashboard' : 'in het mini dashboard'}</small></div>
+        <div class="rh"><b>{t('ace.velden')}</b><small>{show === 'tile' ? t('ace.op_tegel') : t('ace.in_mini')}</small></div>
         {#each fields as f, i (i)}
           {@const pv = preview(f)}
           <div class="fld">
             <div class="fr">
               <input class="fl" bind:value={f.label} placeholder="label" maxlength="30" aria-label="Label" />
-              <input class="fp" bind:value={f.path} placeholder="pad, bv. queue.speed" aria-label="Pad in het antwoord" />
-              {#if /(^|\.)\d+(\.|$)/.test(f.path)}<button class="mini" title="Over alle items in de lijst (met som, aantal, ...)" onclick={() => { f.path = starred(f.path); if (!['count', 'sum', 'avg', 'min', 'max'].includes(f.format)) f.format = typeof pv?.v === 'number' ? 'sum' : 'count' }}>* alle</button>{/if}
+              <input class="fp" bind:value={f.path} placeholder={t('ace.pad_ph')} aria-label={t('ace.pad_antw')} />
+              {#if /(^|\.)\d+(\.|$)/.test(f.path)}<button class="mini" title={t('ace.alle_t')} onclick={() => { f.path = starred(f.path); if (!['count', 'sum', 'avg', 'min', 'max'].includes(f.format)) f.format = typeof pv?.v === 'number' ? 'sum' : 'count' }}>* {t('ace.alle')}</button>{/if}
               <button class="mini" onclick={() => i && move(fields, i, -1)} disabled={!i} aria-label="Hoger">↑</button>
-              <button class="mini x" onclick={() => fields.splice(i, 1)} aria-label="Veld verwijderen">✕</button>
+              <button class="mini x" onclick={() => fields.splice(i, 1)} aria-label={t('ace.veld_weg')}>✕</button>
             </div>
             <div class="fr small">
               <select bind:value={f.format} aria-label="Formaat">{#each Object.entries(FORMATS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
-              {#if f.format === 'count'}<input class="sm" bind:value={f.equals} placeholder="gelijk aan" title="Alleen tellen wat gelijk is aan (bv. down)" />{/if}
-              <input class="xs" bind:value={f.suffix} placeholder="eenheid" title="Achter de waarde, bv. °C" maxlength="12" />
-              <input class="xs" bind:value={f.warn} placeholder="geel ≥" title="Geel vanaf (is geel groter dan rood, dan is lager slechter)" inputmode="decimal" />
-              <input class="xs" bind:value={f.err} placeholder="rood ≥" title="Rood vanaf" inputmode="decimal" />
+              {#if f.format === 'count'}<input class="sm" bind:value={f.equals} placeholder={t('ace.gelijk')} title={t('ace.gelijk_t')} />{/if}
+              <input class="xs" bind:value={f.suffix} placeholder={t('ace.eenheid')} title={t('ace.eenheid_t')} maxlength="12" />
+              <input class="xs" bind:value={f.warn} placeholder={t('ace.geel')} title={t('ace.geel_t')} inputmode="decimal" />
+              <input class="xs" bind:value={f.err} placeholder={t('ace.rood')} title={t('ace.rood_t')} inputmode="decimal" />
               {#if pv}<span class="pv lv-{pv.level || 'none'}">= {value(pv.v)}</span>{/if}
             </div>
           </div>
         {:else}
-          <p class="hint">Nog geen velden.{show === 'tile' ? ' Zonder velden toont de tegel niets van deze call.' : ''}</p>
+          <p class="hint">{t('ace.geen_velden')}{show === 'tile' ? ` ${t('ace.zonder_velden')}` : ''}</p>
         {/each}
         <button class="mini" onclick={() => fields.push({ label: '', path: '', format: 'auto', suffix: '', warn: null, err: null, equals: '' })}>+ veld</button>
 
-        <div class="rh tbl"><b>tabel</b><small>in het mini dashboard</small></div>
+        <div class="rh tbl"><b>{t('ace.tabel')}</b><small>{t('ace.in_mini')}</small></div>
         {#if table}
-          <div class="fr"><span class="small">lijst</span><input class="fp" bind:value={table.path} placeholder="records (leeg = het antwoord zelf)" aria-label="Pad van de lijst" />
-            <button class="mini x" onclick={() => (table = null)}>geen tabel</button></div>
+          <div class="fr"><span class="small">{t('ace.lijst')}</span><input class="fp" bind:value={table.path} placeholder={t('ace.lijst_ph')} aria-label={t('ace.lijst_pad')} />
+            <button class="mini x" onclick={() => (table = null)}>{t('ace.geen_tabel')}</button></div>
           {#each table.columns as col, i (i)}
             <div class="fr small">
-              <input class="fl" bind:value={col.label} placeholder="kolom" />
+              <input class="fl" bind:value={col.label} placeholder={t('ace.kolom')} />
               <input class="fp" bind:value={col.path} placeholder="title" />
               <select bind:value={col.format}>{#each Object.entries(FORMATS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
-              <button class="mini x" onclick={() => table.columns.splice(i, 1)} aria-label="Kolom verwijderen">✕</button>
+              <button class="mini x" onclick={() => table.columns.splice(i, 1)} aria-label={t('ace.kolom_weg')}>✕</button>
             </div>
           {/each}
-          {#if !table.columns.length}<p class="hint">Klik in het antwoord op een waarde binnen de lijst om ze als kolom toe te voegen.</p>{/if}
+          {#if !table.columns.length}<p class="hint">{t('ace.klik_kolom')}</p>{/if}
           <button class="mini" onclick={() => table.columns.push({ label: '', path: '', format: 'auto' })}>+ kolom</button>
           {#if tableRows.length && table.columns.length}
             <table class="tp">
@@ -224,19 +225,19 @@
             </table>
           {/if}
         {:else}
-          <p class="hint">Klik bij een lijst in het antwoord op "▦ tabel".</p>
+          <p class="hint">{t('ace.klik_tabel')}</p>
         {/if}
       {:else}
-        <p class="hint">Een knop "{name || 'actie'}" in het mini dashboard van elke tegel met deze API, en in de zoekbalk (Ctrl+K). Uitvoeren vraagt een recente 2FA.</p>
+        <p class="hint">{t('ace.knop', { naam: name || t('hist.k_actie') })}</p>
       {/if}
     </div>
   </div>
 
   {#if msg}<p class="okm">{msg}</p>{/if}
   <div class="row act">
-    <button class="btn" onclick={save} disabled={busy}>Bewaren</button>
-    <button class="btn alt" onclick={onclose}>Annuleren</button>
-    {#if call}<button class="btn alt danger right" onclick={del}>Verwijderen</button>{/if}
+    <button class="btn" onclick={save} disabled={busy}>{t('alg.bewaren')}</button>
+    <button class="btn alt" onclick={onclose}>{t('ace.annuleren')}</button>
+    {#if call}<button class="btn alt danger right" onclick={del}>{t('alg.verwijderen')}</button>{/if}
   </div>
 </div>
 

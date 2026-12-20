@@ -36,8 +36,7 @@ kan als Authentik plat ligt.
 
 ## Welke talen zijn er?
 
-Engels en Nederlands. Een nieuwe taal is één bestand in `frontend/src/lib/i18n/`; pull requests zijn welkom. Nog niet
-elk venster is vertaald.
+Engels en Nederlands. Een nieuwe taal is één bestand in `frontend/src/lib/i18n/`; pull requests zijn welkom.
 
 ## Hoe meld ik een beveiligingsprobleem?
 

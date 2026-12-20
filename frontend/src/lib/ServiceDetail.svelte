@@ -17,6 +17,7 @@
   import Incidents from './Incidents.svelte'
   import Maintenance from './Maintenance.svelte'
   import PushMonitor from './PushMonitor.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Mini dashboard van één service: gegevens van de integratie en de monitoring-historiek.
   let { service, groups = [], onclose, onedit, onchanged, onterminal, onfiles = null, oncleanup = null } = $props()
@@ -40,7 +41,7 @@
 
   let wolMsg = $state('')
   async function wake() {
-    if (!(await ask(`${service.name} wekken met Wake-on-LAN?`, { ok: 'Wekken' }))) return
+    if (!(await ask(t('sd.wol_vraag', { naam: service.name }), { ok: t('sd.wekken') }))) return
     try {
       wolMsg = '✓ ' + (await withReauth(() => api(`/services/${service.id}/wol`, { method: 'POST' }))).message
       storm()
@@ -92,19 +93,19 @@
 
   const pct = (v) => (v == null ? '—' : `${(Math.floor(v * 1000) / 10).toFixed(1)}%`)
   const ms = (v) => (v == null ? '—' : v < 10 ? `${v.toFixed(1)} ms` : `${Math.round(v)} ms`)
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
-  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '?')
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
+  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '?')
   function ago(ts) {
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)
     if (m < 60) return `${m} min`
-    if (m < 48 * 60) return `${Math.floor(m / 60)} u ${m % 60} min`
-    return `${Math.floor(m / 1440)} dagen`
+    if (m < 48 * 60) return t('hist.u_min', { u: Math.floor(m / 60), m: m % 60 })
+    return t('hist.dagen', { n: Math.floor(m / 1440) })
   }
   const dur = (a, b) => {
     const m = Math.round((new Date(b) - new Date(a)) / 60000)
-    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} u ${m % 60} min`
+    return m < 60 ? `${m} min` : t('hist.u_min', { u: Math.floor(m / 60), m: m % 60 })
   }
-  const statusText = { up: 'bereikbaar', down: 'down', unknown: 'onbekend' }
+  const statusText = { up: t('hs.bereikbaar'), down: 'down', unknown: t('sd.onbekend') }
 
   let maintUntil = $state(untrack(() => service.maintenance_until))
   let maintActive = $derived(maintUntil && new Date(maintUntil) > new Date())
@@ -123,7 +124,7 @@
   let paused = $state(untrack(() => !!service.check?.paused))
   let pauseMsg = $state('')
   async function setPaused(on) {
-    if (on && !(await ask(`De check van ${service.name} pauzeren? Zolang hij gepauzeerd is, merkt het dashboard niet als dit uitvalt.`, { ok: 'Pauzeren', danger: true }))) return
+    if (on && !(await ask(t('sd.pauze_vraag', { naam: service.name }), { ok: t('sd.pauzeren_k'), danger: true }))) return
     try {
       await withReauth(() => api(`/services/${service.id}/pause`, { method: 'POST', body: { paused: on } }))
       paused = on
@@ -133,7 +134,7 @@
     } catch (e) { pauseMsg = '✕ ' + e.message }
   }
   let doubt = $derived(data?.state?.status === 'up' && data?.state?.fail_count > 0)
-  const PERIODS = [['24h', '24 u'], ['7d', '7 d'], ['30d', '30 d'], ['1y', '1 jaar']]
+  const PERIODS = [['24h', t('sd.p24')], ['7d', '7 d'], ['30d', '30 d'], ['1y', t('sd.p1y')]]
   let certDays = $derived(data?.state?.cert_expires_at ? Math.floor((new Date(data.state.cert_expires_at) - Date.now()) / 86400000) : null)
 
   // Ronde 10 nr. 2: zelfde check, groep en instellingen, met "(kopie)" achter de naam; zonder push-adres of geschiedenis.
@@ -149,8 +150,8 @@
   // Een tegel uit ClusterForge verbergen (ronde 1 nr. 7): weg, en de sync maakt hem niet opnieuw.
   const cfManaged = $derived(service.config?.managed_by === 'clusterforge' || !!(service.config?.cf_key && service.config?.cf_api))
   async function hideCf() {
-    const ok = await ask(`${service.name} weghalen? ClusterForge kent hem nog, dus de sync zou hem terugzetten: hij blijft verborgen tot je hem terugzet in API-beheer of Tegels opruimen.`,
-      { title: 'verbergen', ok: 'Verbergen', danger: true })
+    const ok = await ask(t('sd.verbergen_vraag', { naam: service.name }),
+      { title: t('sd.verbergen'), ok: t('sd.verbergen_k'), danger: true })
     if (!ok) return
     try {
       await withReauth(() => api('/opruimen', { method: 'POST', body: { ids: [service.id] } }))
@@ -166,13 +167,13 @@
       <h3>{service.name}</h3>
       {#if service.url}<a class="url" href={service.url} target="_blank" rel="noopener noreferrer">{service.url}</a>
         <!-- Ronde 30 nr. 5: het adres kopiëren, zonder het eerst te selecteren. -->
-        <button class="mini" aria-label="Adres kopiëren" onclick={copyUrl}>{copied ? '✓' : 'kopieer'}</button>{/if}
+        <button class="mini" aria-label={t('sd.kopieer_lbl')} onclick={copyUrl}>{copied ? '✓' : t('sd.kopieer')}</button>{/if}
       {#if service.tags?.length}
-        <div class="tags" title="Zoek met #tag in de zoekbalk (Ctrl+K)">
-          {#each service.tags as t (t)}
-            {#if dash.viewer}<span class="tag">#{t}</span>
-            {:else}<button class="tag" onclick={() => window.dispatchEvent(new CustomEvent('hp-zoek', { detail: `#${t} ` }))}
-                           title="Alle tegels met #{t}">#{t}</button>{/if}
+        <div class="tags" title={t('sd.tags_t')}>
+          {#each service.tags as tg (tg)}
+            {#if dash.viewer}<span class="tag">#{tg}</span>
+            {:else}<button class="tag" onclick={() => window.dispatchEvent(new CustomEvent('hp-zoek', { detail: `#${tg} ` }))}
+                           title={t('sd.alle_tag', { tag: tg })}>#{tg}</button>{/if}
           {/each}
         </div>
       {/if}
@@ -180,22 +181,22 @@
     <div class="row">
       {#each sshHosts as h (h.id)}
         <button class="mini" onclick={() => onterminal?.(h.id)} title="{h.username}@{h.host}">&gt;_ {h.name}</button>
-        {#if onfiles}<button class="mini" onclick={() => onfiles(h.id)} title="Bestanden op {h.name} (zoals WinSCP)">📁</button>{/if}
+        {#if onfiles}<button class="mini" onclick={() => onfiles(h.id)} title={t('sd.bestanden', { naam: h.name })}>📁</button>{/if}
       {/each}
-      {#if service.config?.mac}<button class="mini" onclick={wake} title="Wake-on-LAN naar {service.config.mac}">⏻ wekken</button>{/if}
+      {#if service.config?.mac}<button class="mini" onclick={wake} title={t('sd.wol_t', { mac: service.config.mac })}>⏻ {t('sd.wekken_k')}</button>{/if}
       {#if service.check?.type}
-        <button class="mini" onclick={() => setPaused(!paused)} title={paused ? 'De check weer laten lopen' : 'Check tijdelijk stilzetten'}>{paused ? '▶ hervatten' : '⏸ pauzeren'}</button>
+        <button class="mini" onclick={() => setPaused(!paused)} title={paused ? t('sd.hervat_t') : t('sd.pauze_t')}>{paused ? `▶ ${t('sd.hervatten')}` : `⏸ ${t('sd.pauzeren')}`}</button>
       {/if}
       <!-- Met de pauze zoals ze nu is: anders zet bewaren een net gepauzeerde check stil weer aan (of omgekeerd). -->
       <button class="mini" onclick={() => dash.toggleFav(service.id)} aria-pressed={dash.favs.includes(service.id)}
-              title="Favorieten staan bovenaan elke pagina">{dash.favs.includes(service.id) ? '★ favoriet' : '☆ favoriet'}</button>
-      <button class="mini" onclick={() => onedit(service.check?.type ? { ...service, check: { ...service.check, paused: paused || undefined } } : service)}>✎ bewerken</button>
-      <button class="mini" onclick={duplicate} title="Een kopie in dezelfde groep: zelfde check en instellingen, zonder push-adres of geschiedenis">⧉ dupliceren</button>
+              title={t('sd.fav_t')}>{dash.favs.includes(service.id) ? `★ ${t('sd.favoriet')}` : `☆ ${t('sd.favoriet')}`}</button>
+      <button class="mini" onclick={() => onedit(service.check?.type ? { ...service, check: { ...service.check, paused: paused || undefined } } : service)}>✎ {t('sd.bewerken')}</button>
+      <button class="mini" onclick={duplicate} title={t('sd.dup_t')}>⧉ {t('rb.dup')}</button>
       {#if cfManaged}
-        <button class="mini" onclick={hideCf} title="Weg van het dashboard, en de ClusterForge-sync maakt hem niet opnieuw (terug te zetten in API-beheer of Tegels opruimen)">verbergen</button>
+        <button class="mini" onclick={hideCf} title={t('sd.verbergen_t')}>{t('sd.verbergen')}</button>
       {/if}
       {#if oncleanup && inZone(service.url, domain)}
-        <button class="mini" onclick={() => oncleanup(service)} title="proxy host, DNS, tegel en eventueel de back-up weghalen">opruimen…</button>
+        <button class="mini" onclick={() => oncleanup(service)} title={t('sd.opruimen_t')}>{t('sd.opruimen')}</button>
       {/if}
     </div>
   </div>
@@ -204,11 +205,11 @@
 
   <div class="maint">
     {#if maintActive}
-      <span class="on">onderhoud tot {when(maintUntil)}</span>
-      <button class="mini" onclick={() => maintenance(0)}>onderhoud stoppen</button>
+      <span class="on">{t('sd.onderhoud_tot', { tijd: when(maintUntil) })}</span>
+      <button class="mini" onclick={() => maintenance(0)}>{t('sd.onderhoud_stoppen')}</button>
     {:else}
-      <span class="lbl">onderhoud</span>
-      {#each [[30, '30 min'], [60, '1 u'], [240, '4 u'], [1440, '1 dag']] as [m, l]}
+      <span class="lbl">{t('status.onderhoud')}</span>
+      {#each [[30, '30 min'], [60, t('sp.u1')], [240, t('sp.u4')], [1440, t('sp.dag1')]] as [m, l]}
         <button class="mini" onclick={() => maintenance(m)}>{l}</button>
       {/each}
     {/if}
@@ -231,30 +232,30 @@
   <!-- Check van buitenaf: ook voor een tegel zonder check van thuis uit. -->
   {#if dash.status[String(service.id)]?.vanbuiten}
     {@const b = dash.status[String(service.id)].vanbuiten}
-    <p class="hint" class:warn={b.status === 'down'}>Van buitenaf: {b.status === 'down' ? `onbereikbaar sinds ${hhmm(b.since)}` : b.status === 'up' ? 'bereikbaar' : 'wacht op een check'}{b.why ? ` · ${b.why}` : ''}{b.note ? ` · ${b.note}` : ''}{b.at ? ` · laatst ${ago(b.at)} geleden` : ''}{b.colo ? ` vanuit ${b.colo}` : ''}.
-      <button class="mini" onclick={() => dash.open('network', { tab: 'buitencheck' })}>check van buitenaf</button></p>
+    <p class="hint" class:warn={b.status === 'down'}>{t('sd.buiten')}: {b.status === 'down' ? t('sd.onbereikbaar_sinds', { tijd: hhmm(b.since) }) : b.status === 'up' ? t('hs.bereikbaar') : t('sd.wacht')}{b.why ? ` · ${b.why}` : ''}{b.note ? ` · ${b.note}` : ''}{b.at ? ` · ${t('sd.laatst_geleden', { x: ago(b.at) })}` : ''}{b.colo ? ` ${t('sd.vanuit', { x: b.colo })}` : ''}.
+      <button class="mini" onclick={() => dash.open('network', { tab: 'buitencheck' })}>{t('sd.buitencheck')}</button></p>
   {/if}
 
   {#if !service.check?.type}
-    <p class="hint">Voor deze service staat nog geen monitoring aan. Kies onder <b>bewerken → Monitoring</b> een check.</p>
+    <p class="hint">{@html t('sd.geen_monitoring')}</p>
   {:else}
-    {#if paused}<p class="hint warn">De check staat gepauzeerd: het dashboard kijkt niet en meldt niets. <button class="mini" onclick={() => setPaused(false)}>▶ hervatten</button></p>{/if}
-    {#if data?.state?.stale}<p class="hint warn">Er komt geen resultaat meer binnen van deze check. Kijk in <b>Infrastructuur → Gezondheid → homepage</b> of de worker nog loopt.</p>{/if}
+    {#if paused}<p class="hint warn">{t('sd.gepauzeerd')} <button class="mini" onclick={() => setPaused(false)}>▶ {t('sd.hervatten')}</button></p>{/if}
+    {#if data?.state?.stale}<p class="hint warn">{@html t('sd.stale')}</p>{/if}
     {#if data?.state?.redirected_to}
-      <p class="hint">Deze pagina verwijst door naar <b>{data.state.redirected_to}</b>{service.check.redirect_ok ? ' (zo ingesteld: telt als gezond)' : ', dus de check ziet de loginpagina en niet de app, en staat down. Check een pad zonder login (bv. /api/health), gebruik de check "API van de tegel", of vink in bewerken "doorverwijzing naar een andere host is gezond" aan'}.</p>
+      <p class="hint">{t('sd.redirect')} <b>{data.state.redirected_to}</b>{service.check.redirect_ok ? ` (${t('sd.redirect_ok')})` : `, ${t('sd.redirect_nee')}`}.</p>
     {/if}
-    {#if data?.state?.note}<p class="hint">Gezond, met een kanttekening: <b>{data.state.note}</b>. Het adres is een privé-IP met een eigen certificaat; de browser vraagt er een uitzondering voor.</p>{/if}
-    {#if service.config?.cf_kwijt}<p class="hint warn">Bron kwijt sinds {service.config.cf_kwijt}: ClusterForge kent deze app niet meer, maar het adres antwoordt nog. Daarom staat hij niet in het archief. Verwijder de tegel zelf als hij weg mag.</p>{/if}
+    {#if data?.state?.note}<p class="hint">{t('sd.note1')} <b>{data.state.note}</b>. {t('sd.note2')}</p>{/if}
+    {#if service.config?.cf_kwijt}<p class="hint warn">{t('sd.cf_kwijt', { x: service.config.cf_kwijt })}</p>{/if}
     <p class="err">{error}</p>
     {#if data}
       <div class="kgrid">
         <div class="kpi {doubt ? 'doubt' : data.state?.status || 'unknown'}">
           <small>status</small>
-          <b>{doubt ? `twijfel ${data.state.fail_count}/${data.state.down_after || 3}` : statusText[data.state?.status || 'unknown']}</b>
-          {#if data.state}<small>sinds {ago(data.state.since)}</small>{/if}
+          <b>{doubt ? `${t('sd.twijfel')} ${data.state.fail_count}/${data.state.down_after || 3}` : statusText[data.state?.status || 'unknown']}</b>
+          {#if data.state}<small>{t('devices.sinds', { datum: ago(data.state.since) })}</small>{/if}
         </div>
         <div class="kpi">
-          <small>latency nu</small>
+          <small>{t('sd.latency_nu')}</small>
           <b>{ms(data.state?.latency_ms)}</b>
           <small>{service.check.type} {service.check.target || ''}</small>
         </div>
@@ -264,27 +265,27 @@
           <small>{data.checks} checks</small>
         </div>
         {#if certDays !== null}
-          <div class="kpi" class:bad={certDays <= (service.check?.cert_days || 14)} title="Oranje vanaf {service.check?.cert_days || 14} dagen (instelbaar per check)">
-            <small>certificaat</small>
-            <b>{certDays} dagen</b>
-            <small>tot {when(data.state.cert_expires_at)}</small>
+          <div class="kpi" class:bad={certDays <= (service.check?.cert_days || 14)} title={t('sd.cert_t', { n: service.check?.cert_days || 14 })}>
+            <small>{t('exp.cert')}</small>
+            <b>{t('hist.dagen', { n: certDays })}</b>
+            <small>{t('sd.tot', { tijd: when(data.state.cert_expires_at) })}</small>
           </div>
         {/if}
         <div class="kpi" class:bad={data.outages.length > 0}>
-          <small>verstoringen {range}</small>
+          <small>{t('sd.verstoringen')} {range}</small>
           <b>{data.outages.length}</b>
-          <small>{data.state?.last_error || 'geen fout bij laatste check'}</small>
+          <small>{data.state?.last_error || t('sd.geen_fout')}</small>
         </div>
       </div>
 
       {#if data.webhook_error}
-        <p class="route warn" role="status">De webhook van deze check lukt niet sinds {when(data.webhook_error.sinds || data.webhook_error.op)}: {data.webhook_error.fout}</p>
+        <p class="route warn" role="status">{t('sd.webhook', { tijd: when(data.webhook_error.sinds || data.webhook_error.op) })}: {data.webhook_error.fout}</p>
       {/if}
       {#if data.route}
         <p class="route" class:warn={!!data.route.blocked}>
-          {data.route.direct ? `De check gaat rechtstreeks naar ${data.route.to}, zonder DNS.`
-            : data.route.npm ? `De check gaat via NPM op ${data.route.npm}, zonder DNS. Niet rechtstreeks: ${data.route.why}`
-            : `De check gaat via de naam: ${data.route.why}`}
+          {data.route.direct ? t('sd.route_direct', { x: data.route.to })
+            : data.route.npm ? t('sd.route_npm', { x: data.route.npm, why: data.route.why })
+            : t('sd.route_naam', { why: data.route.why })}
         </p>
       {/if}
 
@@ -292,21 +293,21 @@
         <div class="upall">
           <span class="lbl">uptime</span>
           {#each PERIODS as [k, l]}
-            <span class:bad={data.uptime_all[k] != null && data.uptime_all[k] < 0.99}><i>{l}</i> {pct(data.uptime_all[k])}{#if data.latency_all?.[k] != null}<small title="gemiddelde responstijd, buiten onderhoud"> · {Math.round(data.latency_all[k])} ms</small>{/if}</span>
+            <span class:bad={data.uptime_all[k] != null && data.uptime_all[k] < 0.99}><i>{l}</i> {pct(data.uptime_all[k])}{#if data.latency_all?.[k] != null}<small title={t('sd.gem_t')}> · {Math.round(data.latency_all[k])} ms</small>{/if}</span>
           {/each}
         </div>
       {/if}
 
-      <div class="rng"><Tabs items={RANGE_TABS} bind:value={range} label="Periode" />
+      <div class="rng"><Tabs items={RANGE_TABS} bind:value={range} label={t('hist.periode')} />
         {#if !dash.viewer}<a class="mini csv" href="/api/services/{service.id}/history.csv?range={range === '1y' ? '30d' : range}" download
-           title="De losse checks van deze periode (hoogstens 30 dagen) als CSV, voor een rekenblad">CSV</a>{/if}</div>
-      <span class="lbl">Latency (ms) en uptime</span>
+           title={t('sd.csv_t')}>CSV</a>{/if}</div>
+      <span class="lbl">{t('sd.latency_uptime')}</span>
       <LatencyChart points={data.points} bucketSeconds={data.bucket_seconds} />
 
       {#if data.outages.length}
-        <span class="lbl">Verstoringen</span>
+        <span class="lbl">{t('sd.verstoringen_h')}</span>
         <table class="tbl">
-          <thead><tr><th>begin</th><th>duur (ongeveer)</th><th>gelukt</th></tr></thead>
+          <thead><tr><th>{t('sd.begin')}</th><th>{t('sd.duur')}</th><th>{t('upd.s_ok')}</th></tr></thead>
           <tbody>
             {#each data.outages as o}
               <tr><td>{when(o.start)}</td><td>{dur(o.start, o.end)}</td><td class="e">{pct(o.worst)}</td></tr>
@@ -316,7 +317,7 @@
       {/if}
 
       {#if events.length}
-        <span class="lbl">Gebeurtenissen</span>
+        <span class="lbl">{t('sd.gebeurtenissen')}</span>
         <table class="tbl ev">
           <tbody>
             {#each events as ev (ev.id)}
@@ -328,19 +329,19 @@
 
       {#if service.check?.type}<HealRules {service} />{/if}
 
-      <span class="lbl">Laatste checks</span>
+      <span class="lbl">{t('sd.laatste_checks')}</span>
       <table class="tbl">
-        <thead><tr><th>tijd</th><th>resultaat</th><th>latency</th><th>details</th></tr></thead>
+        <thead><tr><th>{t('sd.tijd')}</th><th>{t('sd.resultaat')}</th><th>latency</th><th>{t('sl.details')}</th></tr></thead>
         <tbody>
           {#each data.recent as r}
             <tr>
               <td>{when(r.ts)}</td>
-              <td class={r.ok ? 'o' : 'e'}>{r.ok ? 'ok' : 'fout'}{r.maintenance ? ' (onderhoud)' : ''}</td>
+              <td class={r.ok ? 'o' : 'e'}>{r.ok ? 'ok' : t('logrules.fout')}{r.maintenance ? ` (${t('status.onderhoud')})` : ''}</td>
               <td>{ms(r.latency_ms)}</td>
               <td>{r.status_code ?? ''} {r.error ?? ''}</td>
             </tr>
           {:else}
-            <tr><td colspan="4" class="m">Nog geen checks uitgevoerd. De worker start ze binnen een minuut.</td></tr>
+            <tr><td colspan="4" class="m">{t('sd.geen_checks')}</td></tr>
           {/each}
         </tbody>
       </table>

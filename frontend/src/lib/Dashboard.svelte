@@ -47,7 +47,7 @@
       const r = await withReauth(() => api('/clusterforge/koppelen', { method: 'POST', body: { url: cf.url.trim(), token: cf.token.trim() } }))
       cf.token = ''
       await dash.loadLayout(); dash.refresh(['widgets'])
-      if (!r.tiles) cf.error = 'Gekoppeld, maar ClusterForge publiceert nog geen diensten.'
+      if (!r.tiles) cf.error = t('welkom.cf_leeg')
     } catch (e) { cf.error = e.message } finally { cf.busy = false }
   }
 
@@ -221,7 +221,7 @@
     loadHuisstijl()
     loadPlugins()
     const stop = dash.start()
-    const t = setInterval(() => (now = new Date()), 15000)
+    const klok = setInterval(() => (now = new Date()), 15000)
     // Tik op een pushbericht terwijl het dashboard al open is: de service worker herlaadt niet meer (open terminals
     // en formulieren blijven), maar stuurt het adres hierheen.
     const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null
@@ -242,7 +242,7 @@
       setTimeout(() => searchEl?.focus(), 50)
     }
     window.addEventListener('hp-zoek', zoek)
-    return () => { stop(); clearInterval(t); sw?.removeEventListener('message', fromPush); window.removeEventListener('hp-zoek', zoek) }
+    return () => { stop(); clearInterval(klok); sw?.removeEventListener('message', fromPush); window.removeEventListener('hp-zoek', zoek) }
   })
 </script>
 
@@ -309,37 +309,33 @@
     {#if !query.trim()}<PageView part="tabs" />{/if}
   </Card>
 
-  <div id="inhoud" tabindex="-1" class="sr-only">Inhoud</div>
+  <div id="inhoud" tabindex="-1" class="sr-only">{t('welkom.inhoud')}</div>
   {#if query.trim()}
     <SearchPanel bind:this={search} bind:query onlogs={openLogs} onpick={remember} />
   {:else if dash.loaded && dash.pages.length === 0 && !dash.layoutError && !dash.viewer}
-    <Card title="welkom" class="empty">
+    <Card title={t('welkom.titel')} class="empty">
       <div class="body">
-        <h3>Nog leeg: zo begin je</h3>
-        <p class="hint">Na de installatie of een fabrieksreset. Elke stap kan je overslaan en later doen via het menu.</p>
+        <h3>{t('welkom.leeg')}</h3>
+        <p class="hint">{t('welkom.uitleg')}</p>
         <ol class="steps">
-          <li><b>Haal alles uit ClusterForge</b>: elke dienst die ClusterForge kent wordt een tegel, en blijft vanzelf
-            bijgewerkt. Eén sleutel: in ClusterForge Instellingen → Dashboard-API (homepage) → Token maken.
+          <li>{@html t('welkom.cf')}
             <div class="cf">
-              <input bind:value={cf.url} placeholder="http://<IP van ClusterForge>:8080" aria-label="Adres van ClusterForge" />
-              <input bind:value={cf.token} type="password" placeholder="token cfa_…" aria-label="Token van ClusterForge" autocomplete="new-password" />
-              <button class="btn" onclick={koppelCf} disabled={cf.busy || !cf.url.trim() || !cf.token.trim()}>{cf.busy ? 'Bezig…' : 'Ophalen'}</button>
+              <input bind:value={cf.url} placeholder={t('welkom.cf_ph')} aria-label={t('welkom.cf_adres')} />
+              <input bind:value={cf.token} type="password" placeholder="token cfa_…" aria-label={t('welkom.cf_token')} autocomplete="new-password" />
+              <button class="btn" onclick={koppelCf} disabled={cf.busy || !cf.url.trim() || !cf.token.trim()}>{cf.busy ? t('alg.bezig') : t('welkom.ophalen')}</button>
             </div>
             {#if cf.error}<p class="e">{cf.error}</p>{/if}</li>
-          <li><b>Andere tegels</b>: importeer je <code>services.yaml</code> van homepage.dev, een eigen export of een back-up van Uptime Kuma, of begin
-            met een lege pagina.
-            <div class="row"><button class="btn alt" onclick={() => dash.open('import')}>Importeren</button>
-              <button class="btn alt" onclick={newPage}>Lege pagina</button></div></li>
-          <li><b>API's</b>: had je een back-up van voor de reset? Dan komen al je API's met hun sleutels in één keer
-            terug. Anders stel je ze één voor één in (Proxmox, PBS, NPM, Zabbix, ...).
-            <div class="row"><button class="btn alt" onclick={() => dash.open('apis', { tab: 'herstel' })}>Uit back-up</button>
-              <button class="btn alt" onclick={() => dash.open('apis')}>API-beheer</button></div></li>
-          <li><b>Achtergrond</b>: een eigen foto, met of zonder de effecten erboven.
-            <div class="row"><button class="btn alt" onclick={() => dash.open('weergave')}>Weergave</button></div></li>
-          <li><b>De rest</b>: SSH-login, meldingen op je gsm, van buitenaf, back-ups. De checklist toont wat nog
-            ontbreekt.
-            <div class="row"><button class="btn alt" onclick={() => dash.open('instellingen')}>Wat nog ontbreekt</button>
-              <button class="btn alt" onclick={() => dash.open('webpush')}>Meldingen op je gsm</button></div></li>
+          <li>{@html t('welkom.andere')}
+            <div class="row"><button class="btn alt" onclick={() => dash.open('import')}>{t('welkom.importeren')}</button>
+              <button class="btn alt" onclick={newPage}>{t('welkom.lege_pagina')}</button></div></li>
+          <li>{@html t('welkom.apis')}
+            <div class="row"><button class="btn alt" onclick={() => dash.open('apis', { tab: 'herstel' })}>{t('welkom.uit_backup')}</button>
+              <button class="btn alt" onclick={() => dash.open('apis')}>{t('win.apis')}</button></div></li>
+          <li>{@html t('welkom.achtergrond')}
+            <div class="row"><button class="btn alt" onclick={() => dash.open('weergave')}>{t('welkom.weergave')}</button></div></li>
+          <li>{@html t('welkom.rest')}
+            <div class="row"><button class="btn alt" onclick={() => dash.open('instellingen')}>{t('welkom.ontbreekt')}</button>
+              <button class="btn alt" onclick={() => dash.open('webpush')}>{t('pushdev.titel')}</button></div></li>
         </ol>
       </div>
     </Card>

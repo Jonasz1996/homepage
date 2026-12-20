@@ -1,13 +1,15 @@
 // Zelfde rekenwerk als backend/app/integrations/calls.py, voor een voorbeeld terwijl je velden instelt.
 // Wat er echt op de tegel komt, rekent de server uit.
 
-export const FORMATS = {
-  auto: 'automatisch', number: 'getal', percent: 'procent', bytes: 'bytes (GB, TB)', duration: 'duur (seconden)',
-  date: 'datum/tijd', count: 'aantal', sum: 'som (*)', avg: 'gemiddelde (*)', min: 'kleinste (*)', max: 'grootste (*)',
-  bool: 'ja/nee', text: 'tekst',
-}
+import { lazy, t } from './i18n.js'
 
-export const SHOW = { tile: 'op de tegel', detail: 'alleen mini dashboard', action: 'knop (actie)' }
+export const FORMATS = lazy({
+  auto: 'fmt.auto', number: 'fmt.number', percent: 'fmt.percent', bytes: 'fmt.bytes', duration: 'fmt.duration',
+  date: 'fmt.date', count: 'fmt.count', sum: 'fmt.sum', avg: 'fmt.avg', min: 'fmt.min', max: 'fmt.max',
+  bool: 'fmt.bool', text: 'fmt.text',
+})
+
+export const SHOW = lazy({ tile: 'show.tile', detail: 'show.detail', action: 'show.action' })
 
 export function pick(data, path) {
   if (path == null || path === '' || path === '.') return data
@@ -70,7 +72,7 @@ export function fieldValue(data, f) {
   if (fmt === 'date') return [String(raw), null]
   if (fmt === 'percent' && n != null) return [`${Math.round(n)}%`, n]
   if (fmt === 'text' || typeof raw === 'string') return [String(raw).slice(0, 80) + suffix, n]
-  if (typeof raw === 'object') return [Array.isArray(raw) ? `${raw.length} items` : '…', null]
+  if (typeof raw === 'object') return [Array.isArray(raw) ? t('fmt.items', { n: raw.length }) : '…', null]
   if (typeof raw === 'boolean') return [raw, Number(raw)]
   if (n != null) return [suffix ? `${Math.round(n * 100) / 100}${suffix}` : Math.round(n * 100) / 100, n]
   return [String(raw), null]

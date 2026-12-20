@@ -4,10 +4,13 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import logring
+from . import i18n, logring
 from .proxy import ProxyMiddleware
 from .config import apply_timezone, get_settings
 from .db import get_db, get_maker
@@ -32,6 +35,7 @@ from . import plugins
 from .routers import klokweer, statuspagina, zoekmachine
 from .routers import clusterforge as clusterforge_router
 from .routers import apitokens as apitokens_router
+from .routers import crashlog as crashlog_router
 
 log = logging.getLogger("homepage.api")
 
@@ -69,11 +73,14 @@ async def lifespan(_: FastAPI):
     await _startup()
     # De API bewaakt de worker (en omgekeerd, zie monitoring/watchdog.py).
     watch = asyncio.create_task(watchdog.api_loop(get_maker())) if get_settings().watchdog else None
+    # Eigen logregels en crashes elke minuut in de database (Beheer → Crashlog), zoals worker en syslog.
+    flush = asyncio.create_task(logring.flush_loop(get_maker(), "api"))
     yield
-    if watch:
-        watch.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await watch
+    for task in (watch, flush):
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
     # Open bestandenvensters: hun SSH-verbindingen sluiten en halve uploads opruimen.
     from . import bestanden as files
     await files.close_all()
@@ -86,10 +93,41 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
     dependencies=[Depends(csrf_guard), Depends(viewer_guard)],
+    # Tekst van de backend in de taal van het verzoek (app/i18n.py).
+    default_response_class=i18n.TaalJSONResponse,
 )
 
 # Het echte adres van de bezoeker als de API niet achter de nginx van de container draait (app/proxy.py).
 app.add_middleware(ProxyMiddleware)
+# De taal van elk verzoek (X-Taal van de frontend, anders de standaardtaal): app/i18n.py.
+app.add_middleware(i18n.TaalMiddleware)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def vertaalde_fout(request: Request, exc: StarletteHTTPException):
+    """Foutmeldingen in de taal van het verzoek (de tekst in de code is Nederlands)."""
+    if isinstance(exc.detail, str):
+        exc.detail = i18n.tr(exc.detail)
+    elif isinstance(exc.detail, (dict, list)):
+        exc.detail = i18n.tr_diep(exc.detail, alles=True)
+    return await http_exception_handler(request, exc)
+
+
+@app.exception_handler(RequestValidationError)
+async def vertaalde_validatie(request: Request, exc: RequestValidationError):
+    """Validatiefouten uit de schema's (ValueError met een Nederlandse tekst) in de taal van het verzoek."""
+    if i18n.huidige() != i18n.BRON:
+        errors = []
+        for e in exc.errors():
+            e = dict(e)
+            msg = e.get("msg")
+            if isinstance(msg, str):
+                kop = "Value error, " if msg.startswith("Value error, ") else ""
+                e["msg"] = kop + i18n.tr(msg[len(kop):])
+            errors.append(e)
+        exc = RequestValidationError(errors, body=exc.body)
+    return await request_validation_exception_handler(request, exc)
+
 
 app.include_router(securitytxt.router)
 app.include_router(forwardauth.router)
@@ -158,6 +196,7 @@ app.include_router(zoekmachine.router)
 app.include_router(apitokens_router.router)
 app.include_router(overupdates.router)
 app.include_router(taal.router)
+app.include_router(crashlog_router.router)
 
 
 @app.middleware("http")

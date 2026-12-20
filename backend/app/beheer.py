@@ -16,6 +16,7 @@ Gebruik (als root, via deploy/beheer.sh = homepage-beheer, dat de juiste gebruik
 
 import argparse
 import asyncio
+import builtins
 import getpass
 import sys
 from datetime import datetime, timedelta, timezone
@@ -25,7 +26,21 @@ from sqlalchemy import delete, select
 from .config import get_settings
 from .db import get_maker
 from . import herstel as herstel_code
+from .i18n import tr
 from .models import ApiToken, AuditLog, HerstelVerzoek, Session, User
+
+
+# Wat dit commando toont, in de standaardtaal van de installatie (HOMEPAGE_TAAL; de tekst in de code is Nederlands).
+def print(*args, **kwargs):
+    builtins.print(*(tr(a) if isinstance(a, str) else a for a in args), **kwargs)
+
+
+def input(prompt: str = "") -> str:
+    return builtins.input(tr(prompt))
+
+
+def _getpass(prompt: str) -> str:
+    return getpass.getpass(tr(prompt))
 
 ZIN = "WIS ALLES"
 
@@ -88,10 +103,10 @@ async def wachtwoord(naam: str | None) -> int:
 
     async with get_maker()() as db:
         user = await _user(db, naam)
-        pw = getpass.getpass(f"Nieuw wachtwoord voor {user.username} (minstens 12 tekens): ")
+        pw = _getpass(f"Nieuw wachtwoord voor {user.username} (minstens 12 tekens): ")
         if len(pw) < 12 or len(pw) > 256:
             raise SystemExit("Minstens 12 en hoogstens 256 tekens.")
-        if getpass.getpass("Nog eens: ") != pw:
+        if _getpass("Nog eens: ") != pw:
             raise SystemExit("Niet gelijk, er is niets veranderd.")
         user.password_hash = await hash_password_async(pw)
         user.password_temp_until = None
@@ -180,7 +195,7 @@ async def fabrieksreset(ja: bool) -> int:
         print("geschiedenis, meldingen, instellingen, de achtergrond en het account. De dagelijkse back-ups en")
         print("/etc/homepage blijven. Maak eerst een back-up als je wil terug kunnen (homepage-backup).")
         # De CLI wacht hier op de beheerder; er draait niets anders in deze event loop.
-        if input(f"Typ {ZIN} om verder te gaan: ").strip().upper() != ZIN:  # noqa: ASYNC250
+        if input(f"Typ {ZIN} om verder te gaan: ").strip().upper() != ZIN:
             print("Niets gewist.")
             return 1
     async with get_maker()() as db:
@@ -197,19 +212,20 @@ async def fabrieksreset(ja: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="homepage-beheer", description="Beheer van het dashboard in de container.")
+    p = argparse.ArgumentParser(prog="homepage-beheer", description=tr("Beheer van het dashboard in de container."))
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("gebruikers", help="de accounts en of 2FA aan staat")
-    s = sub.add_parser("herstel", help="kan niet inloggen: 2FA uit en een tijdelijk wachtwoord")
+    sub.add_parser("gebruikers", help=tr("de accounts en of 2FA aan staat"))
+    s = sub.add_parser("herstel", help=tr("kan niet inloggen: 2FA uit en een tijdelijk wachtwoord"))
     s.add_argument("code", nargs="?", metavar="code|naam",
-                   help="de code van de inlogpagina (HR-...), of een gebruikersnaam")
-    s.add_argument("--uren", type=int, default=1, help="hoe lang het tijdelijke wachtwoord geldt, in uren (standaard 1)")
-    s = sub.add_parser("2fa-reset", help="2FA uit en alle sessies weg (2FA-app kwijt)")
+                   help=tr("de code van de inlogpagina (HR-...), of een gebruikersnaam"))
+    s.add_argument("--uren", type=int, default=1,
+                   help=tr("hoe lang het tijdelijke wachtwoord geldt, in uren (standaard 1)"))
+    s = sub.add_parser("2fa-reset", help=tr("2FA uit en alle sessies weg (2FA-app kwijt)"))
     s.add_argument("naam", nargs="?")
-    s = sub.add_parser("wachtwoord", help="een nieuw wachtwoord instellen")
+    s = sub.add_parser("wachtwoord", help=tr("een nieuw wachtwoord instellen"))
     s.add_argument("naam", nargs="?")
-    s = sub.add_parser("fabrieksreset", help="alles wissen, terug naar de eerste start")
-    s.add_argument("--ja", action="store_true", help="niet om WIS ALLES vragen")
+    s = sub.add_parser("fabrieksreset", help=tr("alles wissen, terug naar de eerste start"))
+    s.add_argument("--ja", action="store_true", help=tr("niet om WIS ALLES vragen"))
     a = p.parse_args(argv)
     if a.cmd == "gebruikers":
         return asyncio.run(gebruikers())

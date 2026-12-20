@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
+  import { t } from './i18n.js'
 
   // Opgeslagen commando's (zoals macro's in RDM): één klik stuurt ze naar de terminal.
   let { snippets = [], onclose, onsaved } = $props()
@@ -21,21 +22,20 @@
 </script>
 
 <Modal title="snippets" {onclose} wide>
-  <p class="hint">Klik in de terminal op ⌘ snippets om er één te sturen. "Uitvoeren" stuurt er een Enter achter;
-    anders staat het commando klaar om aan te passen.</p>
+  <p class="hint">{t('snippets.uitleg')}</p>
   {#each list as s, i}
     <div class="sn">
-      <input bind:value={s.name} placeholder="naam, bv. updates" maxlength="60" />
+      <input bind:value={s.name} placeholder={t('snippets.naam_ph')} maxlength="60" />
       <textarea bind:value={s.command} rows="1" placeholder="apt update && apt list --upgradable" maxlength="4000"></textarea>
-      <label class="chk"><input type="checkbox" bind:checked={s.run} /> uitvoeren</label>
-      <button class="mini x" onclick={() => list.splice(i, 1)} aria-label="Verwijderen">✕</button>
+      <label class="chk"><input type="checkbox" bind:checked={s.run} /> {t('snippets.uitvoeren')}</label>
+      <button class="mini x" onclick={() => list.splice(i, 1)} aria-label={t('alg.verwijderen')}>✕</button>
     </div>
   {/each}
   <button class="mini" onclick={add}>+ snippet</button>
   <p class="err">{error}</p>
   <div class="row">
-    <button class="btn" onclick={save}>Opslaan</button>
-    <button class="btn alt" onclick={onclose}>Annuleren</button>
+    <button class="btn" onclick={save}>{t('alg.bewaren')}</button>
+    <button class="btn alt" onclick={onclose}>{t('alg.annuleren')}</button>
   </div>
 </Modal>
 

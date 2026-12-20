@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Plugin CVE-radar (Jonas, 2026-12-08): actief misbruikte lekken (CISA KEV) voor je merken, met EPSS en een link
   // naar NVD. Backend: backend/app/routers/cveradar.py.
@@ -25,7 +26,7 @@
   }
   const vernieuw = () => run(() => api('/cveradar/vernieuwen', { method: 'POST' }))
   const bewaar = () => run(() => api('/cveradar/settings', { method: 'PUT',
-    body: { merken: merken.split(',').map((m) => m.trim()).filter(Boolean), melden } }), 'Bewaard: de lijst wordt meteen opnieuw opgehaald.')
+    body: { merken: merken.split(',').map((m) => m.trim()).filter(Boolean), melden } }), t('cve.bewaard'))
 
   let rijen = $derived.by(() => {
     if (!d?.data) return []
@@ -34,55 +35,54 @@
   })
   let merkLijst = $derived([...new Set((d?.data?.rijen || []).map((r) => r.merk))].sort())
   const pct = (x) => x == null ? '' : `${(x * 100).toFixed(1)}%`
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   const unsaved = () => !!d && (merken !== d.instellingen.merken.join(', ') || melden !== d.instellingen.melden)
 </script>
 
-<Modal title="CVE-radar" {onclose} wide guard={unsaved}>
-  <p class="hint">Lekken die nu actief misbruikt worden (CISA KEV), voor de merken die je gebruikt. EPSS is de kans op
-    misbruik in de komende 30 dagen (FIRST). Twee keer per dag; een nieuw lek is een melding, ook via ntfy.</p>
+<Modal title={t('cve.titel')} {onclose} wide guard={unsaved}>
+  <p class="hint">{t('cve.uitleg')}</p>
   {#if d}
     <p class="meta">
-      {#if d.ts}<span class="hint small">opgehaald {when(d.ts)}{d.data?.catalogus ? ` · catalogus ${d.data.catalogus}` : ''}{d.data ? ` · ${d.data.totaal} in KEV` : ''}</span>{/if}
-      {#if d.verouderd}<span class="tag">verouderd</span>{/if}
-      <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? 'Bezig…' : 'Vernieuwen'}</button>
+      {#if d.ts}<span class="hint small">{t('alg.opgehaald', { tijd: when(d.ts) })}{d.data?.catalogus ? ` · ${t('cve.catalogus', { x: d.data.catalogus })}` : ''}{d.data ? ` · ${t('cve.in_kev', { n: d.data.totaal })}` : ''}</span>{/if}
+      {#if d.verouderd}<span class="tag">{t('alg.verouderd')}</span>{/if}
+      <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? t('alg.bezig') : t('alg.vernieuwen')}</button>
     </p>
-    {#if d.fout}<p class="err small">Laatste poging mislukt{d.fout_ts ? ` (${when(d.fout_ts)})` : ''}: {d.fout}</p>{/if}
-    {#if d.data?.epss_fout}<p class="hint small">EPSS niet beschikbaar: {d.data.epss_fout}</p>{/if}
+    {#if d.fout}<p class="err small">{t('alg.laatste_mislukt')}{d.fout_ts ? ` (${when(d.fout_ts)})` : ''}: {d.fout}</p>{/if}
+    {#if d.data?.epss_fout}<p class="hint small">{t('cve.epss_fout', { x: d.data.epss_fout })}</p>{/if}
     {#if d.data}
       <div class="row filt">
-        <select bind:value={alleen} aria-label="merk">
-          <option value="">alle merken</option>
+        <select bind:value={alleen} aria-label={t('cve.merk')}>
+          <option value="">{t('cve.alle_merken')}</option>
           {#each merkLijst as m (m)}<option value={m}>{m}</option>{/each}
         </select>
-        <select bind:value={dagen} aria-label="periode">
-          <option value={30}>30 dagen</option><option value={90}>90 dagen</option><option value={365}>een jaar</option><option value={0}>alles</option>
+        <select bind:value={dagen} aria-label={t('cve.periode')}>
+          <option value={30}>{t('alg.n_dagen', { n: 30 })}</option><option value={90}>{t('alg.n_dagen', { n: 90 })}</option><option value={365}>{t('cve.jaar')}</option><option value={0}>{t('cve.alles')}</option>
         </select>
-        <span class="hint small">{rijen.length} lek{rijen.length === 1 ? '' : 'ken'}</span>
+        <span class="hint small">{t(rijen.length === 1 ? 'cve.lek' : 'cve.lekken', { n: rijen.length })}</span>
       </div>
       <ul class="lst">
         {#each rijen as r (r.cve)}
           <li class:new={d.data.nieuw?.includes(r.cve)}>
             <p><a href={r.url} target="_blank" rel="noopener noreferrer">{r.cve}</a> <b>{r.leverancier} {r.product}</b>
-              {#if d.data.nieuw?.includes(r.cve)}<span class="tag">nieuw</span>{/if}
+              {#if d.data.nieuw?.includes(r.cve)}<span class="tag">{t('alg.nieuw')}</span>{/if}
               {#if r.ransomware}<span class="tag err">ransomware</span>{/if}
-              {#if r.epss != null}<span class="epss" title="percentiel {pct(r.percentiel)}">EPSS {pct(r.epss)}</span>{/if}</p>
-            <p class="hint small">{r.naam}. Toegevoegd {r.toegevoegd}{r.deadline ? `, deadline CISA ${r.deadline}` : ''}.</p>
+              {#if r.epss != null}<span class="epss" title={t('cve.percentiel', { x: pct(r.percentiel) })}>EPSS {pct(r.epss)}</span>{/if}</p>
+            <p class="hint small">{r.naam}. {t('cve.toegevoegd', { datum: r.toegevoegd })}{r.deadline ? `, ${t('cve.deadline', { datum: r.deadline })}` : ''}.</p>
             {#if r.uitleg}<p class="small">{r.uitleg}</p>{/if}
           </li>
         {:else}
-          <li class="hint">Geen actief misbruikte lekken in deze periode voor je merken.</li>
+          <li class="hint">{t('cve.geen')}</li>
         {/each}
       </ul>
     {/if}
-    <h3 class="h">Instellingen</h3>
-    <label class="lbl" for="cve-merken">merken (met komma's; leverancier of product bevat de naam)</label>
+    <h3 class="h">{t('alg.instellingen')}</h3>
+    <label class="lbl" for="cve-merken">{t('cve.merken')}</label>
     <textarea id="cve-merken" rows="2" bind:value={merken}></textarea>
-    <label class="chk"><input type="checkbox" bind:checked={melden} /> melden bij een nieuw lek</label>
-    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>Bewaren</button></div>
+    <label class="chk"><input type="checkbox" bind:checked={melden} /> {t('cve.melden')}</label>
+    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>{t('alg.bewaren')}</button></div>
     {#if ok}<p class="good">{ok}</p>{/if}
   {:else if !error}
-    <p class="hint">Laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
 </Modal>

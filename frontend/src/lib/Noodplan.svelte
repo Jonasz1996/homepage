@@ -4,6 +4,7 @@
   import { dash } from './dash.svelte.js'
   import Modal from './Modal.svelte'
   import ProefPlan from './ProefPlan.svelte'
+  import { t } from './i18n.js'
 
   // Noodplan: één document om af te drukken, met wat er waar draait, waar de back-ups staan en hoe je alles terugzet.
   // De worker maakt het elke maandag; het document zelf vraagt een recente 2FA (namen, IP- en MAC-adressen).
@@ -22,7 +23,7 @@
   // Afdrukken vanuit het iframe lukt niet in de app (WebView) en op een iPhone of iPad (die drukken de pagina eromheen af).
   const ua = navigator.userAgent
   const noPrint = /wv\)/.test(ua) || /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  const NO_PRINT = 'Afdrukken lukt hier niet: download het als html en open het in je browser (op een iPhone: open het bestand en kies Deel → Druk af).'
+  const NO_PRINT = t('np.no_print')
 
   async function load() {
     try { st = await api('/noodplan'); error = '' } catch (e) { error = e.message }
@@ -43,7 +44,7 @@
       html = await withReauth(() => api('/noodplan/document?formaat=html'))
       error = ''
     } catch (e) {
-      if (e.message === 'Geannuleerd') needAuth = true
+      if (e.message === t('alg.geannuleerd')) needAuth = true
       else error = e.message
     }
   }
@@ -66,16 +67,16 @@
         await api('/noodplan/run', { method: 'POST' })
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 409)) throw e
-        msg = 'Loopt al'
+        msg = t('np.loopt_al')
       }
       await load()
       await wait()
-      if (st?.running) msg = '✕ nog bezig: kijk straks opnieuw'
+      if (st?.running) msg = `✕ ${t('np.nog_bezig')}`
       else if (st?.at && st.at !== before) {
-        msg = '✓ bijgewerkt'
+        msg = `✓ ${t('np.bijgewerkt_k')}`
         await show()
-      } else if (st?.failed && st.failed.at !== failedBefore) msg = `✕ niet bijgewerkt: ${st.failed.error}`
-      else msg = '✕ niet bijgewerkt: kijk in de log (journalctl -u homepage-api)'
+      } else if (st?.failed && st.failed.at !== failedBefore) msg = `✕ ${t('np.niet_bijgewerkt', { x: st.failed.error })}`
+      else msg = `✕ ${t('np.niet_bijgewerkt', { x: t('np.kijk_log') })}`
     } catch (e) { msg = `✕ ${e.message}` } finally { busy = false }
   }
   async function proef() {
@@ -98,7 +99,7 @@
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     } catch (e) {
-      if (e.message !== 'Geannuleerd') msg = `✕ ${e.message}`
+      if (e.message !== t('alg.geannuleerd')) msg = `✕ ${e.message}`
     }
   }
 
@@ -110,7 +111,7 @@
 
   const pad = (n) => String(n).padStart(2, '0')
   const day = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
-  const DAYS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za']
+  const DAYS = t('np.dagen').split(',')
   const full = (ts) => { const d = new Date(ts); return `${DAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1} ${pad(d.getHours())}:${pad(d.getMinutes())}` }
   const short = (ts) => { const d = new Date(ts); return `${d.getDate()}/${d.getMonth() + 1}` }
   let running = $derived(busy || !!st?.running)
@@ -119,57 +120,56 @@
 
 <svelte:window onresize={fit} />
 
-<Modal title="less noodplan.html" {onclose} wide>
+<Modal title={`less ${t('np.bestand')}.html`} {onclose} wide>
   {#if error}<p class="err">{error}</p>{/if}
-  {#if !st && !error}<p class="hint">laden…</p>
+  {#if !st && !error}<p class="hint">{t('alg.laden')}</p>
   {:else if st}
     {#if st.at}
-      <p class="small">Bijgewerkt {full(st.at)}{#if st.next} · volgende: maandag {short(st.next)} rond 6:00{/if}{#if st.trigger === 'knop' && st.by} · op vraag van {st.by}{/if}</p>
+      <p class="small">{t('np.bijgewerkt', { tijd: full(st.at) })}{#if st.next} · {t('np.volgende', { datum: short(st.next) })}{/if}{#if st.trigger === 'knop' && st.by} · {t('np.op_vraag', { wie: st.by })}{/if}</p>
     {:else}
-      <p class="small">Nog geen noodplan. Het dashboard maakt het elke maandagochtend, of nu met <b>nu bijwerken</b>.</p>
+      <p class="small">{@html t('np.nog_geen')}</p>
     {/if}
 
     <div class="row">
-      <button class="mini" disabled={!html} onclick={print}>afdrukken</button>
-      <button class="mini" disabled={!st.at} onclick={() => download('html')} title="Om te bewaren of later in je browser af te drukken">↓ html</button>
-      <button class="mini" disabled={!st.at} onclick={() => download('md')} title="Hetzelfde als platte tekst (Markdown)">↓ tekst</button>
-      <button class="mini" disabled={running} onclick={runNow}>{running ? 'bijwerken…' : 'nu bijwerken'}</button>
-      <button class="mini" disabled={running} onclick={proef} title="Toon wat nu bijwerken zou doen, zonder het te doen">proef</button>
+      <button class="mini" disabled={!html} onclick={print}>{t('np.afdrukken')}</button>
+      <button class="mini" disabled={!st.at} onclick={() => download('html')} title={t('np.html_t')}>↓ html</button>
+      <button class="mini" disabled={!st.at} onclick={() => download('md')} title={t('np.md_t')}>↓ {t('fmt.text')}</button>
+      <button class="mini" disabled={running} onclick={runNow}>{running ? t('np.bijwerken_bezig') : t('np.nu_bijwerken')}</button>
+      <button class="mini" disabled={running} onclick={proef} title={t('np.proef_t')}>{t('proef.tag')}</button>
     </div>
-    {#if running}<p class="small m">Dit duurt tot een minuut.{#if st.running_by === 'worker'} De worker is ermee bezig.{/if}</p>{/if}
+    {#if running}<p class="small m">{t('np.duurt')}{#if st.running_by === 'worker'} {t('np.worker')}{/if}</p>{/if}
     {#if msg}<p class="small" class:e={msg.startsWith('✕')} class:g={msg.startsWith('✓')}>{msg}</p>
-    {:else if st.failed && !running}<p class="small e">✕ De laatste poging ({full(st.failed.at)}) mislukte: {st.failed.error}</p>{/if}
+    {:else if st.failed && !running}<p class="small e">✕ {t('np.mislukt', { tijd: full(st.failed.at), x: st.failed.error })}</p>{/if}
 
     {#each bad as s (s.key)}
-      <p class="small w">{s.name}: {s.error || 'fout'}.
-        {#if s.covered}Dezelfde cluster staat er via {s.covered}.{:else if s.from}Dit deel komt uit het noodplan van {short(s.from)}.{:else}Dit deel ontbreekt: het lukte nog nooit.{/if}</p>
+      <p class="small w">{s.name}: {s.error || t('logrules.fout')}.
+        {#if s.covered}{t('np.covered', { x: s.covered })}{:else if s.from}{t('np.from', { datum: short(s.from) })}{:else}{t('np.ontbreekt')}{/if}</p>
     {/each}
     {#if st.masked}
-      <p class="small w">Er stond iets in dat op een geheim leek ({(st.masked_kinds || []).join(', ')}); dat is vervangen door ***. Kijk na waar het staat.</p>
+      <p class="small w">{t('np.masked', { x: (st.masked_kinds || []).join(', ') })}</p>
     {/if}
-    {#each (st.problems || []).filter((p) => p.key === 'oud') as p (p.key)}<p class="small w">Verouderd: {p.text}.</p>{/each}
+    {#each (st.problems || []).filter((p) => p.key === 'oud') as p (p.key)}<p class="small w">{t('np.verouderd', { x: p.text })}</p>{/each}
 
     {#if st.offsite?.enabled && st.offsite.error}
-      <p class="small e">✕ Niet in {st.offsite.dir}: {st.offsite.error}</p>
+      <p class="small e">✕ {t('np.niet_in', { dir: st.offsite.dir, x: st.offsite.error })}</p>
     {:else if st.offsite?.enabled && st.offsite.at}
-      <p class="small g">✓ Ook in {st.offsite.dir} ({full(st.offsite.at)}): noodplan.html en noodplan.md</p>
+      <p class="small g">✓ {t('np.ook_in', { dir: st.offsite.dir, tijd: full(st.offsite.at) })}</p>
     {:else if !st.offsite?.enabled}
-      <p class="small m">Alleen in het dashboard. Zet de kopie buiten de container aan, dan heb je het ook als het dashboard plat ligt.
-        <button class="mini" onclick={() => dash.open('health', { tab: 'homepage' })}>instellen</button></p>
+      <p class="small m">{t('np.alleen_dashboard')}
+        <button class="mini" onclick={() => dash.open('health', { tab: 'homepage' })}>{t('np.instellen')}</button></p>
     {/if}
 
     {#if plan}<ProefPlan {plan} onclose={() => (plan = null)} />{/if}
 
     {#if needAuth}
-      <p class="small">Het noodplan bevat namen, IP- en MAC-adressen: bevestig met je 2FA-code om het te tonen.
-        <button class="mini" onclick={show}>tonen</button></p>
+      <p class="small">{t('np.bevestig')}
+        <button class="mini" onclick={show}>{t('np.tonen')}</button></p>
     {/if}
     {#if html}
-      <iframe class="paper" title="Noodplan" sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox"
+      <iframe class="paper" title={t('win.noodplan')} sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox"
               srcdoc={html} bind:this={frame} onload={fit}></iframe>
     {/if}
-    <p class="hint">Er staan geen wachtwoorden of sleutels in, alleen waar ze staan. Druk het af na grote wijzigingen en bewaar
-      de afdruk veilig: er staan IP-adressen en namen in.</p>
+    <p class="hint">{t('np.geen_wachtwoorden')}</p>
   {/if}
 </Modal>
 

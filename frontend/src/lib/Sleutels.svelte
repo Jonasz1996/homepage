@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Plugin API-sleutels en verbruik (Jonas, 2026-12-08): per dienst de sleutel (alleen de laatste 4 tekens), geldig of
   // niet, het verbruik vandaag en deze maand tegenover het quotum, en de vervaldatum. Alleen lezen: de sleutels zelf
@@ -36,11 +37,11 @@
     const r = await api('/sleutels/settings', { method: 'PUT', body })
     keys = { brevo_key: '', tmdb_key: '', anthropic_admin_key: '' }
     return r
-  }, 'Bewaard.')
+  }, t('alg.bewaard'))
   const wis = (k) => run(async () => {
     const r = await api('/sleutels/settings', { method: 'PUT', body: { ...f, [k]: '' } })
     return r
-  }, 'Sleutel gewist.')
+  }, t('sl.gewist'))
   const unsaved = () => {
     if (!d) return false
     const i = d.instellingen || {}
@@ -48,20 +49,21 @@
       || Number(f.brevo_quotum) !== (i.brevo_quotum ?? 300) || Number(f.anthropic_budget_usd) !== (i.anthropic_budget_usd ?? 0)
       || f.crowdsec_gedeeld !== (i.crowdsec_gedeeld ?? true)
   }
-  const ST = { ok: 'ok', geweigerd: 'geweigerd', fout: 'fout', 'niet ingesteld': 'niet ingesteld',
-    'nog niet opgehaald': 'nog niet opgehaald', 'niet gemeten': 'niet gemeten' }
+  const ST = { ok: 'ok', geweigerd: t('sl.geweigerd'), fout: t('logrules.fout'), 'niet ingesteld': t('sl.niet_ingesteld'),
+    'nog niet opgehaald': t('sl.niet_opgehaald'), 'niet gemeten': t('sl.niet_gemeten') }
   const stLvl = (s) => s === 'ok' ? 'ok' : (s === 'geweigerd' ? 'err' : (s === 'fout' ? 'warn' : ''))
   const usePct = (x) => x.quotum && x.gebruikt !== null && x.gebruikt !== undefined ? Math.min(100, Math.round(100 * x.gebruikt / x.quotum)) : null
   const fmt = (v) => typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(2) : n(v)
-  const KEYS = [['brevo_key', 'Brevo API-sleutel', 'api.brevo.com, v3'], ['tmdb_key', 'TMDB-sleutel', 'v3-sleutel of v4-leestoken'],
-    ['anthropic_admin_key', 'Anthropic admin-sleutel', 'sk-ant-admin…, alleen voor de kosten']]
+  const KEYS = [['brevo_key', t('sl.brevo'), 'api.brevo.com, v3'], ['tmdb_key', t('sl.tmdb'), t('sl.tmdb_ph')],
+    ['anthropic_admin_key', t('sl.anthropic'), t('sl.anthropic_ph')]]
 
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
-  const date = (iso) => iso ? new Date(iso).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
-  const n = (x) => (x ?? 0).toLocaleString('nl-BE')
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const date = (iso) => iso ? new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  const n = (x) => (x ?? 0).toLocaleString(dateLocale())
   const days = (iso) => iso ? Math.floor((new Date(iso) - Date.now()) / 86400000) : null
-  const STATUS = { ok: 'geldig', geweigerd: 'geweigerd', fout: 'fout', 'geen sleutel': 'geen sleutel', 'nog niet gebruikt': 'nog niet gebruikt' }
+  const STATUS = { ok: t('sl.geldig'), geweigerd: t('sl.geweigerd'), fout: t('logrules.fout'), 'geen sleutel': t('sl.geen_sleutel'), 'nog niet gebruikt': t('sl.niet_gebruikt') }
   const lvl = (s) => s === 'ok' ? 'ok' : (s === 'geweigerd' ? 'err' : (s === 'fout' || s === 'geen sleutel' ? 'warn' : ''))
+  const perTxt = (p) => (p === 'dag' ? t('sl.per_dag') : p === 'maand' ? t('sl.per_maand') : `per ${p}`)
   const pct = (r) => r.quotum && (r.per === 'dag' || r.per === 'maand') ? Math.min(100, Math.round(100 * r.gebruikt / r.quotum)) : null
   const apiLvl = (a) => {
     const x = days(a.verloopt)
@@ -71,38 +73,36 @@
   }
   const apiText = (a) => {
     const x = days(a.verloopt)
-    if (x !== null && x < 0) return 'verlopen'
-    if (a.geldig === false) return 'geweigerd'
-    if (a.geldig) return 'geldig'
-    return a.fout ? 'fout' : 'niet gecontroleerd'
+    if (x !== null && x < 0) return t('sl.verlopen')
+    if (a.geldig === false) return t('sl.geweigerd')
+    if (a.geldig) return t('sl.geldig')
+    return a.fout ? t('logrules.fout') : t('sl.niet_gecontroleerd')
   }
 </script>
 
-<Modal title="api-sleutels en verbruik" {onclose} guard={unsaved}>
-  <p class="hint">Elke dienst die de homepage gebruikt, met de sleutel (alleen de laatste 4 tekens), of hij geldig is, het
-    verbruik vandaag en deze maand en de vervaldatum. De sleutels zelf vul je in bij de plugin of in API-beheer.</p>
+<Modal title={t('sl.titel')} {onclose} guard={unsaved}>
+  <p class="hint">{t('sl.uitleg')}</p>
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected={tab === 'apps'} class:on={tab === 'apps'} onclick={() => (tab = 'apps')}>Per app</button>
-    <button role="tab" aria-selected={tab === 'details'} class:on={tab === 'details'} onclick={() => (tab = 'details')}>Details</button>
-    <button role="tab" aria-selected={tab === 'inst'} class:on={tab === 'inst'} onclick={() => (tab = 'inst')}>Instellingen</button>
-    {#if d}<button class="mini" disabled={busy} onclick={vernieuw}>{busy ? 'Bezig…' : 'Vernieuwen'}</button>{/if}
+    <button role="tab" aria-selected={tab === 'apps'} class:on={tab === 'apps'} onclick={() => (tab = 'apps')}>{t('sl.per_app')}</button>
+    <button role="tab" aria-selected={tab === 'details'} class:on={tab === 'details'} onclick={() => (tab = 'details')}>{t('sl.details')}</button>
+    <button role="tab" aria-selected={tab === 'inst'} class:on={tab === 'inst'} onclick={() => (tab = 'inst')}>{t('sl.instellingen')}</button>
+    {#if d}<button class="mini" disabled={busy} onclick={vernieuw}>{busy ? t('alg.bezig') : t('sl.vernieuwen')}</button>{/if}
   </div>
   {#if d && tab === 'apps'}
-    <p class="hint small">Uit de inventaris van ClusterForge: welke externe dienst door welke app gebruikt wordt, met wat de
-      homepage ervan meet. "Niet gemeten" staat alleen in de inventaris.</p>
+    <p class="hint small">{t('sl.per_app_uitleg')}</p>
     {#each d.per_app as a (a.app)}
       <h3 class="h">{a.app} <span class="hint small">{a.diensten.length}</span></h3>
       <ul class="svc">
         {#each a.diensten as x (x.id)}
           <li>
             <span class="nm"><b>{x.naam}</b>
-              {#if x.apps.length > 1}<span class="hint small"> · ook {x.apps.filter((y) => y !== a.app).join(', ')}</span>{/if}</span>
+              {#if x.apps.length > 1}<span class="hint small"> · {t('sl.ook', { x: x.apps.filter((y) => y !== a.app).join(', ') })}</span>{/if}</span>
             <span class="st {stLvl(x.status)}">{ST[x.status] || x.status}</span>
-            {#if x.verouderd}<span class="tag">verouderd</span>{/if}
-            <span class="small">{#if x.sleutel}<code>{x.sleutel}</code> {:else}<span class="hint">sleutel: {x.sleutel_soort}</span> {/if}</span>
+            {#if x.verouderd}<span class="tag">{t('sl.verouderd')}</span>{/if}
+            <span class="small">{#if x.sleutel}<code>{x.sleutel}</code> {:else}<span class="hint">{t('sl.sleutel')}: {x.sleutel_soort}</span> {/if}</span>
             <br /><span class="small" class:hint={x.status === 'niet gemeten' || x.status === 'niet ingesteld'}>{x.tekst}</span>
             {#if usePct(x) !== null}
-              <span class="small"> · {fmt(x.gebruikt)} / {fmt(x.quotum)} per {x.per}</span>
+              <span class="small"> · {fmt(x.gebruikt)} / {fmt(x.quotum)} {perTxt(x.per)}</span>
               <span class="bar" title="{usePct(x)}%"><span class="fill {usePct(x) >= 80 ? 'warn' : ''}" style="width:{usePct(x)}%"></span></span>
             {/if}
           </li>
@@ -111,84 +111,82 @@
     {/each}
   {/if}
   {#if d && tab === 'inst'}
-    <p class="hint small">Voor de extra metingen. Sleutels vul je in de sleutelronde in; zonder sleutel staat er "niet ingesteld"
-      en vraagt de homepage niets op.</p>
-    <label class="lbl" for="sl-os">statusadres van media voor OpenSubtitles (zonder sleutel)</label>
+    <p class="hint small">{t('sl.inst_uitleg')}</p>
+    <label class="lbl" for="sl-os">{t('sl.os')}</label>
     <input id="sl-os" type="url" bind:value={f.opensubtitles_url} placeholder="http://192.168.x.x/api/status/opensubtitles" autocomplete="off" />
-    <label class="lbl" for="sl-bq">Brevo: credits per dag</label>
+    <label class="lbl" for="sl-bq">{t('sl.brevo_q')}</label>
     <input id="sl-bq" type="number" min="0" bind:value={f.brevo_quotum} />
-    <label class="lbl" for="sl-ab">Anthropic: budget per maand in USD (monthly_budget_usd uit ClusterForge, 0 = geen)</label>
+    <label class="lbl" for="sl-ab">{t('sl.anthropic_b')}</label>
     <input id="sl-ab" type="number" min="0" step="1" bind:value={f.anthropic_budget_usd} />
-    <label class="chk"><input type="checkbox" bind:checked={f.crowdsec_gedeeld} /> CrowdSec CTI: zelfde sleutel als AI-verslag (gedeeld quotum)</label>
+    <label class="chk"><input type="checkbox" bind:checked={f.crowdsec_gedeeld} /> {t('sl.crowdsec')}</label>
     {#each KEYS as [k, label, ph] (k)}
-      <label class="lbl" for="sl-{k}">{label} {d.instellingen[k] ? `(${d.instellingen[k]})` : '(niet ingesteld)'}</label>
+      <label class="lbl" for="sl-{k}">{label} {d.instellingen[k] ? `(${d.instellingen[k]})` : `(${t('sl.niet_ingesteld')})`}</label>
       <div class="row">
-        <input id="sl-{k}" type="password" bind:value={keys[k]} placeholder={d.instellingen[k] ? 'leeg laten = ongewijzigd' : ph} autocomplete="new-password" />
-        {#if d.instellingen[k]}<button class="mini" disabled={busy} onclick={() => wis(k)}>Wissen</button>{/if}
+        <input id="sl-{k}" type="password" bind:value={keys[k]} placeholder={d.instellingen[k] ? t('alg.leeg_ongewijzigd') : ph} autocomplete="new-password" />
+        {#if d.instellingen[k]}<button class="mini" disabled={busy} onclick={() => wis(k)}>{t('sl.wissen')}</button>{/if}
       </div>
     {/each}
-    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>Bewaren</button></div>
+    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>{t('alg.bewaren')}</button></div>
     {#if ok}<p class="good">{ok}</p>{/if}
   {/if}
   {#if d && tab === 'details'}
-    <h3 class="h">Beveiliging</h3>
+    <h3 class="h">{t('sl.beveiliging')}</h3>
     {#if d.diensten.length}
-      <div class="tbl" role="table" aria-label="diensten">
-        <div class="tr th" role="row"><span role="columnheader">dienst</span><span role="columnheader">sleutel</span><span role="columnheader">status</span><span role="columnheader">vandaag</span><span role="columnheader">maand</span><span role="columnheader">quotum</span></div>
+      <div class="tbl" role="table" aria-label={t('sl.diensten')}>
+        <div class="tr th" role="row"><span role="columnheader">{t('sl.dienst')}</span><span role="columnheader">{t('sl.sleutel')}</span><span role="columnheader">status</span><span role="columnheader">{t('sl.vandaag')}</span><span role="columnheader">{t('sl.maand')}</span><span role="columnheader">{t('sl.quotum')}</span></div>
         {#each d.diensten as r (r.dienst)}
           <div class="tr" role="row" class:off={!r.aan}>
-            <span role="cell"><b>{r.naam}</b><br /><span class="hint small">{r.plugin_naam}{r.aan ? '' : ' (uit)'}</span></span>
-            <span role="cell"><code>{r.sleutel || (r.sleutel_mogelijk ? '—' : 'geen nodig')}</code></span>
+            <span role="cell"><b>{r.naam}</b><br /><span class="hint small">{r.plugin_naam}{r.aan ? '' : ` (${t('sl.uit')})`}</span></span>
+            <span role="cell"><code>{r.sleutel || (r.sleutel_mogelijk ? '—' : t('sl.geen_nodig'))}</code></span>
             <span role="cell"><span class="st {lvl(r.status)}">{STATUS[r.status] || r.status}</span>
               {#if r.fout}<br /><span class="hint small" title={r.fout}>{r.fout}</span>{/if}
-              {#if r.laatst}<br /><span class="hint small">laatst {when(r.laatst)}</span>{/if}</span>
+              {#if r.laatst}<br /><span class="hint small">{t('hooks.laatst', { tijd: when(r.laatst) })}</span>{/if}</span>
             <span role="cell">{n(r.vandaag)}</span>
             <span role="cell">{n(r.maand)}</span>
             <span role="cell">
               {#if r.quotum}
                 {#if pct(r) !== null}
-                  {n(r.gebruikt)} / {n(r.quotum)} per {r.per}
+                  {n(r.gebruikt)} / {n(r.quotum)} {perTxt(r.per)}
                   <span class="bar" title="{pct(r)}%"><span class="fill {pct(r) >= 80 ? 'warn' : ''}" style="width:{pct(r)}%"></span></span>
-                {:else}limiet {n(r.quotum)}{/if}
-                {#if r.over !== null && r.over !== undefined}<br /><span class="hint small">nog {n(r.over)} over</span>{/if}
+                {:else}{t('sl.limiet', { n: n(r.quotum) })}{/if}
+                {#if r.over !== null && r.over !== undefined}<br /><span class="hint small">{t('sl.over', { n: n(r.over) })}</span>{/if}
               {:else}<span class="hint">—</span>{/if}
             </span>
           </div>
         {/each}
       </div>
     {:else}
-      <p class="hint">Nog geen security-plugin aan of gebruikt.</p>
+      <p class="hint">{t('sl.geen_security')}</p>
     {/if}
 
     {#if d.brave}
-      <h3 class="h">Zoeken</h3>
+      <h3 class="h">{t('sl.zoeken')}</h3>
       <p class="small"><b>{d.brave.naam}</b> <code>{d.brave.sleutel}</code> <span class="hint">· {d.brave.opmerking}</span></p>
     {/if}
 
-    <h3 class="h">API-beheer</h3>
+    <h3 class="h">{t('win.apis')}</h3>
     {#if d.apis.length}
       <ul class="apis">
         {#each d.apis as a (a.id)}
           <li>
             <b>{a.naam}</b> <span class="hint small">{a.soort}</span>
             <span class="st {apiLvl(a)}">{apiText(a)}</span>
-            {#if a.verloopt}<span class="small">verloopt {date(a.verloopt)} ({days(a.verloopt)} d)</span>
-            {:else if a.nooit}<span class="hint small">verloopt nooit</span>{/if}
+            {#if a.verloopt}<span class="small">{t('sl.verloopt', { datum: date(a.verloopt), n: days(a.verloopt) })}</span>
+            {:else if a.nooit}<span class="hint small">{t('sl.nooit')}</span>{/if}
             <br />
             {#each a.sleutels as k (k.naam)}<span class="small key">{k.naam} <code>{k.masker}</code></span>{/each}
             {#if a.fout}<br /><span class="err small">{a.fout}</span>{/if}
           </li>
         {/each}
       </ul>
-      <p class="hint small">Geldigheid en vervaldatum komen van de tokencontrole van de worker (twee keer per dag), waar de
-        API dat zelf vertelt: Cloudflare, Proxmox, PBS, Home Assistant, GitHub en Authentik.
-        {#if d.apis[0].gecontroleerd}Laatst: {when(d.apis[0].gecontroleerd)}.{/if}
-        Het verbruik van deze API's telt de homepage niet.</p>
+      <p class="hint small">{t('sl.api_uitleg')}
+        {#if d.apis[0].gecontroleerd}{t('sl.laatst', { tijd: when(d.apis[0].gecontroleerd) })}{/if}
+        {t('sl.api_verbruik')}</p>
     {:else}
-      <p class="hint">Geen API's met een sleutel.</p>
+      <p class="hint">{t('sl.geen_apis')}</p>
     {/if}
   {:else if !d && !error}
-    <p class="hint">Laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
 </Modal>

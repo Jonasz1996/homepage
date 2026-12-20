@@ -17,7 +17,7 @@ homepage-worker homepage-syslog`, or `docker compose up -d`).
 | Variable | Default | Meaning |
 |---|---|---|
 | `HOMEPAGE_TAAL` | `en` | default language of the installation |
-| `HOMEPAGE_TIMEZONE` | `Europe/Brussels` | time zone for schedules and reports |
+| `HOMEPAGE_TIMEZONE` | `Europe/Brussels` (Docker: `TZ` from `.env`, else `UTC`) | time zone for schedules and reports |
 | `HOMEPAGE_NPM_IP` | (empty) | IP of your reverse proxy |
 | `HOMEPAGE_TRUSTED_PROXIES` | (empty) | more proxies whose `X-Forwarded-For` counts (IPs or networks, comma-separated) |
 | `HOMEPAGE_ALLEEN_VIA_PROXY` | `0` | `1`: the API answers directly only on `/api/healthz`, `/api/ping`, push and webhooks; everything else only via the proxies above (for an API that listens on the network itself, e.g. ClusterForge; the Debian installer's nginx already does this) |
@@ -29,11 +29,12 @@ homepage-worker homepage-syslog`, or `docker compose up -d`).
 | `HOMEPAGE_SESSION_DAYS` | `14` | how long a login lasts |
 | `HOMEPAGE_REAUTH_MINUTES` | `15` | how long a 2FA confirmation counts for sensitive actions |
 | `HOMEPAGE_SYSLOG_ALLOW` | private ranges | who may send syslog |
-| `HOMEPAGE_SYSLOG_KEEP_DAYS` | `30` | how long log lines are kept |
+| `HOMEPAGE_SYSLOG_KEEP_DAYS` | `30` | how long log lines are kept without TimescaleDB; with TimescaleDB (the Docker image) its own policy of 30 days applies |
 | `HOMEPAGE_PUBLIC_IP_CHECK` | `true` | look up the public IP (`false` = never) |
-| `HOMEPAGE_RELEASE_REPO` | the code's origin | where *About & updates* looks for releases |
+| `HOMEPAGE_RELEASE_REPO` | the code's origin (Docker: the repository the image was built from) | where *About & updates* looks for releases |
 | `HOMEPAGE_DOCS_URL` | this site | documentation link in *About & updates* |
-| `HOMEPAGE_KOFFIE_URL` | (empty) | optional "Buy me a coffee" link |
+| `HOMEPAGE_KOFFIE_URL` | the project's page | "Buy me a coffee" button in *About & updates* (empty = no button) |
+| `HOMEPAGE_SPONSOR_URL` | the project's page | "Sponsor on GitHub" button in *About & updates* (empty = no button) |
 | `HOMEPAGE_DB_POOL_API` / `_WORKER` / `_SYSLOG` | `20` / `40` / `5` | database connections per service |
 
 ## Secrets

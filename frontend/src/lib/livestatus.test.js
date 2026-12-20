@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { liveLevel, withLive } from './livestatus.js'
+import nl from './i18n/nl.json' with { type: 'json' }
+import { useDict } from './i18n.js'
+
+// De verwachte teksten hieronder zijn Nederlands.
+useDict('nl', nl)
 
 const zbxBad = { level: 'err', hosts: [{ name: 'nas', level: 'err', down: true, problems: [] }] }
 const cfOk = { fields: [{ label: 'status', value: 'gezond', level: 'ok' }] }

@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import { api } from './api.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Apparaten op het netwerk (ARP en DHCP van OPNsense). Onbekende staan bovenaan; geef ze een naam.
   let data = $state(null)
@@ -30,65 +31,65 @@
   // Onbekende apparaten en het oude adres van een toestel met een privé-adres verdwijnen na 30 dagen vanzelf, tenzij ze
   // een naam, notitie of "volgen" hebben; een ander gekend apparaat niet.
   async function forget(d) {
-    if (!(await ask(`${d.name || d.hostname || d.mac} vergeten? Komt het terug op je netwerk, dan krijg je opnieuw een melding.`, { ok: 'Vergeten', danger: true }))) return
+    if (!(await ask(t('devices.vergeten_vraag', { naam: d.name || d.hostname || d.mac }), { ok: t('groep.vergeten_k'), danger: true }))) return
     try { await api(`/devices/${d.mac}`, { method: 'DELETE' }); edit = null; await load() } catch (e) { error = e.message }
   }
-  const PRIVATE = 'Willekeurig MAC-adres (gsm of laptop met een privé-adres, of een VM/container): de fabrikant is niet te zien. Neemt een toestel met een naam een nieuw adres met dezelfde hostnaam op dezelfde interface, en verdwijnt het oude adres binnen een halfuur uit de ARP-tabel, dan houdt het zijn naam.'
+  const PRIVATE = t('devices.prive_uitleg')
 
   const ago = (ts) => {
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)
-    return m < 60 ? `${Math.max(m, 0)} min` : m < 2880 ? `${Math.floor(m / 60)} u` : `${Math.floor(m / 1440)} d`
+    return m < 60 ? `${Math.max(m, 0)} min` : m < 2880 ? t('alg.n_u', { n: Math.floor(m / 60) }) : `${Math.floor(m / 1440)} d`
   }
   let rows = $derived((data?.items || []).filter((d) => {
-    const t = `${d.name || ''} ${d.hostname || ''} ${d.vendor || ''} ${d.ip || ''} ${d.mac} ${d.intf || ''} ${d.private ? 'privé-adres' : ''}`.toLowerCase()
-    return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => t.includes(w))
+    const hay = `${d.name || ''} ${d.hostname || ''} ${d.vendor || ''} ${d.ip || ''} ${d.mac} ${d.intf || ''} ${d.private ? t('devices.prive') : ''}`.toLowerCase()
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))
   }))
 </script>
 
 {#if error}<p class="err">{error}</p>{/if}
 <div class="top">
-  {#if data}<span class="sum"><b>{data.summary.online}</b> online van {data.summary.total}
-    {#if data.summary.unknown}<span class="w">· {data.summary.unknown} zonder naam</span>{/if}</span>{/if}
-  <input class="q" bind:value={q} placeholder="zoeken: naam, IP, MAC, fabrikant…" />
-  <button class="mini" disabled={busy === 'refresh'} onclick={refresh}>{busy === 'refresh' ? 'bezig…' : 'nu ophalen'}</button>
+  {#if data}<span class="sum">{@html tHtml('devices.online', { n: data.summary.online, totaal: data.summary.total })}
+    {#if data.summary.unknown}<span class="w">· {t('devices.zonder_naam', { n: data.summary.unknown })}</span>{/if}</span>{/if}
+  <input class="q" bind:value={q} placeholder={t('devices.zoeken')} />
+  <button class="mini" disabled={busy === 'refresh'} onclick={refresh}>{busy === 'refresh' ? t('alg.bezig') : t('devices.ophalen')}</button>
 </div>
 {#if data?.last?.errors?.length}{#each data.last.errors as e}<p class="e small">{e.source}: {e.error}</p>{/each}{/if}
 <table class="tbl">
-  <thead><tr><th></th><th>apparaat</th><th>IP</th><th>MAC · fabrikant</th><th>poorten</th><th></th></tr></thead>
+  <thead><tr><th></th><th>{t('devices.apparaat')}</th><th>IP</th><th>{t('devices.mac')}</th><th>{t('devices.poorten')}</th><th></th></tr></thead>
   <tbody>
     {#each rows as d (d.mac)}
       <tr class:new={!d.known}>
-        <td><i class="dot" class:on={d.online} title={d.online ? 'online' : `laatst gezien ${ago(d.last_seen)} geleden`}></i></td>
+        <td><i class="dot" class:on={d.online} title={d.online ? 'online' : t('devices.laatst', { x: ago(d.last_seen) })}></i></td>
         <td>
           {#if edit?.mac === d.mac}
-            <input class="nm" bind:value={edit.name} placeholder="naam" onkeydown={(e) => e.key === 'Enter' && save(d, { name: edit.name, known: true })} />
+            <input class="nm" bind:value={edit.name} placeholder={t('devices.naam')} onkeydown={(e) => e.key === 'Enter' && save(d, { name: edit.name, known: true })} />
           {:else}
-            <b>{d.name || d.hostname || '—'}</b>{#if !d.known}<span class="tag">nieuw</span>{/if}
+            <b>{d.name || d.hostname || '—'}</b>{#if !d.known}<span class="tag">{t('alg.nieuw')}</span>{/if}
             {#if d.name && d.hostname && d.hostname !== d.name}<small class="m"> {d.hostname}</small>{/if}
           {/if}
-          <small class="m block"><span class="mip">{d.ip || ''} ·{' '}</span>{d.intf || ''} · sinds {new Date(d.first_seen).toLocaleDateString('nl-BE')}</small>
+          <small class="m block"><span class="mip">{d.ip || ''} ·{' '}</span>{d.intf || ''} · {t('devices.sinds', { datum: new Date(d.first_seen).toLocaleDateString(dateLocale()) })}</small>
         </td>
         <td class="mono">{d.ip || '—'}</td>
-        <td><span class="mono">{d.mac}</span><small class="m block">{#if d.private}<span class="pv" title={PRIVATE}>privé-adres</span>{#if d.vendor} · {d.vendor}{/if}{:else}{d.vendor || 'onbekende fabrikant'}{/if}</small></td>
+        <td><span class="mono">{d.mac}</span><small class="m block">{#if d.private}<span class="pv" title={PRIVATE}>{t('devices.prive')}</span>{#if d.vendor} · {d.vendor}{/if}{:else}{d.vendor || t('devices.onbekend')}{/if}</small></td>
         <td>
           {#if d.ports?.length}<span class="ports">{#each d.ports as p}<span title={d.port_names[p]}>{p}</span>{/each}</span>
-          {:else if d.ports}<small class="m">geen open</small>{/if}
-          <label class="chk" title="Elke 6 uur scannen en melden als er een nieuwe poort openstaat"><input type="checkbox" checked={d.scan}
-                 onchange={(e) => save(d, { scan: e.currentTarget.checked })} /> volgen</label>
+          {:else if d.ports}<small class="m">{t('devices.geen_open')}</small>{/if}
+          <label class="chk" title={t('devices.volgen_t')}><input type="checkbox" checked={d.scan}
+                 onchange={(e) => save(d, { scan: e.currentTarget.checked })} /> {t('devices.volgen')}</label>
         </td>
         <td class="act">
           {#if edit?.mac === d.mac}
-            <button class="mini" onclick={() => save(d, { name: edit.name, known: true })}>bewaren</button>
+            <button class="mini" onclick={() => save(d, { name: edit.name, known: true })}>{t('alg.bewaren_k')}</button>
           {:else}
-            <button class="mini" onclick={() => (edit = { mac: d.mac, name: d.name || d.hostname || '' })}>naam</button>
-            {#if !d.known}<button class="mini" onclick={() => save(d, { known: true })}>ken ik</button>{/if}
-            <button class="mini" disabled={busy === d.mac || !d.ip} onclick={() => scan(d)}>{busy === d.mac ? 'scannen…' : 'scan'}</button>
-            <button class="mini" onclick={() => forget(d)} title="Uit de lijst halen">vergeten</button>
+            <button class="mini" onclick={() => (edit = { mac: d.mac, name: d.name || d.hostname || '' })}>{t('devices.naam')}</button>
+            {#if !d.known}<button class="mini" onclick={() => save(d, { known: true })}>{t('devices.ken_ik')}</button>{/if}
+            <button class="mini" disabled={busy === d.mac || !d.ip} onclick={() => scan(d)}>{busy === d.mac ? t('devices.scannen') : 'scan'}</button>
+            <button class="mini" onclick={() => forget(d)} title={t('devices.vergeten_t')}>{t('groep.vergeten')}</button>
           {/if}
         </td>
       </tr>
     {:else}
-      <tr><td colspan="6" class="m">{data ? 'Nog geen apparaten. Ze komen uit de ARP- en DHCP-tabel van een OPNsense-tegel (API-key met de rechten "Diagnostics: ARP Table" en "Services: DHCP: Leases").' : 'laden…'}</td></tr>
+      <tr><td colspan="6" class="m">{data ? t('devices.geen') : t('alg.laden')}</td></tr>
     {/each}
   </tbody>
 </table>

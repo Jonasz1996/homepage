@@ -25,6 +25,11 @@ mkdir -p /etc/nginx/snippets
 sed "s/__NPM_IP_RE__/$NPM_IP_RE/; s/__LAN_DICHT__/$LAN_DICHT/; s#__LAN_NETS__#$LAN_GEO#" "$D/nginx-map.conf" \
   > /etc/nginx/conf.d/homepage-map.conf
 cp "$D/nginx-headers.conf" /etc/nginx/snippets/homepage-headers.conf
-: > /etc/nginx/snippets/homepage-tls.conf
+# HTTPS (install.sh met --https, compose.override.yaml): een certificaat in /etc/homepage-tls, dan ook poort 443.
+if [ -s /etc/homepage-tls/homepage.crt ] && [ -s /etc/homepage-tls/homepage.key ]; then
+  sed 's#/etc/ssl/homepage/#/etc/homepage-tls/#g' "$D/nginx-tls.conf" > /etc/nginx/snippets/homepage-tls.conf
+else
+  : > /etc/nginx/snippets/homepage-tls.conf
+fi
 sed "s#set_real_ip_from __NPM_IP__;#$REALIP#; s#http://127.0.0.1:8000#http://$UPSTREAM#g" "$D/nginx.conf" > /etc/nginx/conf.d/homepage.conf
-[ -e /proc/net/if_inet6 ] || sed -i '/listen \[::\]/d' /etc/nginx/conf.d/homepage.conf
+[ -e /proc/net/if_inet6 ] || sed -i '/listen \[::\]/d' /etc/nginx/conf.d/homepage.conf /etc/nginx/snippets/homepage-tls.conf

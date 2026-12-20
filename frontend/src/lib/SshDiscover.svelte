@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
+  import { t } from './i18n.js'
 
   // Nodes, containers en VM's uit alle Proxmox-tegels: aanvinken en in één keer toevoegen.
   let { onclose, onimported } = $props()
@@ -38,7 +39,7 @@
         .filter((i) => i.host)
         .map(({ source, name, host, folder, kind }) => ({ source, name, host, folder, kind }))
       const r = await withReauth(() => api('/ssh/import', { method: 'POST', body: items }))
-      result = `✓ ${r.added} toegevoegd${r.updated ? `, ${r.updated} IP's bijgewerkt` : ''}`
+      result = `✓ ${t('discover.toegevoegd', { n: r.added })}${r.updated ? `, ${t('discover.bijgewerkt', { n: r.updated })}` : ''}`
       onimported?.()
       setTimeout(onclose, 900)
     } catch (e) { error = e.message } finally { busy = false }
@@ -48,29 +49,24 @@
 <Modal title="pvesh get /cluster/resources" {onclose} wide>
   {#if error}<p class="err">{error}</p>{/if}
   {#if !data}
-    <p class="hint">Proxmox bevragen… Alle tegels tegelijk; een Proxmox die niet antwoordt, geeft na 8 s een time-out.</p>
+    <p class="hint">{t('discover.bevragen')}</p>
   {:else}
     {#each data.errors as e}<p class="e">{e.service}: {e.error}</p>{/each}
     {#if data.errors.some((e) => e.kind !== 'node')}
-      <p class="hint small">Adres of token aanpassen: hangt de tegel aan een API, dan in API-beheer bij die API, anders via
-        ✎ bewerken → klik op de Proxmox-tegel. url = het IP van een node (bv. <code>https://192.168.40.50:8006</code>),
-        insecure <code>true</code>, geheimen <code>username</code> = token-id (<code>homepage@pve!dashboard</code>) en
-        <code>password</code> = het token-geheim. Bij een cluster volstaat één API of tegel.</p>
+      <p class="hint small">{@html t('discover.aanpassen')}</p>
     {/if}
     {#if data.skipped?.length}
-      <p class="hint small">Overgeslagen, zonder token en zonder API: {data.skipped.join(', ')}. Koppel ze onder
-        ✎ bewerken → Integratie en API aan je Proxmox-API als ze iets van Proxmox moeten tonen.</p>
+      <p class="hint small">{t('discover.overgeslagen', { namen: data.skipped.join(', ') })}</p>
     {/if}
     {#if !data.items.length}
-      <p class="hint">{#if data.asked && !data.answered}Geen enkele Proxmox antwoordde, zie hierboven.
-        {:else if data.asked}Proxmox gaf geen nodes of machines terug{data.errors.length ? ' voor deze tegels, zie hierboven' : ''}.
-        {:else}Nog geen Proxmox om te bevragen. Voeg een tegel van type <b>proxmox</b> toe met een API-token, of koppel er
-        een aan je Proxmox-API.{/if}</p>
+      <p class="hint">{#if data.asked && !data.answered}{t('discover.geen_antwoord')}
+        {:else if data.asked}{t('discover.niets', { x: data.errors.length ? t('discover.zie_boven') : '' })}
+        {:else}{@html t('discover.geen_proxmox')}{/if}</p>
     {/if}
     <div class="top">
-      <button class="mini" onclick={() => all(true)}>alles</button>
-      <button class="mini" onclick={() => all(false)}>niets</button>
-      <span class="hint">Nieuwe hosts gebruiken de standaard login. Al bekende hosts krijgen hun IP bijgewerkt.</span>
+      <button class="mini" onclick={() => all(true)}>{t('cve.alles')}</button>
+      <button class="mini" onclick={() => all(false)}>{t('discover.niets_k')}</button>
+      <span class="hint">{t('discover.standaard')}</span>
     </div>
     <div class="list">
       {#each folders as [folder, items] (folder)}
@@ -82,21 +78,19 @@
             <span class="k">{KIND[i.kind]}{i.vmid ? ` ${i.vmid}` : ''}</span>
             <b>{i.name}</b>
             <span class="ip">{i.host || '—'}</span>
-            <small>{i.known ? 'staat al in de lijst' : i.why || (i.status !== 'running' && i.status !== 'online' ? i.status : '')}</small>
+            <small>{i.known ? t('discover.al_in_lijst') : i.why || (i.status !== 'running' && i.status !== 'online' ? i.status : '')}</small>
           </label>
         {/each}
       {/each}
     </div>
     <div class="row foot">
       <button class="btn" disabled={busy || (!count && !data.items.some((i) => i.known))} onclick={run}>
-        {busy ? 'bezig…' : `${count} toevoegen`}
+        {busy ? t('alg.bezig') : t('cfimport.toevoegen', { n: count })}
       </button>
-      <button class="btn alt" onclick={onclose}>Annuleren</button>
+      <button class="btn alt" onclick={onclose}>{t('alg.annuleren')}</button>
       <span class="g">{result}</span>
     </div>
-    <p class="hint small">Geen IP bij een VM? Installeer de QEMU guest agent (<code>apt install qemu-guest-agent</code>) en
-      zet "QEMU Guest Agent" aan bij de VM. Het token heeft <code>VM.Audit</code> nodig, voor VM's ook
-      <code>VM.GuestAgent.Audit</code> (Proxmox 9) of <code>VM.Monitor</code> (Proxmox 8).</p>
+    <p class="hint small">{@html t('discover.agent')}</p>
   {/if}
 </Modal>
 

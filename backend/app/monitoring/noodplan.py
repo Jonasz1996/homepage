@@ -1019,8 +1019,9 @@ def render_with(value: dict, fmt: str, secrets: list[str]) -> tuple[str, int, li
     """Het document als HTML of Markdown, door de maskering. Vond die iets, dan nog eens met een opmerking bovenaan
     (en weer gemaskeerd): (tekst, aantal vervangen, soorten)."""
     def one(masked: list[str] | None = None) -> str:
-        bl = doc.blocks(value, masked)
-        return doc.to_html(bl, f"Noodplan {doc.day(value.get('at'))}") if fmt == "html" else doc.to_md(bl)
+        from ..i18n import tr
+        bl = doc.vertaal(doc.blocks(value, masked))
+        return doc.to_html(bl, tr(f"Noodplan {doc.day(value.get('at'))}")) if fmt == "html" else doc.to_md(bl)
     found: Counter = Counter()
     text = mask(one(), secrets, found)
     if not found:

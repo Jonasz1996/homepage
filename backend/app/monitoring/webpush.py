@@ -228,7 +228,10 @@ def accepts(min_level: str, level: str, source: str, recovers: str | None = None
 def payload_for(n) -> dict:
     # Zelfde storing, zelfde tag: op de gsm vervangt "weer bereikbaar" dan "down". Losse meldingen elk apart.
     tag = f"k{topic_for(n.push_key)}" if n.push_key else f"n{n.id}"
-    return {"title": (n.title or "")[:200], "body": (n.body or "")[:1000], "level": n.level, "tag": tag,
+    # In de standaardtaal van de installatie (de tekst in de database is Nederlands, app/i18n.py).
+    from ..i18n import tr_melding
+    return {"title": tr_melding(n.title or "", n.source)[:200], "body": tr_melding(n.body or "", n.source)[:1000],
+            "level": n.level, "tag": tag,
             "url": f"/?open=melding&n={n.id}"}
 
 

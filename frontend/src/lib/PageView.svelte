@@ -282,16 +282,16 @@
       <button class="mini" onclick={() => (v.form = { kind: 'page', page })}>✎ pagina</button>
     {/if}
     <button class="mini" onclick={() => dash.open('import')}>import</button>
-    <button class="mini" onclick={() => exportYaml()} title="Alle pagina's als YAML">export</button>
-    {#if page}<button class="mini" onclick={() => exportYaml(page)} title="Alleen deze pagina als YAML">export pagina</button>{/if}
-    <button class="mini" onclick={() => exportYaml(null, true)} title="Alle pagina's als services.yaml van homepage.dev (zonder integraties)">export homepage.dev</button>
-    <button class="mini" onclick={() => exportYaml(null, false, 'dashy')} title="Alle pagina's als conf.yml van Dashy (zonder geheimen)">export Dashy</button>
-    <button class="mini" onclick={() => dash.open('revisions')}>versies</button>
-    <span class="tip">Sleep tegels, groepen (aan ⠿) en tabbladen om ze te verplaatsen.</span>
+    <button class="mini" onclick={() => exportYaml()} title={t('pv.exp_t')}>export</button>
+    {#if page}<button class="mini" onclick={() => exportYaml(page)} title={t('pv.exp_pagina_t')}>{t('pv.exp_pagina')}</button>{/if}
+    <button class="mini" onclick={() => exportYaml(null, true)} title={t('pv.exp_hp_t')}>export homepage.dev</button>
+    <button class="mini" onclick={() => exportYaml(null, false, 'dashy')} title={t('pv.exp_dashy_t')}>export Dashy</button>
+    <button class="mini" onclick={() => dash.open('revisions')}>{t('pv.versies')}</button>
+    <span class="tip">{t('pv.sleep')}</span>
   </div>
 {/if}
 {#if part === 'groups'}
-{#if v.error}<p class="err banner">{v.error} <button class="mini x" onclick={() => (v.error = '')} aria-label="Melding sluiten">✕</button></p>{/if}
+{#if v.error}<p class="err banner">{v.error} <button class="mini x" onclick={() => (v.error = '')} aria-label={t('pv.melding_sluiten')}>✕</button></p>{/if}
 {#if dash.layoutError}<p class="err banner">{dash.layoutError}</p>{/if}
 
 <div class="view" class:list={dash.compact && !dash.editing}>
@@ -304,7 +304,7 @@
         </div>
       </Card>
     {:else}
-      <p class="hint">Geen problemen: elke tegel met een check is bereikbaar.</p>
+      <p class="hint">{t('pv.geen_problemen')}</p>
     {/each}
   </div>
 {:else if page}
@@ -332,9 +332,9 @@
           {#snippet right()}
             {#if dash.editing}
               <span class="handle" draggable="true" ondragstart={(e) => startDrag(e, 'group', g.id)} title="Sleep groep" role="button" tabindex="-1">⠿</span>
-              <button class="mini" onclick={() => dash.open('service', { service: null, groupId: g.id })} aria-label="Service toevoegen aan {g.name}">+</button>
-              <button class="mini" onclick={() => (v.form = { kind: 'group', group: g })} aria-label="Groep {g.name} bewerken">✎</button>
-              <button class="mini" onclick={() => groupMaintenance(g)} title="Onderhoud voor de hele groep" aria-label="Onderhoud voor groep {g.name}">⏸</button>
+              <button class="mini" onclick={() => dash.open('service', { service: null, groupId: g.id })} aria-label={t('pv.toevoegen', { naam: g.name })}>+</button>
+              <button class="mini" onclick={() => (v.form = { kind: 'group', group: g })} aria-label={t('pv.groep_bewerken', { naam: g.name })}>✎</button>
+              <button class="mini" onclick={() => groupMaintenance(g)} title={t('pv.onderhoud_t')} aria-label={t('pv.onderhoud_lbl', { naam: g.name })}>⏸</button>
             {/if}
             {#if folded(g) && (c.err || c.warn || c.buiten)}
               <button class="chipb" onclick={() => toggleGroup(g)} title="{label(c)}: openklappen">{@render chip(c)}</button>
@@ -369,7 +369,7 @@
         </Card>
       </div>
     {:else}
-      <p class="hint">Deze pagina heeft nog geen groepen. Zet <b>Beheer → Dashboard bewerken</b> aan om er een toe te voegen.</p>
+      <p class="hint">{@html t('pv.geen_groepen')}</p>
     {/each}
   </div>
 {/if}

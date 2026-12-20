@@ -7,6 +7,7 @@
   import { onMount } from 'svelte'
   import { outsideMessage, requestReauth, signalOutside } from './api.js'
   import { ask } from './dialog.svelte.js'
+  import { t, lang, tHtml } from './i18n.js'
 
   // Eén SSH-sessie: xterm.js in de browser, de shell zelf loopt via de WebSocket van de API.
   // Zoals PuTTY: selecteren = kopiëren, rechtsklik = plakken, middenklik = de laatste selectie plakken.
@@ -39,7 +40,7 @@
     hostkey = null
     setState('verbinden')
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const sock = ws = new WebSocket(`${proto}//${location.host}/api/ssh/ws/${host.id}?cols=${term.cols}&rows=${term.rows}`)
+    const sock = ws = new WebSocket(`${proto}//${location.host}/api/ssh/ws/${host.id}?cols=${term.cols}&rows=${term.rows}&taal=${lang()}`)
     ws.binaryType = 'arraybuffer'
     ws.onmessage = async (e) => {
       if (sock !== ws) return
@@ -50,7 +51,7 @@
       else if (m.t === 'ready') { setState('verbonden'); if (active) term.focus() }
       else if (m.t === 'error' && m.m === 'reauth_required') {
         // Na 15 minuten vraagt opnieuw verbinden weer de 2FA-code.
-        try { await requestReauth(); connect() } catch { term.write(red('Bevestiging geannuleerd')); setState('fout') }
+        try { await requestReauth(); connect() } catch { term.write(red(t('ts.bevestiging'))); setState('fout') }
       }
       else if (m.t === 'error' && m.m.startsWith('buiten:')) { term.write(red(outsideMessage(m.m))); setState('fout'); signalOutside(m.m) }
       else if (m.t === 'error') { hostkey = null; term.write(red(m.m)); setState('fout') }
@@ -59,14 +60,14 @@
     ws.onclose = () => {
       if (sock !== ws) return
       hostkey = null
-      if (phase === 'verbonden' || phase === 'verbinden') { term.write('\r\n' + dim('Verbinding gesloten')); setState('gesloten') }
+      if (phase === 'verbonden' || phase === 'verbinden') { term.write('\r\n' + dim(t('ts.gesloten'))); setState('gesloten') }
     }
   }
 
   function answer(ok) {
-    if (ws?.readyState !== 1) { term.write(red('Verbinding al gesloten: verbind opnieuw')); hostkey = null; return }
+    if (ws?.readyState !== 1) { term.write(red(t('ts.al_gesloten'))); hostkey = null; return }
     ws.send(JSON.stringify({ t: ok ? 'accept' : 'reject' }))
-    term.write(dim(ok ? `Hostsleutel ${hostkey.fp} aanvaard en bewaard.` : 'Hostsleutel geweigerd.'))
+    term.write(dim(ok ? t('ts.hk_ok', { fp: hostkey.fp }) : t('ts.hk_nee')))
     hostkey = null
   }
 
@@ -100,7 +101,7 @@
     if (!text) return
     const lines = text.replace(/\r?\n$/, '').split(/\r?\n/).length
     // Meerdere regels plakken voert ze allemaal uit: eerst vragen (zoals Windows Terminal).
-    if (lines > 1 && !(await ask(`${lines} regels plakken in ${host.name}? Elke regel wordt uitgevoerd.`, { ok: 'Plakken' }))) return
+    if (lines > 1 && !(await ask(t('ts.plakken_vraag', { n: lines, naam: host.name }), { ok: t('ts.plakken') }))) return
     term.paste(text)
     term.focus()
   }
@@ -108,8 +109,8 @@
   export async function paste() {
     const text = await readClipboard()
     if (text !== null) return pasteText(text)
-    if (lastSel) { await pasteText(lastSel); say('laatste selectie geplakt'); return }
-    say('klembord plakken: Ctrl+V (over http mag rechtsklik het klembord niet lezen)')
+    if (lastSel) { await pasteText(lastSel); say(t('ts.sel_geplakt')); return }
+    say(t('ts.klembord'))
   }
 
   export async function copy() {
@@ -223,14 +224,12 @@
   {#if toast}<div class="toast">{toast}</div>{/if}
   {#if hostkey}
     <div class="hk card">
-      <p>Eerste verbinding met <b>{host.name}</b> ({host.host}). Klopt deze hostsleutel?</p>
+      <p>{@html tHtml('ts.eerste', { naam: host.name, host: host.host })}</p>
       <code class="fp">{hostkey.alg} {hostkey.fp}</code>
-      <p class="hint">Dit is de vingerafdruk van de server zelf, geen login-sleutel. Na Aanvaarden meldt het dashboard
-        aan met de gebruiker en het wachtwoord of de sleutel van deze host (✎), anders met ⚙ standaard.
-        Controleer op de server met <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>.</p>
+      <p class="hint">{@html t('ts.uitleg')}</p>
       <div class="row">
-        <button class="btn" onclick={() => answer(true)}>Aanvaarden</button>
-        <button class="btn alt" onclick={() => answer(false)}>Weigeren</button>
+        <button class="btn" onclick={() => answer(true)}>{t('ts.aanvaarden')}</button>
+        <button class="btn alt" onclick={() => answer(false)}>{t('ts.weigeren')}</button>
       </div>
     </div>
   {/if}

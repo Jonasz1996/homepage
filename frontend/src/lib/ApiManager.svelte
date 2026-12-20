@@ -5,6 +5,7 @@
   import ApiCallEditor from './ApiCallEditor.svelte'
   import { ask } from './dialog.svelte.js'
   import Window from './Window.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // API-beheer: alle API's per categorie, met hun adres, aanmelding, sleutels en eigen calls, en welke tegels ze
   // gebruiken. Sjablonen voor bekende apps, en het in één keer instellen van veel tegels.
@@ -61,7 +62,7 @@
     try {
       await api(`/opruimen/verborgen/${encodeURIComponent(h.key)}`, { method: 'DELETE' })
       cfHidden = cfHidden.filter((x) => x.key !== h.key)
-      ordenMsg = `${h.name} komt terug bij de volgende sync (of nu met ⟳ ordenen).`
+      ordenMsg = t('am.komt_terug', { naam: h.name })
     } catch (e) { error = e.message }
   }
   let ordenMsg = $state('')
@@ -70,33 +71,33 @@
     try {
       const r = await api('/clusterforge/ordenen', { method: 'POST' })
       ordenMsg = r.updated || r.removed || r.added
-        ? `Geordend: ${r.updated} bijgewerkt, ${r.removed} dubbels weg${r.added ? `, ${r.added} nieuw` : ''}${r.merged ? `, ${r.merged} dubbele groepen samengevoegd` : ''}.`
-        : 'Alles stond al goed.'
+        ? `${t('am.geordend', { u: r.updated, r: r.removed })}${r.added ? `, ${t('am.nieuw', { n: r.added })}` : ''}${r.merged ? `, ${t('am.samengevoegd', { n: r.merged })}` : ''}.`
+        : t('am.al_goed')
       if (r.errors?.length) error = r.errors.join('; ')
       await load(); onchanged?.()
     } catch (e) { error = e.message } finally { busy = false }
   }
   const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(0)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`
-  const when = (s) => new Date(s).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = (s) => new Date(s).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   let sel = $derived(data?.apis.find((a) => a.id === selId) || null)
 
   // Vervaldatum van de tokens (de worker vraagt ze twee keer per dag na): binnen 30 dagen telt als bijna.
-  const daysLeft = (t) => (t.expires ? (new Date(t.expires) - Date.now()) / 86400000 : null)
+  const daysLeft = (tt) => (tt.expires ? (new Date(tt.expires) - Date.now()) / 86400000 : null)
   const soonest = (a) => (a.tokens || []).map(daysLeft).filter((d) => d !== null && d <= 30).sort((x, y) => x - y)[0] ?? null
-  const tokenText = (t) => {
-    if (t.error) return `vervaldatum niet te lezen: ${t.error}`
-    if (t.never) return 'verloopt nooit'
-    const d = daysLeft(t)
-    if (d === null) return 'vervaldatum onbekend'
-    const day = new Date(t.expires).toLocaleDateString('nl-BE')
-    return d <= 0 ? `verlopen op ${day}` : `verloopt op ${day} (over ${Math.max(1, Math.round(d))} dagen)`
+  const tokenText = (tt) => {
+    if (tt.error) return t('am.vd_onleesbaar', { x: tt.error })
+    if (tt.never) return t('sl.nooit')
+    const d = daysLeft(tt)
+    if (d === null) return t('am.vd_onbekend')
+    const day = new Date(tt.expires).toLocaleDateString(dateLocale())
+    return d <= 0 ? t('am.verlopen_op', { d: day }) : t('am.verloopt_op', { d: day, n: Math.max(1, Math.round(d)) })
   }
   let kinds = $derived(Object.fromEntries((data?.kinds || []).map((k) => [k.name, k])))
-  let templates = $derived(Object.fromEntries((data?.templates || []).map((t) => [t.key, t])))
+  let templates = $derived(Object.fromEntries((data?.templates || []).map((tt) => [tt.key, tt])))
   let filtered = $derived.by(() => {
     const s = q.trim().toLowerCase()
-    return (data?.apis || []).filter((a) => !s || `${a.name} ${a.url} ${a.kind_label} ${a.category} ${a.tiles.map((t) => t.name).join(' ')}`.toLowerCase().includes(s))
+    return (data?.apis || []).filter((a) => !s || `${a.name} ${a.url} ${a.kind_label} ${a.category} ${a.tiles.map((tt) => tt.name).join(' ')}`.toLowerCase().includes(s))
   })
   let byCat = $derived.by(() => {
     const m = new Map()
@@ -105,7 +106,7 @@
     return [...m].filter(([, list]) => list.length)
   })
   let sugCount = $derived((sug?.matches.length || 0) + (sug?.adopt.length || 0))
-  let withApi = $derived((data?.tiles || []).filter((t) => t.api_id).length)
+  let withApi = $derived((data?.tiles || []).filter((tt) => tt.api_id).length)
 
   // --- een API openen en bewerken ---------------------------------------------------
   const authOf = (a) => ({ type: 'none', name: '', prefix: '', ...(a?.config?.auth || {}) })
@@ -129,7 +130,7 @@
   function body(f) {
     let extra = {}
     if (f.extra.trim()) {
-      try { extra = JSON.parse(f.extra) } catch { throw new Error('Extra instellingen zijn geen geldige JSON') }
+      try { extra = JSON.parse(f.extra) } catch { throw new Error(t('am.json_fout')) }
     }
     const config = { ...extra }
     if (f.insecure) config.insecure = true
@@ -173,7 +174,7 @@
   async function delApi() {
     const { id, name, tiles } = sel
     const n = tiles.length
-    if (!(await ask(`API '${name}' verwijderen?${n ? ` ${n} tegel(s) worden weer gewone snelkoppelingen.` : ''}`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(`${t('am.verwijderen', { naam: name })}${n ? ` ${t('am.snelkoppelingen', { n })}` : ''}`, { ok: t('alg.verwijderen'), danger: true }))) return
     try {
       await api(`/apis/${id}`, { method: 'DELETE' })
       selId = null
@@ -189,13 +190,13 @@
         // Ronde 6 nr. 3: zoals "token testen" in het beheer: welke clusters het token ziet, en of /nodes werkt.
         const r = await api('/clusterforge/beheer/test', { method: 'POST', body: { api_id: sel.id } })
         testResult = !r.ok ? { ok: false, text: r.error }
-          : { ok: true, text: `het token ziet ${r.clusters.length} ${r.clusters.length === 1 ? 'cluster' : 'clusters'}${r.clusters.length ? ` (${r.clusters.join(', ')})` : ''}` +
+          : { ok: true, text: `${t('am.token_ziet', { n: r.clusters.length })}${r.clusters.length ? ` (${r.clusters.join(', ')})` : ''}` +
               (r.nodes != null ? `, ${r.nodes} nodes` : `; ${r.nodes_error}`) }
         return
       }
       // Van buitenaf vraagt elk verzoek dat de server iets laat ophalen een verse 2FA (thuis niet).
       const r = await withReauth(() => api(`/apis/${sel.id}/try`, { method: 'POST', body: { call: { name: 'test', path: '' } } }))
-      testResult = r.ok ? { ok: true, text: `bereikbaar in ${r.ms} ms` } : { ok: false, text: r.error }
+      testResult = r.ok ? { ok: true, text: t('am.bereikbaar_in', { n: r.ms }) } : { ok: false, text: r.error }
     } catch (e) { testResult = { ok: false, text: e.message } }
   }
   async function moveCall(i, d) {
@@ -209,7 +210,7 @@
   // --- tegels koppelen ---------------------------------------------------------------
   let linkList = $derived.by(() => {
     const s = linkQ.trim().toLowerCase()
-    return (data?.tiles || []).filter((t) => t.api_id !== selId && (!s || `${t.name} ${t.url || ''}`.toLowerCase().includes(s)))
+    return (data?.tiles || []).filter((tt) => tt.api_id !== selId && (!s || `${tt.name} ${tt.url || ''}`.toLowerCase().includes(s)))
   })
   function toggleLink(id) {
     const s = new Set(linkSel)
@@ -236,17 +237,17 @@
     tq = ''
     error = ''
   }
-  function pickTemplate(t) {
-    nw = { template: t.key, name: t.key === 'rest' ? '' : t.label, url: t.url || '', category: t.category, secrets: {}, t,
+  function pickTemplate(tt) {
+    nw = { template: tt.key, name: tt.key === 'rest' ? '' : tt.label, url: tt.url || '', category: tt.category, secrets: {}, t: tt,
            tile: '' }
   }
   let tplByCat = $derived.by(() => {
     const s = tq.trim().toLowerCase()
     const m = new Map()
-    for (const t of data?.templates || []) {
-      if (s && !`${t.label} ${t.key} ${t.category}`.toLowerCase().includes(s)) continue
-      if (!m.has(t.category)) m.set(t.category, [])
-      m.get(t.category).push(t)
+    for (const tt of data?.templates || []) {
+      if (s && !`${tt.label} ${tt.key} ${tt.category}`.toLowerCase().includes(s)) continue
+      if (!m.has(tt.category)) m.set(tt.category, [])
+      m.get(tt.category).push(tt)
     }
     return [...m]
   })
@@ -285,7 +286,7 @@
       const items = ready.map((m) => ({ service_id: m.service_id, template: m.template, url: bulk[m.service_id].url || null,
                                          secrets: Object.fromEntries(Object.entries(bulk[m.service_id].secrets).filter(([, v]) => v)) }))
       const r = await withReauth(() => api('/apis/bulk', { method: 'POST', body: { items } }))
-      msg = `${r.created} API's aangemaakt en gekoppeld.`
+      msg = t('am.aangemaakt', { n: r.created })
       await Promise.all([load(), loadSuggest()])
       bulk = Object.fromEntries((sug?.matches || []).map((m) => [m.service_id, { on: true, secrets: {}, url: m.url }]))
       onchanged?.()
@@ -296,7 +297,7 @@
     error = ''
     try {
       const r = await api('/apis/adopt', { method: 'POST', body: { service_ids: [...adoptSel] } })
-      msg = `${r.moved} tegels verhuisd naar ${r.apis} API('s).`
+      msg = t('am.verhuisd', { n: r.moved, a: r.apis })
       await Promise.all([load(), loadSuggest()])
       adoptSel = new Set()
       onchanged?.()
@@ -306,30 +307,30 @@
   const host = (u) => { try { return new URL(u).host } catch { return u } }
 </script>
 
-<Window title="api --beheer" label="API-beheer" {onclose}>
+<Window title="api --beheer" label={t('win.apis')} {onclose}>
   <div class="cols">
     <aside class="side">
       <div class="sact">
         <button class="mini ok" onclick={startNew}>+ API</button>
-        <button class="mini" class:hot={sugCount} onclick={openSuggest} title="Tegels herkennen en in één keer een API geven">⚡ tegels herkennen{#if sugCount}<b class="n">{sugCount}</b>{/if}</button>
-        <button class="mini" onclick={openHerstel} title="Na een fabrieksreset: je API's met hun sleutels terug uit een back-up">↺ uit back-up</button>
+        <button class="mini" class:hot={sugCount} onclick={openSuggest} title={t('am.herkennen_t')}>⚡ {t('am.herkennen')}{#if sugCount}<b class="n">{sugCount}</b>{/if}</button>
+        <button class="mini" onclick={openHerstel} title={t('am.backup_t')}>↺ {t('am.uit_backup')}</button>
         {#if hasCf}<button class="mini" onclick={ordenen} disabled={busy}
-          title="De tegels uit ClusterForge nu opnieuw ordenen: namen, dubbels, groepen, checks en Proxmox per node. Je eigen tegels blijven.">⟳ ClusterForge-tegels ordenen</button>{/if}
+          title={t('am.ordenen_t')}>⟳ {t('am.ordenen')}</button>{/if}
       </div>
       {#if ordenMsg}<p class="okm">{ordenMsg}</p>{/if}
       {#if hasCf && cfHidden.length}
         <details class="cfh">
-          <summary>verborgen ClusterForge-tegels ({cfHidden.length})</summary>
+          <summary>{t('am.verborgen', { n: cfHidden.length })}</summary>
           {#each cfHidden as h (h.key)}
-            <div class="cfhr"><span title={h.key}>{h.name}</span> <button class="mini" onclick={() => unhide(h)}>terugzetten</button></div>
+            <div class="cfhr"><span title={h.key}>{h.name}</span> <button class="mini" onclick={() => unhide(h)}>{t('att.terugzetten')}</button></div>
           {/each}
         </details>
       {/if}
-      <input class="srch" bind:value={q} placeholder="zoek API of tegel" aria-label="Zoek API" />
+      <input class="srch" bind:value={q} placeholder={t('am.zoek_ph')} aria-label={t('am.zoek')} />
       {#if data}
-        <p class="stat">Startpagina: {data.tiles.length} tegels in {data.groups} groep{data.groups === 1 ? '' : 'en'} ·
-          <button class="lnk" onclick={onclose}>naar de startpagina</button></p>
-        <p class="stat">{data.apis.length} API's · {withApi} tegels gebruiken er een</p>
+        <p class="stat">{t('am.startpagina', { n: data.tiles.length, g: data.groups })} ·
+          <button class="lnk" onclick={onclose}>{t('am.naar_start')}</button></p>
+        <p class="stat">{t('am.stat', { n: data.apis.length, w: withApi })}</p>
         {#if byCat.length}<p class="lbl cats">API's per categorie</p>{/if}
         {#each byCat as [cat, list] (cat)}
           <button class="cat" onclick={() => { const s = new Set(closedCats); s.has(cat) ? s.delete(cat) : s.add(cat); closedCats = s }}>
@@ -338,14 +339,14 @@
             {#each list as a (a.id)}
               <button class="item" class:on={a.id === selId} onclick={() => open(a)}>
                 <span class="in">{a.name}</span>
-                <small>{a.kind_label} · {a.tiles.length} tegel{a.tiles.length === 1 ? '' : 's'}{a.calls.length ? ` · ${a.calls.length} calls` : ''}</small>
+                <small>{a.kind_label} · {t('am.tegels', { n: a.tiles.length })}{a.calls.length ? ` · ${a.calls.length} calls` : ''}</small>
                 {#if soonest(a) !== null}{@const d = soonest(a)}<small class="exp" class:bad={d <= 7}>
-                  ⏳ token {d <= 0 ? 'verlopen' : `verloopt over ${Math.max(1, Math.round(d))} dagen`}</small>{/if}
+                  ⏳ token {d <= 0 ? t('sl.verlopen') : t('am.verloopt_over', { n: Math.max(1, Math.round(d)) })}</small>{/if}
               </button>
             {/each}
           {/if}
         {:else}
-          <p class="hint">{q ? 'Niets gevonden.' : 'Nog geen API\'s. Begin met ⚡ tegels herkennen of + API.'}</p>
+          <p class="hint">{q ? t('am.niets') : t('am.geen')}</p>
         {/each}
       {/if}
     </aside>
@@ -355,104 +356,100 @@
 
       {#if view === 'list' || !data}
         <div class="intro">
-          <h3>API's beheren</h3>
-          <p>Een API stel je hier één keer in: adres, aanmelding en sleutel (versleuteld bewaard). Daarna kies je bij een tegel
-            welke API ze gebruikt (✎ bewerken → API), of koppel je hier veel tegels tegelijk.</p>
+          <h3>{t('am.beheren')}</h3>
+          <p>{t('am.intro')}</p>
           <ul>
-            <li><b>⚡ tegels herkennen</b>: tegels zoals Radarr, Jellyfin of Immich krijgen in één keer een API uit een sjabloon; je vult alleen de sleutel in.
-              Tegels die hun sleutels nog zelf hebben (Proxmox, AdGuard, ...) verhuis je hier in één klik.</li>
-            <li><b>+ API</b>: kies een sjabloon of begin leeg met een eigen API.</li>
-            <li><b>↺ uit back-up</b>: na een fabrieksreset al je API's met hun sleutels in één keer terug.</li>
-            <li><b>calls</b>: per API eigen endpoints toevoegen. Druk op ▶ probeer en klik in het antwoord op wat je op de tegel wil zien.</li>
+            <li>{@html t('am.li1')}</li>
+            <li>{@html t('am.li2')}</li>
+            <li>{@html t('am.li3')}</li>
+            <li>{@html t('am.li4')}</li>
           </ul>
         </div>
 
       {:else if view === 'herstel'}
-        <h3>API's uit een back-up</h3>
-        <p class="hint">Na een fabrieksreset: je API's komen terug met hun sleutels en calls, zonder opnieuw te plakken.
-          API's die er al zijn (zelfde soort en adres) blijven zoals ze zijn.</p>
+        <h3>{t('am.bk_titel')}</h3>
+        <p class="hint">{t('am.bk_uitleg')}</p>
         {#if herstelRes}
-          <p class="okm">{herstelRes.added.length ? `${herstelRes.added.length} API${herstelRes.added.length === 1 ? '' : "'s"} terug: ${herstelRes.added.join(', ')}.` : 'Niets nieuws: alles stond er al.'}</p>
-          {#if herstelRes.no_keys.length}<p class="e">Zonder sleutels (back-up van een andere installatie): {herstelRes.no_keys.join(', ')}. Plak die opnieuw.</p>{/if}
+          <p class="okm">{herstelRes.added.length ? t('am.terug', { n: herstelRes.added.length, x: herstelRes.added.join(', ') }) : t('am.niets_nieuws')}</p>
+          {#if herstelRes.no_keys.length}<p class="e">{t('am.zonder_sleutels', { x: herstelRes.no_keys.join(', ') })}</p>{/if}
         {/if}
-        {#if herstel && !herstel.pg_restore}<p class="e">pg_restore staat niet op deze container.</p>{/if}
+        {#if herstel && !herstel.pg_restore}<p class="e">{t('am.geen_pgrestore')}</p>{/if}
         {#if herstel?.dumps.length}
-          <p class="lbl">Back-ups op de container</p>
+          <p class="lbl">{t('am.bk_container')}</p>
           {#each herstel.dumps as d (d.name)}
             <div class="row hr"><span class="in">{when(d.at)} <small>{d.name} · {kb(d.size)}</small></span>
-              <button class="mini ok" disabled={busy} onclick={() => herstelDo(d.name)}>terugzetten</button></div>
+              <button class="mini ok" disabled={busy} onclick={() => herstelDo(d.name)}>{t('att.terugzetten')}</button></div>
           {/each}
         {:else if herstel}
-          <p class="hint">Geen back-ups op de container gevonden.</p>
+          <p class="hint">{t('am.geen_bk')}</p>
         {/if}
-        <p class="lbl">Of een back-up die je downloadde (homepage-….dump)</p>
+        <p class="lbl">{t('am.bk_download')}</p>
         <input type="file" accept=".dump" disabled={busy} onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) herstelDo(f); e.currentTarget.value = '' }} />
-        {#if busy}<p class="hint">Bezig…</p>{/if}
+        {#if busy}<p class="hint">{t('alg.bezig')}</p>{/if}
 
       {:else if view === 'new'}
-        <h3>Nieuwe API</h3>
+        <h3>{t('am.nieuw_titel')}</h3>
         {#if !nw}
-          <input class="srch" bind:value={tq} placeholder="zoek een app, bv. sonarr" aria-label="Zoek sjabloon" />
+          <input class="srch" bind:value={tq} placeholder={t('am.tpl_ph')} aria-label={t('am.tpl_zoek')} />
           {#each tplByCat as [cat, list] (cat)}
             <p class="lbl">{cat}</p>
             <div class="tpls">
-              {#each list as t (t.key)}
-                <button class="tpl" onclick={() => pickTemplate(t)}><b>{t.label}</b>
-                  <small>{t.kind !== 'rest' ? 'ingebouwd' : t.calls ? `${t.calls} calls klaar` : 'zelf calls toevoegen'}</small></button>
+              {#each list as tt (tt.key)}
+                <button class="tpl" onclick={() => pickTemplate(tt)}><b>{tt.label}</b>
+                  <small>{tt.kind !== 'rest' ? t('am.ingebouwd') : tt.calls ? t('am.calls_klaar', { n: tt.calls }) : t('am.zelf_calls')}</small></button>
               {/each}
             </div>
           {/each}
         {:else}
           <div class="frm">
-            <p class="hint"><b>{nw.t.label}</b>{nw.t.hint ? ` · ${nw.t.hint}` : ''} <button class="mini" onclick={() => (nw = null)}>ander sjabloon</button></p>
-            <label class="lbl" for="an-name">Naam</label>
-            <input id="an-name" bind:value={nw.name} placeholder="bv. Radarr" maxlength="80" />
-            <label class="lbl" for="an-url">Adres van de API</label>
+            <p class="hint"><b>{nw.t.label}</b>{nw.t.hint ? ` · ${nw.t.hint}` : ''} <button class="mini" onclick={() => (nw = null)}>{t('am.ander_tpl')}</button></p>
+            <label class="lbl" for="an-name">{t('rb.naam')}</label>
+            <input id="an-name" bind:value={nw.name} placeholder={t('am.naam_ph')} maxlength="80" />
+            <label class="lbl" for="an-url">{t('am.adres')}</label>
             <input id="an-url" bind:value={nw.url} placeholder="https://radarr.example.com" />
-            <label class="lbl" for="an-cat">Categorie</label>
+            <label class="lbl" for="an-cat">{t('am.categorie')}</label>
             <input id="an-cat" bind:value={nw.category} list="api-cats" maxlength="40" />
             {#each nw.t.secrets as k}
               <label class="lbl" for="an-s-{k}">{k}{nw.t.secret && nw.t.secrets.length === 1 ? ` · ${nw.t.secret}` : nw.t.secret_help[k] ? ` · ${nw.t.secret_help[k]}` : ''}</label>
               <input id="an-s-{k}" type={k.endsWith('username') ? 'text' : 'password'} bind:value={nw.secrets[k]} autocomplete="new-password" />
             {/each}
-            <label class="lbl" for="an-tile">Meteen koppelen aan tegel (optioneel)</label>
+            <label class="lbl" for="an-tile">{t('am.meteen')}</label>
             <select id="an-tile" bind:value={nw.tile}>
-              <option value="">geen</option>
-              {#each data.tiles.filter((t) => !t.api_id) as t (t.id)}<option value={String(t.id)}>{t.name}</option>{/each}
+              <option value="">{t('alg.geen')}</option>
+              {#each data.tiles.filter((tt) => !tt.api_id) as tt (tt.id)}<option value={String(tt.id)}>{tt.name}</option>{/each}
             </select>
             <div class="row act">
-              <button class="btn" onclick={create} disabled={busy || !nw.url.trim()}>Aanmaken</button>
-              <button class="btn alt" onclick={() => (view = 'list')}>Annuleren</button>
+              <button class="btn" onclick={create} disabled={busy || !nw.url.trim()}>{t('bk.aanmaken')}</button>
+              <button class="btn alt" onclick={() => (view = 'list')}>{t('ace.annuleren')}</button>
             </div>
           </div>
         {/if}
 
       {:else if view === 'suggest'}
-        <h3>Tegels herkennen</h3>
+        <h3>{t('am.herkennen_titel')}</h3>
         {#if msg}<p class="okm">{msg}</p>{/if}
         {#if !sug?.matches.length && !sug?.adopt.length}
-          <p class="hint">Geen tegels meer om te herkennen: alles met een bekende app heeft een API, of je stelt de rest zelf in met + API.</p>
+          <p class="hint">{t('am.niets_herkennen')}</p>
         {/if}
         {#if sug?.matches.length}
-          <p class="hint">Deze tegels lijken op een bekende app. Vul de sleutel in en ze krijgen elk hun eigen API, met calls die meteen werken.
-            Zonder sleutel wordt de API toch aangemaakt; die vul je later in.</p>
+          <p class="hint">{t('am.lijken')}</p>
           <div class="tw">
             <table class="bulk">
-              <thead><tr><th></th><th>tegel</th><th>app</th><th>adres van de API</th><th>sleutel</th></tr></thead>
+              <thead><tr><th></th><th>{t('am.tegel')}</th><th>app</th><th>{t('am.adres').toLowerCase()}</th><th>{t('sl.sleutel')}</th></tr></thead>
               <tbody>
                 {#each sug.matches as m (m.service_id)}
                   {@const b = bulk[m.service_id]}
                   {#if b}
                     <tr class:off={!b.on}>
-                      <td><input type="checkbox" bind:checked={b.on} aria-label="{m.name} meenemen" /></td>
+                      <td><input type="checkbox" bind:checked={b.on} aria-label={t('am.meenemen', { naam: m.name })} /></td>
                       <td>{m.name}</td>
                       <td><small>{m.label}</small></td>
-                      <td><input class="u" bind:value={b.url} aria-label="Adres voor {m.name}" /></td>
+                      <td><input class="u" bind:value={b.url} aria-label={t('am.adres_voor', { naam: m.name })} /></td>
                       <td class="sec">
                         {#each tplSecrets(m.template) as k}
-                          <input type={k.endsWith('username') ? 'text' : 'password'} bind:value={b.secrets[k]} placeholder={k === 'token' ? (templates[m.template]?.secret || 'sleutel') : k}
-                                 autocomplete="new-password" aria-label="{k} voor {m.name}" />
-                        {:else}<small>geen nodig</small>{/each}
+                          <input type={k.endsWith('username') ? 'text' : 'password'} bind:value={b.secrets[k]} placeholder={k === 'token' ? (templates[m.template]?.secret || t('sl.sleutel')) : k}
+                                 autocomplete="new-password" aria-label={t('am.k_voor', { k, naam: m.name })} />
+                        {:else}<small>{t('sl.geen_nodig')}</small>{/each}
                       </td>
                     </tr>
                   {/if}
@@ -460,18 +457,17 @@
               </tbody>
             </table>
           </div>
-          <div class="row act"><button class="btn" onclick={runBulk} disabled={busy || !ready.length}>Maak {ready.length} API's</button></div>
+          <div class="row act"><button class="btn" onclick={runBulk} disabled={busy || !ready.length}>{t('am.maak', { n: ready.length })}</button></div>
         {/if}
         {#if sug?.adopt.length}
-          <h4>Tegels met eigen sleutels</h4>
-          <p class="hint">Deze tegels hebben hun adres en sleutels nog zelf. Verhuis ze naar API-beheer: tegels met hetzelfde adres en dezelfde
-            sleutels (bv. de nodes van één Proxmox-cluster) delen daarna één API. Er verandert niets aan wat ze tonen.</p>
+          <h4>{t('am.eigen')}</h4>
+          <p class="hint">{t('am.eigen_uitleg')}</p>
           {#each sug.adopt as a (a.service_id)}
             <label class="chk ad"><input type="checkbox" checked={adoptSel.has(a.service_id)}
               onchange={() => { const s = new Set(adoptSel); s.has(a.service_id) ? s.delete(a.service_id) : s.add(a.service_id); adoptSel = s }} />
               {a.name} <small>{kinds[a.type]?.label || a.type} · {host(a.url)}</small></label>
           {/each}
-          <div class="row act"><button class="btn" onclick={runAdopt} disabled={busy || !adoptSel.size}>Verhuis {adoptSel.size} tegels</button></div>
+          <div class="row act"><button class="btn" onclick={runAdopt} disabled={busy || !adoptSel.size}>{t('am.verhuis', { n: adoptSel.size })}</button></div>
         {/if}
 
       {:else if view === 'call' && sel}
@@ -480,69 +476,69 @@
 
       {:else if view === 'api' && sel && form}
         <div class="head">
-          <h3>{sel.name}</h3><small>{sel.kind_label}{sel.template ? ` · sjabloon ${templates[sel.template]?.label || sel.template}` : ''}</small>
-          <button class="mini" onclick={test} disabled={testResult?.busy}>▶ test verbinding</button>
+          <h3>{sel.name}</h3><small>{sel.kind_label}{sel.template ? ` · ${t('am.sjabloon')} ${templates[sel.template]?.label || sel.template}` : ''}</small>
+          <button class="mini" onclick={test} disabled={testResult?.busy}>▶ {t('am.test')}</button>
           {#if testResult && !testResult.busy}<span class="tr" class:bad={!testResult.ok}>{testResult.text}</span>{/if}
         </div>
         {#if sel.tokens?.length || TOKEN_KINDS.includes(sel.kind)}
-          <ul class="tokens" aria-label="Vervaldatum van de tokens">
-            {#each sel.tokens || [] as t (t.label)}
-              {@const d = daysLeft(t)}
-              <li class:warn={d !== null && d <= 30} class:bad={d !== null && d <= 7}>⏳ {t.label}: {tokenText(t)}</li>
+          <ul class="tokens" aria-label={t('am.vd_tokens')}>
+            {#each sel.tokens || [] as tt (tt.label)}
+              {@const d = daysLeft(tt)}
+              <li class:warn={d !== null && d <= 30} class:bad={d !== null && d <= 7}>⏳ {tt.label}: {tokenText(tt)}</li>
             {:else}
-              <li>⏳ vervaldatum van het token nog niet nagegaan</li>
+              <li>⏳ {t('am.vd_nog_niet')}</li>
             {/each}
-            <li><button class="lnk" onclick={() => checkTokens(sel.id)} disabled={tokenBusy}>{tokenBusy ? 'bezig…' : '⟳ nu nagaan'}</button></li>
+            <li><button class="lnk" onclick={() => checkTokens(sel.id)} disabled={tokenBusy}>{tokenBusy ? t('alg.bezig') : `⟳ ${t('exp.nagaan')}`}</button></li>
           </ul>
         {/if}
 
         <div class="grid">
-          <div><label class="lbl" for="ap-name">Naam</label><input id="ap-name" bind:value={form.name} maxlength="80" /></div>
-          <div><label class="lbl" for="ap-cat">Categorie</label>
+          <div><label class="lbl" for="ap-name">{t('rb.naam')}</label><input id="ap-name" bind:value={form.name} maxlength="80" /></div>
+          <div><label class="lbl" for="ap-cat">{t('am.categorie')}</label>
             <input id="ap-cat" bind:value={form.category} list="api-cats" maxlength="40" /></div>
-          <div class="full"><label class="lbl" for="ap-url">Adres van de API</label><input id="ap-url" bind:value={form.url} /></div>
-          <div><label class="lbl" for="ap-kind">Soort</label>
+          <div class="full"><label class="lbl" for="ap-url">{t('am.adres')}</label><input id="ap-url" bind:value={form.url} /></div>
+          <div><label class="lbl" for="ap-kind">{t('am.soort')}</label>
             <select id="ap-kind" bind:value={form.kind}>
               {#each data.kinds as k}<option value={k.name}>{k.label}</option>{/each}
             </select></div>
-          <div class="cb"><label class="chk"><input type="checkbox" bind:checked={form.insecure} /> zelfondertekend certificaat toestaan</label></div>
+          <div class="cb"><label class="chk"><input type="checkbox" bind:checked={form.insecure} /> {t('am.zelfondertekend')}</label></div>
           {#if form.kind === 'rest'}
-            <div><label class="lbl" for="ap-auth">Aanmelding</label>
+            <div><label class="lbl" for="ap-auth">{t('am.aanmelding')}</label>
               <select id="ap-auth" bind:value={form.auth.type}>
-                <option value="none">geen</option><option value="header">sleutel in een header</option>
-                <option value="bearer">Bearer-token</option><option value="query">sleutel in de url (?apikey=)</option>
-                <option value="basic">gebruikersnaam en wachtwoord</option>
+                <option value="none">{t('alg.geen')}</option><option value="header">{t('am.a_header')}</option>
+                <option value="bearer">Bearer-token</option><option value="query">{t('am.a_query')}</option>
+                <option value="basic">{t('am.a_basic')}</option>
               </select></div>
             {#if form.auth.type === 'header' || form.auth.type === 'query'}
-              <div><label class="lbl" for="ap-an">{form.auth.type === 'header' ? 'Naam van de header' : 'Naam van de parameter'}</label>
+              <div><label class="lbl" for="ap-an">{form.auth.type === 'header' ? t('am.naam_header') : t('am.naam_param')}</label>
                 <input id="ap-an" bind:value={form.auth.name} placeholder={form.auth.type === 'header' ? 'X-Api-Key' : 'apikey'} /></div>
             {/if}
             {#if form.auth.type === 'header'}
-              <div><label class="lbl" for="ap-ap">Voor de sleutel (optioneel)</label><input id="ap-ap" bind:value={form.auth.prefix} placeholder="bv. Token " /></div>
+              <div><label class="lbl" for="ap-ap">{t('am.prefix')}</label><input id="ap-ap" bind:value={form.auth.prefix} placeholder={t('am.prefix_ph')} /></div>
             {/if}
           {/if}
         </div>
 
-        <span class="lbl">Sleutels (versleuteld bewaard, nooit zichtbaar in de browser)</span>
+        <span class="lbl">{t('am.sleutels')}</span>
         {#each [...new Set([...needed(form.kind, form.auth), ...sel.secret_keys])] as k (k)}
           <div class="sk">
             <code>{k}</code>
             {#if sel.secret_keys.includes(k) && !form.removed.includes(k) && form.secrets[k] === undefined}
-              <span class="set">•••••• ingesteld</span>
-              <button class="mini" onclick={() => (form.secrets[k] = '')}>wijzig</button>
-              <button class="mini x" onclick={() => form.removed.push(k)}>wis</button>
+              <span class="set">•••••• {t('am.ingesteld')}</span>
+              <button class="mini" onclick={() => (form.secrets[k] = '')}>{t('am.wijzig')}</button>
+              <button class="mini x" onclick={() => form.removed.push(k)}>{t('am.wis')}</button>
             {:else if form.removed.includes(k)}
-              <span class="gone">wordt gewist</span><button class="mini" onclick={() => (form.removed = form.removed.filter((x) => x !== k))}>herstel</button>
+              <span class="gone">{t('am.wordt_gewist')}</span><button class="mini" onclick={() => (form.removed = form.removed.filter((x) => x !== k))}>{t('am.herstel')}</button>
             {:else}
               <input type={k.endsWith('username') ? 'text' : 'password'} bind:value={form.secrets[k]} autocomplete="new-password"
-                     placeholder={kinds[form.kind]?.secrets?.[k] || (k === 'token' ? 'API-sleutel' : k)} aria-label="Sleutel {k}" />
+                     placeholder={kinds[form.kind]?.secrets?.[k] || (k === 'token' ? t('am.api_sleutel') : k)} aria-label={t('am.sleutel_k', { k })} />
             {/if}
           </div>
         {/each}
-        {#if !needed(form.kind, form.auth).length && !sel.secret_keys.length}<p class="hint">Geen sleutel nodig.</p>{/if}
+        {#if !needed(form.kind, form.auth).length && !sel.secret_keys.length}<p class="hint">{t('am.geen_sleutel')}</p>{/if}
 
         <details class="more" open={form.headers.length > 0 || !!form.extra}>
-          <summary>{form.kind === 'rest' ? 'vaste headers en extra instellingen' : 'extra instellingen'}</summary>
+          <summary>{form.kind === 'rest' ? t('am.vaste_headers') : t('am.extra')}</summary>
           {#if form.kind === 'rest'}
             {#each form.headers as r, i}
               <div class="kv"><input bind:value={r.k} placeholder="Accept" /><input bind:value={r.v} placeholder="application/json" />
@@ -550,7 +546,7 @@
             {/each}
             <button class="mini" onclick={() => form.headers.push({ k: '', v: '' })}>+ header</button>
           {/if}
-          <label class="lbl" for="ap-extra">Instellingen (JSON) voor alle tegels met deze API{form.kind !== 'rest' ? '; per tegel (bv. node) zet je in de tegel zelf' : ''}</label>
+          <label class="lbl" for="ap-extra">{t('am.json_lbl')}{form.kind !== 'rest' ? `; ${t('am.per_tegel')}` : ''}</label>
           <textarea id="ap-extra" bind:value={form.extra} placeholder={'{ }'}></textarea>
           {#if kinds[form.kind]?.config}
             <div class="hint">{#each Object.entries(kinds[form.kind].config).filter(([k]) => k !== 'url') as [k, v]}<div><code>{k}</code> {v}</div>{/each}</div>
@@ -559,50 +555,50 @@
 
         {#if msg}<p class="okm">{msg}</p>{/if}
         <div class="row act">
-          <button class="btn" onclick={saveApi} disabled={busy}>Bewaren</button>
-          <button class="btn alt danger right" onclick={delApi}>Verwijderen</button>
+          <button class="btn" onclick={saveApi} disabled={busy}>{t('alg.bewaren')}</button>
+          <button class="btn alt danger right" onclick={delApi}>{t('alg.verwijderen')}</button>
         </div>
 
         <div class="sect">
-          <h4>Calls <small>{sel.kind === 'rest' ? 'wat de tegels van deze API tonen' : `extra endpoints naast wat ${sel.kind_label} al toont`}</small></h4>
+          <h4>Calls <small>{sel.kind === 'rest' ? t('am.calls_rest') : t('am.calls_extra', { x: sel.kind_label })}</small></h4>
           {#each sel.calls as c, i (c.id)}
             <div class="call">
               <button class="cl" onclick={() => { callSel = c; view = 'call' }}>
                 <span class="m m-{c.method}">{c.method}</span><span class="cn">{c.name}</span><code>{c.path || '/'}</code>
                 <small>{SHOW[c.show]}{c.fields.length ? ` · ${c.fields.length} velden` : ''}{c.table?.columns?.length ? ' · tabel' : ''}</small>
               </button>
-              <button class="mini" onclick={() => moveCall(i, -1)} disabled={!i} aria-label="Hoger">↑</button>
-              <button class="mini" onclick={() => moveCall(i, 1)} disabled={i === sel.calls.length - 1} aria-label="Lager">↓</button>
+              <button class="mini" onclick={() => moveCall(i, -1)} disabled={!i} aria-label={t('am.hoger')}>↑</button>
+              <button class="mini" onclick={() => moveCall(i, 1)} disabled={i === sel.calls.length - 1} aria-label={t('am.lager')}>↓</button>
             </div>
           {:else}
-            <p class="hint">Nog geen calls.{sel.kind === 'rest' ? ' Voeg er een toe: daarmee bepaal je wat de tegel toont.' : ''}</p>
+            <p class="hint">{t('am.geen_calls')}{sel.kind === 'rest' ? ` ${t('am.voeg_toe')}` : ''}</p>
           {/each}
           <button class="mini ok" onclick={() => { callSel = {}; view = 'call' }}>+ call</button>
         </div>
 
         <div class="sect">
-          <h4>Tegels <small>{sel.tiles.length} gebruiken deze API</small></h4>
+          <h4>{t('bc.tegels')} <small>{t('am.gebruiken', { n: sel.tiles.length })}</small></h4>
           <div class="chips">
-            {#each sel.tiles as t (t.id)}
-              <span class="chip">{t.name}<button class="mini x" onclick={() => link([t.id], false)} aria-label="{t.name} loskoppelen">✕</button></span>
+            {#each sel.tiles as tt (tt.id)}
+              <span class="chip">{tt.name}<button class="mini x" onclick={() => link([tt.id], false)} aria-label={t('am.loskoppelen', { naam: tt.name })}>✕</button></span>
             {/each}
           </div>
           {#if !linking}
-            <button class="mini" onclick={() => { linking = true; linkSel = new Set(); linkQ = '' }}>+ tegels koppelen</button>
+            <button class="mini" onclick={() => { linking = true; linkSel = new Set(); linkQ = '' }}>+ {t('am.koppelen')}</button>
           {:else}
             <div class="pick">
-              <div class="row"><input bind:value={linkQ} placeholder="zoek tegel" aria-label="Zoek tegel" />
-                <button class="mini" onclick={() => (linkSel = new Set(linkList.map((t) => t.id)))}>alles zichtbaar</button>
-                <button class="mini" onclick={() => (linkSel = new Set())}>niets</button></div>
+              <div class="row"><input bind:value={linkQ} placeholder={t('am.zoek_tegel_ph')} aria-label={t('am.zoek_tegel')} />
+                <button class="mini" onclick={() => (linkSel = new Set(linkList.map((tt) => tt.id)))}>{t('am.alles_zichtbaar')}</button>
+                <button class="mini" onclick={() => (linkSel = new Set())}>{t('discover.niets_k')}</button></div>
               <div class="plist">
-                {#each linkList as t (t.id)}
-                  <label class="chk"><input type="checkbox" checked={linkSel.has(t.id)} onchange={() => toggleLink(t.id)} />
-                    {t.name} <small>{t.url ? host(t.url) : ''}{t.api_id ? ' · heeft al een API' : t.own_keys ? ' · eigen sleutels' : ''}</small></label>
+                {#each linkList as tt (tt.id)}
+                  <label class="chk"><input type="checkbox" checked={linkSel.has(tt.id)} onchange={() => toggleLink(tt.id)} />
+                    {tt.name} <small>{tt.url ? host(tt.url) : ''}{tt.api_id ? ` · ${t('am.heeft_api')}` : tt.own_keys ? ` · ${t('am.eigen_sleutels')}` : ''}</small></label>
                 {/each}
               </div>
               <div class="row">
-                <button class="btn" onclick={() => link(linkSel)} disabled={!linkSel.size}>Koppel {linkSel.size} tegels</button>
-                <button class="btn alt" onclick={() => (linking = false)}>Annuleren</button>
+                <button class="btn" onclick={() => link(linkSel)} disabled={!linkSel.size}>{t('am.koppel', { n: linkSel.size })}</button>
+                <button class="btn alt" onclick={() => (linking = false)}>{t('ace.annuleren')}</button>
               </div>
             </div>
           {/if}

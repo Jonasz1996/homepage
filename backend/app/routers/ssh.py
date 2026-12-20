@@ -386,6 +386,10 @@ def _zl(ws: WebSocket) -> dict:
 
 
 async def _send(ws: WebSocket, **msg) -> None:
+    # Tekst voor de gebruiker (m) in de taal van de pagina (?taal= bij het openen van de websocket, app/i18n.py).
+    if isinstance(msg.get("m"), str):
+        from ..i18n import tr
+        msg["m"] = tr(msg["m"])
     await ws.send_text(json.dumps(msg))
 
 

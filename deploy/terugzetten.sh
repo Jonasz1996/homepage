@@ -353,7 +353,7 @@ VERSIE=$(sed -n 's/^versie=//p' "$DUMP.versie")
 NU=$(sed -n 's/^versie=//p' "$CONF_DIR/versie" 2>/dev/null || echo onbekend)
 NU_COMMIT=$(sed -n 's/^commit=//p' "$CONF_DIR/versie" 2>/dev/null || true)
 KANAAL=$(sed -n 's/^kanaal=//p' "$CONF_DIR/versie" 2>/dev/null || true)
-git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+git config --global --get-all safe.directory 2>/dev/null | grep -qxF "$APP_DIR" || git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
 git -C "$APP_DIR" cat-file -e "$COMMIT^{commit}" 2>/dev/null \
   || git -C "$APP_DIR" fetch -q origin "$COMMIT" 2>/dev/null \
   || { echo "Versie $VERSIE ($COMMIT) niet gevonden in $APP_DIR."; exit 1; }

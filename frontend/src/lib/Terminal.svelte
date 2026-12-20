@@ -10,6 +10,7 @@
   import SshSnippets from './SshSnippets.svelte'
   import TermSession from './TermSession.svelte'
   import Window from './Window.svelte'
+  import { t } from './i18n.js'
 
   // Terminalvenster: hosts links (in mappen, doorzoekbaar), open sessies als tabbladen. Sessies blijven lopen
   // als het venster dicht is. Het beste van PuTTY en RDM: snel verbinden, standaard login, hosts uit Proxmox,
@@ -89,10 +90,10 @@
     const known = hosts.find((h) => h.name.toLowerCase() === q.toLowerCase() || h.host === q)
     if (known) { quick = ''; return start(known) }
     const m = q.match(/^(?:([A-Za-z0-9._-]+)@)?([A-Za-z0-9.:_-]+?)(?::(\d+))?$/)
-    if (!m) { error = 'Gebruik gebruiker@host:poort'; return }
+    if (!m) { error = t('term.gebruik'); return }
     try {
       const h = await withReauth(() => api('/ssh/hosts', { method: 'POST', body: {
-        name: m[2], host: m[2], port: Number(m[3] || 22), username: m[1] || '', folder: 'snel verbinden' } }))
+        name: m[2], host: m[2], port: Number(m[3] || 22), username: m[1] || '', folder: t('term.snel_map') } }))
       quick = ''
       await load()
       start(h)
@@ -100,8 +101,8 @@
   }
 
   async function closeTab(uid) {
-    if (sessions[uid]?.uploading?.() && !(await ask('Er lopen nog uploads in dit tabblad. Toch sluiten? Wat nog niet helemaal op de host staat, gaat verloren.', { ok: 'Sluiten', danger: true }))) return
-    const i = tabs.findIndex((t) => t.uid === uid)
+    if (sessions[uid]?.uploading?.() && !(await ask(t('term.uploads'), { ok: t('alg.sluiten'), danger: true }))) return
+    const i = tabs.findIndex((tb) => tb.uid === uid)
     if (i < 0) return
     tabs.splice(i, 1)
     delete sessions[uid]
@@ -111,14 +112,14 @@
   // Typen in alle verbonden tabs tegelijk (multi-exec), zoals MobaXterm en RDM.
   function typed(uid, d) {
     if (!broadcast) return
-    for (const t of tabs) if (t.uid !== uid && t.kind === 'shell' && t.phase === 'verbonden') sessions[t.uid]?.send(d)
+    for (const tb of tabs) if (tb.uid !== uid && tb.kind === 'shell' && tb.phase === 'verbonden') sessions[tb.uid]?.send(d)
   }
 
   function sendSnippet(s) {
     snipOpen = false
     const text = s.command + (s.run ? '\r' : '')
-    const targets = broadcast ? tabs.filter((t) => t.kind === 'shell' && t.phase === 'verbonden') : tabs.filter((t) => t.uid === active && t.kind === 'shell')
-    for (const t of targets) sessions[t.uid]?.send(text)
+    const targets = broadcast ? tabs.filter((tb) => tb.kind === 'shell' && tb.phase === 'verbonden') : tabs.filter((tb) => tb.uid === active && tb.kind === 'shell')
+    for (const tb of targets) sessions[tb.uid]?.send(text)
     sessions[active]?.focus()
   }
 
@@ -148,14 +149,14 @@
     else if (e.ctrlKey && e.shiftKey && e.code === 'KeyD' && active) { e.preventDefault(); duplicate() }
     else if (e.ctrlKey && e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && tabs.length > 1) {
       e.preventDefault()
-      const i = tabs.findIndex((t) => t.uid === active)
+      const i = tabs.findIndex((tb) => tb.uid === active)
       active = tabs[(i + (e.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length].uid
     }
   }
 
   function duplicate() {
-    const t = tabs.find((x) => x.uid === active)
-    if (t) start(t.host, t.kind)
+    const cur = tabs.find((x) => x.uid === active)
+    if (cur) start(cur.host, cur.kind)
   }
 
   // Vraag van buitenaf (bv. knop in het mini dashboard): open een sessie naar deze host, of een venster
@@ -177,8 +178,8 @@
   }
 
   const dot = { verbinden: 'mid', verbonden: 'ok', fout: 'err', gesloten: 'off' }
-  let connected = $derived(tabs.filter((t) => t.kind === 'shell' && t.phase === 'verbonden').length)
-  let activeTab = $derived(tabs.find((t) => t.uid === active))
+  let connected = $derived(tabs.filter((tb) => tb.kind === 'shell' && tb.phase === 'verbonden').length)
+  let activeTab = $derived(tabs.find((tb) => tb.uid === active))
 </script>
 
 <svelte:window onkeydown={key} />
@@ -187,14 +188,14 @@
   <div class="cols">
     <aside>
       <form class="qc" onsubmit={quickConnect}>
-        <input bind:value={quick} placeholder="snel: root@192.168.40.50" aria-label="Snel verbinden" />
+        <input bind:value={quick} placeholder={t('term.snel_ph')} aria-label={t('term.snel')} />
       </form>
-      <input class="flt" bind:value={filter} placeholder="zoeken…" aria-label="Hosts zoeken" />
+      <input class="flt" bind:value={filter} placeholder={t('term.zoeken')} aria-label={t('term.hosts_zoeken')} />
       <div class="ah">
         <span class="lbl">hosts ({hosts.length})</span>
         <span>
-          <button class="mini" onclick={() => (modal = { kind: 'discover' })} title="Hosts uit Proxmox ophalen">⟳ pve</button>
-          <button class="mini" onclick={() => (modal = { kind: 'host', host: null })} title="Host toevoegen">+</button>
+          <button class="mini" onclick={() => (modal = { kind: 'discover' })} title={t('term.pve_t')}>⟳ pve</button>
+          <button class="mini" onclick={() => (modal = { kind: 'host', host: null })} title={t('term.host_toevoegen')}>+</button>
         </span>
       </div>
       <div class="list">
@@ -208,56 +209,55 @@
             {#each items as h (h.id)}
               <div class="h" class:in={!!folder}>
                 <button class="go" onclick={() => start(h)} ondblclick={(e) => e.preventDefault()}
-                        title="Nieuwe sessie naar {h.username || defaults?.username || 'root'}@{h.host}">
+                        title={t('term.nieuwe', { x: `${h.username || defaults?.username || 'root'}@${h.host}` })}>
                   <b>{h.name}</b><small>{h.username || defaults?.username || 'root'}@{h.host}{h.port !== 22 ? `:${h.port}` : ''}</small>
                 </button>
-                <button class="mini ed" onclick={() => start(h, 'files')} title="Bestanden (zoals WinSCP)" aria-label="Bestanden">📁</button>
-                <button class="mini ed" onclick={() => (modal = { kind: 'host', host: h })} aria-label="Bewerken">✎</button>
+                <button class="mini ed" onclick={() => start(h, 'files')} title={t('term.bestanden_t')} aria-label={t('term.bestanden')}>📁</button>
+                <button class="mini ed" onclick={() => (modal = { kind: 'host', host: h })} aria-label={t('term.bewerken')}>✎</button>
               </div>
             {/each}
           {/if}
         {/each}
         {#if !hosts.length}
-          <p class="hint">Haal je machines op met <b>⟳ pve</b>, of voeg er een toe met +. Stel onder <b>⚙ standaard</b>
-            één gebruiker en wachtwoord in voor allemaal.</p>
+          <p class="hint">{@html t('term.geen_hosts')}</p>
         {/if}
       </div>
       <div class="foot">
-        <button class="mini" onclick={() => (modal = { kind: 'defaults' })} title="Standaard gebruiker en wachtwoord">⚙ standaard</button>
-        <button class="mini" onclick={() => (modal = { kind: 'keys' })}>sleutels ({keys.length})</button>
+        <button class="mini" onclick={() => (modal = { kind: 'defaults' })} title={t('term.std_t')}>⚙ {t('term.std')}</button>
+        <button class="mini" onclick={() => (modal = { kind: 'keys' })}>{t('term.sleutels', { n: keys.length })}</button>
         <button class="mini" onclick={() => (modal = { kind: 'snippets' })}>snippets</button>
       </div>
       {#if error}<p class="err">{error}</p>{/if}
     </aside>
     <section>
       <div class="tabs">
-        {#each tabs as t (t.uid)}
-          <span class="tab" class:on={active === t.uid}>
-            <button class="tb" onclick={() => (active = t.uid)} onauxclick={(e) => e.button === 1 && closeTab(t.uid)}>
-              <i class={dot[t.phase]}></i>{t.kind === 'files' ? '📁 ' : ''}{t.host.name}</button>
-            {#if t.phase === 'gesloten' || t.phase === 'fout'}
-              <button class="tx" onclick={() => sessions[t.uid]?.reconnect()} title="Opnieuw verbinden">↻</button>
+        {#each tabs as tb (tb.uid)}
+          <span class="tab" class:on={active === tb.uid}>
+            <button class="tb" onclick={() => (active = tb.uid)} onauxclick={(e) => e.button === 1 && closeTab(tb.uid)}>
+              <i class={dot[tb.phase]}></i>{tb.kind === 'files' ? '📁 ' : ''}{tb.host.name}</button>
+            {#if tb.phase === 'gesloten' || tb.phase === 'fout'}
+              <button class="tx" onclick={() => sessions[tb.uid]?.reconnect()} title={t('term.opnieuw')}>↻</button>
             {/if}
-            <button class="tx" onclick={() => closeTab(t.uid)} aria-label="Sessie sluiten">✕</button>
+            <button class="tx" onclick={() => closeTab(tb.uid)} aria-label={t('term.sessie_sluiten')}>✕</button>
           </span>
         {/each}
       </div>
       {#if activeTab?.kind === 'files'}
         <div class="tools">
           <span class="tg">
-            <button class="mini" onclick={() => start(activeTab.host)} title="Een terminal naar {activeTab.host.name}">&gt;_ terminal</button>
-            <button class="mini" onclick={duplicate} title="Nog een bestandenvenster naar deze host (Ctrl+Shift+D)">⧉</button>
+            <button class="mini" onclick={() => start(activeTab.host)} title={t('term.terminal_naar', { naam: activeTab.host.name })}>&gt;_ terminal</button>
+            <button class="mini" onclick={duplicate} title={t('term.dup_files')}>⧉</button>
           </span>
-          <span class="tg hint-k">sleep bestanden of mappen van je pc in de lijst · dubbelklik = openen of bewerken · rechtsklik = menu</span>
+          <span class="tg hint-k">{t('term.files_hint')}</span>
         </div>
       {:else if tabs.length}
         <div class="tools">
           <span class="tg">
             <button class="mini" class:bc={broadcast} onclick={() => { broadcast = !broadcast; refocus() }}
-                    title="Wat je typt gaat naar alle verbonden tabs">⇶ alle tabs{broadcast ? ` (${connected})` : ''}</button>
+                    title={t('term.bc_t')}>⇶ {t('term.alle_tabs')}{broadcast ? ` (${connected})` : ''}</button>
             <span class="snip">
               <button class="mini" onclick={() => (snipOpen = !snipOpen)} disabled={!snippets.length}
-                      title={snippets.length ? 'Snippet sturen' : 'Nog geen snippets'}>⌘ snippets</button>
+                      title={snippets.length ? t('term.snip_sturen') : t('term.snip_geen')}>⌘ snippets</button>
               {#if snipOpen}
                 <div class="menu card">
                   {#each snippets as s}
@@ -266,37 +266,36 @@
                 </div>
               {/if}
             </span>
-            <button class="mini" onclick={duplicate} title="Nog een sessie naar deze host (Ctrl+Shift+D)">⧉</button>
-            {#if activeTab}<button class="mini" onclick={() => start(activeTab.host, 'files')} title="De bestanden van {activeTab.host.name} (zoals WinSCP)">📁 bestanden</button>{/if}
+            <button class="mini" onclick={duplicate} title={t('term.dup')}>⧉</button>
+            {#if activeTab}<button class="mini" onclick={() => start(activeTab.host, 'files')} title={t('term.files_van', { naam: activeTab.host.name })}>📁 {t('term.bestanden_k')}</button>{/if}
           </span>
           <span class="tg">
             {#if findOpen}
               <!-- svelte-ignore a11y_autofocus -->
-              <input class="find" bind:value={findText} onkeydown={findKey} autofocus placeholder="zoeken, Enter / Shift+Enter" />
+              <input class="find" bind:value={findText} onkeydown={findKey} autofocus placeholder={t('term.find_ph')} />
             {/if}
-            <button class="mini" onclick={() => { findOpen = !findOpen; if (!findOpen) sessions[active]?.find('') }} title="Zoeken in de uitvoer (Ctrl+Shift+F)">⌕</button>
-            <button class="mini" onclick={() => zoom(-1)} title="Kleiner (Ctrl+scroll)">A−</button>
-            <button class="mini" onclick={() => zoom(1)} title="Groter (Ctrl+scroll)">A+</button>
-            <button class="mini" onclick={() => { sessions[active]?.clear(); refocus() }} title="Scherm en geschiedenis wissen">⌫</button>
-            <button class="mini" onclick={() => sessions[active]?.saveLog()} title="Uitvoer opslaan als .log">⤓ log</button>
+            <button class="mini" onclick={() => { findOpen = !findOpen; if (!findOpen) sessions[active]?.find('') }} title={t('term.find_t')}>⌕</button>
+            <button class="mini" onclick={() => zoom(-1)} title={t('term.kleiner')}>A−</button>
+            <button class="mini" onclick={() => zoom(1)} title={t('term.groter')}>A+</button>
+            <button class="mini" onclick={() => { sessions[active]?.clear(); refocus() }} title={t('term.wissen')}>⌫</button>
+            <button class="mini" onclick={() => sessions[active]?.saveLog()} title={t('term.log')}>⤓ log</button>
           </span>
         </div>
       {/if}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="stage" class:bcast={broadcast && activeTab?.kind === 'shell'} onwheel={wheel}>
-        {#each tabs as t (t.uid)}
-          {#if t.kind === 'files'}
-            <FileSession bind:this={sessions[t.uid]} host={t.host} active={open && active === t.uid} onstate={(p) => (t.phase = p)} />
+        {#each tabs as tb (tb.uid)}
+          {#if tb.kind === 'files'}
+            <FileSession bind:this={sessions[tb.uid]} host={tb.host} active={open && active === tb.uid} onstate={(p) => (tb.phase = p)} />
           {:else}
-            <TermSession bind:this={sessions[t.uid]} host={t.host} active={open && active === t.uid} {fontSize}
-                         onstate={(p) => (t.phase = p)} ontyped={(d) => typed(t.uid, d)} />
+            <TermSession bind:this={sessions[tb.uid]} host={tb.host} active={open && active === tb.uid} {fontSize}
+                         onstate={(p) => (tb.phase = p)} ontyped={(d) => typed(tb.uid, d)} />
           {/if}
         {/each}
         {#if !tabs.length}
           <div class="empty">
-            <p>Kies links een host om een sessie te openen, of 📁 voor zijn bestanden (uploaden, downloaden, bewerken).</p>
-            <p class="hint">Selecteren = kopiëren · rechtsklik = plakken · middenklik = laatste selectie plakken ·
-              Ctrl+Shift+C/V · Ctrl+scroll = lettergrootte · Ctrl+Shift+←/→ = andere tab</p>
+            <p>{t('term.leeg')}</p>
+            <p class="hint">{t('term.leeg_hint')}</p>
           </div>
         {/if}
       </div>

@@ -1,4 +1,5 @@
 <script>
+  import { dateLocale, t } from './i18n.js'
   // Proefmodus: wat een actie zou doen, zonder het te doen. Per stap de machine, via SSH of welke API, als wie,
   // het commando of de call, en wat er gebeurt als die stap mislukt. Het plan komt van de backend (app/proef.py).
   let { plan, onclose = null } = $props()
@@ -9,15 +10,15 @@
   const mark = (ok) => (ok === true ? '✓' : ok === false ? '✕' : '?')
   const when = (ts) => {
     const d = new Date(ts)
-    return isNaN(d) ? '' : d.toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+    return isNaN(d) ? '' : d.toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   }
 </script>
 
 <div class="proef">
   <div class="top">
-    <span class="tag">proef</span>
-    <span class="sub">er is niets uitgevoerd · {when(plan.at)}</span>
-    {#if onclose}<button class="mini x" onclick={onclose} title="sluiten">✕</button>{/if}
+    <span class="tag">{t('proef.tag')}</span>
+    <span class="sub">{t('proef.niets')} · {when(plan.at)}</span>
+    {#if onclose}<button class="mini x" onclick={onclose} title={t('alg.sluiten')}>✕</button>{/if}
   </div>
   <div class="title">{plan.title}</div>
 
@@ -35,27 +36,27 @@
     <ol class="steps">
       {#each plan.steps as s (s.nr)}
         <li>
-          <div class="m"><b>{s.machine}</b> · {VIA[s.via] || s.via}{#if s.who}{` · als ${s.who}`}{/if}</div>
-          {#if s.when}<div class="note">alleen {s.when}</div>{/if}
+          <div class="m"><b>{s.machine}</b> · {VIA[s.via] || s.via}{#if s.who}{` · ${t('proef.als', { wie: s.who })}`}{/if}</div>
+          {#if s.when}<div class="note">{t('proef.alleen', { wanneer: s.when })}</div>{/if}
           <code>{s.call}</code>
           {#if s.data}<code class="data">{JSON.stringify(s.data)}</code>{/if}
-          {#if s.script}<details><summary>volledig commando</summary><code>{s.script}</code></details>{/if}
-          {#if s.wait}<div class="note">wacht: {s.wait}</div>{/if}
-          {#if s.on_fail}<div class="note">als dit mislukt: {s.on_fail}</div>{/if}
-          {#if s.note}<div class="note w">let op: {s.note}</div>{/if}
+          {#if s.script}<details><summary>{t('proef.commando')}</summary><code>{s.script}</code></details>{/if}
+          {#if s.wait}<div class="note">{t('proef.wacht', { x: s.wait })}</div>{/if}
+          {#if s.on_fail}<div class="note">{t('proef.mislukt', { x: s.on_fail })}</div>{/if}
+          {#if s.note}<div class="note w">{t('proef.letop', { x: s.note })}</div>{/if}
         </li>
       {/each}
     </ol>
   {:else}
-    <p class="none">Er zou niets gebeuren.</p>
+    <p class="none">{t('proef.niets_gebeurt')}</p>
   {/if}
 
   {#if plan.skipped?.length}
-    <div class="sec">Niet gedaan</div>
+    <div class="sec">{t('proef.niet_gedaan')}</div>
     <ul class="list">{#each plan.skipped as x, i (i)}<li><b>{x.what}</b>: {x.why}</li>{/each}</ul>
   {/if}
   {#if plan.after?.length}
-    <div class="sec">Daarna</div>
+    <div class="sec">{t('proef.daarna')}</div>
     <ul class="list">{#each plan.after as a, i (i)}<li>{a}</li>{/each}</ul>
   {/if}
   {#if plan.warnings?.length}

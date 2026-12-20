@@ -16,3 +16,6 @@ e2e/playwright-report/
 # Documentation site: build output, and the screenshot the Pages workflow copies in.
 /site/
 /website/assets/dashboard.png
+# Local development (CONTRIBUTING.md): keys and setup code, never committed.
+/backend/secret.key
+/backend/setup-token

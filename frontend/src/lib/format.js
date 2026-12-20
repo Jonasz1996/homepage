@@ -1,4 +1,5 @@
 // Opmaak van waarden uit integraties. Een object zegt welk soort waarde het is.
+import { dateLocale, t } from './i18n.js'
 export function bytes(n) {
   if (n == null) return '—'
   const u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
@@ -11,22 +12,22 @@ export function duration(s) {
   if (s == null) return '—'
   s = Math.round(s)
   if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min`
-  if (s < 86400) return `${Math.floor(s / 3600)} u`
-  return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} u`
+  if (s < 86400) return t('alg.n_u', { n: Math.floor(s / 3600) })
+  return `${Math.floor(s / 86400)} d ${t('alg.n_u', { n: Math.floor((s % 86400) / 3600) })}`
 }
 
-export const date = (epoch) => new Date(epoch * 1000).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+export const date = (epoch) => new Date(epoch * 1000).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
 
 export function value(v) {
   if (v == null) return '—'
-  if (typeof v === 'boolean') return v ? 'ja' : 'nee'
-  if (typeof v === 'number') return v.toLocaleString('nl-BE')
+  if (typeof v === 'boolean') return v ? t('alg.ja') : t('alg.nee')
+  if (typeof v === 'number') return v.toLocaleString(dateLocale())
   if (typeof v !== 'object') return String(v)
   if ('bytes' in v) return bytes(v.bytes)
   if ('uptime' in v) return duration(v.uptime)
-  if ('age' in v) return `${duration(v.age)} geleden`
+  if ('age' in v) return t('rel.geleden', { x: duration(v.age) })
   if ('ts' in v) return v.ts ? date(v.ts) : '—'
-  if ('full_at' in v) return `vol rond ${new Date(v.full_at * 1000).toLocaleDateString('nl-BE', { dateStyle: 'medium' })}`
+  if ('full_at' in v) return t('fmt.vol_rond', { datum: new Date(v.full_at * 1000).toLocaleDateString(dateLocale(), { dateStyle: 'medium' }) })
   return JSON.stringify(v)
 }
 

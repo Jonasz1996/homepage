@@ -2,6 +2,7 @@
   import { api } from './api.js'
   import { bytes } from './format.js'
   import CopyCmd from './CopyCmd.svelte'
+  import { t, tHtml } from './i18n.js'
 
   // Eén node 's nachts uit: welke VM's en CT's waarheen, of het past en wat het bespaart. Alleen advies.
   let hours = $state(8)
@@ -19,27 +20,26 @@
   let wake = $derived((start + hours) % 24)
   let day = $derived(start + hours < 24 ? 'today' : 'tomorrow')
   let cron = $derived(`0 ${start} * * * /usr/sbin/rtcwake -m off -t $(date -d '${day} ${pad(wake)}:00' +\\%s)`)
-  const kwh = (c) => `${c.kwh_year} kWh per jaar${c.eur_year != null ? ` (€ ${c.eur_year.toFixed(0)})` : ''}`
+  const kwh = (c) => `${t('nightly.kwh', { n: c.kwh_year })}${c.eur_year != null ? ` (€ ${c.eur_year.toFixed(0)})` : ''}`
 </script>
 
-<div class="gh"><span class="lbl">Eén node 's nachts uit</span></div>
-<p class="hint small">Welke node leeg kan als zijn VM's en CT's naar de andere nodes verhuizen: piek-RAM van de laatste 7 dagen,
-  20% marge, passthrough en de Pi (ARM) apart. Alleen advies: het dashboard verhuist zelf niets.</p>
+<div class="gh"><span class="lbl">{t('nightly.titel')}</span></div>
+<p class="hint small">{t('nightly.uitleg')}</p>
 <div class="ctl">
-  <label>uit van <select bind:value={start}>{#each [21, 22, 23, 0, 1] as h (h)}<option value={h}>{pad(h)}:00</option>{/each}</select></label>
-  <label>uren <select bind:value={hours}>{#each [6, 7, 8, 9, 10] as h (h)}<option value={h}>{h}</option>{/each}</select></label>
-  <button class="mini" disabled={busy} onclick={load}>{busy ? 'berekenen…' : data ? '⟳ opnieuw' : 'voorstel berekenen'}</button>
+  <label>{t('nightly.uit_van')} <select bind:value={start}>{#each [21, 22, 23, 0, 1] as h (h)}<option value={h}>{pad(h)}:00</option>{/each}</select></label>
+  <label>{t('nightly.uren')} <select bind:value={hours}>{#each [6, 7, 8, 9, 10] as h (h)}<option value={h}>{h}</option>{/each}</select></label>
+  <button class="mini" disabled={busy} onclick={load}>{busy ? t('nightly.berekenen') : data ? `⟳ ${t('alg.opnieuw')}` : t('nightly.voorstel')}</button>
 </div>
 {#if error}<p class="err">{error}</p>{/if}
 {#if data?.error}<p class="hint">{data.error}</p>{/if}
 {#if data && !data.error}
-  {#if !data.best}<p class="hint">Geen enkele node kan nu leeg: zie per node waarom.</p>{/if}
+  {#if !data.best}<p class="hint">{t('nightly.geen')}</p>{/if}
   {#each data.candidates as c (c.node)}
     <div class="cand" class:can={c.feasible} class:best={c.node === data.best}>
       <button class="ch" onclick={() => (open = open === c.node ? '' : c.node)} aria-expanded={open === c.node}>
         <b>{c.node}</b>
-        <span class="pill" class:g={c.feasible}>{c.feasible ? (c.node === data.best ? 'beste keuze' : 'kan') : 'kan niet'}</span>
-        <small>{c.guests} {c.guests === 1 ? 'gast' : 'gasten'} · {c.watts} W{c.estimated ? ' (geschat)' : ''}{c.feasible ? ` · bespaart ${kwh(c)}` : ''}</small>
+        <span class="pill" class:g={c.feasible}>{c.feasible ? (c.node === data.best ? t('nightly.beste') : t('nightly.kan')) : t('nightly.kan_niet')}</span>
+        <small>{t(c.guests === 1 ? 'nightly.gast' : 'nightly.gasten', { n: c.guests })} · {c.watts} W{c.estimated ? ` (${t('nightly.geschat')})` : ''}{c.feasible ? ` · ${t('nightly.bespaart', { x: kwh(c) })}` : ''}</small>
         {#if !c.feasible}<small class="why">{c.why}</small>{/if}
       </button>
       {#if open === c.node}
@@ -47,7 +47,7 @@
         {#if c.feasible}
           {#if c.moves.length}
             <table class="tbl">
-              <thead><tr><th>VM/CT</th><th>naar</th><th>RAM</th><th>let op</th></tr></thead>
+              <thead><tr><th>VM/CT</th><th>{t('nightly.naar')}</th><th>RAM</th><th>{t('nightly.letop')}</th></tr></thead>
               <tbody>
                 {#each c.moves as m (m.vmid)}
                   <tr><td>{m.type} {m.vmid} {m.name}</td><td>{m.to}</td><td class="m">{m.need ? bytes(m.need) : '—'}</td>
@@ -58,24 +58,20 @@
           {/if}
           <ol class="steps">
             {#if c.moves.length}
-              <li>Verhuis de gasten, op {c.node}, één per keer:
+              <li>{t('nightly.verhuis', { node: c.node })}
                 {#each c.moves as m (m.vmid)}<CopyCmd cmd={m.command} />{/each}</li>
             {/if}
-            <li>Zet {c.node} elke avond om {pad(start)}:00 uit en laat de BIOS hem om {pad(wake)}:00 weer aanzetten (RTC-wake; staat in
-              de BIOS van de meeste HP's). In <code>crontab -e</code> op {c.node}:
+            <li>{@html tHtml('nightly.rtc', { node: c.node, uit: `${pad(start)}:00`, aan: `${pad(wake)}:00` })}
               <CopyCmd cmd={cron} />
-              Werkt RTC-wake niet, zet hem dan 's ochtends aan met Wake-on-LAN (net → wake-on-lan).</li>
-            <li>{#if data.quorum_left}Met {c.node} uit heb je nog {data.nodes - 1} van de {data.nodes} stemmen: genoeg voor quorum. Zet 's
-              nachts geen tweede node uit (een QDevice geeft extra marge, zie Infrastructuur → Gezondheid → cluster).{:else}Let op: met {c.node} uit verliest de cluster
-              zijn quorum. Zet eerst een QDevice op (Infrastructuur → Gezondheid → cluster).{/if}</li>
+              {t('nightly.wol')}</li>
+            <li>{#if data.quorum_left}{t('nightly.quorum_ok', { node: c.node, n: data.nodes - 1, totaal: data.nodes })}{:else}{t('nightly.quorum_weg', { node: c.node })}{/if}</li>
           </ol>
-          {#if c.after}<p class="hint small">Ruimte die daarna overblijft (RAM, na de marge): {Object.entries(c.after).map(([n, v]) => `${n} ${v} GB`).join(', ')}.</p>{/if}
+          {#if c.after}<p class="hint small">{t('nightly.ruimte', { x: Object.entries(c.after).map(([n, v]) => `${n} ${v} GB`).join(', ') })}</p>{/if}
         {/if}
       {/if}
     </div>
   {/each}
-  {#if data.candidates.some((c) => c.estimated)}<p class="hint small">Geschat = geen meting uit Home Assistant voor die node; gerekend met
-    25 W voor een oude desktop in rust.{data.price == null ? ' Zonder prijs per kWh (Home Assistant-tegel, instelling price) geen bedrag.' : ''}</p>{/if}
+  {#if data.candidates.some((c) => c.estimated)}<p class="hint small">{t('nightly.geschat_uitleg')}{data.price == null ? ` ${t('nightly.zonder_prijs')}` : ''}</p>{/if}
 {/if}
 
 <style>

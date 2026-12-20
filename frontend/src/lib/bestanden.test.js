@@ -3,6 +3,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ApiError } from './api.js'
 import { bits, crumbs, emptyDirs, fileCaller, fromBits, isDir, join, octal, parent, parseOctal, resolve, sortEntries, speed, uploadFile, visible } from './bestanden.js'
+import nl from './i18n/nl.json' with { type: 'json' }
+import { useDict } from './i18n.js'
+
+// De verwachte teksten hieronder zijn Nederlands.
+useDict('nl', nl)
 
 test('paden', () => {
   assert.equal(join('/', 'etc'), '/etc')
