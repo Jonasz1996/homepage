@@ -4,6 +4,20 @@
 // Een nieuw item? Zet ook LATEST_NEWS in changelog-nr.js op zijn nr (test_changelog.py controleert het).
 export const CHANGELOG = [
   {
+    nr: 296,
+    datum: '2026-12-19',
+    titel: 'Crashlog, live updatelog, back-ups in Docker en strengere thuis/buiten-regels',
+    items: [
+      'Nieuw: Beheer → Crashlog. Elke fout met een traceback uit de API, de worker en de syslog-ontvanger staat op één plek, gemaskeerd. Exporteren als JSON (ook de geheimen die het dashboard kent gaan eruit), wissen, aan/uit en hoeveel bewaren. Met één klik een bug melden op GitHub: versie, installatie en de soort fout staan al ingevuld; de export voeg je zelf toe.',
+      'Over & updates toont de geïnstalleerde en de nieuwste versie naast elkaar, het updatelog live terwijl de zelfupdate loopt (met "volgen"), een duidelijke waarschuwing voor ClusterForge (nooit install.sh, bootstrap.sh, de zelfupdate of docker compose op een clusternode) en een knop naar de crashlog.',
+      'Docker: de worker maakt elke nacht een back-up van de database in het volume backups (de 5 nieuwste blijven), met hetzelfde script als op Debian. De worker heeft een healthcheck op zijn hartslag. Over & updates vindt de releases nu ook in Docker.',
+      'De installers halen compose.yaml van dezelfde release als de images (de versie in .env, anders de nieuwste) in plaats van main, en bewaren de vorige als compose.yaml.previous.',
+      'Thuis of van buitenaf: het gateway-adres van Docker (IPv6 naar een container zonder IPv6, of Docker Desktop) en een vertrouwde proxy die geen X-Forwarded-For meegeeft, tellen nu als van buitenaf. "Je eigen publieke IP telt als thuis" staat standaard uit; bestaande installaties houden hun instelling.',
+      'Namen, adressen en paden in vertaalde teksten met opmaak worden ge-escaped (tHtml), en een test houdt dat zo.',
+      'Opgelost: een webhook met een vreemde JSON-body gaf een fout en de melding ging verloren; "Kan niet inloggen?" toonde in Docker een commando dat niet bestaat; "Wat is er nieuw" verwees in Docker naar homepage-terugzetten; het eigen certificaat van de Docker-installer is nu 825 dagen geldig (iPhone en Mac weigeren langer) en wordt vanzelf vernieuwd; een paar teksten waren nog niet vertaald.',
+    ],
+  },
+  {
     nr: 295,
     datum: '2026-12-14',
     titel: 'Sponsor en koffie in Over & updates, label Experimental bij plugins',

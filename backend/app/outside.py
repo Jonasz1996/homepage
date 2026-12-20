@@ -16,6 +16,7 @@ dat kan gekozen zijn (NPM gelooft X-Real-IP van het LAN), dus de limieten op pog
 """
 
 import ipaddress
+import time
 import zlib
 from datetime import datetime, timedelta, timezone
 
@@ -36,6 +37,9 @@ FORGED_WHY = "vervalste Cloudflare-header van een adres dat geen Cloudflare is"
 # Een melding over vervalste headers: hoogstens één per uur, van welk adres ook (het adres kan gekozen zijn).
 FORGED_KEY = "cf-vervalst"
 FORGED_EVERY = timedelta(hours=1)
+# Waarom een verzoek als buiten telt, ook al lijkt het adres van thuis: het echte adres van de bezoeker is onbekend.
+GATEWAY_WHY = "het gateway-adres van Docker: het echte adres is onbekend (IPv6 of Docker Desktop)"
+NO_XFF_WHY = "de reverse proxy gaf het adres van de bezoeker niet door (X-Forwarded-For)"
 
 # Volgorde = volgorde in het scherm.
 FEATURES = {
@@ -70,9 +74,55 @@ async def settings(db: AsyncSession) -> dict:
     st = await db.get(AppState, STATE_KEY)
     v = dict(st.value) if st else {}
     v.setdefault("features", {})
-    v.setdefault("home_ip", True)
+    # Standaard uit (review 0.10.2): achter CGNAT of een gedeeld IP delen vreemden dat adres. Bestaande installaties
+    # houden aan (migratie 0041).
+    v.setdefault("home_ip", False)
     v.setdefault("networks", [])
     return v
+
+
+_gw: tuple[float, str | None] = (float("-inf"), None)
+
+
+def docker_gateway() -> str | None:
+    """Het standaard-gateway-adres van deze container, alleen in Docker. Een verbinding via IPv6 naar een container
+    zonder IPv6, en elke verbinding onder Docker Desktop, komt binnen met dat adres in plaats van dat van de bezoeker
+    (docker-proxy). Dat adres is privé en zou dus als thuis tellen. Een minuut onthouden."""
+    global _gw
+    from .config import get_settings
+
+    if get_settings().beheerd_door.strip().lower() != "docker":
+        return None
+    if time.monotonic() - _gw[0] < 60:
+        return _gw[1]
+    gw = None
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.read().splitlines()[1:]:
+                parts = line.split()
+                if len(parts) > 2 and parts[1] == "00000000":
+                    gw = str(ipaddress.IPv4Address(int(parts[2], 16).to_bytes(4, "little")))
+                    break
+    except (OSError, ValueError):
+        gw = None
+    _gw = (time.monotonic(), gw)
+    return gw
+
+
+def unknown_source(ip) -> str | None:
+    """De reden als het adres van dit verzoek niet dat van de bezoeker is (dan geldt het als buiten), anders None."""
+    if ip is None:
+        return None
+    gw = docker_gateway()
+    if gw and str(ip) == gw:
+        return GATEWAY_WHY
+    from . import proxy
+
+    # Een vertrouwde reverse proxy (HOMEPAGE_NPM_IP, HOMEPAGE_TRUSTED_PROXIES) als bezoeker: hij gaf geen
+    # X-Forwarded-For mee, en dan kan iedereen achter die proxy zitten. Fail closed.
+    if not ip.is_loopback and proxy.is_trusted(ip):
+        return NO_XFF_WHY
+    return None
 
 
 async def _home_public_ip(db: AsyncSession) -> str | None:
@@ -119,6 +169,8 @@ async def where(conn: HTTPConnection, db: AsyncSession, cfg: dict | None = None)
     if forged(conn):
         await _report_forged(db, ip)
         return {**out, "outside": True, "via_cf": False, "why": FORGED_WHY}
+    if why := unknown_source(ip):
+        return {**out, "outside": True, "why": why}
     if ip is not None:
         for net in cfg.get("networks") or []:
             try:
@@ -126,7 +178,7 @@ async def where(conn: HTTPConnection, db: AsyncSession, cfg: dict | None = None)
                     return {**out, "why": f"thuisnetwerk {net}"}
             except ValueError:
                 continue
-        if cfg.get("home_ip", True) and str(ip) == await _home_public_ip(db):
+        if cfg.get("home_ip") and str(ip) == await _home_public_ip(db):
             return {**out, "why": "je eigen publieke IP"}
     if via_cf:
         return {**out, "outside": True, "why": "via Cloudflare"}

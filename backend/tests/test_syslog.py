@@ -726,3 +726,24 @@ async def test_rollout_over_ssh(authed, monkeypatch):
     setup = (await authed.get("/api/logs/setup")).json()
     assert setup["target"] == "192.168.40.80" and "omfwd" in setup["manual"]
     server.close()
+
+
+def test_afkoeltijd_per_ip_en_hostnaam_met_een_grens():
+    """Controle 20/12: sinds 0.10.2 telde de afkoeltijd per IP. Een relay (Proxmox-host, Docker-gateway) met meerdere
+    echte machines gaf dan maar voor de eerste een melding. Nu per IP en hostnaam, met hoogstens HOSTS_PER_IP namen
+    per IP binnen een afkoeltijd: een verzonnen naam per bericht omzeilt de afkoeltijd nog altijd niet."""
+    rules = server.Rules()
+    rules.set([LogRule(id=1, name="OOM", pattern="out of memory", max_severity=7, level="err", cooldown_minutes=10)])
+
+    def fire(host, ip):
+        p = parse(f"<14>Oct  3 20:00:01 {host} kernel: Out of memory".encode(), ip, NOW)
+        return [n["title"] for n in rules.match(p, source_ip=ip)]
+
+    assert fire("ct101", "192.0.2.10") == ["ct101: OOM"]
+    assert fire("ct101", "192.0.2.10") == []  # dezelfde machine: afkoeltijd
+    assert fire("ct102", "192.0.2.10") == ["ct102: OOM"]  # een tweede machine achter dezelfde relay
+    for i in range(3, 3 + server.HOSTS_PER_IP):
+        fire(f"ct1{i:02d}", "192.0.2.10")
+    assert fire("verzonnen", "192.0.2.10") == []  # de grens per IP is op
+    assert fire("ct101", "192.0.2.11") == ["ct101 (van 192.0.2.11): OOM"]  # ander IP: eigen afkoeltijd
+    assert sum(1 for k in rules.last_fire if k[1] == "192.0.2.10" and isinstance(k[2], int)) == server.HOSTS_PER_IP

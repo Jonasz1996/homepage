@@ -1,0 +1,19 @@
+# Updates van de afhankelijkheden als pull request (review van 0.10.2). Elke week, gegroepeerd per ecosysteem, zodat
+# het er niet te veel worden.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: {interval: weekly}
+    groups: {python: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: {interval: weekly}
+    groups: {npm: {patterns: ["*"]}}
+  - package-ecosystem: docker
+    directory: /
+    schedule: {interval: weekly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups: {actions: {patterns: ["*"]}}

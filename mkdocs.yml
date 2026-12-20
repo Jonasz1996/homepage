@@ -1,5 +1,5 @@
-# Documentation site, English and Dutch (page.md + page.nl.md in docs/). Published centrally by the organisation's
-# workflow: no Pages workflow in this repository. Locally:
+# Documentation site, English and Dutch (page.md + page.nl.md in docs/). Published to GitHub Pages by the docs job in
+# .github/workflows/release.yml on every release. Locally:
 #   pip install -r docs/requirements.txt && mkdocs build --strict    (or mkdocs serve)
 site_name: homepage
 site_description: Self-hosted homelab dashboard

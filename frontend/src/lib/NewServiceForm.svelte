@@ -5,6 +5,7 @@
   import { LABEL } from './nieuweservice.js'
   import ProefPlan from './ProefPlan.svelte'
   import RunSteps from './RunSteps.svelte'
+  import { t } from './i18n.js'
 
   // Tabblad "maken": één formulier voor proxy host, certificaat, DNS, tegel en back-up. Eerst de proef (die verandert
   // niets), dan uitvoeren met precies dat plan (de server weigert als er intussen iets veranderde).
@@ -59,9 +60,9 @@
   let changed = $derived(!!plan && JSON.stringify(body()) !== sentKey)
 
   function invalid(b) {
-    if (!LABEL.test(b.name)) return 'Naam: één woord met kleine letters, cijfers of -, bv. jellyfin.'
-    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(b.ip)) return 'IP-adres: bv. 192.168.40.27.'
-    if (!(b.port >= 1 && b.port <= 65535)) return 'Poort: een getal van 1 tot 65535.'
+    if (!LABEL.test(b.name)) return t('nsf.naam_fout')
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(b.ip)) return t('nsf.ip_fout')
+    if (!(b.port >= 1 && b.port <= 65535)) return t('nsf.poort_fout')
     return ''
   }
 
@@ -80,7 +81,7 @@
   }
 
   async function go() {
-    if (!(await ask(`${plan.fqdn} maken? ${plan.steps.length} stappen, in deze volgorde. Stopt bij de eerste fout.`, { ok: 'Uitvoeren' }))) return
+    if (!(await ask(t('nsf.vraag', { naam: plan.fqdn, n: plan.steps.length }), { ok: t('integ.uitvoeren') }))) return
     busy = true
     error = ''
     try {
@@ -89,9 +90,9 @@
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.message === 'plan_veranderd') {
         await proef(true)
-        note = 'Het plan is intussen veranderd: hier is het nieuwe.'
+        note = t('nsf.plan_veranderd')
       } else if (e instanceof ApiError && e.status === 409 && e.message === 'bezig') {
-        error = 'Er loopt al iets: wacht tot het klaar is.'
+        error = t('nsf.loopt_al')
       } else error = e.message
     } finally { busy = false }
   }
@@ -113,135 +114,132 @@
 {#if run}
   {#if run.status === 'klaar' && run.kind === 'maken' && run.todo?.length}
     <!-- Bv. een lokaal beheerde tunnel of geen AdGuard: de naam werkt pas als jij dit nog doet. -->
-    <div class="todo">Klaar, nog zelf te doen:
-      <ul>{#each run.todo as t, i (i)}<li>{t}</li>{/each}</ul>
+    <div class="todo">{t('nsf.todo')}
+      <ul>{#each run.todo as td, i (i)}<li>{td}</li>{/each}</ul>
     </div>
   {:else if run.status === 'klaar' && run.kind === 'maken'}
-    <p class="done">Klaar: {run.fqdn} werkt. <a href={link} target="_blank" rel="noopener noreferrer">{link}</a></p>
+    <p class="done">{t('nsf.klaar', { naam: run.fqdn })} <a href={link} target="_blank" rel="noopener noreferrer">{link}</a></p>
   {/if}
   {#key run.id}
     <RunSteps {run} undo={run.kind === 'maken'} {echt} onfinish={(r) => { run = r; finished(r) }} onundo={(r) => (run = r)} />
   {/key}
   {#if run.status !== 'bezig'}
     <div class="btns">
-      <button class="mini" onclick={again}>nog een service</button>
-      <button class="mini" onclick={onclose}>sluiten</button>
+      <button class="mini" onclick={again}>{t('nsf.nog_een')}</button>
+      <button class="mini" onclick={onclose}>{t('alg.sluiten')}</button>
     </div>
   {/if}
 {:else}
-  {#if !opties}<p class="hint small">Systemen nakijken…</p>{/if}
+  {#if !opties}<p class="hint small">{t('nsf.systemen')}</p>{/if}
   {#if opties}
     <p class="sys">
-      NPM: {sys.npm ? `${sys.npm.label}${sys.npm.split ? ` (schrijft als ${sys.npm.write})` : ''}` : 'geen'}
-      · Cloudflare DNS: {sys.cloudflare ? sys.cloudflare.zone || '?' : 'geen'}
-      · AdGuard: {sys.adguard ? sys.adguard.label : 'geen'}
-      · Proxmox: {sys.proxmox?.length ? sys.proxmox.map((p) => p.label).join(', ') : 'geen'}
+      NPM: {sys.npm ? `${sys.npm.label}${sys.npm.split ? ` (${t('nsf.schrijft', { x: sys.npm.write })})` : ''}` : t('alg.geen')}
+      · Cloudflare DNS: {sys.cloudflare ? sys.cloudflare.zone || '?' : t('alg.geen')}
+      · AdGuard: {sys.adguard ? sys.adguard.label : t('alg.geen')}
+      · Proxmox: {sys.proxmox?.length ? sys.proxmox.map((p) => p.label).join(', ') : t('alg.geen')}
       {#if opties.npm_version}· NPM {opties.npm_version}{/if}
     </p>
     {#each opties.notes || [] as n, i (i)}<p class="hint small w">{n}</p>{/each}
   {/if}
 
   <div class="grid">
-    <label class="full">Naam
+    <label class="full">{t('rb.naam')}
       <span class="suffix">
         <input id="ns-name" bind:value={f.name} placeholder="jellyfin" autocomplete="off" spellcheck="false" />
         <span class="sfx">.{domain || '?'}</span>
       </span>
     </label>
     {#if opties && !domain}
-      <p class="hint small full">Nog geen domein: maak in API-beheer een API van soort cloudflare (Cloudflare DNS) met je
-        zone, of een wildcardcertificaat in NPM.</p>
+      <p class="hint small full">{t('nsf.geen_domein')}</p>
     {/if}
     <div class="full backend">
-      <label>IP-adres<input id="ns-ip" bind:value={f.ip} placeholder="192.168.40.27" inputmode="decimal" autocomplete="off" /></label>
-      <label>Poort<input id="ns-port" bind:value={f.port} placeholder="8096" inputmode="numeric" autocomplete="off" /></label>
+      <label>{t('nsf.ip')}<input id="ns-ip" bind:value={f.ip} placeholder="192.168.40.27" inputmode="decimal" autocomplete="off" /></label>
+      <label>{t('nsf.poort')}<input id="ns-port" bind:value={f.port} placeholder="8096" inputmode="numeric" autocomplete="off" /></label>
       <label>Protocol<select id="ns-scheme" bind:value={f.scheme}><option value="http">http</option><option value="https">https</option></select></label>
     </div>
 
     <div class="full">
-      <span class="cap">Bereikbaar</span>
+      <span class="cap">{t('nsf.bereikbaar')}</span>
       <div class="btns">
         <label class="chk"><input id="ns-pub" type="radio" name="ns-exp" value="publiek" checked={f.exposure === 'publiek'}
-               disabled={noCf} onchange={() => setExposure('publiek')} /> via internet</label>
+               disabled={noCf} onchange={() => setExposure('publiek')} /> {t('nsf.internet')}</label>
         <label class="chk"><input id="ns-lan" type="radio" name="ns-exp" value="lan" checked={f.exposure === 'lan'}
-               onchange={() => setExposure('lan')} /> alleen thuis</label>
+               onchange={() => setExposure('lan')} /> {t('nsf.thuis')}</label>
       </div>
-      {#if noCf}<p class="hint small">Via internet vraagt een Cloudflare DNS-API in API-beheer.</p>{/if}
+      {#if noCf}<p class="hint small">{t('nsf.vraagt_cf')}</p>{/if}
     </div>
 
-    <label>Certificaat
+    <label>{t('nsf.certificaat')}
       <select id="ns-cert" bind:value={f.cert}>
-        <option value="auto">automatisch</option>
-        <option value="letsencrypt">Let's Encrypt voor deze naam</option>
-        <option value="geen">geen (alleen http)</option>
+        <option value="auto">{t('nsf.auto')}</option>
+        <option value="letsencrypt">{t('nsf.le')}</option>
+        <option value="geen">{t('nsf.geen_http')}</option>
       </select>
     </label>
-    <label>Toegangslijst in NPM
+    <label>{t('nsf.acl')}
       <select id="ns-acl" bind:value={f.acl}>
-        <option value="">geen</option>
+        <option value="">{t('alg.geen')}</option>
         {#each opties?.access_lists || [] as a (a.id)}
-          <option value={String(a.id)}>{a.name}{a.lan_only ? ' (alleen thuis)' : ''}</option>
+          <option value={String(a.id)}>{a.name}{a.lan_only ? ` (${t('nsf.thuis')})` : ''}</option>
         {/each}
       </select>
     </label>
     {#if f.exposure === 'lan' && !f.acl && opties?.pattern !== 'tunnel'}
-      <label class="chk full"><input id="ns-443" type="checkbox" bind:checked={f.p443} /> Poort 443 van NPM staat zeker
-        niet open naar internet</label>
+      <label class="chk full"><input id="ns-443" type="checkbox" bind:checked={f.p443} /> {t('nsf.p443')}</label>
     {/if}
     {#if f.exposure === 'publiek' && opties?.protected_hosts?.length}
-      <label class="full">zelfde bescherming als
+      <label class="full">{t('nsf.zelfde')}
         <select id="ns-protect" bind:value={f.protect}>
           <option value="">—</option>
           {#each opties.protected_hosts as h (h.id)}<option value={String(h.id)}>{h.name}</option>{/each}
         </select>
       </label>
     {/if}
-    <label class="chk full"><input id="ns-ws" type="checkbox" bind:checked={f.ws} /> WebSockets doorlaten</label>
+    <label class="chk full"><input id="ns-ws" type="checkbox" bind:checked={f.ws} /> {t('nsf.ws')}</label>
 
-    <label class="chk full"><input id="ns-tile" type="checkbox" bind:checked={f.tile} disabled={!groups.length} /> tegel maken in</label>
+    <label class="chk full"><input id="ns-tile" type="checkbox" bind:checked={f.tile} disabled={!groups.length} /> {t('nsf.tegel')}</label>
     {#if f.tile && groups.length}
-      <label>Groep
+      <label>{t('nsf.groep')}
         <select id="ns-group" bind:value={f.group}>
           {#each groups as g (g.id)}<option value={g.id}>{g.label}</option>{/each}
         </select>
       </label>
-      <label>naam van de tegel<input id="ns-label" bind:value={f.label} placeholder={cap(f.name.trim()) || 'Jellyfin'} /></label>
+      <label>{t('nsf.tegel_naam')}<input id="ns-label" bind:value={f.label} placeholder={cap(f.name.trim()) || 'Jellyfin'} /></label>
       <label>Zabbix-host
         <select id="ns-zbx" bind:value={f.zbx}>
-          <option value="">automatisch</option>
-          <option value="-">geen</option>
+          <option value="">{t('nsf.auto')}</option>
+          <option value="-">{t('alg.geen')}</option>
           {#each opties?.zabbix_hosts || [] as h (h.host)}
-            <option value={h.host}>{h.name}{h.ips?.includes(f.ip.trim()) ? ' (dit IP)' : ''}</option>
+            <option value={h.host}>{h.name}{h.ips?.includes(f.ip.trim()) ? ` (${t('nsf.dit_ip')})` : ''}</option>
           {/each}
         </select>
       </label>
-      <label class="chk"><input id="ns-check" type="checkbox" bind:checked={f.check} /> met check (elke minuut)</label>
+      <label class="chk"><input id="ns-check" type="checkbox" bind:checked={f.check} /> {t('nsf.check')}</label>
     {:else if !groups.length}
-      <p class="hint small full">Nog geen groep: maak eerst een pagina met een groep.</p>
+      <p class="hint small full">{t('nsf.geen_groep')}</p>
     {/if}
-    <label class="chk full"><input id="ns-backup" type="checkbox" bind:checked={f.backup} /> CT/VM mee in de back-up</label>
+    <label class="chk full"><input id="ns-backup" type="checkbox" bind:checked={f.backup} /> {t('nsf.backup')}</label>
     {#if f.backup}
-      <label>back-upjob
+      <label>{t('nsf.backupjob')}
         <select id="ns-job" bind:value={f.job}>
-          <option value="">automatisch</option>
+          <option value="">{t('nsf.auto')}</option>
           {#each pbsJobs as j (j.id)}<option value={j.id}>{j.label}</option>{/each}
         </select>
       </label>
     {/if}
   </div>
 
-  {#if !plan}<p class="hint small">Eerst de proef, dan uitvoeren. De proef verandert niets.</p>{/if}
+  {#if !plan}<p class="hint small">{t('nsf.eerst_proef')}</p>{/if}
   {#if error}<p class="err">{error}</p>{/if}
   {#if note}<p class="hint small w">{note}</p>{/if}
-  {#if plan && changed}<p class="hint small w">Gewijzigd na de proef: doe de proef opnieuw.</p>{/if}
+  {#if plan && changed}<p class="hint small w">{t('nsf.gewijzigd')}</p>{/if}
   <div class="btns">
-    <button class="mini" disabled={busy} onclick={() => proef()}>proef</button>
-    {#if plan?.kan && !changed && echt}<button class="mini ok" disabled={busy} onclick={go}>uitvoeren</button>{/if}
+    <button class="mini" disabled={busy} onclick={() => proef()}>{t('proef.tag')}</button>
+    {#if plan?.kan && !changed && echt}<button class="mini ok" disabled={busy} onclick={go}>{t('rb.uitvoeren')}</button>{/if}
   </div>
-  {#if plan?.kan && !changed && !echt}<p class="hint small">Echt uitvoeren staat uit: dit was alleen de proef. Zet het
-    bovenaan aan om het echt te maken.</p>{/if}
+  {#if plan?.kan && !changed && !echt}<p class="hint small">{t('nsf.echt_uit')}</p>{/if}
   {#if plan && !plan.kan && plan.waarom?.length}
-    <div class="no">Kan niet:
+    <div class="no">{t('nsf.kan_niet')}
       <ul>{#each plan.waarom as w, i (i)}<li>{w}</li>{/each}</ul>
     </div>
   {/if}

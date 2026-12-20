@@ -6,6 +6,7 @@
   import { ask, askText } from './dialog.svelte.js'
   import { bytes, date } from './format.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // Bestanden op een host, zoals WinSCP: bladeren, slepen vanaf de pc om te uploaden, downloaden (een map als zip),
   // hernoemen, verwijderen, rechten en kleine tekstbestanden bewerken. Zelfde login en hostsleutel als de terminal.
@@ -99,7 +100,7 @@
   async function answerKey(ok) {
     const k = hostkey
     hostkey = null
-    if (!ok) { error = 'Hostsleutel niet aanvaard'; setPhase('fout'); return }
+    if (!ok) { error = t('fs.hk_niet'); setPhase('fout'); return }
     try {
       await withReauth(() => api(`/ssh/hosts/${host.id}/files/hostkey`, { method: 'POST', body: { fp: k.fp } }))
       await open()
@@ -220,10 +221,10 @@
   }
 
   async function activate(e) {
-    if (e.odd) { error = 'Deze naam is geen UTF-8: open hem in de terminal'; return }
+    if (e.odd) { error = t('fs.utf8'); return }
     if (isDir(e)) return go(join(path, e.name))
-    if (e.type === 'link' && e.broken) { error = `${e.name} wijst naar iets dat niet bestaat`; return }
-    if (e.type === 'other') { error = `${e.name} is geen gewoon bestand`; return }
+    if (e.type === 'link' && e.broken) { error = t('fs.broken', { naam: e.name }); return }
+    if (e.type === 'other') { error = t('fs.speciaal', { naam: e.name }); return }
     if (e.type === 'file' && e.size > info.edit_max) return download([e.name])
     return edit(e)
   }
@@ -232,7 +233,7 @@
 
   async function download(names = chosen.map((e) => e.name)) {
     if (!names.length) return
-    if (names.length > 1000) { error = `${names.length} items is te veel voor één zip (hoogstens 1000): download de map erboven`; return }
+    if (names.length > 1000) { error = t('fs.te_veel', { n: names.length }); return }
     try {
       const r = await call('/download', { method: 'POST', body: { dir: path, names } })
       // Een gewone link: de browser slaat het zelf op (ook een groot bestand), met voortgang in zijn downloads.
@@ -242,7 +243,7 @@
       document.body.append(a)
       a.click()
       a.remove()
-      say(r.zip ? `${r.name}: de zip wordt gemaakt terwijl hij downloadt` : `${r.name} wordt gedownload`)
+      say(r.zip ? t('fs.zip', { naam: r.name }) : t('fs.download', { naam: r.name }))
     } catch (e) { fail(e) }
   }
 
@@ -253,7 +254,7 @@
       editor = { path: p, name: e.name, text: r.text, orig: r.text, eol: r.eol, mixed: r.mixed, mtime: r.mtime, size: r.size, error: '', saving: false, conflict: false }
     } catch (err) {
       if (err.status === 413 || err.status === 415) {
-        if (await ask(`${e.name}: ${err.message.replace(/: download het$/, '')}. Downloaden?`, { ok: 'Downloaden', title: host.name })) download([e.name])
+        if (await ask(`${e.name}: ${err.message.replace(/: (download het|download it)$/, '')}. ${t('fs.downloaden')}?`, { ok: t('fs.downloaden'), title: host.name })) download([e.name])
       } else fail(err)
     }
   }
@@ -266,11 +267,11 @@
     try {
       const r = await call('/write', { method: 'POST', body: { path: ed.path, text: ed.text, eol: ed.eol, mtime: ed.mtime, size: ed.size, force } })
       Object.assign(ed, { mtime: r.mtime, size: r.size, orig: ed.text, conflict: false })
-      say(`${ed.name} bewaard`)
+      say(t('fs.bewaard', { naam: ed.name }))
       refresh()
     } catch (e) {
       ed.conflict = e.status === 409 && !force
-      ed.error = ed.conflict ? `${e.message}. Opnieuw laden (jouw wijzigingen gaan verloren) of toch bewaren?` : e.message
+      ed.error = ed.conflict ? `${e.message}. ${t('fs.conflict')}` : e.message
     } finally {
       ed.saving = false
     }
@@ -287,12 +288,12 @@
   // Het venster ging dicht terwijl de editor openstond (de host veranderde): opnieuw verbinden, je tekst blijft.
   async function reconnectEditor() {
     await open()
-    if (editor && info) editor.error = `Opnieuw verbonden als ${info.user}@${host.host}: bewaar opnieuw als dat goed is`
-    else if (editor) editor.error = error || (hostkey ? 'Eerst de hostsleutel bevestigen: die vraag staat achter de editor (kopieer je tekst voor je sluit)' : 'Verbinden lukte niet')
+    if (editor && info) editor.error = t('fs.opnieuw_verbonden', { x: `${info.user}@${host.host}` })
+    else if (editor) editor.error = error || (hostkey ? t('fs.eerst_hk') : t('fs.verbinden_mislukt'))
   }
 
   async function closeEditor() {
-    if (editor && editor.text !== editor.orig && !(await ask(`Je wijzigingen aan ${editor.name} zijn niet bewaard. Toch sluiten?`, { ok: 'Sluiten', danger: true }))) return
+    if (editor && editor.text !== editor.orig && !(await ask(t('fs.niet_bewaard_vraag', { naam: editor.name }), { ok: t('alg.sluiten'), danger: true }))) return
     editor = null
     focus()
   }
@@ -312,9 +313,9 @@
   const badName = (n) => !n || n === '.' || n === '..' || n.includes('/')
 
   async function newDir() {
-    const name = (await askText('Naam van de nieuwe map', { ok: 'Maken', title: path }))?.trim()
+    const name = (await askText(t('fs.naam_map'), { ok: t('fs.maken'), title: path }))?.trim()
     if (name == null || name === '') return
-    if (badName(name)) { error = 'Een naam zonder /'; return }
+    if (badName(name)) { error = t('fs.zonder_slash'); return }
     try {
       await call('/mkdir', { method: 'POST', body: { path: join(path, name) } })
       await refresh()
@@ -324,9 +325,9 @@
   }
 
   async function newFile() {
-    const name = (await askText('Naam van het nieuwe bestand', { ok: 'Maken', title: path }))?.trim()
+    const name = (await askText(t('fs.naam_bestand'), { ok: t('fs.maken'), title: path }))?.trim()
     if (name == null || name === '') return
-    if (badName(name)) { error = 'Een naam zonder /'; return }
+    if (badName(name)) { error = t('fs.zonder_slash'); return }
     const p = join(path, name)
     try {
       const r = await call('/write', { method: 'POST', body: { path: p, text: '' } })
@@ -339,14 +340,14 @@
 
   async function rename(e = one) {
     if (!e) return
-    const to = (await askText(`Nieuwe naam voor ${e.name}. Een pad (bv. ../oud/${e.name}) verplaatst het.`, { value: e.name, ok: 'Hernoemen', title: host.name }))?.trim()
+    const to = (await askText(t('fs.hernoem_vraag', { naam: e.name }), { value: e.name, ok: t('sp.hernoemen'), title: host.name }))?.trim()
     if (!to || to === e.name) return
     const body = { path: join(path, e.name), to: resolve(path, to, info.home) }
     try {
       await call('/rename', { method: 'POST', body })
     } catch (err) {
       if (err.status !== 409) { fail(err); return }
-      if (!(await ask(`${err.message}. Overschrijven?`, { ok: 'Overschrijven', danger: true, title: host.name }))) return
+      if (!(await ask(`${err.message}. ${t('fs.overschrijven')}?`, { ok: t('fs.overschrijven'), danger: true, title: host.name }))) return
       try { await call('/rename', { method: 'POST', body: { ...body, overwrite: true } }) } catch (err2) { fail(err2); return }
     }
     await refresh()
@@ -355,9 +356,9 @@
   async function remove(list = chosen) {
     if (!list.length) return
     const dirs = list.some((e) => e.type === 'dir')
-    const what = list.length === 1 ? list[0].name : `${list.length} items`
-    const msg = `${what} verwijderen op ${host.name}?${dirs ? ' Mappen gaan weg met al hun inhoud.' : ''} Dit kan je niet ongedaan maken.`
-    if (!(await ask(msg, { ok: 'Verwijderen', danger: true, title: path }))) return
+    const what = list.length === 1 ? list[0].name : t('fs.items', { n: list.length })
+    const msg = `${t('fs.del_vraag', { x: what, naam: host.name })}${dirs ? ` ${t('fs.del_mappen')}` : ''} ${t('fs.del_onomkeerbaar')}`
+    if (!(await ask(msg, { ok: t('alg.verwijderen'), danger: true, title: path }))) return
     const paths = list.map((e) => join(path, e.name))
     if (info) error = ''
     try {
@@ -382,7 +383,7 @@
 
   async function saveMode() {
     const p = props
-    if (parseOctal(p.text) == null) { p.error = 'Drie of vier cijfers van 0 tot 7, bv. 644'; return }
+    if (parseOctal(p.text) == null) { p.error = t('fs.octaal_fout'); return }
     p.saving = true
     try {
       await call('/chmod', { method: 'POST', body: { path: join(path, p.e.name), mode: p.text.trim() } })
@@ -396,7 +397,7 @@
   }
 
   async function copyPath(e = one) {
-    if (await copyText(e ? join(path, e.name) : path)) say('pad gekopieerd')
+    if (await copyText(e ? join(path, e.name) : path)) say(t('fs.pad_gekopieerd'))
   }
 
   // --- Uploaden ----------------------------------------------------------------------------------------------------
@@ -499,7 +500,7 @@
     if (!busy) { rate = 0; return }
     let last = untrack(() => totals.done)
     let at = performance.now()
-    const t = setInterval(() => {
+    const ticker = setInterval(() => {
       const now = performance.now()
       const d = totals.done
       // Na "wis klaar", annuleren of opnieuw beginnen daalt het totaal: dat is geen negatieve snelheid.
@@ -508,7 +509,7 @@
       last = d
       at = now
     }, 1000)
-    return () => clearInterval(t)
+    return () => clearInterval(ticker)
   })
 
   // Een upload loopt: niet zomaar de pagina sluiten.
@@ -579,7 +580,7 @@
     try {
       const { files, dirs } = entries.length ? await walkEntries(entries) : { files: plain.map((f) => ({ file: f, rel: f.name })), dirs: [] }
       enqueue(files, dirs, dir)
-    } catch (e) { fail(new Error(`Slepen lukte niet: ${e.message}`)) }
+    } catch (e) { fail(new Error(t('fs.slepen', { x: e.message }))) }
   }
 
   // --- Menu en toetsen ---------------------------------------------------------------------------------------------
@@ -652,6 +653,7 @@
   })
 
   const stateClass = { klaar: 'ok', fout: 'err', bezig: 'mid', 'bestaat al': 'mid' }
+  const STATE = { klaar: t('rb.klaar'), fout: t('logrules.fout'), bezig: t('alg.bezig'), wachten: t('fs.s_wachten'), 'bestaat al': t('fs.s_bestaat'), geannuleerd: t('alg.geannuleerd').toLowerCase(), overgeslagen: t('fs.s_overgeslagen') }
   const safe = (node) => { queueMicrotask(() => node.focus({ preventScroll: true })) }
 </script>
 
@@ -663,28 +665,28 @@
   {#if info && listing}
     <div class="bar">
       <span class="grp">
-        <button class="mini" onclick={goBack} disabled={!back.length} title="Terug (Alt+←)">←</button>
-        <button class="mini" onclick={goForward} disabled={!fwd.length} title="Vooruit (Alt+→)">→</button>
-        <button class="mini" onclick={up} disabled={path === '/'} title="Map hoger (Backspace)">↑</button>
-        <button class="mini" onclick={() => go(info.home)} title="Thuismap van {info.user} ({info.home})">⌂</button>
-        <button class="mini" onclick={() => refresh()} title="Vernieuwen (F5)">⟳</button>
+        <button class="mini" onclick={goBack} disabled={!back.length} title={`${t('alg.terug')} (Alt+←)`}>←</button>
+        <button class="mini" onclick={goForward} disabled={!fwd.length} title={t('a11y.vooruit')}>→</button>
+        <button class="mini" onclick={up} disabled={path === '/'} title={t('fs.hoger')}>↑</button>
+        <button class="mini" onclick={() => go(info.home)} title={t('fs.thuismap', { u: info.user, h: info.home })}>⌂</button>
+        <button class="mini" onclick={() => refresh()} title={t('a11y.vernieuwen')}>⟳</button>
       </span>
       <span class="grp">
-        <button class="mini" onclick={newDir} title="Nieuwe map (F7)">+ map</button>
-        <button class="mini" onclick={newFile} title="Nieuw tekstbestand">+ bestand</button>
-        <button class="mini" onclick={() => pickFiles.click()} title="Bestanden van je pc uploaden (of sleep ze hierheen)">⇪ uploaden</button>
-        <button class="mini" onclick={() => pickDir.click()} title="Een map van je pc uploaden, met de inhoud">⇪ map</button>
+        <button class="mini" onclick={newDir} title={t('fs.nieuwe_map_t')}>+ {t('fs.map')}</button>
+        <button class="mini" onclick={newFile} title={t('fs.nieuw_txt')}>+ {t('fs.bestand')}</button>
+        <button class="mini" onclick={() => pickFiles.click()} title={t('fs.upload_t')}>⇪ {t('fs.uploaden')}</button>
+        <button class="mini" onclick={() => pickDir.click()} title={t('fs.upload_map_t')}>⇪ {t('fs.map')}</button>
       </span>
       <span class="grp">
-        <button class="mini" onclick={() => download()} disabled={!chosen.length} title="Downloaden (meerdere of een map: als zip)">↓ downloaden</button>
-        <button class="mini" onclick={() => one && activate(one)} disabled={!one || isDir(one)} title="Bewerken (Enter)">✎</button>
-        <button class="mini" onclick={() => rename()} disabled={!one} title="Hernoemen of verplaatsen (F2)">⇄</button>
-        <button class="mini" onclick={() => showProps()} disabled={!one} title="Eigenschappen en rechten">ⓘ</button>
-        <button class="mini x" onclick={() => remove()} disabled={!chosen.length} title="Verwijderen (Delete)">🗑</button>
+        <button class="mini" onclick={() => download()} disabled={!chosen.length} title={t('fs.download_t')}>↓ {t('fs.downloaden').toLowerCase()}</button>
+        <button class="mini" onclick={() => one && activate(one)} disabled={!one || isDir(one)} title={t('fs.bewerken_t')}>✎</button>
+        <button class="mini" onclick={() => rename()} disabled={!one} title={t('fs.hernoem_t')}>⇄</button>
+        <button class="mini" onclick={() => showProps()} disabled={!one} title={t('fs.props')}>ⓘ</button>
+        <button class="mini x" onclick={() => remove()} disabled={!chosen.length} title={t('fs.del_t')}>🗑</button>
       </span>
       <span class="grp grow">
-        <input class="flt" bind:value={filter} placeholder="filter…" aria-label="Bestanden filteren" />
-        <button class="mini" class:on={hidden} onclick={toggleHidden} title="Verborgen bestanden (met een punt) tonen">.*</button>
+        <input class="flt" bind:value={filter} placeholder="filter…" aria-label={t('fs.filter')} />
+        <button class="mini" class:on={hidden} onclick={toggleHidden} title={t('fs.verborgen')}>.*</button>
       </span>
     </div>
     <div class="loc">
@@ -695,13 +697,13 @@
         </form>
       {:else}
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <div class="crumbs" onclick={(e) => e.target === e.currentTarget && editPath()} title="Klik naast het pad om het te typen">
+        <div class="crumbs" onclick={(e) => e.target === e.currentTarget && editPath()} title={t('fs.klik_pad')}>
           {#each crumbs(path) as c, i (c.path)}
             {#if i > 1}<span class="sl">/</span>{/if}
             <button class="cr" onclick={() => go(c.path)}>{c.name}</button>
           {/each}
-          <button class="mini ed" onclick={editPath} title="Pad typen">✎</button>
-          <button class="mini ed" onclick={() => copyPath(null)} title="Pad kopiëren">⧉</button>
+          <button class="mini ed" onclick={editPath} title={t('fs.pad_typen')}>✎</button>
+          <button class="mini ed" onclick={() => copyPath(null)} title={t('fs.pad_kopieren')}>⧉</button>
         </div>
       {/if}
     </div>
@@ -710,7 +712,7 @@
       <table>
         <thead>
           <tr>
-            {#each [['name', 'Naam'], ['size', 'Grootte'], ['mtime', 'Gewijzigd'], ['perms', 'Rechten'], ['owner', 'Eigenaar']] as [k, label] (k)}
+            {#each [['name', t('rb.naam')], ['size', t('fs.grootte')], ['mtime', t('fs.gewijzigd')], ['perms', t('fs.rechten')], ['owner', t('fs.eigenaar')]] as [k, label] (k)}
               <th class={k}><button onclick={() => sortBy(k)}>{label}{sortKey === k ? (sortAsc ? ' ▲' : ' ▼') : ''}</button></th>
             {/each}
           </tr>
@@ -737,20 +739,20 @@
         </tbody>
       </table>
       {#if !rows.length}
-        <p class="empty">{listing.entries.length ? 'Niets dat past bij de filter (of alleen verborgen bestanden: .*).' : 'Lege map. Sleep bestanden of mappen van je pc hierheen om ze te uploaden.'}</p>
+        <p class="empty">{listing.entries.length ? t('fs.niets_filter') : t('fs.lege_map')}</p>
       {/if}
-      {#if dragOver}<div class="drop">Loslaten om te uploaden naar <b>{dropDir ? join(path, dropDir) : path}</b></div>{/if}
+      {#if dragOver}<div class="drop">{t('fs.loslaten')} <b>{dropDir ? join(path, dropDir) : path}</b></div>{/if}
     </div>
     {#if queue.length}
       <div class="queue">
         <div class="qh">
           <span>
-            {#if busy}⇪ {totals.ready} van {totals.files} · {bytes(totals.done)} van {bytes(totals.size)}{rate ? ` · ${speed(rate)}` : ''}
-            {:else}⇪ {totals.ready} van {totals.files} geüpload{totals.failed ? `, ${totals.failed} mislukt` : ''}{/if}
+            {#if busy}⇪ {t('fs.van', { a: totals.ready, b: totals.files })} · {t('fs.van', { a: bytes(totals.done), b: bytes(totals.size) })}{rate ? ` · ${speed(rate)}` : ''}
+            {:else}⇪ {t('fs.geupload', { a: totals.ready, b: totals.files })}{totals.failed ? `, ${t('rb.n_mislukt', { n: totals.failed })}` : ''}{/if}
           </span>
           <span class="grp">
-            {#if busy}<button class="mini x" onclick={cancelAll}>alles annuleren</button>{/if}
-            <button class="mini" onclick={clearDone} disabled={busy && queue.every((q) => q.state === 'wachten' || q.state === 'bezig')}>wis klaar</button>
+            {#if busy}<button class="mini x" onclick={cancelAll}>{t('fs.alles_annuleren')}</button>{/if}
+            <button class="mini" onclick={clearDone} disabled={busy && queue.every((q) => q.state === 'wachten' || q.state === 'bezig')}>{t('fs.wis_klaar')}</button>
           </span>
         </div>
         {#if busy}<div class="bar-total"><i style:width="{totals.size ? (100 * totals.done) / totals.size : 0}%"></i></div>{/if}
@@ -759,10 +761,10 @@
             <div class="q">
               <span class="qn" title="{q.dir === '/' ? '' : q.dir}/{q.rel}">{q.mkdir ? '📁 ' : ''}{q.rel}</span>
               <span class="qs {stateClass[q.state] || ''}" title={q.error || ''}>
-                {q.state === 'bezig' && q.size ? `${Math.floor((100 * q.done) / q.size)}%` : q.state}{q.error ? `: ${q.error}` : ''}
+                {q.state === 'bezig' && q.size ? `${Math.floor((100 * q.done) / q.size)}%` : STATE[q.state] || q.state}{q.error ? `: ${q.error}` : ''}
               </span>
               {#if q.state === 'wachten' || q.state === 'bezig'}
-                <button class="tx" onclick={() => cancel(q)} aria-label="Annuleren">✕</button>
+                <button class="tx" onclick={() => cancel(q)} aria-label={t('ace.annuleren')}>✕</button>
               {/if}
             </div>
           {/each}
@@ -770,29 +772,29 @@
       </div>
     {/if}
     <div class="status">
-      <span>{rows.length} items{listing.truncated ? ` (alleen de eerste ${listing.entries.length}: de rest zie je in de terminal)` : ''}{chosen.length ? ` · ${chosen.length} geselecteerd${chosenSize ? ` (${bytes(chosenSize)})` : ''}` : ''}</span>
+      <span>{t('fs.items', { n: rows.length })}{listing.truncated ? ` (${t('fs.truncated', { n: listing.entries.length })})` : ''}{chosen.length ? ` · ${t('fs.geselecteerd', { n: chosen.length })}${chosenSize ? ` (${bytes(chosenSize)})` : ''}` : ''}</span>
       <span class="who">{info.user}@{host.host}{listing.free != null ? ` · ${bytes(listing.free)} vrij` : ''}</span>
     </div>
-    {#if error}<div class="errbar"><span>{error}</span><button class="tx" onclick={() => (error = '')} aria-label="Sluiten">✕</button></div>{/if}
-    {#if loading}<div class="loading">laden…</div>{/if}
+    {#if error}<div class="errbar"><span>{error}</span><button class="tx" onclick={() => (error = '')} aria-label={t('alg.sluiten')}>✕</button></div>{/if}
+    {#if loading}<div class="loading">{t('alg.laden')}</div>{/if}
   {:else}
     <div class="center">
       {#if hostkey}
         <div class="hk card">
-          <p>Eerste verbinding met <b>{host.name}</b> ({host.host}). Klopt deze hostsleutel?</p>
+          <p>{@html tHtml('ts.eerste', { naam: host.name, host: host.host })}</p>
           <code class="fp">{hostkey.alg} {hostkey.fp}</code>
-          <p class="hint">Dit is de vingerafdruk van de server zelf, geen login-sleutel. Controleer op de server met
+          <p class="hint">{t('fs.vingerafdruk')}
             <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>.</p>
           <div class="row">
-            <button class="btn" onclick={() => answerKey(true)}>Aanvaarden</button>
-            <button class="btn alt" onclick={() => answerKey(false)}>Weigeren</button>
+            <button class="btn" onclick={() => answerKey(true)}>{t('ts.aanvaarden')}</button>
+            <button class="btn alt" onclick={() => answerKey(false)}>{t('ts.weigeren')}</button>
           </div>
         </div>
       {:else if phase === 'fout' || (phase === 'verbonden' && !loading)}
-        <p class="err">{error || 'Geen map leesbaar'}</p>
-        <button class="btn alt" onclick={() => open()}>Opnieuw verbinden</button>
+        <p class="err">{error || t('fs.geen_map')}</p>
+        <button class="btn alt" onclick={() => open()}>{t('term.opnieuw')}</button>
       {:else}
-        <p class="hint">Verbinden met {host.name} ({host.host}) over SFTP…</p>
+        <p class="hint">{t('fs.verbinden', { naam: host.name, host: host.host })}</p>
       {/if}
     </div>
   {/if}
@@ -801,24 +803,24 @@
     <div class="menu card" style:left="{menu.x}px" style:top="{menu.y}px" role="menu">
       {#if menu.e}
         {#if !menu.e.odd}
-          <button onclick={() => menuDo((e) => activate(e))}>{isDir(menu.e) ? 'Openen' : 'Bewerken'}</button>
-          <button onclick={() => menuDo(() => download())}>Downloaden{chosen.length > 1 || isDir(menu.e) ? ' (zip)' : ''}</button>
+          <button onclick={() => menuDo((e) => activate(e))}>{isDir(menu.e) ? t('fs.openen') : t('term.bewerken')}</button>
+          <button onclick={() => menuDo(() => download())}>{t('fs.downloaden')}{chosen.length > 1 || isDir(menu.e) ? ' (zip)' : ''}</button>
           {#if chosen.length === 1}
-            <button onclick={() => menuDo((e) => rename(e))}>Hernoemen of verplaatsen</button>
-            <button onclick={() => menuDo((e) => showProps(e))}>Eigenschappen en rechten</button>
-            <button onclick={() => menuDo((e) => copyPath(e))}>Pad kopiëren</button>
+            <button onclick={() => menuDo((e) => rename(e))}>{t('fs.hernoem')}</button>
+            <button onclick={() => menuDo((e) => showProps(e))}>{t('fs.props')}</button>
+            <button onclick={() => menuDo((e) => copyPath(e))}>{t('fs.pad_kopieren')}</button>
           {/if}
-          <button class="danger" onclick={() => menuDo(() => remove())}>Verwijderen{chosen.length > 1 ? ` (${chosen.length})` : ''}</button>
+          <button class="danger" onclick={() => menuDo(() => remove())}>{t('alg.verwijderen')}{chosen.length > 1 ? ` (${chosen.length})` : ''}</button>
         {:else}
-          <p class="hint">Deze naam is geen UTF-8: gebruik de terminal.</p>
+          <p class="hint">{t('fs.utf8_menu')}</p>
         {/if}
       {:else}
-        <button onclick={() => menuDo(() => newDir())}>Nieuwe map</button>
-        <button onclick={() => menuDo(() => newFile())}>Nieuw bestand</button>
-        <button onclick={() => menuDo(() => pickFiles.click())}>Bestanden uploaden</button>
-        <button onclick={() => menuDo(() => pickDir.click())}>Map uploaden</button>
-        <button onclick={() => menuDo(() => copyPath(null))}>Pad kopiëren</button>
-        <button onclick={() => menuDo(() => refresh())}>Vernieuwen</button>
+        <button onclick={() => menuDo(() => newDir())}>{t('fs.nieuwe_map')}</button>
+        <button onclick={() => menuDo(() => newFile())}>{t('fs.nieuw_bestand')}</button>
+        <button onclick={() => menuDo(() => pickFiles.click())}>{t('fs.bestanden_uploaden')}</button>
+        <button onclick={() => menuDo(() => pickDir.click())}>{t('fs.map_uploaden')}</button>
+        <button onclick={() => menuDo(() => copyPath(null))}>{t('fs.pad_kopieren')}</button>
+        <button onclick={() => menuDo(() => refresh())}>{t('sl.vernieuwen')}</button>
       {/if}
     </div>
   {/if}
@@ -829,20 +831,20 @@
 
 {#if editor}
   <Modal title="{host.name}: {editor.path}" wide onclose={closeEditor}>
-    <textarea class="code" bind:value={editor.text} onkeydown={editorKey} spellcheck="false" wrap="off" aria-label="Inhoud van {editor.name}"></textarea>
+    <textarea class="code" bind:value={editor.text} onkeydown={editorKey} spellcheck="false" wrap="off" aria-label={t('fs.inhoud', { naam: editor.name })}></textarea>
     <p class="err">{editor.error}</p>
     <div class="row">
       {#if editor.conflict}
-        <button class="btn danger" onclick={() => save(true)} disabled={editor.saving}>Toch bewaren</button>
-        <button class="btn alt" onclick={reload}>Opnieuw laden</button>
+        <button class="btn danger" onclick={() => save(true)} disabled={editor.saving}>{t('fs.toch_bewaren')}</button>
+        <button class="btn alt" onclick={reload}>{t('fs.opnieuw_laden')}</button>
       {:else}
-        <button class="btn" onclick={() => save()} disabled={editor.saving || editor.text === editor.orig}>{editor.saving ? 'Bewaren…' : 'Bewaren (Ctrl+S)'}</button>
+        <button class="btn" onclick={() => save()} disabled={editor.saving || editor.text === editor.orig}>{editor.saving ? `${t('alg.bewaren')}…` : `${t('alg.bewaren')} (Ctrl+S)`}</button>
       {/if}
       {#if !info && phase === 'fout'}
-        <button class="btn alt" onclick={reconnectEditor}>Opnieuw verbinden</button>
+        <button class="btn alt" onclick={reconnectEditor}>{t('term.opnieuw')}</button>
       {/if}
-      <button class="btn alt" onclick={closeEditor}>Sluiten</button>
-      <span class="hint end">{editor.mixed ? `gemengde regeleindes: bewaren maakt ze allemaal ${editor.eol === 'crlf' ? 'CRLF' : 'LF'} · ` : editor.eol === 'crlf' ? 'Windows-regeleindes (CRLF) · ' : ''}{bytes(editor.size)}{editor.text !== editor.orig ? ' · niet bewaard' : ''}</span>
+      <button class="btn alt" onclick={closeEditor}>{t('alg.sluiten')}</button>
+      <span class="hint end">{editor.mixed ? `${t('fs.gemengd', { x: editor.eol === 'crlf' ? 'CRLF' : 'LF' })} · ` : editor.eol === 'crlf' ? `${t('fs.crlf')} · ` : ''}{bytes(editor.size)}{editor.text !== editor.orig ? ` · ${t('fs.niet_bewaard')}` : ''}</span>
     </div>
   </Modal>
 {/if}
@@ -850,50 +852,50 @@
 {#if props}
   <Modal title={props.e.name} small onclose={() => { props = null; focus() }}>
     <dl class="props">
-      <dt>pad</dt><dd>{join(path, props.e.name)}</dd>
-      <dt>soort</dt><dd>{props.e.type === 'dir' ? 'map' : props.e.type === 'link' ? `symlink naar ${props.e.target ?? '?'}${props.e.broken ? ' (bestaat niet)' : ''}` : props.e.type === 'file' ? 'bestand' : 'speciaal bestand'}</dd>
-      {#if props.e.type === 'file'}<dt>grootte</dt><dd>{bytes(props.e.size)} ({props.e.size.toLocaleString('nl-BE')} bytes)</dd>{/if}
-      <dt>gewijzigd</dt><dd>{props.e.mtime ? date(props.e.mtime) : '—'}</dd>
-      <dt>eigenaar</dt><dd>{props.e.owner}:{props.e.group}</dd>
+      <dt>{t('fs.pad')}</dt><dd>{join(path, props.e.name)}</dd>
+      <dt>{t('hooks.soort').toLowerCase()}</dt><dd>{props.e.type === 'dir' ? t('fs.map') : props.e.type === 'link' ? `${t('fs.symlink', { x: props.e.target ?? '?' })}${props.e.broken ? ` (${t('fs.bestaat_niet')})` : ''}` : props.e.type === 'file' ? t('fs.bestand') : t('fs.speciaal_k')}</dd>
+      {#if props.e.type === 'file'}<dt>{t('fs.grootte').toLowerCase()}</dt><dd>{bytes(props.e.size)} ({props.e.size.toLocaleString(dateLocale())} bytes)</dd>{/if}
+      <dt>{t('fs.gewijzigd').toLowerCase()}</dt><dd>{props.e.mtime ? date(props.e.mtime) : '—'}</dd>
+      <dt>{t('fs.eigenaar').toLowerCase()}</dt><dd>{props.e.owner}:{props.e.group}</dd>
     </dl>
     {#if props.e.type !== 'link'}
       <table class="rwx">
-        <thead><tr><th></th><th>lezen</th><th>schrijven</th><th>uitvoeren</th></tr></thead>
+        <thead><tr><th></th><th>{t('fs.lezen')}</th><th>{t('fs.schrijven')}</th><th>{t('fs.uitvoeren')}</th></tr></thead>
         <tbody>
-          {#each ['eigenaar', 'groep', 'anderen'] as who, i (who)}
-            <tr><th>{who}</th>{#each [0, 1, 2] as j (j)}<td><input type="checkbox" checked={props.rows[i][j]} aria-label="{who} {['lezen', 'schrijven', 'uitvoeren'][j]}"
+          {#each [t('fs.eigenaar').toLowerCase(), t('fs.groep'), t('fs.anderen')] as who, i (i)}
+            <tr><th>{who}</th>{#each [0, 1, 2] as j (j)}<td><input type="checkbox" checked={props.rows[i][j]} aria-label="{who} {[t('fs.lezen'), t('fs.schrijven'), t('fs.uitvoeren')][j]}"
                                                                      onchange={(ev) => { props.rows[i][j] = ev.currentTarget.checked; bitsChanged() }} /></td>{/each}</tr>
           {/each}
         </tbody>
       </table>
-      <label class="lbl" for="fs-mode">octaal</label>
+      <label class="lbl" for="fs-mode">{t('fs.octaal')}</label>
       <input id="fs-mode" class="oct" value={props.text} inputmode="numeric"
              oninput={(ev) => { props.text = ev.currentTarget.value; octalTyped() }} />
       <p class="err">{props.error}</p>
       <div class="row">
-        <button class="btn" onclick={saveMode} disabled={props.saving || props.text.trim() === octal(props.e.mode ?? 0)}>Rechten zetten</button>
-        <button class="btn alt" onclick={() => { props = null; focus() }}>Sluiten</button>
+        <button class="btn" onclick={saveMode} disabled={props.saving || props.text.trim() === octal(props.e.mode ?? 0)}>{t('fs.rechten_zetten')}</button>
+        <button class="btn alt" onclick={() => { props = null; focus() }}>{t('alg.sluiten')}</button>
       </div>
     {:else}
-      <p class="hint">De rechten van een symlink zelf tellen niet: open het doel om die te wijzigen.</p>
+      <p class="hint">{t('fs.symlink_rechten')}</p>
     {/if}
   </Modal>
 {/if}
 
 <!-- Alleen als je dit tabblad ziet: anders wacht de vraag (de lijst onderaan toont "bestaat al"). -->
 {#if conflict && active}
-  <Modal title="Bestaat al" small onclose={() => answerConflict('skip')}>
-    <p><b>{conflict.item.rel}</b> bestaat al in {conflict.item.dir}.</p>
-    <p class="hint">Op {host.name}: {bytes(conflict.exists.size)}{conflict.exists.mtime ? `, gewijzigd ${date(conflict.exists.mtime)}` : ''}.<br />
-      Van je pc: {bytes(conflict.item.size)}{conflict.item.file?.lastModified ? `, gewijzigd ${date(conflict.item.file.lastModified / 1000)}` : ''}.</p>
+  <Modal title={t('fs.s_bestaat_t')} small onclose={() => answerConflict('skip')}>
+    <p><b>{conflict.item.rel}</b> {t('fs.bestaat_in', { dir: conflict.item.dir })}</p>
+    <p class="hint">{t('fs.op', { naam: host.name })}: {bytes(conflict.exists.size)}{conflict.exists.mtime ? `, ${t('fs.gewijzigd_x', { x: date(conflict.exists.mtime) })}` : ''}.<br />
+      {t('fs.van_pc')}: {bytes(conflict.item.size)}{conflict.item.file?.lastModified ? `, ${t('fs.gewijzigd_x', { x: date(conflict.item.file.lastModified / 1000) })}` : ''}.</p>
     <div class="row">
-      <button class="btn danger" onclick={() => answerConflict('one')}>Overschrijven</button>
+      <button class="btn danger" onclick={() => answerConflict('one')}>{t('fs.overschrijven')}</button>
       <!-- De vraag komt vanzelf, ook terwijl je typt: Enter mag dan niets overschrijven. -->
-      <button class="btn alt" onclick={() => answerConflict('skip')} use:safe>Overslaan</button>
+      <button class="btn alt" onclick={() => answerConflict('skip')} use:safe>{t('fs.overslaan')}</button>
     </div>
     <div class="row">
-      <button class="mini" onclick={() => answerConflict('all')}>alles overschrijven</button>
-      <button class="mini" onclick={() => answerConflict('none')}>alles overslaan</button>
+      <button class="mini" onclick={() => answerConflict('all')}>{t('fs.alles_overschrijven')}</button>
+      <button class="mini" onclick={() => answerConflict('none')}>{t('fs.alles_overslaan')}</button>
     </div>
   </Modal>
 {/if}

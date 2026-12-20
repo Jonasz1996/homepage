@@ -1,4 +1,5 @@
 <script>
+  import { t } from './i18n.js'
   // Het antwoord van een API als boom. Klik op een waarde om er een veld van te maken; bij een lijst kan je
   // het aantal tonen of er een tabel van maken. Paden zijn met punten: records.0.title.
   let { data, onpick, used = new Set() } = $props()
@@ -26,14 +27,14 @@
         <button class="k" onclick={() => toggle(p)} aria-expanded={!closed}>{closed ? '▸' : '▾'} {k}</button>
         <span class="t">{arr ? `[${v.length}]` : `{${Object.keys(v).length}}`}</span>
         {#if arr}
-          <button class="pk" class:on={used.has('#' + p)} onclick={() => onpick(p, v, 'count')} title="Het aantal items als veld">#&nbsp;aantal</button>
-          <button class="pk" class:on={used.has('▦' + p)} onclick={() => onpick(p, v, 'table')} title="Deze lijst als tabel in het mini dashboard">▦&nbsp;tabel</button>
+          <button class="pk" class:on={used.has('#' + p)} onclick={() => onpick(p, v, 'count')} title={t('json.aantal_t')}>#&nbsp;{t('json.aantal')}</button>
+          <button class="pk" class:on={used.has('▦' + p)} onclick={() => onpick(p, v, 'table')} title={t('json.tabel_t')}>▦&nbsp;{t('json.tabel')}</button>
         {/if}
       </div>
       {#if !closed}
         <div class="ch">
           {#each entries(v) as [ck, cv] (ck)}{@render node(ck, cv, join(p, ck), depth + 1)}{/each}
-          {#if !entries(v).length}<span class="t">leeg</span>{/if}
+          {#if !entries(v).length}<span class="t">{t('json.leeg')}</span>{/if}
         </div>
       {/if}
     </div>

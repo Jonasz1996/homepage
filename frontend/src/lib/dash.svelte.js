@@ -1,6 +1,7 @@
 // Gedeelde toestand van het hoofdscherm: de indeling, wat de server over je services en machines weet, de verbinding
 // en welke vensters open staan. De onderdelen van het dashboard (titelbalk, tegels, zoekbalk, vensters) lezen hier.
 import { api, ApiError } from './api.js'
+import { t } from './i18n.js'
 import { fxEnabled, setFx } from './fx.js'
 import { byId, resolve, sourceWindow } from './windows.js'
 
@@ -178,7 +179,7 @@ class Dash {
         this.#mark(parts, () => true)
         this.#failedAt = Date.now()
         this.offline ??= new Date()
-        this.offlineWhy = e instanceof ApiError ? e.message : 'geen antwoord'
+        this.offlineWhy = e instanceof ApiError ? e.message : t('dash.geen_antwoord')
         this.#schedule(RETRY)
       }
     } finally {

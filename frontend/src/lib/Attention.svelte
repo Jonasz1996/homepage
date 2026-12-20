@@ -6,6 +6,7 @@
   import { entries as browserErrors } from './errorring.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
+  import { t } from './i18n.js'
 
   // Aandacht: alles wat nu mis is, gesorteerd op ernst (tabblad nu), en per functie of ze werkt,
   // half ingesteld is of nog niet (tabblad instellingen). Elke knop opent het venster dat het oplost.
@@ -58,19 +59,19 @@
     return poll(load, 60000)
   })
 
-  const LEVEL = { err: 'probleem', warn: 'opletten', info: 'ter info' }
-  const STATE = { ok: 'werkt', half: 'half', none: 'nog niet' }
+  const LEVEL = { err: t('att.l_err'), warn: t('att.l_warn'), info: t('att.l_info') }
+  const STATE = { ok: t('att.s_ok'), half: t('att.s_half'), none: t('att.s_none') }
   let summary = $derived.by(() => {
     if (!data) return ''
     const c = data.counts
-    const parts = [c.err && `${c.err} probleem${c.err > 1 ? 'en' : ''}`, c.warn && `${c.warn} om op te letten`,
-                   c.info && `${c.info} ter info`].filter(Boolean)
-    return parts.length ? `${parts.join(', ')}.` : 'Alles in orde.'
+    const parts = [c.err && t(c.err > 1 ? 'att.problemen' : 'att.probleem', { n: c.err }), c.warn && t('att.opletten', { n: c.warn }),
+                   c.info && t('att.info', { n: c.info })].filter(Boolean)
+    return parts.length ? `${parts.join(', ')}.` : t('att.alles_ok')
   })
   // Tabbladen met een teller: rood als er een probleem bij is, anders oranje.
   let tabs = $derived([
-    { key: 'nu', label: 'nu', count: data ? data.counts.err + data.counts.warn : 0, level: data?.counts.err ? 'err' : 'warn' },
-    { key: 'instellingen', label: 'instellingen', count: setup ? setup.counts.half + setup.counts.none : 0, level: 'warn' },
+    { key: 'nu', label: t('att.tab_nu'), count: data ? data.counts.err + data.counts.warn : 0, level: data?.counts.err ? 'err' : 'warn' },
+    { key: 'instellingen', label: t('att.tab_inst'), count: setup ? setup.counts.half + setup.counts.none : 0, level: 'warn' },
   ])
   let groups = $derived((setup?.groups || []).map((g) => ({ ...g, rows: hideOk ? g.rows.filter((r) => r.state !== 'ok') : g.rows }))
     .filter((g) => g.rows.length))
@@ -80,17 +81,17 @@
   <Tabs items={tabs} bind:value={tab}>
     {#snippet extra()}
       <button class="mini" disabled={dl} onclick={diagnose}
-              title="Eén bestand voor een foutmelding: versies, de checklist, fouten per integratie, de laatste 200 logregels van API, worker en syslog, en de laatste fouten in deze browser. Wachtwoorden, tokens en sleutels zijn gemaskeerd, IP-adressen en namen niet. Vraagt je 2FA-code.">{dl ? 'bezig…' : 'diagnose ↓'}</button>
+              title={t('att.diagnose_t')}>{dl ? t('alg.bezig') : t('att.diagnose')}</button>
     {/snippet}
   </Tabs>
   {#if error}<p class="err">{error}</p>{/if}
-  {#if saved}<p class="hint top">{saved} gedownload. Wachtwoorden, tokens en sleutels zijn gemaskeerd, IP-adressen en namen niet: kijk het na voor je het deelt.</p>{/if}
+  {#if saved}<p class="hint top">{t('att.gedownload', { naam: saved })}</p>{/if}
 
   {#if tab === 'nu'}
     {#if !data}
-      <p class="hint">Laden…</p>
+      <p class="hint">{t('alg.laden')}</p>
     {:else}
-      <p class="hint top">{summary}{data.items.length ? ' Elke knop opent het venster waar je het oplost.' : ' Niets dat nu je aandacht vraagt.'}</p>
+      <p class="hint top">{summary}{' '}{data.items.length ? t('att.knop') : t('att.niets')}</p>
       {#each data.items as i (i.key)}
         <div class="it lv-{i.level}">
           <span class="dot" title={LEVEL[i.level]}></span>
@@ -99,19 +100,19 @@
             {#if i.text}<p>{i.text}</p>{/if}
           </div>
           <div class="btns">
-            {#if i.fix}<button class="mini" onclick={() => onfix(i.fix)}>{i.fix.label || FIX_LABEL[i.fix.window] || 'openen'}</button>{/if}
-            <button class="mini dim" disabled={busy === i.key} onclick={() => ignore(i)} title="Verbergen tot het verandert of opgelost is">negeren</button>
+            {#if i.fix}<button class="mini" onclick={() => onfix(i.fix)}>{i.fix.label || FIX_LABEL[i.fix.window] || t('alg.openen')}</button>{/if}
+            <button class="mini dim" disabled={busy === i.key} onclick={() => ignore(i)} title={t('att.negeren_t')}>{t('att.negeren')}</button>
           </div>
         </div>
       {/each}
       {#if data.ignored.length}
-        <button class="mini more" onclick={() => (showIgnored = !showIgnored)}>{showIgnored ? '▾' : '▸'} genegeerd ({data.ignored.length})</button>
+        <button class="mini more" onclick={() => (showIgnored = !showIgnored)}>{showIgnored ? '▾' : '▸'} {t('att.genegeerd', { n: data.ignored.length })}</button>
         {#if showIgnored}
           {#each data.ignored as i (i.key)}
             <div class="it ign lv-{i.level}">
               <span class="dot"></span>
               <div class="tx"><b>{i.title}</b> <span class="area">{AREA[i.area] || i.area}</span>{#if i.text}<p>{i.text}</p>{/if}</div>
-              <div class="btns"><button class="mini" disabled={busy === i.key} onclick={() => ignore(i, false)}>terugzetten</button></div>
+              <div class="btns"><button class="mini" disabled={busy === i.key} onclick={() => ignore(i, false)}>{t('att.terugzetten')}</button></div>
             </div>
           {/each}
         {/if}
@@ -121,23 +122,23 @@
     <div class="head">
       <p class="hint">
         {#if setup}
-          {setup.counts.ok} werken{setup.counts.half ? `, ${setup.counts.half} half ingesteld` : ''}{setup.counts.none ? `, ${setup.counts.none} nog niet` : ''}{setup.counts.optional ? `, ${setup.counts.optional} optioneel nog niet` : ''}.
-        {:else}Nakijken: de API's van je tegels en de rechten van je Proxmox-tokens…{/if}
+          {t('att.werken', { n: setup.counts.ok })}{setup.counts.half ? `, ${t('att.half', { n: setup.counts.half })}` : ''}{setup.counts.none ? `, ${t('att.nog_niet', { n: setup.counts.none })}` : ''}{setup.counts.optional ? `, ${t('att.optioneel', { n: setup.counts.optional })}` : ''}.
+        {:else}{t('att.nakijken')}{/if}
       </p>
-      <label class="chk"><input type="checkbox" bind:checked={hideOk} /> verberg wat werkt</label>
-      <button class="mini" disabled={busy === 'setup'} onclick={loadSetup}>{busy === 'setup' ? 'bezig…' : '⟳ opnieuw'}</button>
+      <label class="chk"><input type="checkbox" bind:checked={hideOk} /> {t('att.verberg')}</label>
+      <button class="mini" disabled={busy === 'setup'} onclick={loadSetup}>{busy === 'setup' ? t('alg.bezig') : `⟳ ${t('alg.opnieuw')}`}</button>
     </div>
     {#each groups as g (g.key)}
       <h3>{g.title}</h3>
       {#each g.rows as r (r.key)}
         <div class="row st-{r.state}" class:opt={r.optional && r.state === 'none'}>
-          <span class="st">{r.optional && r.state === 'none' ? 'optioneel' : STATE[r.state]}</span>
+          <span class="st">{r.optional && r.state === 'none' ? t('att.optioneel_k') : STATE[r.state]}</span>
           <div class="tx">
             <b>{r.title}</b>
             <p>{r.text}</p>
-            {#if r.todo.length}<ul>{#each r.todo as t}<li>{t}</li>{/each}</ul>{/if}
+            {#if r.todo.length}<ul>{#each r.todo as td}<li>{td}</li>{/each}</ul>{/if}
           </div>
-          {#if r.fix}<button class="mini" onclick={() => onfix(r.fix)}>{r.fix.label || FIX_LABEL[r.fix.window] || 'openen'}</button>{/if}
+          {#if r.fix}<button class="mini" onclick={() => onfix(r.fix)}>{r.fix.label || FIX_LABEL[r.fix.window] || t('alg.openen')}</button>{/if}
         </div>
       {/each}
     {/each}

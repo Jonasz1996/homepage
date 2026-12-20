@@ -87,6 +87,7 @@ def test_welke_routes_van_buitenaf_uit_staan():
         "POST /api/apis/bulk": "acties", "POST /api/apis/herstel": "acties", "POST /api/apis/herstel/upload": "acties",
         "POST /api/clusterforge/koppelen": "acties",
         "GET /api/configs/versions/{vid}/download": "downloads", "GET /api/diagnose": "downloads",
+        "GET /api/crashlog/export": "downloads",
         "POST /api/diagnose": "downloads",
         "GET /api/noodplan/document": "downloads",
         "POST /api/cron/jobs/{job_id}/monitor": "terminal", "POST /api/logs/rollout": "terminal",
@@ -231,8 +232,13 @@ async def test_waar_komt_een_bezoek_vandaan(authed):
     assert (await w("192.168.40.20"))["outside"] is False
     assert (await w("100.101.1.2"))["outside"] is False  # Tailscale
     assert (await w("81.82.83.84"))["outside"] is True
-    assert (await w("94.224.1.7", {"x-homepage-via-cf": "1"}))["why"] == "je eigen publieke IP"
+    # Sinds 0.11.0 standaard uit (achter CGNAT delen vreemden dat adres): eerst aanzetten.
+    assert (await w("94.224.1.7", {"x-homepage-via-cf": "1"}))["outside"] is True
     st = await db.get(AppState, outside.STATE_KEY) or AppState(key=outside.STATE_KEY, value={})
+    st.value = {"home_ip": True}
+    db.add(st)
+    await db.commit()
+    assert (await w("94.224.1.7", {"x-homepage-via-cf": "1"}))["why"] == "je eigen publieke IP"
     st.value = {"home_ip": False, "networks": ["2a02:1810::/32"]}
     db.add(st)
     await db.commit()

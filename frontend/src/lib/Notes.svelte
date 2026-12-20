@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { api } from './api.js'
   import { markdown } from './markdown.js'
+  import { t } from './i18n.js'
 
   // Eigen notities bij een service: poorten, hoe herstellen, waar de config staat, ...
   let { service, onchanged } = $props()
@@ -41,20 +42,20 @@
 
 <div class="notes">
   <div class="nh">
-    <span class="lbl">Notities</span>
+    <span class="lbl">{t('notes.titel')}</span>
     {#if !editing}
-      <button class="mini" onclick={edit}>{notes ? '✎' : '+ notitie'}</button>
+      <button class="mini" onclick={edit}>{notes ? '✎' : t('alg.notitie_plus')}</button>
     {/if}
   </div>
   {#if editing}
     <!-- svelte-ignore a11y_autofocus -->
     <textarea bind:value={draft} onkeydown={key} rows="8" maxlength="20000" autofocus
-              placeholder={'## Herstel\n- config staat in /opt/...\n- `systemctl restart ...`\n\nMarkdown werkt: **vet**, `code`, lijstjes, links.'}></textarea>
+              placeholder={t('notes.placeholder')}></textarea>
     <p class="err">{error}</p>
     <div class="row">
-      <button class="btn" onclick={save}>Opslaan</button>
-      <button class="btn alt" onclick={() => (editing = false)}>Annuleren</button>
-      <span class="hint tip">Ctrl+S bewaart. Notities zijn doorzoekbaar met Ctrl+K.</span>
+      <button class="btn" onclick={save}>{t('alg.bewaren')}</button>
+      <button class="btn alt" onclick={() => (editing = false)}>{t('alg.annuleren')}</button>
+      <span class="hint tip">{t('notes.tip')}</span>
     </div>
   {:else if notes}
     <div class="md">{@html markdown(notes)}</div>

@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_db
 from ..deps import audit, current_user, limit_ip
+from ..i18n import tr
 from ..models import AppState, Event, MaintenanceWindow, Service, ServiceState, User
 from ..monitoring import planned, rollup
 from ..monitoring.engine import cert_days
@@ -225,19 +226,20 @@ async def public_status(response: Response, db: AsyncSession = Depends(get_db)):
 
 
 def _duur(s: int) -> str:
-    return f"{s // 3600} u {s % 3600 // 60} min" if s >= 3600 else f"{max(1, s // 60)} min"
+    return tr(f"{s // 3600} u {s % 3600 // 60} min") if s >= 3600 else f"{max(1, s // 60)} min"
 
 
 def atom(data: dict, base: str) -> str:
     """De storingen (en het bericht bovenaan) als Atom-feed (ronde 4 nr. 5), zoals de abonnementen van Statuspage.
-    Dezelfde gegevens als de pagina: namen die je koos, van/tot, geen adressen of fouten."""
+    Dezelfde gegevens als de pagina: namen die je koos, van/tot, geen adressen of fouten. In de taal van ?taal=, anders
+    de standaardtaal van de installatie (geen JSON: TaalJSONResponse vertaalt dit niet vanzelf)."""
     page = f"{base}/status"
     items = []
     for x in data["storingen"]:
         bezig = x["tot"] is None
-        title = f"{x['name']}: storing{' (bezig)' if bezig else ''}"
-        text = (f"{x['name']} is onbereikbaar sinds {x['van']}." if bezig else
-                f"{x['name']} was onbereikbaar van {x['van']} tot {x['tot']} ({_duur(x['duur_s'])}).")
+        title = tr(f"{x['name']}: storing{' (bezig)' if bezig else ''}")
+        text = (tr(f"{x['name']} is onbereikbaar sinds {x['van']}.") if bezig else
+                tr(f"{x['name']} was onbereikbaar van {x['van']} tot {x['tot']} ({_duur(x['duur_s'])})."))
         if x.get("uitleg"):
             text += f" {x['uitleg']}"
         # Een lopende storing krijgt een nieuwe id als hij voorbij is: een feedlezer toont dan ook het einde.
@@ -245,7 +247,7 @@ def atom(data: dict, base: str) -> str:
                       title, text))
     if data.get("bericht"):
         items.append((data["at"], f"bericht:{hashlib.sha256(data['bericht'].encode()).hexdigest()[:12]}",
-                      f"{(data.get('bericht_niveau') or 'info').capitalize()}: {data['bericht'][:80]}", data["bericht"]))
+                      f"{tr((data.get('bericht_niveau') or 'info').capitalize())}: {data['bericht'][:80]}", data["bericht"]))
     items.sort(key=lambda i: i[0], reverse=True)
     updated = items[0][0] if items else data["at"]
     out = ['<?xml version="1.0" encoding="utf-8"?>', '<feed xmlns="http://www.w3.org/2005/Atom">',
@@ -423,7 +425,8 @@ Label = Query(default=None, max_length=200)
 @router.get("/api/openbaar/badge/{service_id}.svg", dependencies=[Depends(public_rate)])
 async def badge_status(service_id: int, label: str | None = Label, db: AsyncSession = Depends(get_db)):
     x = await _badge_data(db, service_id)
-    value = {"up": "up", "down": "down", "onderhoud": "onderhoud", "onbekend": "?"}[x["status"]]
+    # Badges zijn geen JSON: de vertaling (?taal=, anders de standaardtaal) gebeurt hier.
+    value = {"up": "up", "down": "down", "onderhoud": tr("onderhoud"), "onbekend": "?"}[x["status"]]
     return _svg(badge_svg(_label(label, x["name"]), value, _COLORS[x["status"]]))
 
 
@@ -439,7 +442,7 @@ async def badge_uptime(service_id: int, dagen: int = 1, label: str | None = Labe
     key, period = UPTIME_DAYS[dagen]
     up = x.get(key)
     color = "#8b949e" if up is None else "#3fb950" if up >= 0.99 else "#d29922" if up >= 0.95 else "#e5534b"
-    return _svg(badge_svg(_label(label, f"{x['name']} {period}"),
+    return _svg(badge_svg(_label(label, f"{x['name']} {tr(period)}"),
                           "—" if up is None else f"{up * 100:.2f}%".replace(".00%", "%"), color))
 
 
@@ -455,7 +458,7 @@ async def badge_ping(service_id: int, uur: int = 1, label: str | None = Label, d
     ms = x.get("ms_1h" if uur == 1 else "ms_24h_badge")
     color = ("#8b949e" if ms is None else "#3fb950" if ms < PING_WARN_MS else "#d29922" if ms < PING_ERR_MS
              else "#e5534b")
-    name = f"{x['name']} ping" + (" 24 u" if uur == 24 else "")
+    name = f"{x['name']} ping" + (f" {tr('24 u')}" if uur == 24 else "")
     return _svg(badge_svg(_label(label, name), "—" if ms is None else f"{ms:.0f} ms", color))
 
 
@@ -468,11 +471,11 @@ async def badge_cert(service_id: int, label: str | None = Label, db: AsyncSessio
     """Ronde 19 nr. 1 (Kuma: cert-exp): hoeveel dagen het certificaat van de tegel nog geldt."""
     x = await _badge_data(db, service_id)
     until = x.get("cert_expires")
-    name = _label(label, f"{x['name']} certificaat")
+    name = _label(label, tr(f"{x['name']} certificaat"))
     if until is None:
         return _svg(badge_svg(name, "—", "#8b949e"))
     days = int((until - datetime.now(timezone.utc)).total_seconds() // 86400)
     warn = x.get("cert_warn") or CERT_WARN_DAYS
     color = "#3fb950" if days >= warn else "#d29922" if days >= CERT_ERR_DAYS else "#e5534b"
-    value = "verlopen" if days < 0 else "1 dag" if days == 1 else f"{days} dagen"
+    value = tr("verlopen") if days < 0 else tr("1 dag") if days == 1 else tr(f"{days} dagen")
     return _svg(badge_svg(name, value, color))

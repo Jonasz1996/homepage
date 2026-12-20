@@ -5,6 +5,7 @@
   import Modal from './Modal.svelte'
   import ProefPlan from './ProefPlan.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Openstaande updates: nodes en PBS via hun API, machines en containers via SSH, Docker via Portainer.
   // Installeren kan hier ook: eerst een snapshot, dan apt, dan kijken of de services nog leven; terugdraaien met één klik.
@@ -18,7 +19,7 @@
   let open = $state({})
   let onlyOpen = $state(true)
   let tab = $state('open')
-  const TABS = [{ key: 'open', label: 'openstaand' }, { key: 'runs', label: 'installaties' }, { key: 'auto', label: "'s nachts" }]
+  const TABS = [{ key: 'open', label: t('upd.tab_open') }, { key: 'runs', label: t('upd.tab_runs') }, { key: 'auto', label: t('upd.tab_auto') }]
   let picked = $state({})
   let snapshot = $state(true)
   let secOnly = $state(false)
@@ -67,7 +68,7 @@
   }
 
   async function rollback(r) {
-    if (!(await ask(`${r.name} terugzetten naar snapshot ${r.snapshot.name}? Alles wat sindsdien op die machine veranderde gaat verloren.`, { ok: 'Terugzetten', danger: true }))) return
+    if (!(await ask(t('upd.rb_vraag', { naam: r.name, snap: r.snapshot.name }), { ok: t('upd.terugzetten'), danger: true }))) return
     try {
       await withReauth(() => api(`/updates/runs/${r.id}/rollback`, { method: 'POST' }))
       detail = { ...r, status: 'terugdraaien', output: detail?.output || '' }
@@ -95,7 +96,7 @@
     note = ''
     try {
       cfg = await withReauth(() => api('/updates/settings', { method: 'PUT', body: { ...cfg, hour: Number(cfg.hour), keep_days: Number(cfg.keep_days) } }))
-      note = 'bewaard'
+      note = t('cfg.bewaard')
     } catch (e) { note = e.message }
   }
 
@@ -104,80 +105,80 @@
   }
 
   const DONE = ['ok', 'fout', 'services_down', 'teruggedraaid', 'terugdraaien_mislukt', 'geannuleerd']
-  const STATUS = { wacht: 'wacht', snapshot: 'snapshot maken…', installeren: 'installeren…', controleren: 'services nakijken…',
-                   ok: 'gelukt', fout: 'mislukt', services_down: 'services down', teruggedraaid: 'teruggedraaid',
-                   terugdraaien: 'terugdraaien…', terugdraaien_mislukt: 'terugdraaien mislukt' }
-  const KIND = { node: 'node', pbs: 'PBS', host: 'machine', ct: 'container', docker: 'docker' }
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : 'nog nooit')
-  let shown = $derived((data?.targets || []).filter((t) => !onlyOpen || t.count || t.error))
+  const STATUS = { wacht: t('upd.s_wacht'), snapshot: t('upd.s_snapshot'), installeren: t('upd.s_installeren'), controleren: t('upd.s_controleren'),
+                   ok: t('upd.s_ok'), fout: t('rb.mislukt'), services_down: 'services down', teruggedraaid: t('upd.s_teruggedraaid'),
+                   terugdraaien: t('upd.s_terugdraaien'), terugdraaien_mislukt: t('upd.s_td_mislukt') }
+  const KIND = { node: 'node', pbs: 'PBS', host: t('upd.k_host'), ct: 'container', docker: 'docker' }
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : t('upd.nooit'))
+  let shown = $derived((data?.targets || []).filter((x) => !onlyOpen || x.count || x.error))
   let chosen = $derived(Object.keys(picked).filter((k) => picked[k]))
-  let installable = $derived(shown.filter((t) => t.count && plans[t.key]?.can))
+  let installable = $derived(shown.filter((x) => x.count && plans[x.key]?.can))
   // "alles" laat het dashboard zelf weg: dat kan alleen apart (de server weigert het samen met andere machines).
-  let bulk = $derived(installable.filter((t) => !plans[t.key]?.self))
+  let bulk = $derived(installable.filter((x) => !plans[x.key]?.self))
 </script>
 
 <Modal title="apt list --upgradable" {onclose} wide>
   {#if error}<p class="err">{error}</p>{/if}
   <Tabs items={TABS} bind:value={tab}>
-    {#snippet badge(t)}
-      {#if t.key === 'runs' && busy}<i class="pulse"></i>
-      {:else if t.key === 'auto' && cfg?.auto}<b class="on-dot" class:pr={cfg.proef} title={cfg.proef ? 'aan als proef' : 'aan'}>●</b>{/if}
+    {#snippet badge(tb)}
+      {#if tb.key === 'runs' && busy}<i class="pulse"></i>
+      {:else if tb.key === 'auto' && cfg?.auto}<b class="on-dot" class:pr={cfg.proef} title={cfg.proef ? t('upd.aan_proef') : t('cfb.aan')}>●</b>{/if}
     {/snippet}
   </Tabs>
   {#if data && tab === 'open'}
     <div class="top">
       <div class="sum">
-        <b>{data.total}</b> update{data.total === 1 ? '' : 's'} open
-        {#if data.security}<span class="sec">· {data.security} beveiliging</span>{/if}
-        <small>laatst gecontroleerd {when(data.checked_at)}</small>
+        <b>{data.total}</b> {t('upd.open', { n: data.total })}
+        {#if data.security}<span class="sec">· {t('upd.beveiliging', { n: data.security })}</span>{/if}
+        <small>{t('upd.gecontroleerd', { tijd: when(data.checked_at) })}</small>
       </div>
-      <label class="chk"><input type="checkbox" bind:checked={onlyOpen} /> alleen met updates</label>
-      <button class="mini" disabled={data.running} onclick={refresh}>{data.running ? 'bezig…' : 'nu controleren'}</button>
+      <label class="chk"><input type="checkbox" bind:checked={onlyOpen} /> {t('upd.alleen_met')}</label>
+      <button class="mini" disabled={data.running} onclick={refresh}>{data.running ? t('alg.bezig') : t('upd.controleren')}</button>
     </div>
 
     {#if installable.length}
       <div class="inst">
-        <label class="chk"><input type="checkbox" checked={bulk.length > 0 && bulk.every((t) => picked[t.key])}
-               onchange={(e) => { for (const t of bulk) picked[t.key] = e.currentTarget.checked }} /> alles</label>
-        <label class="chk" title="Proxmox-snapshot vooraf, zodat je met één klik terug kan"><input type="checkbox" bind:checked={snapshot} /> snapshot vooraf</label>
-        <label class="chk"><input type="checkbox" bind:checked={secOnly} /> alleen beveiligingsupdates</label>
+        <label class="chk"><input type="checkbox" checked={bulk.length > 0 && bulk.every((x) => picked[x.key])}
+               onchange={(e) => { for (const x of bulk) picked[x.key] = e.currentTarget.checked }} /> {t('cve.alles')}</label>
+        <label class="chk" title={t('upd.snap_t')}><input type="checkbox" bind:checked={snapshot} /> {t('upd.snap')}</label>
+        <label class="chk"><input type="checkbox" bind:checked={secOnly} /> {t('upd.alleen_sec')}</label>
         <span class="go">
-          <button class="btn alt" disabled={!chosen.length} title="tonen wat er zou gebeuren, zonder iets te installeren"
-                  onclick={() => proefInstall(chosen)}>proef</button>
+          <button class="btn alt" disabled={!chosen.length} title={t('upd.proef_t')}
+                  onclick={() => proefInstall(chosen)}>{t('proef.tag')}</button>
           <button class="btn" disabled={!chosen.length || busy} onclick={() => install(chosen)}>
-            {chosen.length ? `${chosen.length} installeren` : 'kies wat je wil installeren'}</button>
+            {chosen.length ? t('upd.installeren', { n: chosen.length }) : t('upd.kies')}</button>
         </span>
       </div>
     {/if}
     {#if proefPlan}<ProefPlan plan={proefPlan} onclose={() => (proefPlan = null)} />{/if}
     {#each refused as x}
       <p class="ref">{x.name}: {x.why}
-        {#if x.nosnap}<button class="lnk" onclick={() => install([x.key], false)}>toch installeren zonder snapshot</button>
-          <button class="lnk" title="tonen wat er zonder snapshot zou gebeuren" onclick={() => proefInstall([x.key], false)}>proef</button>{/if}</p>
+        {#if x.nosnap}<button class="lnk" onclick={() => install([x.key], false)}>{t('upd.zonder_snap')}</button>
+          <button class="lnk" title={t('upd.zonder_snap_t')} onclick={() => proefInstall([x.key], false)}>{t('proef.tag')}</button>{/if}</p>
     {/each}
 
-    {#each shown as t (t.key)}
-      {@const p = plans[t.key]}
-      <div class="tg" class:bad={t.error}>
+    {#each shown as tg (tg.key)}
+      {@const p = plans[tg.key]}
+      <div class="tg" class:bad={tg.error}>
         <div class="hrow">
-          {#if t.count && p?.can}<input type="checkbox" class="pick" bind:checked={picked[t.key]} aria-label="{t.name} kiezen" />{/if}
-          <button class="hd" onclick={() => (open[t.key] = !open[t.key])} disabled={!t.count}>
-            <span class="nm"><b>{t.name}</b><small>{KIND[t.kind] || t.kind}{t.node ? ` op ${t.node}` : ''}{t.vmid ? ` · ${t.vmid}` : ''}</small>
-              {#if t.count && p?.can}<small class="snap" class:no={!p.snapshot} title={p.nosnap || ''}>{p.snapshot ? '◉ snapshot kan' : '○ geen snapshot'}</small>{/if}
-              {#if p?.self}<small class="self" title={p.self}>het dashboard zelf: alleen apart, nooit 's nachts</small>{/if}</span>
-            {#if t.error}<span class="msg">{t.error}</span>
+          {#if tg.count && p?.can}<input type="checkbox" class="pick" bind:checked={picked[tg.key]} aria-label={t('upd.kiezen', { naam: tg.name })} />{/if}
+          <button class="hd" onclick={() => (open[tg.key] = !open[tg.key])} disabled={!tg.count}>
+            <span class="nm"><b>{tg.name}</b><small>{KIND[tg.kind] || tg.kind}{tg.node ? ` ${t('cronjob.op')} ${tg.node}` : ''}{tg.vmid ? ` · ${tg.vmid}` : ''}</small>
+              {#if tg.count && p?.can}<small class="snap" class:no={!p.snapshot} title={p.nosnap || ''}>{p.snapshot ? `◉ ${t('upd.snap_kan')}` : `○ ${t('upd.snap_geen')}`}</small>{/if}
+              {#if p?.self}<small class="self" title={p.self}>{t('upd.zelf')}</small>{/if}</span>
+            {#if tg.error}<span class="msg">{tg.error}</span>
             {:else}
-              <span class="cnt" class:zero={!t.count}>{t.count ? `${t.count}${t.kind === 'docker' ? ' verouderd' : ''}` : 'bijgewerkt'}</span>
-              {#if t.security}<span class="sec">{t.security} beveiliging</span>{/if}
-              {#if t.count}<span class="ar">{open[t.key] ? '▾' : '▸'}</span>{/if}
+              <span class="cnt" class:zero={!tg.count}>{tg.count ? `${tg.count}${tg.kind === 'docker' ? ` ${t('sl.verouderd')}` : ''}` : t('np.bijgewerkt_k')}</span>
+              {#if tg.security}<span class="sec">{t('upd.beveiliging', { n: tg.security })}</span>{/if}
+              {#if tg.count}<span class="ar">{open[tg.key] ? '▾' : '▸'}</span>{/if}
             {/if}
           </button>
         </div>
-        {#if open[t.key] && t.count}
+        {#if open[tg.key] && tg.count}
           {#if !p?.can}<p class="why">{p?.why || ''}</p>{/if}
           <table class="pk">
             <tbody>
-              {#each t.packages as pk}
+              {#each tg.packages as pk}
                 <tr class:s={pk.sec}><td>{pk.n}</td><td class="m">{pk.from || ''}</td><td>{pk.to || ''}</td></tr>
               {/each}
             </tbody>
@@ -186,28 +187,25 @@
       </div>
     {:else}
       <p class="hint">
-        {#if data.targets.length}Alles is bijgewerkt.{:else}Nog niets om op te volgen. Updates komen van <b>proxmox</b>-, <b>PBS</b>- en
-          <b>portainer</b>-tegels, en van SSH-hosts waarbij je in de terminal <i>updates opvolgen</i> aanzet (op een Proxmox-node
-          kan dat meteen voor alle containers).{/if}
+        {#if data.targets.length}{t('upd.alles_ok')}{:else}{@html t('upd.niets')}{/if}
       </p>
     {/each}
-    <p class="hint small">Elke 6 uur gecontroleerd. Installeren kan voor machines en containers die via SSH bereikbaar zijn;
-      Docker-images en OPNsense werk je bij in Portainer of OPNsense zelf.</p>
+    <p class="hint small">{t('upd.uitleg')}</p>
   {:else if tab === 'runs'}
     <table class="runs">
-      <thead><tr><th>machine</th><th>gestart</th><th>status</th><th>snapshot</th><th></th></tr></thead>
+      <thead><tr><th>{t('upd.k_host')}</th><th>{t('upd.gestart')}</th><th>status</th><th>snapshot</th><th></th></tr></thead>
       <tbody>
         {#each runs as r (r.id)}
           <tr class:sel={detail?.id === r.id} onclick={() => show(r)}>
-            <td><b>{r.name}</b>{#if r.trigger === 'auto'}<small class="m"> · 's nachts</small>{/if}{#if r.security_only}<small class="m"> · beveiliging</small>{/if}</td>
+            <td><b>{r.name}</b>{#if r.trigger === 'auto'}<small class="m"> · {t('upd.tab_auto')}</small>{/if}{#if r.security_only}<small class="m"> · {t('sl.beveiliging')}</small>{/if}</td>
             <td>{when(r.started_at || r.created_at)}</td>
-            <td class="st-{r.status}">{STATUS[r.status] || r.status}{#if r.reboot_needed && r.status === 'ok'}<small class="m"> · herstart nodig</small>{/if}</td>
-            <td><small>{r.snapshot?.name || (r.snapshot ? '…' : 'geen')}{r.snapshot?.removed_at ? ' (opgeruimd)' : r.snapshot?.unused ? ' (niet nodig)' : ''}</small></td>
-            <td class="acts">{#if r.can_rollback}<button class="mini danger" onclick={(e) => { e.stopPropagation(); rollback(r) }}>terugdraaien</button>
-              <button class="mini" title="tonen wat terugdraaien zou doen" onclick={(e) => { e.stopPropagation(); proefRollback(r) }}>proef</button>{/if}</td>
+            <td class="st-{r.status}">{STATUS[r.status] || r.status}{#if r.reboot_needed && r.status === 'ok'}<small class="m"> · {t('upd.herstart')}</small>{/if}</td>
+            <td><small>{r.snapshot?.name || (r.snapshot ? '…' : t('alg.geen'))}{r.snapshot?.removed_at ? ` (${t('upd.opgeruimd')})` : r.snapshot?.unused ? ` (${t('upd.niet_nodig')})` : ''}</small></td>
+            <td class="acts">{#if r.can_rollback}<button class="mini danger" onclick={(e) => { e.stopPropagation(); rollback(r) }}>{t('upd.terugdraaien')}</button>
+              <button class="mini" title={t('upd.rb_proef_t')} onclick={(e) => { e.stopPropagation(); proefRollback(r) }}>{t('proef.tag')}</button>{/if}</td>
           </tr>
         {:else}
-          <tr><td colspan="5" class="hint">Nog niets geïnstalleerd vanuit het dashboard.</td></tr>
+          <tr><td colspan="5" class="hint">{t('upd.geen_runs')}</td></tr>
         {/each}
       </tbody>
     </table>
@@ -224,33 +222,27 @@
     {/if}
   {:else if tab === 'auto' && cfg}
     <div class="auto">
-      <label class="chk"><input type="checkbox" bind:checked={cfg.auto} /> elke nacht beveiligingsupdates installeren</label>
-      <label>om <input type="number" min="0" max="23" bind:value={cfg.hour} /> uur</label>
-      <p class="hint small">Alleen op containers en VM's waar een snapshot kan (nooit op een fysieke node), alleen de pakketten die als
-        beveiligingsupdate gemarkeerd zijn, één machine na de andere. Is een gekoppelde service daarna down of faalt apt, dan
-        draait de homepage zelf terug naar de snapshot en krijg je een melding. Mislukt apt-get update of het downloaden
-        (mirror of DNS weg), dan is er niets geïnstalleerd: een melding, maar niet terugdraaien. De container van het dashboard zelf
-        komt 's nachts nooit aan de beurt.</p>
-      <label class="chk"><input type="checkbox" bind:checked={cfg.proef} /> alleen proef (niets installeren, alleen noteren wat er zou gebeuren)</label>
-      <label>eigen snapshots van geslaagde installaties opruimen na <input type="number" min="1" max="90" bind:value={cfg.keep_days} /> dagen</label>
-      <label class="chk"><input type="checkbox" bind:checked={cfg.cleanup_proef} /> snapshots opruimen: alleen proef</label>
-      <p class="hint small">Als proef komt er 's nachts alleen een regel op de tijdlijn met wat er zou gebeuren: welke machine,
-        welk commando, als wie. Het opruimen (elke 6 uur) noteert alleen iets als er andere snapshots weg zouden gaan dan
-        de vorige keer. Er wordt niets geïnstalleerd of verwijderd en je krijgt geen melding.</p>
-      <div class="row"><button class="btn" onclick={saveCfg}>bewaren</button>
-        <button class="btn alt" onclick={() => proefAuto('auto')}>proef van vannacht</button>
-        <button class="btn alt" onclick={() => proefAuto('cleanup')}>wat zou er opgeruimd worden</button>
+      <label class="chk"><input type="checkbox" bind:checked={cfg.auto} /> {t('upd.auto')}</label>
+      <label>{t('upd.om')} <input type="number" min="0" max="23" bind:value={cfg.hour} /> {t('upd.uur')}</label>
+      <p class="hint small">{t('upd.auto_uitleg')}</p>
+      <label class="chk"><input type="checkbox" bind:checked={cfg.proef} /> {t('upd.alleen_proef')}</label>
+      <label>{t('upd.opruimen_na')} <input type="number" min="1" max="90" bind:value={cfg.keep_days} /> {t('opr.dagen')}</label>
+      <label class="chk"><input type="checkbox" bind:checked={cfg.cleanup_proef} /> {t('upd.opruimen_proef')}</label>
+      <p class="hint small">{t('upd.proef_uitleg')}</p>
+      <div class="row"><button class="btn" onclick={saveCfg}>{t('alg.bewaren_k')}</button>
+        <button class="btn alt" onclick={() => proefAuto('auto')}>{t('upd.proef_nacht')}</button>
+        <button class="btn alt" onclick={() => proefAuto('cleanup')}>{t('upd.proef_opruimen')}</button>
         <span class="m">{note}</span></div>
       {#if autoProef}<ProefPlan plan={autoProef} onclose={() => (autoProef = null)} />{/if}
       {#if lastProef?.auto}
-        <details><summary>laatste nachtelijke proef · {when(lastProef.auto.at)}</summary><ProefPlan plan={lastProef.auto} /></details>
+        <details><summary>{t('upd.laatste_nacht')} · {when(lastProef.auto.at)}</summary><ProefPlan plan={lastProef.auto} /></details>
       {/if}
       {#if lastProef?.cleanup}
-        <details><summary>laatste proef van het opruimen · {when(lastProef.cleanup.at)}</summary><ProefPlan plan={lastProef.cleanup} /></details>
+        <details><summary>{t('upd.laatste_opruimen')} · {when(lastProef.cleanup.at)}</summary><ProefPlan plan={lastProef.cleanup} /></details>
       {/if}
     </div>
   {:else}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
 </Modal>
 

@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api, poll } from './api.js'
+  import { t, tHtml } from './i18n.js'
 
   // Netwerkkaart: internet → OPNsense → Proxmox-nodes → CT/VM → services, met NPM ertussen.
   // Klik op een node, CT/VM, OPNsense of NPM en je ziet wat er allemaal mee uitvalt.
@@ -65,8 +66,7 @@
 
 {#if error}<p class="err">{error}</p>{/if}
 {#if data}
-  <p class="hint">Klik op een node, CT/VM, OPNsense of NPM: je ziet meteen wat er mee uitvalt. Services komen bij een
-    CT/VM via "draait op", het IP (SSH-import van Proxmox), de NPM-host van hun domein of dezelfde naam.</p>
+  <p class="hint">{t('netmap.uitleg')}</p>
   {#each data.errors as e}<p class="e small">{e}</p>{/each}
 
   <div class="chain">
@@ -85,8 +85,7 @@
 
   {#if sel && hit}
     <div class="impact">
-      <span><b>Valt {sel.name} uit</b>, dan gaan mee: {hit.guests.size} CT/VM en {hit.services.size} services
-        ({hit.up} nu up).</span>
+      <span>{@html tHtml('netmap.valt', { naam: sel.name, g: hit.guests.size, s: hit.services.size, up: hit.up })}</span>
       <button class="mini" onclick={() => (sel = null)}>✕</button>
     </div>
   {/if}
@@ -128,15 +127,14 @@
         {/each}
       </div>
     {:else}
-      <p class="hint">Nog geen Proxmox-nodes: voeg een tegel van type <b>proxmox</b> toe.</p>
+      <p class="hint">{@html t('netmap.geen')}</p>
     {/each}
   </div>
 
   {#if loose.length}
     <div class="node loose">
-      <span class="lbl">niet op de kaart ({loose.length})</span>
-      <p class="hint small">Geen CT/VM gevonden. Zet "draait op" in de service, of importeer de CT's en VM's met ⟳ pve in de
-        terminal zodat hun IP's gekend zijn.</p>
+      <span class="lbl">{t('netmap.niet_op', { n: loose.length })}</span>
+      <p class="hint small">{t('netmap.loose')}</p>
       <div class="chips">
         {#each loose as s (s.id)}
           <span class="chip {SVC[s.status] || ''}" class:hit={hit?.services.has(s.id)} class:dim={dim(hit?.services.has(s.id))}>
@@ -146,7 +144,7 @@
     </div>
   {/if}
 {:else if !error}
-  <p class="hint">Laden…</p>
+  <p class="hint">{t('alg.laden')}</p>
 {/if}
 
 <style>

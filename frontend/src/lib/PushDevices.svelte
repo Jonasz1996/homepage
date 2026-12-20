@@ -3,12 +3,13 @@
   import { api, withReauth } from './api.js'
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Meldingen op je gsm (web push): dit toestel aanmelden en de toestellen beheren. Het dashboard stuurt zelf,
   // via de pushdienst van de browser (Google, Apple, Mozilla); geen extra app of account.
   let { onclose } = $props()
 
-  const LEVELS = { err: 'alleen storingen en herstel', warn: 'ook waarschuwingen', info: 'alles' }
+  const LEVELS = { err: t('pushdev.l_err'), warn: t('pushdev.l_warn'), info: t('pushdev.l_info') }
 
   let items = $state([])
   let error = $state('')
@@ -30,7 +31,7 @@
     const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
       : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'browser'
     const os = /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''
-    return os ? `${browser} op ${os}` : browser
+    return os ? t('pushdev.op', { b: browser, os }) : browser
   }
 
   // Zelfde opslag als in de service worker (public/sw.js): die vernieuwt er later het pushadres mee.
@@ -84,7 +85,7 @@
     try {
       if ((await Notification.requestPermission()) !== 'granted') {
         blocked = Notification.permission === 'denied'
-        throw new Error('Je browser laat geen meldingen toe voor deze site.')
+        throw new Error(t('pushdev.niet_toegelaten'))
       }
       const { public_key } = await api('/webpush/key')
       let sub = await reg.pushManager.getSubscription()
@@ -122,13 +123,13 @@
     tested = { ...tested, [d.id]: '…' }
     try {
       const r = await api(`/webpush/subscriptions/${d.id}/test`, { method: 'POST' })
-      tested = { ...tested, [d.id]: r.ok ? 'testmelding verstuurd' : '' }
+      tested = { ...tested, [d.id]: r.ok ? t('pushdev.test_ok') : '' }
     } catch (e) { error = e.message; tested = { ...tested, [d.id]: '' } }
     await load()
   }
 
   async function remove(d) {
-    if (!(await ask(`${d.label} krijgt dan geen meldingen meer. Verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('pushdev.verwijderen', { naam: d.label }), { ok: t('alg.verwijderen'), danger: true }))) return
     try {
       await withReauth(() => api(`/webpush/subscriptions/${d.id}`, { method: 'DELETE' }))
       if (d.id === mine) {
@@ -139,33 +140,32 @@
     await load()
   }
 
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
 </script>
 
-<Modal title="Meldingen op je gsm" {onclose}>
-  <p class="hint">Storingen en herstel als melding op je gsm, ook als het dashboard dicht is. Het dashboard stuurt ze zelf,
-    via de pushdienst van je browser; geen extra app of account.</p>
+<Modal title={t('pushdev.titel')} {onclose}>
+  <p class="hint">{t('pushdev.uitleg')}</p>
   {#if error}<p class="err">{error}</p>{/if}
 
   {#if ready && !supported}
-    <p class="hint">Op dit toestel kan het niet. Werkt alleen via https, in Chrome/Edge/Firefox of als app op je beginscherm.</p>
+    <p class="hint">{t('pushdev.kan_niet')}</p>
   {:else if ready}
     {#if lost}
-      <p class="lost">Dit toestel krijgt geen meldingen meer: opnieuw aanmelden.</p>
+      <p class="lost">{t('pushdev.lost')}</p>
     {/if}
     {#if blocked}
-      <p class="err">Meldingen staan geblokkeerd voor deze site. Zet ze aan in de instellingen van je browser.</p>
+      <p class="err">{t('pushdev.blocked')}</p>
     {/if}
     {#if !mine || lost}
       <div class="form">
         {#if !mine}
-          <label class="lbl" for="pd-label">naam van dit toestel</label>
+          <label class="lbl" for="pd-label">{t('pushdev.naam')}</label>
           <input id="pd-label" bind:value={label} maxlength="80" />
-          <label class="lbl" for="pd-level">welke meldingen</label>
+          <label class="lbl" for="pd-level">{t('pushdev.welke')}</label>
           <select id="pd-level" bind:value={level}>{#each Object.entries(LEVELS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
         {/if}
         <div><button class="btn" disabled={busy || blocked} onclick={enable}>
-          {busy ? 'bezig…' : lost ? 'Opnieuw aanmelden' : 'Dit toestel meldingen laten krijgen'}</button></div>
+          {busy ? t('alg.bezig') : lost ? t('pushdev.opnieuw') : t('pushdev.aanzetten')}</button></div>
       </div>
     {/if}
   {/if}
@@ -173,23 +173,22 @@
   {#each items as d (d.id)}
     <div class="dev">
       <div class="hh">
-        <b>{d.label}</b>{#if d.id === mine}<small class="me">dit toestel</small>{/if}
+        <b>{d.label}</b>{#if d.id === mine}<small class="me">{t('pushdev.dit')}</small>{/if}
         <span class="sp"></span>
-        <select class="lv" value={d.min_level} onchange={(e) => setLevel(d, e.currentTarget.value)} aria-label="Welke meldingen voor {d.label}">
+        <select class="lv" value={d.min_level} onchange={(e) => setLevel(d, e.currentTarget.value)} aria-label={t('pushdev.welke_lbl', { naam: d.label })}>
           {#each Object.entries(LEVELS) as [k, l]}<option value={k}>{l}</option>{/each}
         </select>
         <button class="mini" onclick={() => test(d)}>test</button>
-        <button class="mini x" onclick={() => remove(d)}>verwijder</button>
+        <button class="mini x" onclick={() => remove(d)}>{t('pushdev.verwijder')}</button>
       </div>
-      <small>{d.last_ok_at ? `laatst gelukt ${when(d.last_ok_at)}` : 'nog niets afgeleverd'}{#if tested[d.id]}{` · ${tested[d.id]}`}{/if}</small>
+      <small>{d.last_ok_at ? t('pushdev.laatst', { tijd: when(d.last_ok_at) }) : t('pushdev.niets')}{#if tested[d.id]}{` · ${tested[d.id]}`}{/if}</small>
       {#if d.last_error}<div class="err">{d.last_error}</div>{/if}
     </div>
   {:else}
-    {#if ready}<p class="hint">Nog geen toestellen.</p>{/if}
+    {#if ready}<p class="hint">{t('pushdev.geen')}</p>{/if}
   {/each}
 
-  <p class="hint small">Op iPhone: eerst Delen → Zet op beginscherm (iOS 16.4 of nieuwer), dan hier aanzetten.
-    Op Android: Chrome → Toevoegen aan startscherm.</p>
+  <p class="hint small">{t('pushdev.ios')}</p>
 </Modal>
 
 <style>

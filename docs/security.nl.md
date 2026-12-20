@@ -35,3 +35,19 @@ Zeg het dashboard welke proxy het mag vertrouwen, zodat sessies en het auditlog 
 | `HOMEPAGE_TRUSTED_PROXIES` | Extra vertrouwde proxy's of netwerken (CIDR) |
 | `HOMEPAGE_ALLEEN_VIA_PROXY=1` | Weiger verzoeken die niet via een vertrouwde proxy komen |
 | `HOMEPAGE_PUBLIC_URL` | Publieke basis-URL, voor de redirect-URI van Authentik |
+
+## Thuis of van buitenaf
+
+Een paar beveiligingen hangen af van waar een verzoek vandaan komt. **Van buitenaf** is: een verzoek via Cloudflare,
+een verzoek met vervalste Cloudflare-headers, of een publiek IP-adres. Al de rest telt als **thuis**: de privé-reeksen
+(10/8, 172.16/12, 192.168/16), 100.64.0.0/10 (Tailscale) en IPv6 ULA, plus de netwerken die je toevoegt onder ⚿ →
+*Van buitenaf*.
+
+- **Je eigen publieke IP** telt alleen als thuis als je het aanzet (⚿ → *Van buitenaf*). Standaard staat het uit:
+  achter CGNAT of een gedeeld adres hebben vreemden hetzelfde publieke IP. Installaties van vóór 0.11 houden hun
+  instelling.
+- **Een onbekende afzender telt als van buitenaf.** Is het adres van de bezoeker niet bekend, dan behandelt het
+  dashboard het verzoek als van buitenaf: het gateway-adres van Docker (een IPv6-verbinding naar een container zonder
+  IPv6, of elke verbinding onder Docker Desktop), of een vertrouwde proxy die geen `X-Forwarded-For` meegaf.
+- **Thuis zonder login** (⚿ → *Aanmelden*) betekent: elk toestel op je LAN of VPN gebruikt het dashboard als de eerste
+  beheerder, terminal en bestanden inbegrepen. Kies het alleen op een netwerk waar je elk toestel vertrouwt.

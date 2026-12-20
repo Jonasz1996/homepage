@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
+  import { t, tHtml } from './i18n.js'
 
   // Machines hun logs laten doorsturen: automatisch via een SSH-host, of het script zelf plakken.
   let { onclose } = $props()
@@ -44,38 +45,34 @@
 
 <Modal title="rsyslog --forward" {onclose} wide>
   {#if setup}
-    <p class="hint">
-      De ontvanger luistert op <b>{setup.target || '?'}:{setup.port}</b> (udp en tcp) en neemt alleen berichten aan van
-      <code>{setup.allow}</code>.
-    </p>
+    <p class="hint">{@html tHtml('logsetup.luistert', { doel: setup.target || '?', poort: setup.port, allow: setup.allow })}</p>
     {#if !setup.target}
-      <p class="err">Zet <code>HOMEPAGE_SYSLOG_TARGET=&lt;IP van deze container&gt;</code> in /etc/homepage/homepage.env en herstart homepage-api.</p>
+      <p class="err">{@html t('logsetup.geen_doel')}</p>
     {/if}
 
-    <span class="lbl">Automatisch via SSH</span>
+    <span class="lbl">{t('logsetup.ssh')}</span>
     {#if hosts.length}
       <div class="row">
         <select bind:value={hostId}>
           {#each hosts as h (h.id)}<option value={h.id}>{h.name} ({h.username}@{h.host})</option>{/each}
         </select>
-        <label class="chk"><input type="checkbox" bind:checked={containers} /> ook alle draaiende containers (Proxmox-node)</label>
-        <button class="btn" disabled={busy || !setup.target} onclick={run}>{busy ? 'bezig…' : 'Instellen'}</button>
+        <label class="chk"><input type="checkbox" bind:checked={containers} /> {t('logsetup.containers')}</label>
+        <button class="btn" disabled={busy || !setup.target} onclick={run}>{busy ? t('alg.bezig') : t('logsetup.instellen')}</button>
       </div>
-      <p class="help">Installeert rsyslog als het ontbreekt en zet <code>/etc/rsyslog.d/90-homepage.conf</code>. Werkt op Debian, Ubuntu, Alpine en Fedora.
-        Voor VM's: voeg de VM toe als SSH-host en draai het daar.</p>
+      <p class="help">{@html t('logsetup.uitleg')}</p>
     {:else}
-      <p class="hint">Voeg eerst een host toe in de terminal (<code>&gt;_</code>) en verbind één keer om de hostsleutel te bevestigen.</p>
+      <p class="hint">{@html t('logsetup.eerst_host')}</p>
     {/if}
     <p class="err">{error}</p>
     {#if result}
-      <pre class:bad={result.exit_status !== 0}>{result.output || '(geen uitvoer)'}</pre>
+      <pre class:bad={result.exit_status !== 0}>{result.output || t('logsetup.geen_uitvoer')}</pre>
     {/if}
 
-    <span class="lbl">Of zelf plakken (als root)</span>
+    <span class="lbl">{t('logsetup.zelf')}</span>
     <pre class="man">{setup.manual}</pre>
-    <button class="mini" onclick={copy}>{copied ? '✓ gekopieerd' : 'kopieer script'}</button>
+    <button class="mini" onclick={copy}>{copied ? `✓ ${t('logsetup.gekopieerd')}` : t('logsetup.kopieer')}</button>
   {:else}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
 </Modal>
 

@@ -8,6 +8,7 @@
   import Card from './Card.svelte'
   import ServiceTile from './ServiceTile.svelte'
   import { allTags, isSuggestions, onlyTags, parseQuery, pickTag, serviceMatches, tagKey, tagSuggestions } from './tags.js'
+  import { t } from './i18n.js'
 
   // Ctrl+K: tegels, snelle acties, vensters van het dashboard, en alles wat de server vindt (notities, cronjobs,
   // SSH-hosts, apparaten, configuratie, logregels, IP/MAC).
@@ -27,15 +28,15 @@
   }
   $effect(() => { if (web) loadEngine() })
   // Een publiek IPv4-adres (geen 10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, 100.64/10) of een IPv6-adres.
-  function publicIp(t) {
-    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(t)
+  function publicIp(ip) {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip)
     if (m) {
       const [a, b] = [+m[1], +m[2]]
       if ([m[1], m[2], m[3], m[4]].some((x) => +x > 255)) return false
       return !(a === 10 || a === 127 || a === 0 || a >= 224 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
         (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127))
     }
-    return /^[0-9a-f:]+$/i.test(t) && t.includes(':') && t.length > 6 && !/^(fe80|fc|fd|::1$)/i.test(t)
+    return /^[0-9a-f:]+$/i.test(ip) && ip.includes(':') && ip.length > 6 && !/^(fe80|fc|fd|::1$)/i.test(ip)
   }
   function openWeb(term) {
     if (plug.zoeken) dash.open('zoeken', { q: term })
@@ -57,11 +58,11 @@
   let isHits = $derived(web ? [] : isSuggestions(query))
   // Ronde 25 nr. 8: "help" toont wat de zoekbalk allemaal kan, met voorbeelden om aan te klikken.
   const HELP = [
-    ['#media', 'tegels met die tag (meer tags: allemaal); alleen # toont alle tags'],
-    ['#media -#test', 'met -# sluit je een tag uit'],
-    ['is:down', 'op de stand: is:down, is:up, is:onderhoud, is:pauze, is:zondercheck'],
-    ['#media is:down', 'alles samen, ook met gewone tekst erbij'],
-    ['?proxmox backup', 'met ? vooraan zoekt Enter op het web'],
+    ['#media', t('sp.h_tag')],
+    ['#media -#test', t('sp.h_niet')],
+    ['is:down', t('sp.h_is')],
+    ['#media is:down', t('sp.h_samen')],
+    ['?proxmox backup', t('sp.h_web')],
   ]
   let helpMode = $derived(!web && query.trim().toLowerCase() === 'help')
   function tryExample(q) {
@@ -84,15 +85,15 @@
     if (web || !onlyTags(query)) return null
     const { tags, not, is } = parseQuery(query)
     if (tags.length !== 1 || not.length || is.length) return null
-    return allTags(dash.services).find((t) => tagKey(t.tag) === tags[0]) || null
+    return allTags(dash.services).find((x) => tagKey(x.tag) === tags[0]) || null
   })
   let maintMsg = $state('')
   async function tagMaintenance(minutes) {
-    const t = maintTag
-    if (!t) return
+    const mt = maintTag
+    if (!mt) return
     try {
-      const r = await withReauth(() => api(`/tags/${encodeURIComponent(t.tag)}/maintenance`, { method: 'POST', body: { minutes } }))
-      maintMsg = minutes ? `✓ ${r.services} tegels in onderhoud` : `✓ onderhoud gestopt voor ${r.services} tegels`
+      const r = await withReauth(() => api(`/tags/${encodeURIComponent(mt.tag)}/maintenance`, { method: 'POST', body: { minutes } }))
+      maintMsg = minutes ? `✓ ${t('sp.in_onderhoud', { n: r.services })}` : `✓ ${t('sp.onderhoud_gestopt', { n: r.services })}`
       dash.refresh(['status'])
     } catch (e) { maintMsg = `✕ ${e.message}` }
   }
@@ -100,32 +101,32 @@
 
   // Ronde 24 nr. 1: dezelfde tag hernoemen of weghalen bij alle tegels (een versie, dus terug te zetten).
   async function tagRename(remove) {
-    const t = maintTag
-    if (!t) return
+    const mt = maintTag
+    if (!mt) return
     let naar = ''
     if (remove) {
-      if (!await ask(`Tag #${t.tag} weghalen bij ${t.n} tegels? De tegels zelf blijven.`, { ok: 'Weghalen', danger: true })) return
+      if (!await ask(t('sp.tag_weg_vraag', { tag: mt.tag, n: mt.n }), { ok: t('sp.weghalen'), danger: true })) return
     } else {
-      naar = await askText(`Nieuwe naam voor #${t.tag} (${t.n} tegels)`, { value: t.tag, ok: 'Hernoemen' })
-      if (naar === null || !naar.trim() || naar.trim() === t.tag) return
+      naar = await askText(t('sp.nieuwe_naam', { tag: mt.tag, n: mt.n }), { value: mt.tag, ok: t('sp.hernoemen') })
+      if (naar === null || !naar.trim() || naar.trim() === mt.tag) return
     }
     try {
-      const r = await api(`/tags/${encodeURIComponent(t.tag)}/rename`, { method: 'POST', body: { naar } })
-      const skip = r.overgeslagen ? ` (${r.overgeslagen} van ClusterForge blijven)` : ''
+      const r = await api(`/tags/${encodeURIComponent(mt.tag)}/rename`, { method: 'POST', body: { naar } })
+      const skip = r.overgeslagen ? ` (${t('sp.cf_blijven', { n: r.overgeslagen })})` : ''
       await dash.loadLayout()
       if (r.naar && r.services) query = `#${tagKey(r.naar)}`
-      tagMsg = { q: query.trim(), text: r.naar ? `✓ #${t.tag} heet nu #${r.naar} bij ${r.services} tegels${skip}` : `✓ #${t.tag} weg bij ${r.services} tegels${skip}` }
+      tagMsg = { q: query.trim(), text: r.naar ? `✓ ${t('sp.heet_nu', { tag: mt.tag, naar: r.naar, n: r.services })}${skip}` : `✓ ${t('sp.tag_weg', { tag: mt.tag, n: r.services })}${skip}` }
     } catch (e) { tagMsg = { q: query.trim(), text: `✕ ${e.message}` } }
   }
   // Ronde 24 nr. 2: alleen de tegels met die tag als YAML (importeren zet ze als nieuwe pagina's terug).
   async function tagExport() {
-    const t = maintTag
-    if (!t) return
+    const mt = maintTag
+    if (!mt) return
     try {
-      const text = await api(`/export?tag=${encodeURIComponent(tagKey(t.tag))}`)
+      const text = await api(`/export?tag=${encodeURIComponent(tagKey(mt.tag))}`)
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
-      a.download = `homepage-export-${tagKey(t.tag).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tag'}.yaml`
+      a.download = `homepage-export-${tagKey(mt.tag).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tag'}.yaml`
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     } catch (e) { tagMsg = { q: query.trim(), text: `✕ ${e.message}` } }
@@ -170,27 +171,27 @@
   // Commando's van het dashboard zelf: elk venster (met zijn oude korte naam, zodat "hw" of "df" nog werkt) en een
   // paar tabbladen die je vaak zoekt.
   const COMMANDS = [
-    { label: 'aandacht: alles wat nu mis is', run: () => dash.open('attention') },
-    { label: 'meldingen: gebeurtenissen (de bel)', run: () => dash.open('notifications') },
+    { label: t('sp.c_aandacht'), run: () => dash.open('attention') },
+    { label: t('sp.c_meldingen'), run: () => dash.open('notifications') },
     ...WINDOWS.filter((w) => w.menu && (!w.plugin || plug[w.plugin])).map((w) => ({
       label: `${w.label.toLowerCase()}${w.code ? ` (${w.code})` : ''}: ${w.hint.toLowerCase()}`,
       run: () => dash.open(w.id, w.id === 'logs' ? { keep: true } : {}),
     })),
-    { label: 'van buitenaf: wat mag er via cloudflare (terminal, updates, acties)', run: () => dash.open('security', { tab: 'outside' }) },
-    { label: 'veiligheidscheck: 2fa, tokens, sessies, ssh-sleutel', run: () => dash.open('health', { tab: 'beveiliging' }) },
-    { label: 'firewall: welke poorten het dashboard gebruikt', run: () => dash.open('network', { tab: 'firewall' }) },
-    { label: 'publiek: welke namen van buitenaf bereikbaar zijn, met of zonder login', run: () => dash.open('network', { tab: 'publiek' }) },
-    { label: 'weekrapport', run: () => dash.open('history', { tab: 'report' }) },
-    { label: 'apparaten op het netwerk, poortscan', run: () => dash.open('network', { tab: 'apparaten' }) },
-    { label: 'netwerkkaart: wat valt er mee uit', run: () => dash.open('network', { tab: 'kaart' }) },
-    { label: 'cluster: quorum, versies, qdevice, ha, replicatie', run: () => dash.open('health', { tab: 'cluster' }) },
-    { label: "back-updekking: welke vm/ct op hoeveel pbs'en, pbs-sync", run: () => dash.open('health', { tab: 'backups' }) },
-    { label: 'nodes van het dashboard: versie, klok, schijf, vip, secret.key', run: () => dash.open('health', { tab: 'homepage' }) },
-    { label: 'huisstijl: logo, naam en accentkleur (plugins)', run: () => dash.open('huisstijl') },
-    { label: 'widgets: taken, alarmen, back-ups, NAS, weer, agenda (plugin)', run: () => dash.open('widgets') },
-    { label: 'bewerken aan/uit', run: () => (dash.editing = !dash.editing) },
-    { label: 'alleen problemen: tegels die down zijn of twijfelen', run: () => (dash.problemsOnly = !dash.problemsOnly) },
-    { label: 'effecten aan/uit (achtergrond, gloed, vuur, bliksem, ...)', run: () => { dash.setFx(!dash.fx); if (dash.fx) storm() } },
+    { label: t('sp.c_buiten'), run: () => dash.open('security', { tab: 'outside' }) },
+    { label: t('sp.c_veilig'), run: () => dash.open('health', { tab: 'beveiliging' }) },
+    { label: t('sp.c_firewall'), run: () => dash.open('network', { tab: 'firewall' }) },
+    { label: t('sp.c_publiek'), run: () => dash.open('network', { tab: 'publiek' }) },
+    { label: t('hist.rapport'), run: () => dash.open('history', { tab: 'report' }) },
+    { label: t('sp.c_apparaten'), run: () => dash.open('network', { tab: 'apparaten' }) },
+    { label: t('sp.c_kaart'), run: () => dash.open('network', { tab: 'kaart' }) },
+    { label: t('sp.c_cluster'), run: () => dash.open('health', { tab: 'cluster' }) },
+    { label: t('sp.c_backup'), run: () => dash.open('health', { tab: 'backups' }) },
+    { label: t('sp.c_nodes'), run: () => dash.open('health', { tab: 'homepage' }) },
+    { label: t('sp.c_huisstijl'), run: () => dash.open('huisstijl') },
+    { label: t('sp.c_widgets'), run: () => dash.open('widgets') },
+    { label: t('sp.c_bewerken'), run: () => (dash.editing = !dash.editing) },
+    { label: t('sp.c_problemen'), run: () => (dash.problemsOnly = !dash.problemsOnly) },
+    { label: t('sp.c_effecten'), run: () => { dash.setFx(!dash.fx); if (dash.fx) storm() } },
   ]
   let quick = $state([])
   let quickAt = 0
@@ -272,7 +273,7 @@
 
 {#snippet foundGroup(g)}
   <div class="fgrp">
-    <span class="lbl">{g.label}{g.more ? ` · nog ${g.more}` : ''}</span>
+    <span class="lbl">{g.label}{g.more ? ` · ${t('sp.nog', { n: g.more })}` : ''}</span>
     {#each g.items as it, i (i)}
       <button class="frow" onclick={() => openFound(g.kind, it)}>
         <span class="ft" class:e={it.severity <= 3 || it.status === 'fout'} class:w={it.severity === 4 || it.status === 'gemist'}>{it.title}</span>
@@ -285,36 +286,36 @@
 <!-- Ronde 30 nr. 4: elke klik op een resultaat of actie onthoudt de zoekopdracht (Dashboard: recent). -->
 <div class="sp" bind:this={root} onclickcapture={(e) => { if (e.target.closest?.('button, a')) onpick?.() }}>
 {#if web}
-<Card title="zoeken op het web" class="results">
+<Card title={t('wg.web')} class="results">
   <div class="pad web">
     {#if webTerm}
-      <button class="act" onclick={webSearch}><span class="src">{plug.zoeken ? 'zoeken' : engine.naam}</span>{webTerm}</button>
-      <p class="hint">{plug.zoeken ? 'Enter zoekt via de homepage (DuckDuckGo en je andere bronnen), zonder tracking.' : `Enter opent ${engine.naam} in een nieuw tabblad.`} Pas dan gaat de zoekterm naar buiten.</p>
+      <button class="act" onclick={webSearch}><span class="src">{plug.zoeken ? t('wg.zoeken') : engine.naam}</span>{webTerm}</button>
+      <p class="hint">{plug.zoeken ? t('sp.via_hp') : t('sp.opent', { naam: engine.naam })} {t('sp.pas_dan')}</p>
     {:else}
-      <p class="hint">Typ na het vraagteken wat je op het web wil zoeken, en druk Enter.</p>
+      <p class="hint">{t('sp.typ')}</p>
     {/if}
   </div>
 </Card>
 {:else}
 <Card title={`grep -i "${query.trim()}"`} class="results">
   {#if helpMode}
-    <div class="pad help" role="group" aria-label="zoektips">
+    <div class="pad help" role="group" aria-label={t('sp.tips')}>
       {#each HELP as [q, uitleg] (q)}
         <p><button class="act" onclick={() => tryExample(q)}><code>{q}</code></button> <span class="hint">{uitleg}</span></p>
       {/each}
-      <p class="hint">Gewone tekst zoekt in namen, adressen, notities, cronjobs, SSH-hosts, apparaten en logregels.</p>
+      <p class="hint">{t('sp.gewoon')}</p>
     </div>
   {/if}
   {#if maintTag}
-    <div class="acts" role="group" aria-label="onderhoud voor #{maintTag.tag}">
-      <span class="src">onderhoud voor #{maintTag.tag} ({maintTag.n})</span>
-      {#each [[30, '30 min'], [60, '1 u'], [240, '4 u'], [1440, '1 dag'], [0, 'stoppen']] as [m, l] (m)}
+    <div class="acts" role="group" aria-label={t('sp.onderhoud_voor', { tag: maintTag.tag })}>
+      <span class="src">{t('sp.onderhoud_voor', { tag: maintTag.tag })} ({maintTag.n})</span>
+      {#each [[30, '30 min'], [60, t('sp.u1')], [240, t('sp.u4')], [1440, t('sp.dag1')], [0, t('cronjob.stoppen')]] as [m, l] (m)}
         <button class="act" onclick={() => tagMaintenance(m)}>{l}</button>
       {/each}
       {#if !dash.viewer}
-        <button class="act" onclick={tagExport} title="Alleen de tegels met deze tag als YAML">export</button>
-        <button class="act" onclick={() => tagRename(false)}>hernoemen…</button>
-        <button class="act danger" onclick={() => tagRename(true)}>tag weghalen</button>
+        <button class="act" onclick={tagExport} title={t('sp.export_t')}>export</button>
+        <button class="act" onclick={() => tagRename(false)}>{t('sp.hernoemen_k')}</button>
+        <button class="act danger" onclick={() => tagRename(true)}>{t('sp.tag_weghalen')}</button>
       {/if}
       {#if maintMsg}<span class="qmsg" class:bad={maintMsg.startsWith('✕')}>{maintMsg}</span>{/if}
     </div>
@@ -329,8 +330,8 @@
   {/if}
   {#if tagHits.length}
     <div class="acts tagrow" role="group" aria-label="tags">
-      {#each tagHits as t (t.tag)}
-        <button class="act" onclick={() => chooseTag(t.tag)}>#{t.tag} <span class="src">{t.n}</span></button>
+      {#each tagHits as tg (tg.tag)}
+        <button class="act" onclick={() => chooseTag(tg.tag)}>#{tg.tag} <span class="src">{tg.n}</span></button>
       {/each}
     </div>
   {/if}
@@ -348,7 +349,7 @@
   {#each foundGroups.filter((g) => g.kind === 'lookup') as g (g.kind)}{@render foundGroup(g)}{/each}
   {#if plug.ipreputatie && publicIp(query.trim())}
     <!-- Plugin IP-reputatie: een publiek IP-adres in het zoekveld, dan meteen nagaan bij CrowdSec, AbuseIPDB en GreyNoise. -->
-    <div class="pad"><button class="act" onclick={() => { dash.open('ipreputatie', { ip: query.trim() }); query = '' }}><span class="src">reputatie</span>{query.trim()}</button></div>
+    <div class="pad"><button class="act" onclick={() => { dash.open('ipreputatie', { ip: query.trim() }); query = '' }}><span class="src">{t('sp.reputatie')}</span>{query.trim()}</button></div>
   {/if}
   <div class="tiles pad">
     {#each results as s (s.id)}
@@ -360,8 +361,8 @@
         <!-- Ronde 6 nr. 9: niets gevonden, dan de tip dat ?vraag op het web zoekt, met een knop die het meteen doet.
              De zoekterm gaat pas naar buiten na de klik. -->
         <div class="none">
-          <p class="hint">Niets gevonden. Tip: begin met <code>?</code> om op het web te zoeken, of typ <code>help</code> voor alle zoektips.</p>
-          <button class="act" onclick={() => openWeb(query.trim())}><span class="src">{plug.zoeken ? 'zoeken' : engine.naam}</span>{query.trim()}</button>
+          <p class="hint">{@html t('sp.niets')}</p>
+          <button class="act" onclick={() => openWeb(query.trim())}><span class="src">{plug.zoeken ? t('wg.zoeken') : engine.naam}</span>{query.trim()}</button>
         </div>
       {/if}
     {/each}

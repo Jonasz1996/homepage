@@ -108,7 +108,7 @@ async def set_mode(key: str, data: ModeIn, request: Request, user: User = Depend
 
 
 class SettingsIn(BaseModel):
-    home_ip: bool = True
+    home_ip: bool = False
     networks: list[str] = Field(default_factory=list, max_length=20)
 
     @field_validator("networks")

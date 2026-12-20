@@ -18,8 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import plugins
 from ..db import get_db
-from ..deps import audit, current_user
-from ..models import Notification, User
+from ..deps import audit, confirm_silence, current_session, current_user
+from ..models import Notification, Session, User
 from ..monitoring import ntfy
 from ..security import encrypt
 from .oidc import _base_url
@@ -77,9 +77,29 @@ async def get_settings(user: User = Depends(current_user), db: AsyncSession = De
     return out
 
 
+def _minder_bereik(old: dict, new: dict, token_gewijzigd: bool) -> str | None:
+    """Wat aan deze wijziging meldingen minder ver laat reiken, of None. ntfy uitzetten, een andere server of topic
+    (of token), een hogere drempel, beveiligingsmeldingen uit of een andere nachtrust: dat zou iemand met een gestolen
+    sessie als eerste doen, dus net als een webhook uitzetten vraagt het een recente 2FA (confirm_silence)."""
+    if not old.get("aan"):
+        return None
+    if not new.get("aan"):
+        return "ntfy uitgezet"
+    if (new.get("url"), new.get("topic")) != (old.get("url"), old.get("topic")) or token_gewijzigd:
+        return f"ntfy stuurt nu naar {new.get('url')}/{new.get('topic')}"
+    if int(new.get("min_prio") or 3) > int(old.get("min_prio") or 3):
+        return f"ntfy pas vanaf prioriteit {new.get('min_prio')}"
+    if old.get("beveiliging") and not new.get("beveiliging"):
+        return "ntfy: beveiligingsmeldingen uitgezet"
+    if new.get("nacht_van") is not None and (new.get("nacht_van"), new.get("nacht_tot")) != (old.get("nacht_van"),
+                                                                                             old.get("nacht_tot")):
+        return f"ntfy: nachtrust van {new['nacht_van']}:00 tot {new['nacht_tot']}:00"
+    return None
+
+
 @router.put("")
-async def put_settings(data: InstellingenIn, request: Request, user: User = Depends(current_user),
-                       db: AsyncSession = Depends(get_db)):
+async def put_settings(data: InstellingenIn, request: Request, sess: Session = Depends(current_session),
+                       user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     env = ntfy.from_env()
     st = await ntfy.state(db)
     if env:
@@ -110,6 +130,14 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
         value["aan"] = data.aan
     if data.token is not None:
         value["token"] = encrypt(data.token.strip()) if data.token.strip() else None
+    detail = {"aan": data.aan, "server": env["url"] if env else url, "topic": env["topic"] if env else topic,
+              "uur": data.uur, "min_prio": data.min_prio, "dagoverzicht": data.dagoverzicht,
+              "token": "gewijzigd" if data.token is not None else "ongewijzigd"}
+    # Vóór de wijziging: zonder recente 2FA verandert er niets.
+    if why := _minder_bereik(old, ntfy.settings(value), data.token is not None and not env):
+        await confirm_silence(db, request, sess, user, why, "ntfy", **detail)
+    else:
+        await audit(db, request, user, "ntfy", **detail)
     now = datetime.now(timezone.utc)
     if data.aan and not old.get("aan"):
         value = await ntfy.start_cursors(db, value, now)
@@ -124,9 +152,6 @@ async def put_settings(data: InstellingenIn, request: Request, user: User = Depe
         if old.get("laatste_dag") != local.date().isoformat() and local.hour >= data.uur:
             value["laatste_dag"] = local.date().isoformat()
     st.value = value
-    await audit(db, request, user, "ntfy", aan=data.aan, server=env["url"] if env else url,
-                topic=env["topic"] if env else topic, uur=data.uur, min_prio=data.min_prio, dagoverzicht=data.dagoverzicht,
-                token="gewijzigd" if data.token is not None else "ongewijzigd")
     await db.commit()
     return await _out(db)
 

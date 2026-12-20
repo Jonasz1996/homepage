@@ -326,6 +326,12 @@ TS_NA = """  runuser -u postgres -- psql -X -d homepage -c "SELECT timescaledb_p
 
 
 def readme(versions: dict) -> str:
+    """LEESMIJ.txt in de standaardtaal van de installatie (app/i18n.py)."""
+    from ..i18n import tr
+    return tr(_readme(versions))
+
+
+def _readme(versions: dict) -> str:
     """LEESMIJ.txt bij de kopie buiten de container, met de versies van PostgreSQL en TimescaleDB erin: een dump met
     TimescaleDB zet je terug met dezelfde versie van de extensie, en net die weet je niet meer als de container weg is.
     Dezelfde opdrachten als in homepage-terugzetten (deploy/terugzetten.sh), plus de migraties van install.sh: de code

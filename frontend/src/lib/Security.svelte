@@ -9,6 +9,7 @@
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Beveiliging: waar je ingelogd bent, wat er gebeurd is (auditlog), je wachtwoord en wat er van buitenaf mag.
 
@@ -16,12 +17,12 @@
 
   let tab = $state(untrack(() => initialTab) || 'sessions')
   const TABS = [
-    { key: 'sessions', label: 'sessies' },
-    { key: 'audit', label: 'auditlog' },
-    { key: 'password', label: 'wachtwoord' },
+    { key: 'sessions', label: t('sec.tab_sessies') },
+    { key: 'audit', label: t('sec.tab_audit') },
+    { key: 'password', label: t('sec.tab_ww') },
     { key: 'sso', label: 'authentik' },
-    { key: 'outside', label: 'van buitenaf' },
-    { key: 'users', label: 'gebruikers' },
+    { key: 'outside', label: t('sec.tab_buiten') },
+    { key: 'users', label: t('sec.tab_users') },
     { key: 'tokens', label: 'API-tokens' },
   ]
   let sessions = $state([])
@@ -45,7 +46,7 @@
   // Groep bij Authentik = account hier, één per regel (zoals bij forward-auth).
   let ssoGroups = $state('')
   const groupsText = (m) => Object.entries(m || {}).map(([a, b]) => `${a}=${b}`).join('\n')
-  const groupsMap = (t) => Object.fromEntries(t.split('\n').map((l) => l.split('=')).filter((p) => p.length === 2 && p[0].trim() && p[1].trim()).map(([a, b]) => [a.trim(), b.trim()]))
+  const groupsMap = (txt) => Object.fromEntries(txt.split('\n').map((l) => l.split('=')).filter((p) => p.length === 2 && p[0].trim() && p[1].trim()).map(([a, b]) => [a.trim(), b.trim()]))
   let ssoMsg = $state('')
   // Fout van een koppeling: komt terug van Authentik via de adresbalk (?oidc_error=...).
   let ssoErr = $state(untrack(() => oidcError) || '')
@@ -53,7 +54,7 @@
   let ssoOn = $state(false)
   // Authentik stuurt terug naar dit adres; het state-cookie staat alleen op het adres waar je nu bent.
   // Hoe een sessie aanmeldde (ronde 1 nr. 6): een vreemde sessie valt zo op.
-  const METHOD = { wachtwoord: 'met wachtwoord', authentik: 'via Authentik', forward: 'via forward-auth (NPM)' }
+  const METHOD = { wachtwoord: t('sec.m_ww'), authentik: 'via Authentik', forward: 'via forward-auth (NPM)' }
   const ssoHost = $derived.by(() => { try { return new URL(sso?.redirect_uri).host } catch { return '' } })
 
   async function loadSessions() {
@@ -71,7 +72,7 @@
     try {
       keep = await withReauth(() => api('/auth/audit/bewaren', { method: 'PUT', body: { dagen: Number(keepDays) } }))
       keepDays = keep.dagen
-      keepMsg = 'bewaard'
+      keepMsg = t('cfg.bewaard')
     } catch (err) { keepMsg = err.message }
   }
 
@@ -124,7 +125,7 @@
     } catch (err) { error = err.message }
   }
   async function resetViewer(u) {
-    if (!(await ask(`${u.username} een nieuw tijdelijk wachtwoord geven? 2FA en alle sessies van dat account vervallen.`, { ok: 'Opnieuw instellen', danger: true }))) return
+    if (!(await ask(t('sec.reset_vraag', { naam: u.username }), { ok: t('sec.reset_ok'), danger: true }))) return
     try {
       const r = await withReauth(() => api(`/users/${u.id}/reset`, { method: 'POST' }))
       made = { username: r.username, password: r.password }
@@ -132,7 +133,7 @@
     } catch (err) { error = err.message }
   }
   async function deleteViewer(u) {
-    if (!(await ask(`Het account ${u.username} verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('sec.del_vraag', { naam: u.username }), { ok: t('alg.verwijderen'), danger: true }))) return
     try {
       await withReauth(() => api(`/users/${u.id}`, { method: 'DELETE' }))
       if (made?.username === u.username) made = null
@@ -157,7 +158,7 @@
   // Plugin Tegels per groep: welke tags een kijker ziet (en zo elke Authentik-groep die op dat account uitkomt). Leeg = alle.
   let tagsFor = $state(null)
   let tagsSel = $state([])
-  let allTags = $derived([...new Set((dash.services || []).flatMap((s) => (s.tags || []).map((t) => String(t).toLowerCase())))].sort())
+  let allTags = $derived([...new Set((dash.services || []).flatMap((s) => (s.tags || []).map((x) => String(x).toLowerCase())))].sort())
   function editTags(u) {
     tagsFor = tagsFor === u.id ? null : u.id
     tagsSel = [...(u.tags || [])]
@@ -194,15 +195,15 @@
         body: { home_ip: out.home_ip, networks: nets.split(/[\s,]+/).filter(Boolean) } }))
       out = { ...out, ...r }
       nets = r.networks.join('\n')
-      outMsg = 'Opgeslagen.'
+      outMsg = t('wg.opgeslagen')
       error = ''
     } catch (err) { error = err.message }
   }
   // Aanmelden (zonder login, zie backend/app/zonderlogin.py): uit = altijd login met 2FA.
   const LOGIN = [
-    { mode: 'uit', label: 'altijd met 2FA', help: 'Overal aanmelden, ook thuis: via Authentik als dat aan staat (of meteen via forward-auth in NPM), anders je wachtwoord en 2FA-code.' },
-    { mode: 'thuis', label: 'thuis zonder', help: 'Thuis geen login en geen 2FA-code; van buitenaf wel: via Authentik als dat aan staat (het loginscherm stuurt je er meteen heen), met je eigen wachtwoord en 2FA als noodweg. Dit is de standaard.' },
-    { mode: 'overal', label: 'overal zonder', help: 'Geen login of 2FA-code, ook niet van buitenaf. Wie het adres kent, kan alles zien en de gewone instellingen wijzigen; zonder echte login blijven van buitenaf dicht: terminal, updates, acties, downloads, Authentik, je wachtwoord en wat als thuis telt. Met een echte login vragen die van buitenaf nog een verse 2FA-code. Zet Authentik ervoor.' },
+    { mode: 'uit', label: t('sec.l_uit'), help: t('sec.l_uit_h') },
+    { mode: 'thuis', label: t('sec.l_thuis'), help: t('sec.l_thuis_h') },
+    { mode: 'overal', label: t('sec.l_overal'), help: t('sec.l_overal_h') },
   ]
   // Hoe los: van buitenaf mag de stand alleen strenger (backend: zonderlogin.LOOSE).
   const LOOSE = { uit: 0, thuis: 1, overal: 2 }
@@ -213,7 +214,7 @@
     // Vraagt dit bezoek daarna een login (altijd met 2FA, of thuis zonder terwijl je buiten bent)?
     const login = mode === 'uit' || (mode === 'thuis' && out.outside)
     if (login && !out.aanmelden.sessie
-        && !(await ask('Aanmelden weer aanzetten? Je meldt je daarna meteen aan met je wachtwoord en 2FA-code.', { ok: 'Aanzetten' }))) return
+        && !(await ask(t('sec.aanmelden_vraag'), { ok: t('wg.aanzetten') }))) return
     try {
       const r = await withReauth(() => api('/outside/aanmelden', { method: 'PUT', body: { mode } }))
       out = { ...out, aanmelden: r }
@@ -221,7 +222,7 @@
       if (!r.nu && !r.sessie) window.dispatchEvent(new Event('hp:unauth'))
     } catch (e) { error = e.message }
   }
-  const until = (ts) => new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const until = (ts) => new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   const ACCESS = { 'cloudflare-access': 'Cloudflare Access', authentik: 'Authentik' }
 
   async function revoke(s) {
@@ -250,15 +251,15 @@
       ssoOn = sso.enabled
       ssoSecret = ''
       ssoGroups = groupsText(sso.groups)
-      ssoMsg = sso.enabled ? 'Opgeslagen. Op het loginscherm staat nu een knop.' : 'Opgeslagen (staat uit).'
+      ssoMsg = sso.enabled ? t('sec.sso_aan') : t('sec.sso_uit')
       error = ''
     } catch (err) { error = err.message }
   }
   // Authentik nu controleren: discovery, sleutels en afmeldadres (ronde 3 nr. 7).
   let ssoTest = $state(null)
-  const SECRET_TXT = { ok: 'Authentik aanvaardt het.', fout: 'Authentik weigert het.', niet_te_lezen: 'niet te lezen op deze node.',
-    geen: 'geen ingesteld (public client).', onbekend: 'onduidelijk antwoord van Authentik, probeer in te loggen.' }
-  const NODE_TXT = { ok: 'leesbaar', fout: 'NIET leesbaar', geen: 'geen' }
+  const SECRET_TXT = { ok: t('sec.s_ok'), fout: t('sec.s_fout'), niet_te_lezen: t('sec.s_onleesbaar'),
+    geen: t('sec.s_geen'), onbekend: t('sec.s_onbekend') }
+  const NODE_TXT = { ok: t('hl.leesbaar'), fout: t('hl.niet_leesbaar_hfd'), geen: t('alg.geen') }
   let ssoTesting = $state(false)
   async function testSso() {
     ssoTesting = true
@@ -282,97 +283,97 @@
     }
   }
   async function unlinkSso() {
-    if (!(await ask('Authentik-account ontkoppelen? Inloggen via Authentik werkt dan niet meer tot je opnieuw koppelt.', { ok: 'Ontkoppelen', danger: true }))) return
+    if (!(await ask(t('sec.ontkoppel_vraag'), { ok: t('sec.ontkoppelen_k'), danger: true }))) return
     ssoErr = ''
     ssoMsg = ''
     try {
       const r = await withReauth(() => api('/auth/oidc/link', { method: 'DELETE' }))
       sso = { ...sso, linked: r.linked, linked_name: r.linked_name, linked_issuer: r.linked_issuer, link_stale: r.link_stale }
-      ssoMsg = 'Ontkoppeld.'
+      ssoMsg = t('sec.ontkoppeld')
     } catch (e) { ssoErr = e.message }
   }
   async function changePw(e) {
     e.preventDefault()
     pwMsg = ''
-    if (pw.new !== pw.again) { error = 'De nieuwe wachtwoorden zijn niet gelijk'; return }
+    if (pw.new !== pw.again) { error = t('sec.ww_ongelijk'); return }
     try {
       await withReauth(() => api('/auth/password', { method: 'POST', body: { current: pw.current, new: pw.new } }))
       pw = { current: '', new: '', again: '' }
-      pwMsg = 'Wachtwoord gewijzigd. Andere apparaten zijn afgemeld.'
+      pwMsg = t('sec.ww_ok')
       error = ''
     } catch (err) { error = err.message }
   }
 
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   function ago(ts) {
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)
-    if (m < 6) return 'nu actief'
-    if (m < 60) return `${m} min geleden`
-    if (m < 48 * 60) return `${Math.floor(m / 60)} u geleden`
-    return `${Math.floor(m / 1440)} dagen geleden`
+    if (m < 6) return t('sec.nu_actief')
+    if (m < 60) return t('cluster.min_geleden', { n: m })
+    if (m < 48 * 60) return t('cluster.u_geleden', { n: Math.floor(m / 60) })
+    return t('sec.dagen_geleden', { n: Math.floor(m / 1440) })
   }
   // Vlag-emoji uit een landcode (BE → 🇧🇪).
   const flag = (cc) => (cc ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '')
   function device(ua) {
-    if (!ua) return 'onbekend apparaat'
+    if (!ua) return t('sec.onbekend_app')
     const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows'
       : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : ''
     const br = /wv\)/.test(ua) ? 'app' : /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox'
       : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : ''
-    return [br, os].filter(Boolean).join(' op ') || ua.slice(0, 60)
+    return [br, os].filter(Boolean).join(` ${t('cronjob.op')} `) || ua.slice(0, 60)
   }
 
   const LABELS = {
-    api_token_aangemaakt: 'API-token gemaakt', api_token_ingetrokken: 'API-token ingetrokken',
-    api_token_nieuw_ip: 'API-token vanaf nieuw IP', api_token_vernieuwd: 'API-token vernieuwd', export_auditlog: 'auditlog gedownload', node_vergeten: 'node vergeten', audit_bewaren: 'bewaartermijn auditlog',
-    login: 'ingelogd', login_failed: 'login mislukt', login_failed_totp: 'login mislukt (2FA)', logout: 'uitgelogd',
-    setup: 'account aangemaakt', totp_enabled: '2FA ingeschakeld', reauth_failed: 'bevestiging mislukt',
-    password_changed: 'wachtwoord gewijzigd', session_revoked: 'sessie afgemeld', sessions_revoked: 'andere sessies afgemeld',
-    integration_action: 'actie', integration_action_failed: 'actie mislukt', service_deleted: 'service verwijderd',
-    service_secrets_changed: 'geheimen gewijzigd', import: 'import', export: 'export', npm_import: 'NPM-import',
-    ssh_defaults_changed: 'standaard SSH-login gewijzigd', ssh_hosts_imported: 'SSH-hosts uit Proxmox', ssh_snippets_changed: 'snippets gewijzigd',
-    cron_monitor: 'cronjob bewaken aan/uit', cron_run: 'cronjob zelf gestart', cron_job_changed: 'cronjob aangepast',
-    health_settings: 'gezondheid: instellingen', offsite_key_set: 'wachtzin voor back-upsleutel ingesteld', snapshot_delete: 'snapshot verwijderd',
-    updates_install: 'updates geïnstalleerd', updates_rollback: 'updates teruggedraaid', updates_settings: 'nachtelijke updates ingesteld',
-    heal_rule_added: 'zelfherstel-regel toegevoegd', heal_rule_changed: 'zelfherstel-regel gewijzigd', heal_rule_deleted: 'zelfherstel-regel verwijderd', heal_rule_tested: 'zelfherstel getest', heal_rule_proef: 'zelfherstel: proef bekeken',
-    webhook_added: 'webhook toegevoegd', webhook_changed: 'webhook gewijzigd', webhook_rotated: 'nieuw webhook-adres', webhook_deleted: 'webhook verwijderd',
-    maintenance_planned: 'onderhoud gepland', maintenance_unplanned: 'gepland onderhoud verwijderd', incident_note: 'incidentnotitie', restoretest_settings: 'hersteltest ingesteld', restoretest_run: 'hersteltest gestart',
-    api_created: 'API toegevoegd', api_target_changed: 'adres van API gewijzigd', api_secrets_changed: 'sleutels van API gewijzigd', api_deleted: 'API verwijderd', api_bulk: "API's voor tegels ingesteld", api_adopt: 'tegels naar API-beheer verhuisd',
-    service_target_changed: 'adres van service met geheimen gewijzigd',
-    config_download: 'oude configuratie gedownload', diagnose_download: 'diagnose gedownload',
-    noodplan_view: 'noodplan bekeken of gedownload', noodplan_run: 'noodplan bijgewerkt',
-    pbs_sync_create: 'PBS-sync ingesteld via SSH', pbs_sync_proef: 'PBS-sync: proef via SSH (alleen lezen)', config_settings: 'configuratie-opvolging ingesteld', device_changed: 'apparaat aangepast', device_scan: 'poortscan gestart',
-    ssh_open: 'terminal geopend', ssh_close: 'terminal gesloten', ssh_key_added: 'SSH-sleutel toegevoegd',
-    sftp_open: 'bestanden geopend', sftp_read: 'bestand bekeken', sftp_edit: 'bestand bewerkt', sftp_download: 'bestanden gedownload',
-    sftp_upload: 'bestand geüpload', sftp_mkdir: 'map gemaakt', sftp_rename: 'bestand hernoemd of verplaatst',
-    sftp_delete: 'bestanden verwijderd', sftp_chmod: 'rechten gewijzigd',
-    ssh_key_deleted: 'SSH-sleutel verwijderd', ssh_host_added: 'SSH-host toegevoegd', ssh_host_changed: 'SSH-host gewijzigd',
-    ssh_host_deleted: 'SSH-host verwijderd', ssh_hostkey_accepted: 'hostsleutel aanvaard',
-    ssh_hostkey_mismatch: 'hostsleutel klopt niet!', ssh_hostkey_forgotten: 'hostsleutel vergeten',
-    syslog_rollout: 'rsyslog uitgerold', login_failed_oidc: 'login via Authentik mislukt', oidc_settings_changed: 'Authentik-instellingen gewijzigd', maintenance: 'onderhoud', revision_restored: 'versie teruggezet',
-    page_deleted: 'pagina verwijderd', group_deleted: 'groep verwijderd', log_rule_added: 'logregel toegevoegd',
-    log_rule_changed: 'logregel gewijzigd', log_rule_deleted: 'logregel verwijderd', wol: 'Wake-on-LAN',
-    outside_mode: 'van buitenaf aan/uit', aanmelden: 'aanmelden aan/uit', outside_settings: 'thuisnetwerken gewijzigd', ssh_pin: 'SSH-sleutel vastgezet',
-    ssh_unpin: 'SSH-sleutel losgemaakt', secret_key_saved: 'kopie van secret.key bevestigd',
-    oidc_linked: 'Authentik-account gekoppeld', forward_auth_settings: 'forward-auth gewijzigd', oidc_unlinked: 'Authentik-account ontkoppeld', oidc_link_failed: 'Authentik koppelen mislukt',
-    password_change_failed: 'wachtwoord wijzigen mislukt', attention_ignored: 'beveiligingspunt genegeerd', check_silenced: 'check stilgelegd',
-    device_forgotten: 'apparaat vergeten', check_paused: 'check gepauzeerd', check_resumed: 'check hervat',
-    npm_routes: 'NPM rechtstreeks aan/uit',
-    nieuwe_service_proef: 'nieuwe service: proef bekeken', nieuwe_service_maken: 'nieuwe service gemaakt',
-    nieuwe_service_opruimen: 'service opgeruimd', nieuwe_service_ongedaan: 'nieuwe service ongedaan gemaakt',
-    nieuwe_service_echt: 'nieuwe service: echt uitvoeren aan/uit',
-    exposure_intended: 'bewust gemarkeerd (publiek)', exposure_intended_removed: 'niet meer bewust (publiek)',
-    push_created: 'push-monitor aangemaakt', push_rotated: 'push-adres vernieuwd', push_changed: 'push-monitor gewijzigd',
-    webpush_added: 'gsm-meldingen aangezet', webpush_changed: 'gsm-meldingen gewijzigd', webpush_removed: 'gsm-meldingen uitgezet',
-    webpush_renewed: 'gsm-abonnement vernieuwd',
-    buitencheck_settings: 'check van buitenaf: instellingen', buitencheck_off: 'check van buitenaf: uitgezet',
-    buitencheck_url: 'check van buitenaf: Worker-adres gewijzigd', buitencheck_tiles: 'check van buitenaf: tegels gewijzigd',
-    buitencheck_tiles_removed: 'check van buitenaf: tegels weggehaald', buitencheck_token_next: 'check van buitenaf: nieuw geheim klaargezet',
-    buitencheck_token_next_cancelled: 'check van buitenaf: nieuw geheim geannuleerd', buitencheck_token_in_gebruik: 'check van buitenaf: nieuw geheim in gebruik',
-    buitencheck_deploy_proef: 'check van buitenaf: proef bekeken', buitencheck_deployed: 'check van buitenaf: in Cloudflare gezet',
-    kijker_aangemaakt: 'alleen-lezen account gemaakt', kijker_reset: 'alleen-lezen account: nieuw wachtwoord', kijker_verwijderd: 'alleen-lezen account verwijderd', kijker_paginas: "pagina's van een alleen-lezen account", kijker_tags: 'tags van een alleen-lezen account',
-    runbook_created: 'runbook gemaakt', runbook_changed: 'runbook gewijzigd', runbook_deleted: 'runbook verwijderd', runbook_run: 'runbook uitgevoerd', runbook_stop: 'runbook gestopt',
-    buitencheck_deploy_failed: 'check van buitenaf: zetten mislukt', buitencheck_workers_token_removed: 'check van buitenaf: Workers-token weggehaald',
+    api_token_aangemaakt: t('audit.api_token_aangemaakt'), api_token_ingetrokken: t('audit.api_token_ingetrokken'),
+    api_token_nieuw_ip: t('audit.api_token_nieuw_ip'), api_token_vernieuwd: t('audit.api_token_vernieuwd'), export_auditlog: t('audit.export_auditlog'), node_vergeten: t('audit.node_vergeten'), audit_bewaren: t('audit.audit_bewaren'),
+    login: t('audit.login'), login_failed: t('audit.login_failed'), login_failed_totp: t('audit.login_failed_totp'), logout: t('audit.logout'),
+    setup: t('audit.setup'), totp_enabled: t('audit.totp_enabled'), reauth_failed: t('audit.reauth_failed'),
+    password_changed: t('audit.password_changed'), session_revoked: t('audit.session_revoked'), sessions_revoked: t('audit.sessions_revoked'),
+    integration_action: t('audit.integration_action'), integration_action_failed: t('audit.integration_action_failed'), service_deleted: t('audit.service_deleted'),
+    service_secrets_changed: t('audit.service_secrets_changed'), import: t('audit.import'), export: t('audit.export'), npm_import: t('audit.npm_import'),
+    ssh_defaults_changed: t('audit.ssh_defaults_changed'), ssh_hosts_imported: t('audit.ssh_hosts_imported'), ssh_snippets_changed: t('audit.ssh_snippets_changed'),
+    cron_monitor: t('audit.cron_monitor'), cron_run: t('audit.cron_run'), cron_job_changed: t('audit.cron_job_changed'),
+    health_settings: t('audit.health_settings'), offsite_key_set: t('audit.offsite_key_set'), snapshot_delete: t('audit.snapshot_delete'),
+    updates_install: t('audit.updates_install'), updates_rollback: t('audit.updates_rollback'), updates_settings: t('audit.updates_settings'),
+    heal_rule_added: t('audit.heal_rule_added'), heal_rule_changed: t('audit.heal_rule_changed'), heal_rule_deleted: t('audit.heal_rule_deleted'), heal_rule_tested: t('audit.heal_rule_tested'), heal_rule_proef: t('audit.heal_rule_proef'),
+    webhook_added: t('audit.webhook_added'), webhook_changed: t('audit.webhook_changed'), webhook_rotated: t('audit.webhook_rotated'), webhook_deleted: t('audit.webhook_deleted'),
+    maintenance_planned: t('audit.maintenance_planned'), maintenance_unplanned: t('audit.maintenance_unplanned'), incident_note: t('audit.incident_note'), restoretest_settings: t('audit.restoretest_settings'), restoretest_run: t('audit.restoretest_run'),
+    api_created: t('audit.api_created'), api_target_changed: t('audit.api_target_changed'), api_secrets_changed: t('audit.api_secrets_changed'), api_deleted: t('audit.api_deleted'), api_bulk: t('audit.api_bulk'), api_adopt: t('audit.api_adopt'),
+    service_target_changed: t('audit.service_target_changed'),
+    config_download: t('audit.config_download'), diagnose_download: t('audit.diagnose_download'),
+    noodplan_view: t('audit.noodplan_view'), noodplan_run: t('audit.noodplan_run'),
+    pbs_sync_create: t('audit.pbs_sync_create'), pbs_sync_proef: t('audit.pbs_sync_proef'), config_settings: t('audit.config_settings'), device_changed: t('audit.device_changed'), device_scan: t('audit.device_scan'),
+    ssh_open: t('audit.ssh_open'), ssh_close: t('audit.ssh_close'), ssh_key_added: t('audit.ssh_key_added'),
+    sftp_open: t('audit.sftp_open'), sftp_read: t('audit.sftp_read'), sftp_edit: t('audit.sftp_edit'), sftp_download: t('audit.sftp_download'),
+    sftp_upload: t('audit.sftp_upload'), sftp_mkdir: t('audit.sftp_mkdir'), sftp_rename: t('audit.sftp_rename'),
+    sftp_delete: t('audit.sftp_delete'), sftp_chmod: t('audit.sftp_chmod'),
+    ssh_key_deleted: t('audit.ssh_key_deleted'), ssh_host_added: t('audit.ssh_host_added'), ssh_host_changed: t('audit.ssh_host_changed'),
+    ssh_host_deleted: t('audit.ssh_host_deleted'), ssh_hostkey_accepted: t('audit.ssh_hostkey_accepted'),
+    ssh_hostkey_mismatch: t('audit.ssh_hostkey_mismatch'), ssh_hostkey_forgotten: t('audit.ssh_hostkey_forgotten'),
+    syslog_rollout: t('audit.syslog_rollout'), login_failed_oidc: t('audit.login_failed_oidc'), oidc_settings_changed: t('audit.oidc_settings_changed'), maintenance: t('audit.maintenance'), revision_restored: t('audit.revision_restored'),
+    page_deleted: t('audit.page_deleted'), group_deleted: t('audit.group_deleted'), log_rule_added: t('audit.log_rule_added'),
+    log_rule_changed: t('audit.log_rule_changed'), log_rule_deleted: t('audit.log_rule_deleted'), wol: t('audit.wol'),
+    outside_mode: t('audit.outside_mode'), aanmelden: t('audit.aanmelden'), outside_settings: t('audit.outside_settings'), ssh_pin: t('audit.ssh_pin'),
+    ssh_unpin: t('audit.ssh_unpin'), secret_key_saved: t('audit.secret_key_saved'),
+    oidc_linked: t('audit.oidc_linked'), forward_auth_settings: t('audit.forward_auth_settings'), oidc_unlinked: t('audit.oidc_unlinked'), oidc_link_failed: t('audit.oidc_link_failed'),
+    password_change_failed: t('audit.password_change_failed'), attention_ignored: t('audit.attention_ignored'), check_silenced: t('audit.check_silenced'),
+    device_forgotten: t('audit.device_forgotten'), check_paused: t('audit.check_paused'), check_resumed: t('audit.check_resumed'),
+    npm_routes: t('audit.npm_routes'),
+    nieuwe_service_proef: t('audit.nieuwe_service_proef'), nieuwe_service_maken: t('audit.nieuwe_service_maken'),
+    nieuwe_service_opruimen: t('audit.nieuwe_service_opruimen'), nieuwe_service_ongedaan: t('audit.nieuwe_service_ongedaan'),
+    nieuwe_service_echt: t('audit.nieuwe_service_echt'),
+    exposure_intended: t('audit.exposure_intended'), exposure_intended_removed: t('audit.exposure_intended_removed'),
+    push_created: t('audit.push_created'), push_rotated: t('audit.push_rotated'), push_changed: t('audit.push_changed'),
+    webpush_added: t('audit.webpush_added'), webpush_changed: t('audit.webpush_changed'), webpush_removed: t('audit.webpush_removed'),
+    webpush_renewed: t('audit.webpush_renewed'),
+    buitencheck_settings: t('audit.buitencheck_settings'), buitencheck_off: t('audit.buitencheck_off'),
+    buitencheck_url: t('audit.buitencheck_url'), buitencheck_tiles: t('audit.buitencheck_tiles'),
+    buitencheck_tiles_removed: t('audit.buitencheck_tiles_removed'), buitencheck_token_next: t('audit.buitencheck_token_next'),
+    buitencheck_token_next_cancelled: t('audit.buitencheck_token_next_cancelled'), buitencheck_token_in_gebruik: t('audit.buitencheck_token_in_gebruik'),
+    buitencheck_deploy_proef: t('audit.buitencheck_deploy_proef'), buitencheck_deployed: t('audit.buitencheck_deployed'),
+    kijker_aangemaakt: t('audit.kijker_aangemaakt'), kijker_reset: t('audit.kijker_reset'), kijker_verwijderd: t('audit.kijker_verwijderd'), kijker_paginas: t('audit.kijker_paginas'), kijker_tags: t('audit.kijker_tags'),
+    runbook_created: t('audit.runbook_created'), runbook_changed: t('audit.runbook_changed'), runbook_deleted: t('audit.runbook_deleted'), runbook_run: t('audit.runbook_run'), runbook_stop: t('audit.runbook_stop'),
+    buitencheck_deploy_failed: t('audit.buitencheck_deploy_failed'), buitencheck_workers_token_removed: t('audit.buitencheck_workers_token_removed'),
   }
   const BAD = /failed|mismatch|revoked|deleted/
   const detail = (d) => Object.entries(d || {}).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : v}`).join('  ')
@@ -387,62 +388,62 @@
       <div class="sess" class:me={s.current}>
         <div class="who">
           <b>{flag(s.country)} {device(s.user_agent)}</b>
-          <small>{s.ip || '?'}{s.country ? ` · ${s.country}` : ''} · ingelogd {when(s.created_at)}{s.method ? ` · ${METHOD[s.method] || s.method}` : ''}{s.via_group ? `, groep ${s.via_group}` : ''}</small>
+          <small>{s.ip || '?'}{s.country ? ` · ${s.country}` : ''} · {t('sec.ingelogd', { tijd: when(s.created_at) })}{s.method ? ` · ${METHOD[s.method] || s.method}` : ''}{s.via_group ? `, ${t('fs.groep')} ${s.via_group}` : ''}</small>
         </div>
-        <span class="seen" class:live={s.current}>{s.current ? 'dit apparaat' : ago(s.last_seen_at)}</span>
-        {#if !s.current}<button class="mini x" onclick={() => revoke(s)}>afmelden</button>{/if}
+        <span class="seen" class:live={s.current}>{s.current ? t('sec.dit_app') : ago(s.last_seen_at)}</span>
+        {#if !s.current}<button class="mini x" onclick={() => revoke(s)}>{t('sec.afmelden')}</button>{/if}
       </div>
     {/each}
     {#if sessions.length > 1}
-      <div class="row foot"><button class="btn alt" onclick={revokeOthers}>Alle andere apparaten afmelden</button></div>
+      <div class="row foot"><button class="btn alt" onclick={revokeOthers}>{t('sec.alle_afmelden')}</button></div>
     {/if}
-    <p class="hint">Land komt van Cloudflare. Een onbekend apparaat? Meld het af en wijzig je wachtwoord.</p>
+    <p class="hint">{t('sec.land')}</p>
   {:else if tab === 'audit'}
     <div class="row">
-      <select bind:value={filter} aria-label="Soort">
-        <option value="">alles</option>
+      <select bind:value={filter} aria-label={t('hooks.soort')}>
+        <option value="">{t('cve.alles')}</option>
         <option value="login">logins</option>
-        <option value="login_failed">mislukte logins</option>
-        <option value="integration_action">acties</option>
+        <option value="login_failed">{t('sec.mislukte_logins')}</option>
+        <option value="integration_action">{t('hist.ks_actie')}</option>
         <option value="export">exports</option>
-        <option value="ssh">terminal en sleutels</option>
-        <option value="session">sessies</option>
+        <option value="ssh">{t('sec.terminal_sleutels')}</option>
+        <option value="session">{t('sec.tab_sessies')}</option>
         <option value="api_token">API-tokens</option>
       </select>
       <!-- data-nodirty: filters, niets om te bewaren. -->
-      <input data-nodirty class="flt" placeholder="IP, bv. 192.168.0." aria-label="Filter op IP" bind:value={ipFilter} />
-      <input data-nodirty class="flt" placeholder="gebruiker" aria-label="Filter op gebruiker" bind:value={wieFilter} />
-      <input data-nodirty class="flt dt" type="date" aria-label="Vanaf datum" title="van (inbegrepen)" bind:value={vanFilter} max={totFilter || undefined} />
-      <input data-nodirty class="flt dt" type="date" aria-label="Tot en met datum" title="tot en met" bind:value={totFilter} min={vanFilter || undefined} />
+      <input data-nodirty class="flt" placeholder={t('sec.ip_ph')} aria-label={t('sec.filter_ip')} bind:value={ipFilter} />
+      <input data-nodirty class="flt" placeholder={t('sec.gebruiker')} aria-label={t('sec.filter_user')} bind:value={wieFilter} />
+      <input data-nodirty class="flt dt" type="date" aria-label={t('sec.vanaf')} title={t('sec.vanaf_t')} bind:value={vanFilter} max={totFilter || undefined} />
+      <input data-nodirty class="flt dt" type="date" aria-label={t('sec.tot')} title={t('sec.tot_t')} bind:value={totFilter} min={vanFilter || undefined} />
       <!-- Ronde 30 nr. 2: hetzelfde, als CSV (hoogstens 10 000 regels). -->
       <a class="mini" href={auditCsv} download>CSV</a>
     </div>
     <table class="tbl">
-      <thead><tr><th>tijd</th><th>wie</th><th>wat</th><th>ip</th><th>details</th>{#if auditNodes}<th>node</th>{/if}</tr></thead>
+      <thead><tr><th>{t('sd.tijd')}</th><th>{t('sec.wie')}</th><th>{t('cronjob.wat')}</th><th>ip</th><th>{t('sl.details')}</th>{#if auditNodes}<th>node</th>{/if}</tr></thead>
       <tbody>
         {#each audit as a (a.id)}
           <tr>
             <td class="nw">{when(a.ts)}</td>
             <!-- Ronde 30 nr. 7: klik om op die naam of dat IP te filteren. -->
-            <td class="nw m">{#if a.user}<button class="linkish" title="Alleen {a.user}" onclick={() => (wieFilter = a.user)}>{a.user}</button>{/if}</td>
+            <td class="nw m">{#if a.user}<button class="linkish" title={t('sec.alleen', { x: a.user })} onclick={() => (wieFilter = a.user)}>{a.user}</button>{/if}</td>
             <td class:bad={BAD.test(a.action)}>{LABELS[a.action] || a.action}</td>
-            <td class="nw m">{#if a.ip}<button class="linkish" title="Alleen {a.ip}" onclick={() => (ipFilter = a.ip)}>{a.ip}</button>{/if}</td>
+            <td class="nw m">{#if a.ip}<button class="linkish" title={t('sec.alleen', { x: a.ip })} onclick={() => (ipFilter = a.ip)}>{a.ip}</button>{/if}</td>
             <td class="m">{detail(a.detail)}</td>
             {#if auditNodes}<td class="nw m">{a.node || ''}</td>{/if}
           </tr>
         {:else}
-          <tr><td colspan={auditNodes ? 6 : 5} class="m">Niets gevonden.</td></tr>
+          <tr><td colspan={auditNodes ? 6 : 5} class="m">{t('am.niets')}</td></tr>
         {/each}
       </tbody>
     </table>
-    {#if more}<button class="mini more" onclick={() => loadAudit(true)}>meer laden</button>{/if}
+    {#if more}<button class="mini more" onclick={() => loadAudit(true)}>{t('logs.meer')}</button>{/if}
     {#if keep}
       <!-- Ronde 32 nr. 5: hoe lang het auditlog bewaard blijft. -->
       <form class="keep" onsubmit={saveKeep} data-nodirty>
-        <label for="au-keep" class="hint">Bewaren:</label>
-        <input id="au-keep" type="number" min={keep.min} max={keep.max} bind:value={keepDays} aria-label="Auditlog bewaren, in dagen" />
-        <span class="hint">dagen (oudere regels wist de worker)</span>
-        <button class="mini" disabled={keepDays === keep.dagen}>opslaan</button>
+        <label for="au-keep" class="hint">{t('alg.bewaren')}:</label>
+        <input id="au-keep" type="number" min={keep.min} max={keep.max} bind:value={keepDays} aria-label={t('sec.keep_lbl')} />
+        <span class="hint">{t('sec.keep_hint')}</span>
+        <button class="mini" disabled={keepDays === keep.dagen}>{t('hs.opslaan')}</button>
         {#if keepMsg}<span class="hint">{keepMsg}</span>{/if}
       </form>
     {/if}
@@ -451,29 +452,29 @@
       {#if ssoOn || sso.linked || sso.link_stale}
         <div class="link" class:on={sso.linked}>
           {#if sso.linked}
-            <span title={sso.linked_issuer}>Gekoppeld aan Authentik-gebruiker <b>{sso.linked_name || '(zonder naam)'}</b>.</span>
-            <button class="mini" onclick={linkSso} disabled={!ssoOn}>opnieuw koppelen</button>
-            <button class="mini x" onclick={unlinkSso}>ontkoppelen</button>
+            <span title={sso.linked_issuer}>{t('sec.gekoppeld')} <b>{sso.linked_name || t('sec.zonder_naam')}</b>.</span>
+            <button class="mini" onclick={linkSso} disabled={!ssoOn}>{t('sec.opnieuw_koppelen')}</button>
+            <button class="mini x" onclick={unlinkSso}>{t('sec.ontkoppelen')}</button>
           {:else if sso.link_stale}
-            <span title={sso.linked_issuer}>Gekoppeld bij een andere issuer dan die van nu: inloggen via Authentik werkt pas als je opnieuw koppelt.</span>
-            <button class="btn" onclick={linkSso} disabled={!ssoOn}>Opnieuw koppelen</button>
-            <button class="mini x" onclick={unlinkSso}>ontkoppelen</button>
+            <span title={sso.linked_issuer}>{t('sec.andere_issuer')}</span>
+            <button class="btn" onclick={linkSso} disabled={!ssoOn}>{t('sec.opnieuw_koppelen_k')}</button>
+            <button class="mini x" onclick={unlinkSso}>{t('sec.ontkoppelen')}</button>
           {:else}
-            <span>Nog niet gekoppeld: inloggen via Authentik werkt pas na koppelen.</span>
-            <button class="btn" onclick={linkSso}>Koppel Authentik-account</button>
+            <span>{t('sec.niet_gekoppeld')}</span>
+            <button class="btn" onclick={linkSso}>{t('sec.koppel')}</button>
           {/if}
           {#if ssoOn && ssoHost && ssoHost !== location.host}
-            <small>Koppelen lukt alleen als je het dashboard via {ssoHost} open hebt: daar stuurt Authentik je naartoe terug.</small>
+            <small>{t('sec.via_host', { x: ssoHost })}</small>
           {/if}
         </div>
       {/if}
       {#if ssoErr}<p class="err">{ssoErr}</p>{/if}
-      {#if ssoNeedLogin}<a class="btn" href="/?aanmelden=1">aanmelden om te koppelen</a>{/if}
+      {#if ssoNeedLogin}<a class="btn" href="/?aanmelden=1">{t('sec.aanmelden_koppelen')}</a>{/if}
       <form onsubmit={saveSso}>
-        <label class="chk"><input type="checkbox" bind:checked={sso.enabled} /> inloggen via Authentik toestaan</label>
-        <label class="lbl" for="oi-iss">Issuer (OpenID Configuration Issuer van de provider)</label>
+        <label class="chk"><input type="checkbox" bind:checked={sso.enabled} /> {t('sec.sso_toestaan')}</label>
+        <label class="lbl" for="oi-iss">{t('sec.issuer')}</label>
         <input id="oi-iss" bind:value={sso.issuer} placeholder="https://auth.example.com/application/o/homepage/" />
-        <label class="lbl" for="oi-base">Basis-URL van het dashboard (leeg = afleiden uit het verzoek)</label>
+        <label class="lbl" for="oi-base">{t('sec.base')}</label>
         <input id="oi-base" bind:value={sso.redirect_base} placeholder="https://dashboard.example.com" autocomplete="off" />
         <div class="two">
           <div>
@@ -481,45 +482,41 @@
             <input id="oi-id" bind:value={sso.client_id} autocomplete="off" />
           </div>
           <div>
-            <label class="lbl" for="oi-sec">Client secret {sso.has_secret ? '(ingesteld, leeg = behouden)' : ''}</label>
+            <label class="lbl" for="oi-sec">Client secret {sso.has_secret ? `(${t('sec.secret_ingesteld')})` : ''}</label>
             <input id="oi-sec" type="password" bind:value={ssoSecret} autocomplete="new-password" />
           </div>
           <div>
-            <label class="lbl" for="oi-lbl">Opschrift van de knop</label>
+            <label class="lbl" for="oi-lbl">{t('sec.knop')}</label>
             <input id="oi-lbl" bind:value={sso.label} maxlength="40" />
           </div>
           <div>
-            <label class="lbl" for="oi-claim">Naam tonen uit claim</label>
+            <label class="lbl" for="oi-claim">{t('sec.naam_claim')}</label>
             <input id="oi-claim" bind:value={sso.username_claim} />
           </div>
         </div>
-        <label class="lbl" for="oi-groups">Groep bij Authentik = account hier (voor wie geen gekoppeld account heeft)</label>
+        <label class="lbl" for="oi-groups">{t('sec.groepen_map')}</label>
         <textarea id="oi-groups" rows="2" bind:value={ssoGroups} placeholder="homepage-kijkers=huisgenoot"></textarea>
-        <label class="lbl" for="oi-gclaim">Groepen uit claim</label>
+        <label class="lbl" for="oi-gclaim">{t('sec.groepen_claim')}</label>
         <input id="oi-gclaim" bind:value={sso.groups_claim} placeholder="groups" />
-        <p class="hint">Standaard <code>groups</code> (Authentik). Andere providers gebruiken soms <code>roles</code>; een
-          punt gaat dieper, zoals <code>realm_access.roles</code> bij Keycloak. De eerste groep die past, wint. Een kijker
-          heeft hier geen 2FA nodig; een beheerder wel.</p>
-        <label class="chk"><input type="checkbox" bind:checked={sso.require_mfa} /> Authentik moet 2FA melden (amr-claim), anders weigeren</label>
-        <label class="chk"><input type="checkbox" bind:checked={sso.insecure} /> zelfondertekend certificaat aanvaarden</label>
-        <p class="hint">Redirect-URI om in Authentik in te vullen: <code class="uri">{sso.redirect_uri}</code><br />
-          Het dashboard herkent je Authentik-account aan zijn vaste ID (sub), niet aan de naam: koppel het één keer
-          hierboven, daarna mag je naam bij Authentik veranderen. Zet in Authentik bij de provider 'Subject mode' op
-          'Based on the User's hashed ID'. Je eigen wachtwoord en 2FA blijven ook gewoon werken.</p>
-        {#if sso.secret_check}<p class="hint" class:err={sso.secret_check.secret === 'fout'}>Dagelijkse controle van het client secret, {when(sso.secret_check.at)}: {sso.secret_check.error ? `Authentik niet bereikt (${sso.secret_check.error})` : SECRET_TXT[sso.secret_check.secret] || sso.secret_check.secret}</p>{/if}
-        {#if sso.last}<p class="hint">Laatst aangemeld via Authentik: {sso.last.name || '?'} als {sso.last.user}{sso.last.group ? ` (groep ${sso.last.group})` : ''}, {when(sso.last.at)}</p>{/if}
+        <p class="hint">{@html t('sec.groepen_hint')}</p>
+        <label class="chk"><input type="checkbox" bind:checked={sso.require_mfa} /> {t('sec.mfa')}</label>
+        <label class="chk"><input type="checkbox" bind:checked={sso.insecure} /> {t('sec.insecure')}</label>
+        <p class="hint">{t('sec.redirect')}: <code class="uri">{sso.redirect_uri}</code><br />
+          {t('sec.sub')}</p>
+        {#if sso.secret_check}<p class="hint" class:err={sso.secret_check.secret === 'fout'}>{t('sec.dagelijks', { tijd: when(sso.secret_check.at) })}: {sso.secret_check.error ? t('sec.niet_bereikt', { x: sso.secret_check.error }) : SECRET_TXT[sso.secret_check.secret] || sso.secret_check.secret}</p>{/if}
+        {#if sso.last}<p class="hint">{t('sec.laatst_sso', { naam: sso.last.name || '?', user: sso.last.user })}{sso.last.group ? ` (${t('fs.groep')} ${sso.last.group})` : ''}, {when(sso.last.at)}</p>{/if}
         {#if ssoTest}
-          {#if ssoTest.ok}<p class="ok">Authentik antwoordt: {ssoTest.keys} sleutel{ssoTest.keys === 1 ? '' : 's'}{ssoTest.end_session ? ', met afmeldadres' : ', zonder afmeldadres (afmelden gebeurt dan alleen hier)'}{ssoTest.same_issuer === false ? `. Let op: de issuer is nu ${ssoTest.issuer}; koppel je account opnieuw.` : '.'}</p>
+          {#if ssoTest.ok}<p class="ok">{t('sec.antwoordt', { n: ssoTest.keys })}{ssoTest.end_session ? `, ${t('sec.met_afmeld')}` : `, ${t('sec.zonder_afmeld')}`}{ssoTest.same_issuer === false ? `. ${t('sec.issuer_nu', { x: ssoTest.issuer })}` : '.'}</p>
           {:else}<p class="err">{ssoTest.error}</p>{/if}
           {#if ssoTest.secret}<p class="hint">Client secret: {SECRET_TXT[ssoTest.secret] || ssoTest.secret}</p>{/if}
-          {#if ssoTest.redirect_uri && !ssoTest.redirect_https}<p class="err">De redirect-URI is {ssoTest.redirect_uri}: achter NPM hoort dat https te zijn. Kijk na of NPM X-Forwarded-Proto meestuurt, of vul hierboven de basis-URL in (https://…).</p>{/if}
+          {#if ssoTest.redirect_uri && !ssoTest.redirect_https}<p class="err">{t('sec.redirect_http', { x: ssoTest.redirect_uri })}</p>{/if}
           {#if ssoTest.nodes?.length}
-            <p class="hint">Nodes{ssoTest.nodes.length > 1 ? '' : ' (nog maar één gemeld)'}: {#each ssoTest.nodes as n, i (n.name)}{i ? ' · ' : ''}<b>{n.name}</b>{n.name === ssoTest.node ? ' (deze)' : ''} sleutel {n.key || '?'}, secret {NODE_TXT[n.oidc] || n.oidc}{/each}</p>
+            <p class="hint">Nodes{ssoTest.nodes.length > 1 ? '' : ` (${t('sec.een_node')})`}: {#each ssoTest.nodes as n, i (n.name)}{i ? ' · ' : ''}<b>{n.name}</b>{n.name === ssoTest.node ? ` (${t('hl.deze')})` : ''} {t('sl.sleutel')} {n.key || '?'}, secret {NODE_TXT[n.oidc] || n.oidc}{/each}</p>
             {#each ssoTest.node_problems || [] as p (p)}<p class="err">{p}</p>{/each}
           {/if}
         {/if}
         {#if ssoMsg}<p class="ok">{ssoMsg}</p>{/if}
-        <div class="row foot"><button type="button" class="mini" disabled={ssoTesting || !sso.issuer} onclick={testSso}>{ssoTesting ? 'testen...' : 'Authentik nu testen'}</button><button class="btn">Opslaan</button></div>
+        <div class="row foot"><button type="button" class="mini" disabled={ssoTesting || !sso.issuer} onclick={testSso}>{ssoTesting ? t('sec.testen') : t('sec.test_sso')}</button><button class="btn">{t('wg.opslaan')}</button></div>
       </form>
     {/if}
     <ForwardAuth />
@@ -531,118 +528,113 @@
       <div class="sess">
         <div class="who">
           <b>{u.username}</b>
-          <small>{u.role === 'kijker' ? 'alleen lezen' : 'beheerder'}
-            · {u.temp_until ? `wacht op eerste login (tot ${when(u.temp_until)})` : u.totp_enabled ? '2FA aan' : '2FA nog niet ingesteld'}
-            {u.last_login_at ? ` · laatst ingelogd ${when(u.last_login_at)}` : ''}{u.oidc_name ? ` · Authentik: ${u.oidc_name}` : ''}
-            {u.role === 'kijker' ? ` · pagina's: ${pageNames(u.paginas)}` : ''}{u.role === 'kijker' && plug.groeptegels ? ` · tags: ${u.tags?.length ? u.tags.map((t) => '#' + t).join(' ') : 'alle'}` : ''}</small>
+          <small>{u.role === 'kijker' ? t('sec.alleen_lezen') : t('sec.beheerder')}
+            · {u.temp_until ? t('sec.wacht_login', { tijd: when(u.temp_until) }) : u.totp_enabled ? t('sec.mfa_aan') : t('sec.mfa_nog_niet')}
+            {u.last_login_at ? ` · ${t('sec.laatst_ingelogd', { tijd: when(u.last_login_at) })}` : ''}{u.oidc_name ? ` · Authentik: ${u.oidc_name}` : ''}
+            {u.role === 'kijker' ? ` · ${t('sec.paginas')}: ${pageNames(u.paginas)}` : ''}{u.role === 'kijker' && plug.groeptegels ? ` · tags: ${u.tags?.length ? u.tags.map((x) => '#' + x).join(' ') : t('sec.alle')}` : ''}</small>
         </div>
         {#if u.role === 'kijker'}
-          <button class="mini" aria-expanded={pagesFor === u.id} onclick={() => editPages(u)}>pagina's</button>
+          <button class="mini" aria-expanded={pagesFor === u.id} onclick={() => editPages(u)}>{t('sec.paginas')}</button>
           {#if plug.groeptegels}<button class="mini" aria-expanded={tagsFor === u.id} onclick={() => editTags(u)}>tags</button>{/if}
-          <button class="mini" onclick={() => resetViewer(u)}>nieuw wachtwoord</button>
-          <button class="mini x" onclick={() => deleteViewer(u)}>verwijderen</button>
+          <button class="mini" onclick={() => resetViewer(u)}>{t('sec.nieuw_ww')}</button>
+          <button class="mini x" onclick={() => deleteViewer(u)}>{t('rb.verwijder')}</button>
         {/if}
       </div>
       {#if pagesFor === u.id}
-        <div class="pagesel" role="group" aria-label="Pagina's voor {u.username}">
+        <div class="pagesel" role="group" aria-label={t('sec.paginas_voor', { naam: u.username })}>
           {#each dash.pages as p (p.id)}
             <label><input type="checkbox" value={p.id} bind:group={pagesSel} /> {p.name}</label>
           {/each}
-          <button class="mini" onclick={() => savePages(u)}>opslaan</button>
-          <small>Niets aangevinkt: alle pagina's. {u.username} ziet ook alleen de status en geschiedenis van de tegels op die pagina's.</small>
+          <button class="mini" onclick={() => savePages(u)}>{t('hs.opslaan')}</button>
+          <small>{t('sec.paginas_hint', { naam: u.username })}</small>
         </div>
       {/if}
       {#if tagsFor === u.id}
-        <div class="pagesel" role="group" aria-label="Tags voor {u.username}">
-          {#each allTags as t (t)}
-            <label><input type="checkbox" value={t} bind:group={tagsSel} /> #{t}</label>
+        <div class="pagesel" role="group" aria-label={t('sec.tags_voor', { naam: u.username })}>
+          {#each allTags as tg (tg)}
+            <label><input type="checkbox" value={tg} bind:group={tagsSel} /> #{tg}</label>
           {:else}
-            <span class="hint small">Nog geen tags op je tegels: geef tegels eerst een tag (bewerken → tags).</span>
+            <span class="hint small">{t('sec.geen_tags')}</span>
           {/each}
-          <button class="mini" onclick={() => saveTags(u)}>opslaan</button>
-          <small>Niets aangevinkt: alle tegels. Anders ziet {u.username} (en elke Authentik-groep die op dit account uitkomt) alleen de tegels met een van deze tags, op de gekozen pagina's.</small>
+          <button class="mini" onclick={() => saveTags(u)}>{t('hs.opslaan')}</button>
+          <small>{t('sec.tags_hint', { naam: u.username })}</small>
         </div>
       {/if}
     {/each}
     {#if made}
       <div class="made" role="status">
-        Tijdelijk wachtwoord voor <b>{made.username}</b>: <code>{made.password}</code>
-        <small>Geef het door (het staat nergens anders). Het geldt {tempHours} uur; bij de eerste login kiest {made.username} een eigen wachtwoord en stelt 2FA in.</small>
+        {t('sec.tijdelijk')} <b>{made.username}</b>: <code>{made.password}</code>
+        <small>{t('sec.tijdelijk_hint', { n: tempHours, naam: made.username })}</small>
       </div>
     {/if}
     <form class="row foot" onsubmit={addViewer} data-nodirty>
-      <input id="us-name" bind:value={newUser} placeholder="naam, bv. huisgenoot" maxlength="64" autocomplete="off" aria-label="Naam van het nieuwe account" />
-      <button class="btn" disabled={newUser.trim().length < 2}>Alleen-lezen account maken</button>
+      <input id="us-name" bind:value={newUser} placeholder={t('sec.naam_ph')} maxlength="64" autocomplete="off" aria-label={t('sec.naam_lbl')} />
+      <button class="btn" disabled={newUser.trim().length < 2}>{t('sec.kijker_maken')}</button>
     </form>
-    <p class="hint">Een alleen-lezen account ziet de pagina's (alle, of die je kiest met <i>pagina's</i>), de tegels en hun status, en kan een tegel openen. Geen acties, terminal, meldingen of instellingen. Let op: staat aanmelden thuis uit (⚿ → van buitenaf), dan is iedereen op je LAN beheerder; een alleen-lezen account helpt dan alleen van buitenaf.</p>
+    <p class="hint">{@html t('sec.kijker_hint')}</p>
   {:else if tab === 'outside'}
     {#if out}
       <p class="where" class:away={out.outside}>
         {#if out.outside}
-          Dit bezoek komt <b>van buitenaf</b> ({out.why}, {out.ip}{out.country ? ` · ${flag(out.country)} ${out.country}` : ''}).
-          {out.access ? `Er stond ${ACCESS[out.access]} voor.` : 'Er stond geen Cloudflare Access of Authentik voor.'}
+          {@html t('sec.bezoek_buiten')} ({out.why}, {out.ip}{out.country ? ` · ${flag(out.country)} ${out.country}` : ''}).
+          {out.access ? t('sec.access', { x: ACCESS[out.access] }) : t('sec.geen_access')}
         {:else}
-          Dit bezoek komt <b>van thuis</b> ({out.why}{out.ip ? `, ${out.ip}` : ''}).
+          {@html t('sec.bezoek_thuis')} ({out.why}{out.ip ? `, ${out.ip}` : ''}).
         {/if}
       </p>
       {#if out.aanmelden}
         {@const a = out.aanmelden}
         <div class="feat login">
-          <div class="fw"><b>Aanmelden</b><small>{LOGIN.find((l) => l.mode === a.mode)?.help}</small></div>
-          <div class="seg" role="group" aria-label="Aanmelden">
+          <div class="fw"><b>{t('sec.aanmelden_t')}</b><small>{LOGIN.find((l) => l.mode === a.mode)?.help}</small></div>
+          <div class="seg" role="group" aria-label={t('sec.aanmelden_t')}>
             {#each LOGIN as l (l.mode)}
               <button class="mini" class:on={a.mode === l.mode} class:warn={l.mode === 'overal'}
-                      disabled={out.outside && LOOSE[l.mode] > LOOSE[a.mode]} title={out.outside && LOOSE[l.mode] > LOOSE[a.mode] ? 'Losser zetten kan alleen thuis' : ''}
+                      disabled={out.outside && LOOSE[l.mode] > LOOSE[a.mode]} title={out.outside && LOOSE[l.mode] > LOOSE[a.mode] ? t('sec.losser') : ''}
                       onclick={() => a.mode !== l.mode && setLogin(l.mode)}>{l.label}</button>
             {/each}
           </div>
         </div>
         {#if a.mode !== 'uit'}
-          <p class="hint">{a.nu ? `Dit bezoek gaat zonder login (${a.why}).` : `Dit bezoek vraagt een login (${a.why}).`}
-            {#if !(out.outside && a.mode === 'thuis')}{a.mode === 'thuis' ? 'Thuis gaat' : 'Zonder login gaat'} het op een
-              IP-adres, localhost{a.names.length ? ` en ${a.names.join(', ')}` : ''}; op een andere naam meld je je één keer
-              aan, daarna onthoudt het dashboard die naam.{/if}</p>
+          <p class="hint">{a.nu ? t('sec.zonder_login', { x: a.why }) : t('sec.met_login', { x: a.why })}
+            {#if !(out.outside && a.mode === 'thuis')}{a.mode === 'thuis' ? t('sec.thuis_gaat') : t('sec.zonder_gaat')} {t('sec.op_ip')}{a.names.length ? ` ${t('bk.en')} ${a.names.join(', ')}` : ''}; {t('sec.andere_naam')}{/if}</p>
         {/if}
       {/if}
-      <p class="hint">Van buitenaf = via Cloudflare of vanaf een publiek IP. Dan staan deze functies standaard uit, zodat
-        wie je login overneemt er niets mee kan. Kijken kan altijd. Van buitenaf aanzetten (en gebruiken) vraagt een
-        echte login met je 2FA-code en geeft een melding; <i>altijd</i> kan alleen thuis.</p>
+      <p class="hint">{@html t('sec.buiten_hint')}</p>
       {#each out.features as f (f.key)}
         <div class="feat">
           <div class="fw"><b>{f.label}</b><small>{f.help}</small></div>
-          <div class="seg" role="group" aria-label="{f.label} van buitenaf">
-            <button class="mini" class:on={f.mode === 'uit'} onclick={() => setMode(f, 'uit')}>uit</button>
-            <button class="mini" class:on={f.mode === 'uur'} disabled={bare && f.mode !== 'uur'} onclick={() => setMode(f, 'uur')}>{f.mode === 'uur' ? `aan tot ${until(f.until)}` : '1 uur'}</button>
+          <div class="seg" role="group" aria-label={t('sec.f_buiten', { x: f.label })}>
+            <button class="mini" class:on={f.mode === 'uit'} onclick={() => setMode(f, 'uit')}>{t('sl.uit')}</button>
+            <button class="mini" class:on={f.mode === 'uur'} disabled={bare && f.mode !== 'uur'} onclick={() => setMode(f, 'uur')}>{f.mode === 'uur' ? t('sec.aan_tot', { x: until(f.until) }) : t('sec.een_uur')}</button>
             <button class="mini" class:on={f.mode === 'aan'} class:warn={f.mode === 'aan'} disabled={out.outside && f.mode !== 'aan'}
-                    onclick={() => setMode(f, 'aan')} title={out.outside ? 'Kan alleen thuis' : ''}>altijd</button>
+                    onclick={() => setMode(f, 'aan')} title={out.outside ? t('sec.alleen_thuis') : ''}>{t('sec.altijd')}</button>
           </div>
         </div>
       {/each}
-      {#if bare}<p class="hint">Zonder login gaan deze functies van buitenaf niet aan, ook niet als ze op <i>altijd</i> staan. Thuis wel.</p>{/if}
+      {#if bare}<p class="hint">{@html t('sec.bare')}</p>{/if}
       <form onsubmit={saveHome} class="home">
-        <b>wat telt als thuis</b>
-        <p class="hint">Je LAN, VPN en Tailscale tellen al als thuis. Surf je thuis via Cloudflare (bv. met Private DNS op je
-          gsm), dan komt dat binnen met je eigen publieke IP.</p>
-        <label class="chk"><input type="checkbox" bind:checked={out.home_ip} disabled={out.outside} /> mijn eigen publieke IP telt als thuis</label>
-        <label class="lbl" for="out-nets">Extra thuisnetwerken (één per regel, bv. het IPv6-voorvoegsel van je internet)</label>
+        <b>{t('sec.thuis_t')}</b>
+        <p class="hint">{t('sec.thuis_hint')}</p>
+        <label class="chk"><input type="checkbox" bind:checked={out.home_ip} disabled={out.outside} /> {t('sec.eigen_ip')}</label>
+        <label class="lbl" for="out-nets">{t('sec.nets')}</label>
         <textarea id="out-nets" bind:value={nets} rows="3" disabled={out.outside} placeholder="2a02:1810:abcd::/48"></textarea>
         {#if outMsg}<p class="ok">{outMsg}</p>{/if}
         <div class="row foot">
-          <button class="btn" disabled={out.outside}>Opslaan</button>
-          {#if out.outside}<span class="hint">Wijzigen kan alleen thuis.</span>{/if}
+          <button class="btn" disabled={out.outside}>{t('wg.opslaan')}</button>
+          {#if out.outside}<span class="hint">{t('sec.wijzigen_thuis')}</span>{/if}
         </div>
       </form>
     {/if}
   {:else}
     <form onsubmit={changePw}>
-      <label class="lbl" for="pw-cur">Huidig wachtwoord</label>
+      <label class="lbl" for="pw-cur">{t('sec.huidig')}</label>
       <input id="pw-cur" type="password" bind:value={pw.current} autocomplete="current-password" required />
-      <label class="lbl" for="pw-new">Nieuw wachtwoord (minstens 12 tekens)</label>
+      <label class="lbl" for="pw-new">{t('sec.nieuw')}</label>
       <input id="pw-new" type="password" bind:value={pw.new} autocomplete="new-password" minlength="12" required />
-      <label class="lbl" for="pw-again">Nog eens</label>
+      <label class="lbl" for="pw-again">{t('sec.nog_eens')}</label>
       <input id="pw-again" type="password" bind:value={pw.again} autocomplete="new-password" minlength="12" required />
       {#if pwMsg}<p class="ok">{pwMsg}</p>{/if}
-      <div class="row foot"><button class="btn">Wachtwoord wijzigen</button></div>
+      <div class="row foot"><button class="btn">{t('sec.wijzigen')}</button></div>
     </form>
   {/if}
 </Modal>

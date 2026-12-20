@@ -3,6 +3,7 @@
   import { ask } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
   import { plug } from './plugins.svelte.js'
+  import { dateLocale, t } from './i18n.js'
 
   // Tegels opruimen in bulk: alles in het archief (weg in ClusterForge) en wat al dagen down is. Aanvinken, één keer
   // bevestigen, weg. Een ClusterForge-tegel blijft daarna weg bij de sync (onderaan terug te zetten).
@@ -28,14 +29,14 @@
     busy = true
     try {
       const r = await api('/opruimen/iconen', { method: 'POST' })
-      done = `${r.changed} tegel${r.changed === 1 ? '' : 's'} kreeg een icoon.`
+      done = t('opr.icoon', { n: r.changed })
       await loadIconen()
       ondone?.()
     } catch (e) { error = e.message } finally { busy = false }
   }
 
-  const REASON = { archief: 'archief', container: 'container weg', down: 'down', dubbel: 'dubbel' }
-  const when = (t) => (t ? new Date(t).toLocaleDateString('nl-BE', { dateStyle: 'short' }) : '')
+  const REASON = { archief: t('opr.r_archief'), container: t('opr.r_container'), down: 'down', dubbel: t('opr.r_dubbel') }
+  const when = (ts) => (ts ? new Date(ts).toLocaleDateString(dateLocale(), { dateStyle: 'short' }) : '')
 
   async function load() {
     try {
@@ -61,16 +62,16 @@
   async function go() {
     const chosen = list.filter((c) => picked.has(c.id))
     if (!chosen.length) return
-    const names = chosen.slice(0, 12).map((c) => c.name).join(', ') + (chosen.length > 12 ? ` en ${chosen.length - 12} meer` : '')
+    const names = chosen.slice(0, 12).map((c) => c.name).join(', ') + (chosen.length > 12 ? ` ${t('opr.en_meer', { n: chosen.length - 12 })}` : '')
     const cf = chosen.filter((c) => c.clusterforge).length
-    const text = `${chosen.length} tegels weghalen: ${names}.` +
-      (cf ? ` ${cf} daarvan komen uit ClusterForge; die maakt de sync niet opnieuw tot je ze hier terugzet.` : '') +
-      ' Via Versies kan je de indeling van daarvoor terugzetten.'
-    if (!(await ask(text, { title: 'tegels opruimen', ok: `${chosen.length} weghalen`, danger: true }))) return
+    const text = t('opr.vraag', { n: chosen.length, namen: names }) +
+      (cf ? ` ${t('opr.vraag_cf', { n: cf })}` : '') +
+      ` ${t('opr.versies')}`
+    if (!(await ask(text, { title: t('opr.titel_vraag'), ok: t('opr.weghalen', { n: chosen.length }), danger: true }))) return
     busy = true
     try {
       const r = await withReauth(() => api('/opruimen', { method: 'POST', body: { ids: chosen.map((c) => c.id) } }))
-      done = `${r.removed} tegels weggehaald.`
+      done = t('opr.weggehaald', { n: r.removed })
       picked = new Set()
       await load()
       ondone?.()
@@ -86,7 +87,7 @@
   async function restore(c) {
     try {
       await api(`/opruimen/terug/${c.id}`, { method: 'POST' })
-      done = `${c.name} staat terug in zijn groep.`
+      done = t('opr.terug', { naam: c.name })
       await load()
       ondone?.()
     } catch (e) { error = e.message }
@@ -100,65 +101,56 @@
   }
 </script>
 
-<Modal title="opruimen" {onclose} wide>
+<Modal title={t('opr.titel')} {onclose} wide>
   {#if error}<p class="e">{error}</p>{/if}
   {#if done}<p class="ok">{done}</p>{/if}
-  <p class="hint">Tegels in het archief (weg in ClusterForge), tegels uit Docker-labels waarvan de container weg is, tegels
-    die al lang down zijn (zonder onderhoud of pauze) en
-    tegels met dezelfde link als een andere. Vink aan wat weg mag en bevestig één keer. Wijst een tegel naar de verkeerde
-    app, pas dan liever zijn link aan (✎ op de tegel).</p>
+  <p class="hint">{t('opr.uitleg')}</p>
   <div class="row">
-    <label class="sm">down sinds minstens <input type="number" min="1" max="365" bind:value={days} onchange={load} /> dagen</label>
-    <button class="mini" onclick={() => pickAll('archief')} disabled={!list.some((c) => c.reason === 'archief')}>heel het archief</button>
-    <button class="mini" onclick={() => pickAll()} disabled={!list.length}>alles</button>
-    <button class="mini" onclick={pickNone} disabled={!picked.size}>niets</button>
-    <button class="mini x" onclick={go} disabled={busy || !picked.size}>{picked.size} weghalen…</button>
+    <label class="sm">{t('opr.down_sinds')} <input type="number" min="1" max="365" bind:value={days} onchange={load} /> {t('opr.dagen')}</label>
+    <button class="mini" onclick={() => pickAll('archief')} disabled={!list.some((c) => c.reason === 'archief')}>{t('opr.heel_archief')}</button>
+    <button class="mini" onclick={() => pickAll()} disabled={!list.length}>{t('cve.alles')}</button>
+    <button class="mini" onclick={pickNone} disabled={!picked.size}>{t('discover.niets_k')}</button>
+    <button class="mini x" onclick={go} disabled={busy || !picked.size}>{t('opr.weghalen', { n: picked.size })}…</button>
   </div>
-  {#if loaded && !list.length}<p class="hint">Niets op te ruimen.</p>{/if}
+  {#if loaded && !list.length}<p class="hint">{t('opr.niets')}</p>{/if}
   <ul class="list">
     {#each list as c (c.id)}
       <li>
         <label>
           <input type="checkbox" checked={picked.has(c.id)} onchange={() => toggle(c.id)} />
           <span class="name">{c.name}</span>
-          <span class="tag {c.reason}">{REASON[c.reason]}{c.since ? ` sinds ${when(c.since)}` : ''}</span>
+          <span class="tag {c.reason}">{REASON[c.reason]}{c.since ? ` ${t('devices.sinds', { datum: when(c.since) })}` : ''}</span>
           {#if c.clusterforge}<span class="tag">ClusterForge</span>{/if}
           <small>{c.group}{c.url ? ` · ${c.url}` : ''}{c.error ? ` · ${c.error}` : ''}</small>
-          {#if c.terug}<button class="mini" onclick={(e) => { e.preventDefault(); restore(c) }}>terugzetten</button>{/if}
+          {#if c.terug}<button class="mini" onclick={(e) => { e.preventDefault(); restore(c) }}>{t('att.terugzetten')}</button>{/if}
         </label>
       </li>
     {/each}
   </ul>
   {#if auto}
     <details class="auto">
-      <summary>vanzelf{auto.npm || auto.docker || auto.archive ? ' (aan)' : ''}</summary>
-      <label class="chk"><input type="checkbox" bind:checked={auto.npm} onchange={saveAuto} /> een nieuwe proxy host in NPM
-        wordt vanzelf een tegel (groep <i>Nieuw</i>)</label>
-      <label class="chk"><input type="checkbox" bind:checked={auto.docker} onchange={saveAuto} /> een container in Portainer
-        met het label <code>homepage.name</code> wordt een tegel (ook <code>homepage.group</code>, <code>.href</code>,
-        <code>.icon</code>, <code>.description</code>)</label>
-      <label class="chk"><input type="checkbox" bind:checked={auto.archive} onchange={saveAuto} /> een tegel die al
-        <input class="d" type="number" min="1" max="365" bind:value={auto.archive_days} onchange={saveAuto} /> dagen down is
-        vanzelf naar het archief</label>
-      <p class="hint">Elk half uur, met een melding en een versie. Nodes van Proxmox en PBS blijven staan. Een tegel in het
-        archief zet je hierboven terug, of haal je echt weg.</p>
+      <summary>{t('opr.vanzelf')}{auto.npm || auto.docker || auto.archive ? ` (${t('cfb.aan')})` : ''}</summary>
+      <label class="chk"><input type="checkbox" bind:checked={auto.npm} onchange={saveAuto} /> {@html t('opr.auto_npm')}</label>
+      <label class="chk"><input type="checkbox" bind:checked={auto.docker} onchange={saveAuto} /> {@html t('opr.auto_docker')}</label>
+      <label class="chk"><input type="checkbox" bind:checked={auto.archive} onchange={saveAuto} /> {t('opr.auto_archief1')}
+        <input class="d" type="number" min="1" max="365" bind:value={auto.archive_days} onchange={saveAuto} /> {t('opr.auto_archief2')}</label>
+      <p class="hint">{t('opr.auto_uitleg')}</p>
     </details>
   {/if}
   {#if iconen.length}
     <details class="auto">
-      <summary>iconen raden ({iconen.length})</summary>
-      <p class="hint">{iconen.slice(0, 12).map((i) => i.name).join(', ')}{iconen.length > 12 ? ` en ${iconen.length - 12} meer` : ''} hebben
-        nog geen icoon; we kennen er een voor hun naam of adres.</p>
-      <button class="btn alt" disabled={busy} onclick={applyIconen}>Iconen geven</button>
+      <summary>{t('opr.iconen', { n: iconen.length })}</summary>
+      <p class="hint">{t('opr.iconen_uitleg', { namen: iconen.slice(0, 12).map((i) => i.name).join(', ') + (iconen.length > 12 ? ` ${t('opr.en_meer', { n: iconen.length - 12 })}` : '') })}</p>
+      <button class="btn alt" disabled={busy} onclick={applyIconen}>{t('opr.iconen_geven')}</button>
     </details>
   {/if}
   {#if hidden.length}
     <details>
-      <summary>verborgen voor de ClusterForge-sync ({hidden.length})</summary>
-      <p class="hint">Deze tegels haalde je weg terwijl ClusterForge ze nog kent. Zet je er een terug, dan maakt de volgende sync hem opnieuw.</p>
+      <summary>{t('opr.verborgen', { n: hidden.length })}</summary>
+      <p class="hint">{t('opr.verborgen_uitleg')}</p>
       <ul class="list">
         {#each hidden as h (h.key)}
-          <li><span class="name">{h.name}</span> <small>{h.key}</small> <button class="mini" onclick={() => unhide(h)}>terugzetten</button></li>
+          <li><span class="name">{h.name}</span> <small>{h.key}</small> <button class="mini" onclick={() => unhide(h)}>{t('att.terugzetten')}</button></li>
         {/each}
       </ul>
     </details>

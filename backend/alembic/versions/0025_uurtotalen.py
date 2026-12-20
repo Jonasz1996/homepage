@@ -117,6 +117,6 @@ def upgrade() -> None:
 def downgrade() -> None:
     if _hypertable(op.get_bind()):
         _keep_checks('365 days')
-    op.execute(f"DELETE FROM app_state WHERE key = '{KEY}'")
+    op.execute(f"DELETE FROM app_state WHERE key = '{KEY}'")  # noqa: S608 - KEY is een vaste naam uit deze migratie
     op.drop_index(op.f('ix_check_hourly_hour'), table_name='check_hourly')
     op.drop_table('check_hourly')

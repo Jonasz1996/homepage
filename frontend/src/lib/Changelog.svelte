@@ -36,7 +36,11 @@
       {/if}
     </section>
   {/each}
-  <p class="hint">{t('news.terugzetten', { terug: 'homepage-terugzetten', diag: 'homepage-diagnose' })}</p>
+  {#if (version || dash.version)?.kanaal === 'docker'}
+    <p class="hint">{t('news.terugzetten_docker')}</p>
+  {:else}
+    <p class="hint">{t('news.terugzetten', { terug: 'homepage-terugzetten', diag: 'homepage-diagnose' })}</p>
+  {/if}
   <div class="row"><button class="btn" onclick={onclose}>{t('news.gezien')}</button></div>
 </Modal>
 

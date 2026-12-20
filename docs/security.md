@@ -33,3 +33,17 @@ Tell the dashboard which proxy it can trust, so sessions and the audit log show 
 | `HOMEPAGE_TRUSTED_PROXIES` | Extra trusted proxies or networks (CIDR) |
 | `HOMEPAGE_ALLEEN_VIA_PROXY=1` | Refuse requests that do not come through a trusted proxy |
 | `HOMEPAGE_PUBLIC_URL` | Public base URL, for the Authentik redirect URI |
+
+## Home or outside
+
+Some protections depend on where a request comes from. **Outside** is: a request through Cloudflare, a request with
+forged Cloudflare headers, or a public IP address. Everything else counts as **home**: private ranges (10/8,
+172.16/12, 192.168/16), 100.64.0.0/10 (Tailscale) and IPv6 ULA, plus the networks you add under ⚿ → *From outside*.
+
+- **Your own public IP** counts as home only if you switch it on (⚿ → *From outside*). It is off by default: behind
+  CGNAT or a shared address, strangers have the same public IP. Installations from before 0.11 keep their setting.
+- **Unknown source counts as outside.** When the address of the visitor is not known, the dashboard treats the request
+  as coming from outside: the gateway address of Docker (an IPv6 connection to a container without IPv6, or any
+  connection under Docker Desktop), or a trusted proxy that did not pass on `X-Forwarded-For`.
+- **Without login at home** (⚿ → *Sign-in*) means: every device on your LAN or VPN uses the dashboard as the first
+  administrator, terminal and files included. Only choose it on a network where you trust every device.

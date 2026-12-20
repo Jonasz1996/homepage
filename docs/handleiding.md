@@ -40,14 +40,13 @@ Kort overzicht en snelle start: [README](../README.md) (English) of [README.nl.m
 - [Installeren in een Proxmox-container](#installeren-in-een-proxmox-container) en [bijwerken](#bijwerken) (op de ClusterForge-cluster: via ClusterForge, niet met bootstrap)
 - [Noodplan instellen](#noodplan-instellen) en [draaiboeken](#draaiboeken)
 - [Uptime Kuma vervangen](#uptime-kuma-vervangen): push-checks, badges en de openbare statuspagina
-- [BACKLOG.md](../BACKLOG.md): wat er gepland is en wat al klaar is
 - In het dashboard: *Wat is er nieuw* (na elke update) en ! → *diagnose* bij een probleem
 
 ## Functies
 
 ### Aanmelden en indeling
 
-Fase 1 en 2 van het [stappenplan](https://claude.ai/code/artifact/fe2b226c-d5ef-4cef-9b02-6047fcc63504):
+Fase 1 en 2 van het stappenplan:
 
 - inloggen met wachtwoord en verplichte 2FA (TOTP), eerste account via een eenmalige setup-code. Bevestigen (een
   actie, de terminal, een geheim wijzigen) gebeurt met je 2FA-code, nooit met je wachtwoord. Zonder login (hieronder)

@@ -39,6 +39,7 @@ import httpx
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..i18n import tr
 from ..db import ensure_state
 from ..models import AppState, Notification, Service
 from ..security import decrypt
@@ -175,6 +176,8 @@ async def publish(client: httpx.AsyncClient, cfg: dict, title: str, message: str
             return "Het token kan niet meer gelezen worden: vul het opnieuw in"
     if not (cfg.get("url") or "").strip():
         return "Geen ntfy-server ingesteld"
+    # In de standaardtaal van de installatie (de tekst in de code is Nederlands, app/i18n.py).
+    title, message = tr(title), tr(message)
     body = {"topic": cfg["topic"], "title": title[:250], "message": message[:MAX_MESSAGE] or title[:250],
             "priority": priority, "tags": tags or []}
     if click:

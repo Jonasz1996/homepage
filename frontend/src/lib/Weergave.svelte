@@ -6,6 +6,7 @@
   import TaalKeuze from './TaalKeuze.svelte'
   import { applyWall, shrink } from './wall.js'
   import { applyThema } from './thema.js'
+  import { dateLocale, t } from './i18n.js'
 
   // Instellingen → Weergave: een eigen achtergrond (uploaden of van een adres), met of zonder de effecten van aiverslag
   // erboven. Geldt voor elk toestel. Of de effecten bewegen, blijft per toestel (Effecten in het menu).
@@ -29,7 +30,7 @@
     try {
       kw = await api('/klokweer', { method: 'PUT', body: { klok: kw.klok, weer: kw.weer, plaats: kw.plaats || '', lat: num(kw.lat), lon: num(kw.lon) } })
       kwError = ''
-      kwMsg = kw.nu?.error ? kw.nu.error : 'Opgeslagen.'
+      kwMsg = kw.nu?.error ? kw.nu.error : t('wg.opgeslagen')
       window.dispatchEvent(new Event('hp:klokweer'))
     } catch (err) { kwError = err.message }
   }
@@ -61,7 +62,7 @@
     try {
       zm = await api('/zoekmachine', { method: 'PUT', body: { soort: zm.soort, adres: zm.adres || '' } })
       zmError = ''
-      zmMsg = `Opgeslagen: ?vraag zoekt met ${zm.naam}.`
+      zmMsg = t('wg.zm_ok', { naam: zm.naam })
     } catch (err) { zmError = err.message }
   }
 
@@ -78,7 +79,7 @@
   let adres = $state('')
   let tBusy = $state(false)
   let tError = $state('')
-  const VARIANTEN = [['alg-kern', 'standaard'], ['alg-var-nord', 'Nord'], ['alg-var-dracula', 'Dracula'],
+  const VARIANTEN = [['alg-kern', t('term.std')], ['alg-var-nord', 'Nord'], ['alg-var-dracula', 'Dracula'],
     ['alg-var-catppuccin', 'Catppuccin'], ['alg-var-gruvbox', 'Gruvbox'], ['alg-var-oceaan', 'Oceaan']]
   let origin = $derived.by(() => {
     try {
@@ -138,72 +139,70 @@
     }, 400)
   }
 
-  const when = (iso) => new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = (iso) => new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 </script>
 
-<Modal title="weergave" {onclose}>
+<Modal title={t('wg.titel')} {onclose}>
   <TaalKeuze />
-  <h3 class="h th">Achtergrond</h3>
-  <p class="hint">Een eigen foto of afbeelding achter het dashboard, op elk toestel. Kies of de effecten van aiverslag
-    (de radiale gloed, scanlijnen en zwevende punten) erboven komen of niet.</p>
+  <h3 class="h th">{t('wg.achtergrond')}</h3>
+  <p class="hint">{t('wg.uitleg')}</p>
 
   {#if cfg}
     {#if cfg.beeld}
       <div class="pv" style="background-image: url(&quot;{cfg.beeld.url}&quot;)">
-        <span>{cfg.beeld.bron ? 'van ' + cfg.beeld.bron : 'geüpload'} · {when(cfg.beeld.sinds)}</span>
+        <span>{cfg.beeld.bron ? t('wg.van', { x: cfg.beeld.bron }) : t('wg.geupload')} · {when(cfg.beeld.sinds)}</span>
       </div>
     {:else}
-      <p class="hint">Nu: de gewone achtergrond van aiverslag.</p>
+      <p class="hint">{t('wg.nu_gewoon')}</p>
     {/if}
 
-    <span class="lbl">afbeelding uploaden</span>
+    <span class="lbl">{t('wg.uploaden')}</span>
     <div class="row">
       <input bind:this={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden onchange={pick} />
-      <button class="btn" disabled={busy} onclick={() => file.click()}>Kies een afbeelding…</button>
-      {#if cfg.beeld}<button class="btn alt danger" disabled={busy} onclick={remove}>Terug naar standaard</button>{/if}
+      <button class="btn" disabled={busy} onclick={() => file.click()}>{t('wg.kies')}</button>
+      {#if cfg.beeld}<button class="btn alt danger" disabled={busy} onclick={remove}>{t('wg.standaard')}</button>{/if}
     </div>
 
-    <label class="lbl" for="wg-url">of van een adres</label>
+    <label class="lbl" for="wg-url">{t('wg.van_adres')}</label>
     <form class="row" onsubmit={(e) => { e.preventDefault(); if (url.trim()) fetchUrl() }}>
       <input id="wg-url" type="url" placeholder="https://…/achtergrond.jpg" bind:value={url} />
-      <button class="btn alt" disabled={busy || !url.trim()}>Ophalen</button>
+      <button class="btn alt" disabled={busy || !url.trim()}>{t('welkom.ophalen')}</button>
     </form>
-    <p class="hint small">Het dashboard haalt de afbeelding één keer op en bewaart ze zelf (werkt ook met een adres op je
-      LAN). PNG, JPEG, WebP, GIF of AVIF.</p>
+    <p class="hint small">{t('wg.haalt')}</p>
 
-    {#if busy}<p class="hint">Bezig…<span class="cur"></span></p>{/if}
+    {#if busy}<p class="hint">{t('alg.bezig')}<span class="cur"></span></p>{/if}
     {#if error}<p class="err">{error}</p>{/if}
 
     {#if cfg.beeld}
-      <span class="lbl">effecten erboven</span>
+      <span class="lbl">{t('wg.effecten')}</span>
       <label class="chk"><input type="checkbox" bind:checked={cfg.effecten} onchange={change} />
-        gloed, scanlijnen en zwevende punten over de afbeelding</label>
+        {t('wg.effecten_lang')}</label>
       {#if cfg.effecten && !dash.fx}
-        <p class="hint small">Op dit toestel staan de effecten uit (menu → Effecten): dan zie je ze hier ook niet.</p>
+        <p class="hint small">{t('wg.fx_uit')}</p>
       {/if}
 
-      <label class="lbl" for="wg-dim">dimmen: {cfg.dimmen}%</label>
+      <label class="lbl" for="wg-dim">{t('wg.dimmen')}: {cfg.dimmen}%</label>
       <input id="wg-dim" class="rng" type="range" min="0" max="90" step="5" bind:value={cfg.dimmen} oninput={change} />
-      <label class="lbl" for="wg-blur">vervagen: {cfg.vervagen} px</label>
+      <label class="lbl" for="wg-blur">{t('wg.vervagen')}: {cfg.vervagen} px</label>
       <input id="wg-blur" class="rng" type="range" min="0" max="20" step="1" bind:value={cfg.vervagen} oninput={change} />
-      <p class="hint small">Dimmen houdt de tegels leesbaar op een drukke of lichte foto.</p>
+      <p class="hint small">{t('wg.dimmen_uitleg')}</p>
     {/if}
   {:else if !error}
-    <p class="hint">Laden…<span class="cur"></span></p>
+    <p class="hint">{t('alg.laden')}<span class="cur"></span></p>
   {:else}
     <p class="err">{error}</p>
   {/if}
 
   {#if kw}
-    <h3 class="h th">Klok en weer</h3>
+    <h3 class="h th">{t('wg.klok_weer')}</h3>
     <form onsubmit={saveKw}>
-      <label class="chk"><input type="checkbox" bind:checked={kw.klok} onchange={saveKw} /> klok en datum bovenaan</label>
-      <label class="chk"><input type="checkbox" bind:checked={kw.weer} /> het weer van nu (Open-Meteo, geen sleutel nodig)</label>
+      <label class="chk"><input type="checkbox" bind:checked={kw.klok} onchange={saveKw} /> {t('wg.klok')}</label>
+      <label class="chk"><input type="checkbox" bind:checked={kw.weer} /> {t('wg.weer')}</label>
       {#if kw.weer}
         <div class="row">
-          <input aria-label="plaats zoeken" placeholder="plaats zoeken, bv. Gent" bind:value={zoek} maxlength="60"
+          <input aria-label={t('wg.plaats_zoeken')} placeholder={t('wg.plaats_zoeken_ph')} bind:value={zoek} maxlength="60"
                  onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (zoek.trim().length >= 2) zoekPlaats() } }} />
-          <button type="button" class="mini" disabled={zoek.trim().length < 2} onclick={zoekPlaats}>zoeken</button>
+          <button type="button" class="mini" disabled={zoek.trim().length < 2} onclick={zoekPlaats}>{t('wg.zoeken')}</button>
         </div>
         {#if gevonden}
           {#if gevonden.length}
@@ -213,17 +212,15 @@
                   <small>{[p.streek, p.land].filter(Boolean).join(', ')} · {p.lat}, {p.lon}</small></li>
               {/each}
             </ul>
-          {:else}<p class="hint small">Niets gevonden voor die naam.</p>{/if}
+          {:else}<p class="hint small">{t('wg.niets')}</p>{/if}
         {/if}
         <div class="row">
-          <input aria-label="plaats" placeholder="plaats (alleen om te tonen)" bind:value={kw.plaats} maxlength="60" />
-          <input aria-label="breedtegraad" placeholder="breedte, bv. 51.05" bind:value={kw.lat} inputmode="decimal" />
-          <input aria-label="lengtegraad" placeholder="lengte, bv. 3.72" bind:value={kw.lon} inputmode="decimal" />
-          <button class="btn">Opslaan</button>
+          <input aria-label={t('wg.plaats')} placeholder={t('wg.plaats_ph')} bind:value={kw.plaats} maxlength="60" />
+          <input aria-label={t('wg.lat')} placeholder={t('wg.lat_ph')} bind:value={kw.lat} inputmode="decimal" />
+          <input aria-label={t('wg.lon')} placeholder={t('wg.lon_ph')} bind:value={kw.lon} inputmode="decimal" />
+          <button class="btn">{t('wg.opslaan')}</button>
         </div>
-        <p class="hint small">De container vraagt het weer hoogstens 4 keer per uur aan api.open-meteo.com, met alleen deze
-          coördinaten (afgerond op ~1 km). Zoek je een plaats op naam, dan gaat alleen die naam naar
-          geocoding-api.open-meteo.com, en pas als je op zoeken drukt. Of vul de coördinaten zelf in.</p>
+        <p class="hint small">{t('wg.weer_uitleg')}</p>
       {/if}
     </form>
     {#if kwMsg}<p class="hint small">{kwMsg}</p>{/if}
@@ -231,16 +228,16 @@
   {/if}
 
   {#if zm}
-    <h3 class="h th">Zoeken op het web</h3>
+    <h3 class="h th">{t('wg.web')}</h3>
     <form onsubmit={saveZm}>
-      <p class="hint small">Begin je zoekterm in het zoekveld met <code>?</code>, dan zoekt Enter op het web met:</p>
+      <p class="hint small">{@html t('wg.web_uitleg')}</p>
       <div class="row">
-        <select aria-label="zoekmachine" bind:value={zm.soort} onchange={() => { if (zm.soort !== 'searxng') saveZm() }}>
+        <select aria-label={t('wg.zoekmachine')} bind:value={zm.soort} onchange={() => { if (zm.soort !== 'searxng') saveZm() }}>
           {#each zm.keuzes as k (k.soort)}<option value={k.soort}>{k.naam}</option>{/each}
         </select>
         {#if zm.soort === 'searxng'}
-          <input aria-label="adres van SearXNG" placeholder="https://zoek.voorbeeld.be" bind:value={zm.adres} maxlength="300" />
-          <button class="btn">Opslaan</button>
+          <input aria-label={t('wg.searx')} placeholder="https://search.example.com" bind:value={zm.adres} maxlength="300" />
+          <button class="btn">{t('wg.opslaan')}</button>
         {/if}
       </div>
     </form>
@@ -248,50 +245,43 @@
     {#if zmError}<p class="err">{zmError}</p>{/if}
   {/if}
 
-  <h3 class="h th">Thema uit cssthema</h3>
-  <p class="hint">Dezelfde kleuren, randen, vormen en hetzelfde lettertype als je andere apps: het dashboard neemt de
-    tokens (<code>--alg-*</code>) over van een thema dat cssthema publiceert. De regels zelf niet, die zijn voor andere apps.
-    Een nieuwe versie in cssthema komt binnen het uur vanzelf door.</p>
+  <h3 class="h th">{t('wg.thema')}</h3>
+  <p class="hint">{@html t('wg.thema_uitleg')}</p>
 
   {#if thema}
     {#if thema.aan && count}
-      <div class="sw" aria-label="kleuren van het thema">
+      <div class="sw" aria-label={t('wg.thema_kleuren')}>
         {#each SWATCH.filter((k) => thema.tokens[k]) as k (k)}<span title={k} style="background: var({k})"></span>{/each}
       </div>
-      <p class="hint small">Aan: {count} tokens uit <code>{thema.adres}</code>{#if thema.opgehaald}, opgehaald
-        {when(thema.opgehaald)}{/if}.</p>
-      {#if thema.fout}<p class="err">Laatste keer ophalen mislukt: {thema.fout}. De vorige kleuren blijven staan.</p>{/if}
+      <p class="hint small">{t('wg.thema_aan', { n: count })} <code>{thema.adres}</code>{#if thema.opgehaald}, {t('wg.opgehaald', { tijd: when(thema.opgehaald) })}{/if}.</p>
+      {#if thema.fout}<p class="err">{t('wg.thema_fout', { x: thema.fout })}</p>{/if}
     {:else}
-      <p class="hint small">Nu: de eigen stijl van het dashboard (aiverslag).</p>
+      <p class="hint small">{t('wg.eigen_stijl')}</p>
     {/if}
 
-    <label class="lbl" for="wg-thema">adres van het thema</label>
+    <label class="lbl" for="wg-thema">{t('wg.thema_adres')}</label>
     <form class="row" onsubmit={(e) => { e.preventDefault(); if (adres.trim()) zetThema(true) }}>
-      <input id="wg-thema" type="url" placeholder="https://css.jouwdomein.be/host/homepage.jouwdomein.be.css" bind:value={adres} />
-      <button class="btn" disabled={tBusy || !adres.trim()}>{thema.aan ? 'Toepassen' : 'Aanzetten'}</button>
+      <input id="wg-thema" type="url" placeholder="https://css.example.com/host/homepage.example.com.css" bind:value={adres} />
+      <button class="btn" disabled={tBusy || !adres.trim()}>{thema.aan ? t('wg.toepassen') : t('wg.aanzetten')}</button>
     </form>
     {#if origin}
       <div class="chips">
         {#each VARIANTEN as [slug, label] (slug)}
           <button type="button" class="chip" onclick={() => (adres = `${origin}/${slug}.css`)}>{label}</button>
         {/each}
-        <button type="button" class="chip" title="alles wat cssthema voor deze host geeft (pagina Hosts)"
+        <button type="button" class="chip" title={t('wg.host_t')}
           onclick={() => (adres = `${origin}/host/${location.hostname}.css`)}>host {location.hostname}</button>
       </div>
     {/if}
-    <p class="hint small">Een thema op het publieke CSS-adres van cssthema (<code>PUBLIC_BASE_URL</code>): een kleurvariant
-      zoals <code>/alg-var-nord.css</code>, <code>/alg-kern.css</code>, of <code>/host/&lt;naam&gt;.css</code> om te volgen
-      wat je op de pagina Hosts koppelt. De container haalt het op (een adres op je LAN werkt ook). Krijgt het dashboard
-      in NPM de <code>sub_filter</code>-regel van cssthema, zet dan in cssthema de koppeling van deze host uit: die regels
-      zijn niet voor het dashboard gemaakt.</p>
+    <p class="hint small">{@html t('wg.thema_hint')}</p>
 
     <div class="row">
       {#if thema.aan}
-        <button class="btn alt" disabled={tBusy} onclick={vernieuw}>↻ nu opnieuw ophalen</button>
-        <button class="btn alt danger" disabled={tBusy} onclick={() => zetThema(false)}>Uit (eigen stijl)</button>
+        <button class="btn alt" disabled={tBusy} onclick={vernieuw}>↻ {t('wg.opnieuw')}</button>
+        <button class="btn alt danger" disabled={tBusy} onclick={() => zetThema(false)}>{t('wg.thema_uit')}</button>
       {/if}
     </div>
-    {#if tBusy}<p class="hint">Bezig…<span class="cur"></span></p>{/if}
+    {#if tBusy}<p class="hint">{t('alg.bezig')}<span class="cur"></span></p>{/if}
     {#if tError}<p class="err">{tError}</p>{/if}
   {:else if tError}
     <p class="err">{tError}</p>

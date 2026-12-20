@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import { dateLocale, t } from './i18n.js'
 
   // Vorige storingen van een service met hun notities: bij een nieuwe storing zie je meteen wat toen hielp.
   let { service, down = false } = $props()
@@ -22,28 +23,28 @@
     } catch (e) { error = e.message }
   }
 
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   let downs = $derived((data?.items || []).filter((i) => i.level === 'err'))
   let noted = $derived(downs.filter((i) => i.note))
 </script>
 
 {#if downs.length}
   <div class="inc" class:alert={down && noted.length}>
-    <span class="lbl">vorige storingen{data.count_year > downs.length ? ` (${data.count_year} dit jaar)` : ''}</span>
-    {#if down && noted.length}<p class="tip">Dit hielp de vorige keer:</p>{/if}
+    <span class="lbl">{t('incidents.vorige')}{data.count_year > downs.length ? ` (${t('incidents.dit_jaar', { n: data.count_year })})` : ''}</span>
+    {#if down && noted.length}<p class="tip">{t('incidents.hielp')}</p>{/if}
     {#if error}<p class="err">{error}</p>{/if}
     {#each downs as i (i.event_id)}
       <div class="it">
         <div class="h"><span class="m">{when(i.ts)}</span> {i.body || i.title}
           {#if edit?.id !== i.event_id}
-            <button class="mini" onclick={() => (edit = { id: i.event_id, note: i.note || '' })}>{i.note ? '✎' : '+ notitie'}</button>
+            <button class="mini" onclick={() => (edit = { id: i.event_id, note: i.note || '' })}>{i.note ? '✎' : t('alg.notitie_plus')}</button>
           {/if}
         </div>
         {#if edit?.id === i.event_id}
-          <textarea bind:value={edit.note} rows="3" maxlength="4000" placeholder="Oorzaak en hoe je het oploste"></textarea>
+          <textarea bind:value={edit.note} rows="3" maxlength="4000" placeholder={t('incidents.placeholder')}></textarea>
           <div class="line">
-            <button class="mini" onclick={save}>bewaren</button>
-            <button class="mini" onclick={() => (edit = null)}>annuleren</button>
+            <button class="mini" onclick={save}>{t('alg.bewaren_k')}</button>
+            <button class="mini" onclick={() => (edit = null)}>{t('alg.annuleren_k')}</button>
           </div>
         {:else if i.note}
           <p class="note">{i.note}</p>

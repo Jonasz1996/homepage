@@ -2,6 +2,7 @@
   import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
   import { iconIsMono, iconUrl } from './icons.js'
+  import { t } from './i18n.js'
 
   let { pages, onclose, ondone } = $props()
 
@@ -99,42 +100,36 @@
   }
 </script>
 
-<Modal title="importeren" {onclose} wide>
-  <p class="hint">
-    Plak je <code>services.yaml</code> (of <code>bookmarks.yaml</code>) van homepage.dev, een export van dit dashboard, of de back-up van Uptime Kuma
-    (Settings → Backup → Export, JSON): die monitors worden tegels met checks op een pagina "Uptime Kuma". Ook de
-    <code>conf.yml</code> van Dashy (elke section wordt een groep), de config van een bord in Homarr (JSON: elke categorie
-    wordt een groep), de <code>glance.yml</code> van Glance (monitor- en bookmarks-widgets), de <code>config.yml</code> van Homer en de bladwijzers die je browser exporteert (HTML: elke map wordt een groep).
-    Widget-wachtwoorden en API-sleutels worden versleuteld bewaard.
-  </p>
+<Modal title={t('import.titel')} {onclose} wide>
+  <p class="hint">{@html t('import.uitleg')}</p>
   <form onsubmit={go}>
     <input type="file" accept=".yaml,.yml,.json,.conf,.html,.htm,text/yaml,application/json,text/html" onchange={pick} />
-    <label class="lbl" for="imp-text">YAML, JSON of HTML (of sleep het bestand hierin)</label>
+    <label class="lbl" for="imp-text">{t('import.tekst')}</label>
     <textarea id="imp-text" class:dragging bind:value={text} rows="14" required oninput={() => (preview = null)}
       ondragover={over} ondragleave={() => (dragging = false)} ondrop={drop}></textarea>
     <div class="row two">
       <div>
-        <label class="lbl" for="imp-target">Toevoegen aan</label>
+        <label class="lbl" for="imp-target">{t('import.toevoegen_aan')}</label>
         <select id="imp-target" bind:value={target}>
-          <option value="new">nieuwe pagina</option>
+          <option value="new">{t('import.nieuwe_pagina')}</option>
           {#each pages as p (p.id)}<option value={String(p.id)}>{p.name}</option>{/each}
         </select>
       </div>
       {#if target === 'new'}
         <div>
-          <label class="lbl" for="imp-name">Naam nieuwe pagina</label>
+          <label class="lbl" for="imp-name">{t('import.naam_pagina')}</label>
           <input id="imp-name" bind:value={pageName} maxlength="80" />
         </div>
       {/if}
     </div>
     <p class="err">{error}</p>
     {#if preview}
-      <div class="preview" aria-label="voorvertoning">
-        <p class="hint">{preview.services} tegels, {preview.checks} met een check{#if preview.skipped}, <b>{preview.skipped} zonder check</b>{/if}{#if preview.existing}, {preview.existing} staan er al (uitgevinkt){/if}{#if preview.lost}, <b>bij {preview.lost} komt niet alles mee</b> (aanmelding of geheimen: zelf instellen){/if}.{#if preview.truncated} De lijst is ingekort.{/if}
-          Vink uit wat je niet wilt{#if nOff}: <b>{nOff} komen niet mee</b>{/if}.</p>
+      <div class="preview" aria-label={t('import.voorvertoning_k')}>
+        <p class="hint">{t('import.telling', { n: preview.services, checks: preview.checks })}{#if preview.skipped}, <b>{t('import.zonder_check', { n: preview.skipped })}</b>{/if}{#if preview.existing}, {t('import.bestaan', { n: preview.existing })}{/if}{#if preview.lost}, <b>{t('import.lost', { n: preview.lost })}</b> {t('import.lost2')}{/if}.{#if preview.truncated} {t('import.ingekort')}{/if}
+          {t('import.vink_uit')}{#if nOff}: <b>{t('import.n_niet', { n: nOff })}</b>{/if}.</p>
         {#if preview.services > 15}
-          <div class="zoek"><input type="search" bind:value={zoek} placeholder="zoeken op naam, check of groep" aria-label="zoeken in de voorvertoning" />
-            {#if q}<span class="hint" role="status">{nHits} gevonden</span>{/if}</div>
+          <div class="zoek"><input type="search" bind:value={zoek} placeholder={t('import.zoeken')} aria-label={t('import.zoeken_lbl')} />
+            {#if q}<span class="hint" role="status">{t('import.gevonden', { n: nHits })}</span>{/if}</div>
         {/if}
         {#each preview.pages as p, pi (pi)}
           {#if p.name && (!q || p.groups.some((g) => g.services.some((s) => hit(g, s))))}<div class="pg">{p.name}</div>{/if}
@@ -144,15 +139,15 @@
             {@const nGroupOff = ks.filter((k) => off[k]).length}
             <div class="grp">{#if ks.length}<label><input type="checkbox" checked={nGroupOff === 0}
               indeterminate={nGroupOff > 0 && nGroupOff < ks.length} onchange={() => toggleGroup(pi, gi, g)}
-              aria-label={`groep ${g.name}`} /> {g.name}</label>{:else}{g.name}{/if}</div>
+              aria-label={t('import.groep', { naam: g.name })} /> {g.name}</label>{:else}{g.name}{/if}</div>
             <ul>
               {#each g.services as s, si (si)}
                 {@const k = `${pi}.${gi}.${si}`}
                 {#if hit(g, s)}
                 <li class:skip={s.skip} class:off={off[k]}><label class="nm"><input type="checkbox" checked={!off[k]}
                   onchange={(e) => (off = { ...off, [k]: !e.currentTarget.checked })} />{#if iconUrl(s.icon)}<img class="ic" class:mono={iconIsMono(s.icon)} src={iconUrl(s.icon)} alt="" loading="lazy" title={s.icon} onerror={(e) => (e.currentTarget.style.visibility = 'hidden')} />{:else}<span class="ic"></span>{/if} {s.name}</label>
-                  {#if s.exists}<span class="tag">bestaat al</span>{/if}
-                  {#if s.check}<code>{s.check}</code>{#if s.lost}<span class="lost">{s.lost}</span>{/if}{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">link, zonder check</span>{/if}{#each s.tags || [] as t (t)}<span class="tag lbl">#{t}</span>{/each}</li>
+                  {#if s.exists}<span class="tag">{t('npmimport.bestaat')}</span>{/if}
+                  {#if s.check}<code>{s.check}</code>{#if s.lost}<span class="lost">{s.lost}</span>{/if}{:else if s.skip}<span class="why">{s.skip}</span>{:else}<span class="why">{t('import.link')}</span>{/if}{#each s.tags || [] as tg (tg)}<span class="tag lbl">#{tg}</span>{/each}</li>
                 {/if}
               {/each}
             </ul>
@@ -161,13 +156,13 @@
         {/each}
       </div>
     {/if}
-    {#if result}<p class="ok">Geïmporteerd: {result.groups} groepen, {result.services} services.</p>
-      {#if result.checks_skipped?.length}<p class="hint">{result.checks_skipped.length} checks overgeslagen (ongeldig): {result.checks_skipped.slice(0, 8).join(', ')}{result.checks_skipped.length > 8 ? ' …' : ''}. Zet ze opnieuw via bewerken.</p>{/if}
+    {#if result}<p class="ok">{t('import.klaar', { groepen: result.groups, n: result.services })}</p>
+      {#if result.checks_skipped?.length}<p class="hint">{t('import.overgeslagen', { n: result.checks_skipped.length, namen: result.checks_skipped.slice(0, 8).join(', ') + (result.checks_skipped.length > 8 ? ' …' : '') })}</p>{/if}
     {/if}
     <div class="row">
-      <button type="button" class="btn alt" disabled={busy || !text.trim()} onclick={look}>Voorvertoning</button>
-      <button class="btn" disabled={busy || !text.trim()}>Importeren</button>
-      <button type="button" class="btn alt" onclick={onclose}>Sluiten</button>
+      <button type="button" class="btn alt" disabled={busy || !text.trim()} onclick={look}>{t('import.voorvertoning')}</button>
+      <button class="btn" disabled={busy || !text.trim()}>{t('import.importeren')}</button>
+      <button type="button" class="btn alt" onclick={onclose}>{t('alg.sluiten')}</button>
     </div>
   </form>
 </Modal>

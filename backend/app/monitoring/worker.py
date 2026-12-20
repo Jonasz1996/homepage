@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from .. import logring
 from ..cron.scan import CRON_EVERY, run_scan as cron_scan
 from ..db import get_engine
+from ..health import dockerbackup
 from ..health.diskguard import GUARD_EVERY, run_diskguard
 from ..health.domains import DOMAINS_EVERY, run_domains
 from ..health.scan import HEALTH_EVERY, run_health, settings as health_settings
@@ -439,6 +440,8 @@ class Worker:
         last_tokens = start - tokens.EVERY + 600
         # Ronde 31 nr. 4: het client secret van Authentik, 15 minuten na de start en dan elke dag.
         last_secret = start - SECRET_CHECK_EVERY + 900
+        # Docker: de nachtelijke back-up van de database (op Debian doet systemd dat), 10 minuten na de start en elk uur.
+        last_dbbackup = start - dockerbackup.EVERY + 600
         while True:
             try:
                 for sid, check, url in await self.due_services():
@@ -449,6 +452,9 @@ class Worker:
                 self.job("checkhooks", self.hooks_round, quiet=True)
                 if time.monotonic() - last_minute > 60:
                     last_minute = time.monotonic()
+                    # De standaardtaal (Weergave → Taal) voor wat de worker naar buiten stuurt: app/i18n.py.
+                    from ..i18n import standaard_taal
+                    self.job("taal", standaard_taal, quiet=True)
                     self.job("minute", self.minute)
                 if time.monotonic() - last_periodic > PERIODIC:
                     last_periodic = time.monotonic()
@@ -462,6 +468,9 @@ class Worker:
                     if with_ip:
                         last_ip = last_network
                     self.job("network", lambda with_ip=with_ip: self.network(with_ip))
+                if time.monotonic() - last_dbbackup > dockerbackup.EVERY:
+                    last_dbbackup = time.monotonic()
+                    self.job("dbbackup", dockerbackup.run_docker_backup)
                 if time.monotonic() - last_updates > UPDATES_EVERY:
                     last_updates = time.monotonic()
                     self.job("updates", self.updates)

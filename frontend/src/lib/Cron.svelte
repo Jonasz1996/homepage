@@ -8,6 +8,7 @@
   import Tabs from './Tabs.svelte'
   import Window from './Window.svelte'
   import { KIND, STATUS, STATUS_HINT, dur, full, rel } from './cronfmt.js'
+  import { t } from './i18n.js'
 
   // Alles wat er gepland staat op je machines: cron, timers, Proxmox- en PBS-jobs. Met de laatste runs,
   // een agenda (wat loopt wanneer, en wat botst), de verbanden tussen machines en live meekijken.
@@ -62,7 +63,7 @@
       if (filter === 'probleem' && !['fout', 'gemist'].includes(j.last_status)) return false
       if (filter === 'bewaakt' && !j.monitored) return false
       if (filter === 'systeem' && !j.system) return false
-      const text = word(`${j.name} ${j.command} ${j.target_name} ${j.kind} ${j.when} ${j.targets.map((t) => t.label).join(' ')}`)
+      const text = word(`${j.name} ${j.command} ${j.target_name} ${j.kind} ${j.when} ${j.targets.map((x) => x.label).join(' ')}`)
       return words.every((w) => text.includes(w))
     })
   })
@@ -74,25 +75,25 @@
     }
     return [...out.entries()]
   })
-  let hosts = $derived((data?.targets || []).filter((t) => !t.error))
-  let broken = $derived((data?.targets || []).filter((t) => t.error))
-  const TABS = [{ key: 'jobs', label: 'jobs' }, { key: 'agenda', label: 'agenda' }, { key: 'graph', label: 'verbanden' }, { key: 'live', label: 'live' }]
+  let hosts = $derived((data?.targets || []).filter((x) => !x.error))
+  let broken = $derived((data?.targets || []).filter((x) => x.error))
+  const TABS = [{ key: 'jobs', label: t('cron.tab_jobs') }, { key: 'agenda', label: t('cron.tab_agenda') }, { key: 'graph', label: t('cron.tab_graph') }, { key: 'live', label: 'live' }]
 </script>
 
 <Window {open} title="crontab -l --alle-machines" label="Cron" {onclose}>
   {#snippet actions()}
-    <span class="when">{data?.running ? 'scannen…' : data?.scanned_at ? `gescand ${rel(data.scanned_at, now)}` : 'nog niet gescand'}</span>
-    <button class="mini" disabled={data?.running} onclick={scan}>⟳ nu scannen</button>
+    <span class="when">{data?.running ? t('devices.scannen') : data?.scanned_at ? t('cron.gescand', { tijd: rel(data.scanned_at, now) }) : t('cron.niet_gescand')}</span>
+    <button class="mini" disabled={data?.running} onclick={scan}>⟳ {t('cron.nu_scannen')}</button>
   {/snippet}
 
   <Tabs items={TABS} bind:value={tab} pad>
     {#snippet extra()}
       {#if data}
         <span class="sum">
-          <b>{data.summary.jobs}</b> jobs
-          {#if data.summary.fout}<button class="lnk e" onclick={() => { tab = 'jobs'; filter = 'probleem' }}>· {data.summary.fout} mislukt</button>{/if}
-          {#if data.summary.gemist}<button class="lnk w" onclick={() => { tab = 'jobs'; filter = 'probleem' }}>· {data.summary.gemist} niet gelopen</button>{/if}
-          {#if data.summary.monitored}<span class="m">· {data.summary.monitored} bewaakt</span>{/if}
+          <b>{data.summary.jobs}</b> {t('cron.tab_jobs')}
+          {#if data.summary.fout}<button class="lnk e" onclick={() => { tab = 'jobs'; filter = 'probleem' }}>· {data.summary.fout} {t('cron.s_fout')}</button>{/if}
+          {#if data.summary.gemist}<button class="lnk w" onclick={() => { tab = 'jobs'; filter = 'probleem' }}>· {data.summary.gemist} {t('cron.s_gemist')}</button>{/if}
+          {#if data.summary.monitored}<span class="m">· {data.summary.monitored} {t('cron.bewaakt')}</span>{/if}
         </span>
       {/if}
     {/snippet}
@@ -103,78 +104,75 @@
   {#if tab === 'jobs'}
     <div class="cols">
       <aside>
-        <button class="hb" class:on={!target} onclick={() => (target = null)}><b>alle machines</b>
-          <small>{hosts.length} gescand</small></button>
-        {#each hosts as t (t.key)}
-          <button class="hb" class:on={target === t.key} class:ct={t.vmid != null} onclick={() => (target = target === t.key ? null : t.key)}>
-            <b>{t.vmid != null ? '└ ' : ''}{t.name}</b>
+        <button class="hb" class:on={!target} onclick={() => (target = null)}><b>{t('cron.alle_machines')}</b>
+          <small>{t('cron.n_gescand', { n: hosts.length })}</small></button>
+        {#each hosts as h (h.key)}
+          <button class="hb" class:on={target === h.key} class:ct={h.vmid != null} onclick={() => (target = target === h.key ? null : h.key)}>
+            <b>{h.vmid != null ? '└ ' : ''}{h.name}</b>
             <small>
-              {t.counts.jobs} job{t.counts.jobs === 1 ? '' : 's'}{#if t.counts.system}&nbsp;· {t.counts.system} systeem{/if}
-              {#if t.counts.fout}&nbsp;·&nbsp;<span class="e">{t.counts.fout} mislukt</span>{/if}
-              {#if t.counts.gemist}&nbsp;·&nbsp;<span class="w">{t.counts.gemist} gemist</span>{/if}
-              {#if t.cluster}&nbsp;· cluster{/if}
+              {h.counts.jobs} job{h.counts.jobs === 1 ? '' : 's'}{#if h.counts.system}&nbsp;· {h.counts.system} {t('cron.systeem')}{/if}
+              {#if h.counts.fout}&nbsp;·&nbsp;<span class="e">{h.counts.fout} {t('cron.s_fout')}</span>{/if}
+              {#if h.counts.gemist}&nbsp;·&nbsp;<span class="w">{h.counts.gemist} {t('cron.gemist')}</span>{/if}
+              {#if h.cluster}&nbsp;· cluster{/if}
             </small>
           </button>
         {/each}
         {#if broken.length}
-          <span class="lbl">niet gescand</span>
-          {#each broken as t (t.key)}
-            <div class="bad" title={t.error}><b>{t.name}</b><small>{t.error}</small></div>
+          <span class="lbl">{t('cron.niet_gescand_k')}</span>
+          {#each broken as h (h.key)}
+            <div class="bad" title={h.error}><b>{h.name}</b><small>{h.error}</small></div>
           {/each}
         {/if}
         {#if data?.pending?.length}
-          <span class="lbl">nog geen hostsleutel</span>
-          <p class="hint tiny">{data.pending.length} host{data.pending.length === 1 ? '' : 's'} nog nooit geopend in de terminal:
-            {data.pending.slice(0, 8).map((p) => p.name).join(', ')}{data.pending.length > 8 ? ', …' : ''}.
-            Containers op een node scant de node zelf al mee.</p>
+          <span class="lbl">{t('cron.geen_sleutel')}</span>
+          <p class="hint tiny">{t('cron.pending', { n: data.pending.length, namen: data.pending.slice(0, 8).map((p) => p.name).join(', ') + (data.pending.length > 8 ? ', …' : '') })}</p>
         {/if}
         {#if data && !data.targets.length}
-          <p class="hint tiny">Nog niets gescand. Voeg je nodes toe in de terminal (⟳ pve), open ze één keer om de
-            hostsleutel te bevestigen en zet de standaard login (root). Daarna: ⟳ nu scannen.</p>
+          <p class="hint tiny">{t('cron.niets')}</p>
         {/if}
       </aside>
       <section>
         <div class="filters">
-          <select class="msel" bind:value={target} aria-label="Machine">
-            <option value={null}>alle machines</option>
-            {#each hosts as t (t.key)}<option value={t.key}>{t.name}</option>{/each}
+          <select class="msel" bind:value={target} aria-label={t('alg.machine')}>
+            <option value={null}>{t('cron.alle_machines')}</option>
+            {#each hosts as h (h.key)}<option value={h.key}>{h.name}</option>{/each}
           </select>
-          <input class="q" bind:value={q} placeholder="zoeken: naam, commando, machine, doel…" />
-          {#each [['', 'alles'], ['probleem', 'problemen'], ['bewaakt', 'bewaakt'], ['systeem', 'systeem'], ['weg', 'verdwenen']] as [k, label]}
+          <input class="q" bind:value={q} placeholder={t('cron.zoeken')} />
+          {#each [['', t('cve.alles')], ['probleem', t('cron.f_problemen')], ['bewaakt', t('cron.bewaakt')], ['systeem', t('cron.systeem')], ['weg', t('cron.f_weg')]] as [k, label]}
             <button class="mini" class:on={filter === k} onclick={() => (filter = k)}>{label}</button>
           {/each}
-          <label class="chk"><input type="checkbox" bind:checked={system} /> systeemjobs tonen</label>
+          <label class="chk"><input type="checkbox" bind:checked={system} /> {t('cron.systeemjobs')}</label>
         </div>
         <div class="list">
           {#each groups as [key, g] (key)}
             <span class="gh">{g.name}</span>
             {#each g.items as j (j.id)}
               <button class="job" class:off={!j.enabled} onclick={() => (detail = j.id)}>
-                <i class="dot s-{j.last_status || 'none'}" title={STATUS[j.last_status] || 'nog niet gelopen'}></i>
+                <i class="dot s-{j.last_status || 'none'}" title={STATUS[j.last_status] || t('cron.nog_niet_gelopen')}></i>
                 <span class="nm">
                   <b>{j.name}</b>
                   <span class="k">{KIND[j.kind] || j.kind}</span>
-                  {#if j.monitored}<span class="tag">bewaakt</span>{/if}
-                  {#if j.muted}<span class="tag dim" title="Geen meldingen">stil</span>{/if}
-                  {#if !j.enabled}<span class="tag dim">uit</span>{/if}
-                  {#if j.system}<span class="tag dim">systeem</span>{/if}
+                  {#if j.monitored}<span class="tag">{t('cron.bewaakt')}</span>{/if}
+                  {#if j.muted}<span class="tag dim" title={t('cron.stil_t')}>{t('cron.stil')}</span>{/if}
+                  {#if !j.enabled}<span class="tag dim">{t('cron.uit')}</span>{/if}
+                  {#if j.system}<span class="tag dim">{t('cron.systeem')}</span>{/if}
                   <code>{j.command}</code>
                 </span>
-                <span class="sch"><span>{j.when}</span><small>{j.next_run_at ? `volgende ${rel(j.next_run_at, now)}` : ''}</small></span>
+                <span class="sch"><span>{j.when}</span><small>{j.next_run_at ? t('cron.volgende', { tijd: rel(j.next_run_at, now) }) : ''}</small></span>
                 <span class="last">
                   <span class="s-{j.last_status || 'none'}" title={STATUS_HINT[j.last_status] || ''}>{STATUS[j.last_status] || '—'}</span>
-                  <small>{j.last_run_at ? rel(j.last_run_at, now) : ''}{j.last_duration ? ` · ${dur(j.last_duration)}` : ''}{j.runs_24h > 1 ? ` · ${j.runs_24h}× / 24 u` : ''}</small>
+                  <small>{j.last_run_at ? rel(j.last_run_at, now) : ''}{j.last_duration ? ` · ${dur(j.last_duration)}` : ''}{j.runs_24h > 1 ? ` · ${j.runs_24h}× / ${t('alg.n_u', { n: 24 })}` : ''}</small>
                 </span>
                 <span class="strip" aria-hidden="true">
                   {#each j.recent as r}<i class="s-{r.s}" title="{full(r.t)} · {STATUS[r.s] || r.s}{r.d ? ` · ${dur(r.d)}` : ''}"></i>{/each}
                 </span>
                 <span class="tg">
-                  {#each j.targets.slice(0, 3) as t}<span class="to" title="{t.via}">{t.dir === 'in' ? '←' : '→'} {t.label}</span>{/each}
+                  {#each j.targets.slice(0, 3) as tg}<span class="to" title="{tg.via}">{tg.dir === 'in' ? '←' : '→'} {tg.label}</span>{/each}
                 </span>
               </button>
             {/each}
           {:else}
-            <p class="hint pad">{data ? 'Geen jobs gevonden.' : 'laden…'}</p>
+            <p class="hint pad">{data ? t('cron.geen_jobs') : t('alg.laden')}</p>
           {/each}
         </div>
       </section>
@@ -184,7 +182,7 @@
   {:else if tab === 'graph'}
     <CronGraph {open} onjob={(id) => (detail = id)} />
   {:else}
-    {#if open}<CronLive targets={hosts.filter((t) => t.key.startsWith('ssh:'))} jobs={data?.jobs || []} />{/if}
+    {#if open}<CronLive targets={hosts.filter((h) => h.key.startsWith('ssh:'))} jobs={data?.jobs || []} />{/if}
   {/if}
 </Window>
 

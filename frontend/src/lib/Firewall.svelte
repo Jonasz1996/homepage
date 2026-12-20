@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import { dateLocale, t, tHtml } from './i18n.js'
 
   // net → firewall: welk slot er voor het dashboard staat (Cloudflare Access of Authentik), en welke IP's en poorten
   // het dashboard echt gebruikt, voor een strakke regel tussen de VLAN's in OPNsense.
@@ -14,23 +15,23 @@
   })
 
   const ACCESS = { 'cloudflare-access': 'Cloudflare Access', authentik: 'Authentik (forward-auth in NPM)' }
-  const when = (ts) => new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
-  const SCOPE = { 'ander netwerk': 'via de router', 'zelfde netwerk': 'zelfde netwerk', internet: 'internet', zelf: 'zelf', onbekend: '?' }
+  const when = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
+  const SCOPE = { 'ander netwerk': t('fw.s_router'), 'zelfde netwerk': t('fw.s_zelfde'), internet: 'internet', zelf: t('fw.s_zelf'), onbekend: '?' }
   let last = $derived(where?.seen?.last)
   // Overal zonder login (⚿ → van buitenaf → Aanmelden): dan is er van buitenaf geen loginscherm.
   let bare = $derived(where?.aanmelden?.mode === 'overal')
   let rule = $derived(data ? [
-    `Alias homepage (Host(s)):        ${data.own_ip || '<IP van het dashboard>'}`,
+    `Alias homepage (Host(s)):        ${data.own_ip || t('fw.ip_dashboard')}`,
     `Alias homepage_doelen (Host(s)): ${data.opnsense.hosts.join(' ') || '-'}`,
     `Alias homepage_tcp (Port(s)):    ${data.opnsense.tcp.join(' ') || '-'}`,
     ...(data.opnsense.udp.length ? [`Alias homepage_udp (Port(s)):    ${data.opnsense.udp.join(' ')}`] : []),
     '',
-    `Regel op de interface van ${data.own_net || 'het netwerk van het dashboard'}:`,
-    '  Pass  TCP  bron homepage → bestemming homepage_doelen, poort homepage_tcp',
-    ...(data.opnsense.udp.length ? ['  Pass  UDP  bron homepage → bestemming homepage_doelen, poort homepage_udp'] : []),
-    ...(data.opnsense.ping ? ['  Pass  ICMP bron homepage → bestemming homepage_doelen (ping-checks)'] : []),
-    ...(data.internet ? ['  Pass  TCP  bron homepage → bestemming !RFC1918, poort 443 (internet: Cloudflare, RDAP, publiek IP)'] : []),
-    '  Block any  bron homepage → bestemming je andere VLAN\'s (onder de regels hierboven)',
+    t('fw.regel_op', { net: data.own_net || t('fw.net_dashboard') }),
+    `  Pass  TCP  ${t('fw.r_tcp')}`,
+    ...(data.opnsense.udp.length ? [`  Pass  UDP  ${t('fw.r_udp')}`] : []),
+    ...(data.opnsense.ping ? [`  Pass  ICMP ${t('fw.r_icmp')}`] : []),
+    ...(data.internet ? [`  Pass  TCP  ${t('fw.r_inet')}`] : []),
+    `  Block any  ${t('fw.r_block')}`,
   ].join('\n') : '')
   async function copy() {
     try { await navigator.clipboard.writeText(rule); copied = true } catch { copied = false }
@@ -40,30 +41,25 @@
 {#if error}<p class="err">{error}</p>{/if}
 
 <section class="box" class:good={last?.access} class:bad={last && !last.access}>
-  <b>slot voor het dashboard</b>
+  <b>{t('fw.slot')}</b>
   {#if !last}
-    <p>Nog geen bezoek van buitenaf gezien. Bij het eerste bezoek via Cloudflare zie je hier of er een slot voor stond.</p>
+    <p>{t('fw.geen_bezoek')}</p>
   {:else if last.access}
-    <p>✓ {ACCESS[last.access]} stond voor het laatste bezoek van buitenaf ({when(last.ts)}, {last.ip}{last.country ? ` · ${last.country}` : ''}).</p>
+    <p>✓ {t('fw.stond', { slot: ACCESS[last.access], tijd: when(last.ts), ip: last.ip + (last.country ? ` · ${last.country}` : '') })}</p>
   {:else}
-    <p>Het laatste bezoek van buitenaf ({when(last.ts)}, {last.ip}{last.country ? ` · ${last.country}` : ''}) kwam zonder slot
-      binnen: {bare ? 'aanmelden staat overal uit, dus iedereen die het adres kent, ziet en wijzigt het dashboard zonder login (behalve terminal, updates, acties, downloads, Authentik, je wachtwoord en wat als thuis telt).' : 'iedereen op internet krijgt je loginscherm te zien.'}</p>
+    <p>{t('fw.zonder', { tijd: when(last.ts), ip: last.ip + (last.country ? ` · ${last.country}` : '') })} {bare ? t('fw.zonder_bare') : t('fw.zonder_login')}</p>
   {/if}
   {#if !last?.access}
-    <p class="hint">Zet er een slot voor, zodat een aanvaller {bare ? 'niet eens bij het dashboard komt' : 'het loginscherm niet eens ziet'}: <b>Cloudflare Access</b>
-      (Zero Trust → Access → Applications → Self-hosted, voor home.example.com, met je e-mailadres als regel) of de
-      <b>forward-auth van Authentik</b> in NPM (Advanced bij de proxy host, met de nginx-config uit Authentik). Het dashboard
-      herkent ze aan de headers <code>Cf-Access-Jwt-Assertion</code> en <code>X-authentik-username</code>.</p>
+    <p class="hint">{@html tHtml('fw.zet_slot', { x: bare ? t('fw.niet_bij') : t('fw.niet_zien') })}</p>
   {/if}
 </section>
 
 {#if data}
-  <h3>wat het dashboard gebruikt</h3>
-  <p class="hint">Uit je tegels, API-beheer, de SSH-hosts en de DNS-server van de container{data.own_ip ? ` (${data.own_ip})` : ''}.
-    Wat <i>via de router</i> gaat, moet de firewall tussen de VLAN's doorlaten; de rest niet.</p>
+  <h3>{t('fw.gebruikt')}</h3>
+  <p class="hint">{@html tHtml('fw.uitleg', { ip: data.own_ip ? ` (${data.own_ip})` : '' })}</p>
   <div class="scroll">
     <table class="tbl">
-      <thead><tr><th>doel</th><th>poorten</th><th>gebruikt door</th></tr></thead>
+      <thead><tr><th>{t('fw.doel')}</th><th>{t('devices.poorten')}</th><th>{t('fw.door')}</th></tr></thead>
       <tbody>
         {#each data.rows as r (r.ip)}
           <tr class:dim={r.scope !== 'ander netwerk'}>
@@ -73,25 +69,23 @@
             <td><small>{r.used_by.join(', ')}{r.used_total > r.used_by.length ? ` +${r.used_total - r.used_by.length}` : ''}</small></td>
           </tr>
         {:else}
-          <tr><td colspan="3" class="m">Nog niets: voeg tegels, API's of SSH-hosts toe.</td></tr>
+          <tr><td colspan="3" class="m">{t('fw.niets')}</td></tr>
         {/each}
       </tbody>
     </table>
   </div>
   {#if data.unresolved.length}
-    <p class="hint">Niet gevonden in DNS (dus ook niet in de lijst): {data.unresolved.map((u) => `${u.name} (${u.used_by.join(', ')})`).join('; ')}.</p>
+    <p class="hint">{t('fw.niet_dns', { x: data.unresolved.map((u) => `${u.name} (${u.used_by.join(', ')})`).join('; ') })}</p>
   {/if}
 
-  <h3>binnenkomend</h3>
+  <h3>{t('fw.binnen')}</h3>
   <ul class="in">
-    {#each data.inbound as i}<li><b>{i.port}</b> van {i.from}: {i.why}</li>{/each}
+    {#each data.inbound as i}<li><b>{i.port}</b> {t('fw.van', { x: i.from })}: {i.why}</li>{/each}
   </ul>
 
-  <h3>voorstel voor OPNsense <button class="mini" onclick={copy}>{copied ? '✓ gekopieerd' : 'kopieer'}</button></h3>
+  <h3>{t('fw.voorstel')} <button class="mini" onclick={copy}>{copied ? `✓ ${t('logsetup.gekopieerd')}` : t('fw.kopieer')}</button></h3>
   <pre>{rule}</pre>
-  <p class="hint">Firewall → Aliases voor de aliassen, Firewall → Rules → de interface van het dashboard voor de regels.
-    Eén regel met aliassen laat elke poort uit de lijst toe naar elk doel uit de lijst: iets ruimer dan per paar, maar
-    veel strakker dan alles. Kijk deze lijst opnieuw na als je tegels of hosts toevoegt.</p>
+  <p class="hint">{t('fw.voorstel_uitleg')}</p>
 {/if}
 
 <style>

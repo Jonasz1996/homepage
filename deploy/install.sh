@@ -633,9 +633,9 @@ fi
 say "Gebruiker en database"
 id homepage >/dev/null 2>&1 || useradd --system --home "$APP_DIR" --shell /usr/sbin/nologin homepage
 systemctl enable --now postgresql
-runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='homepage'" | grep -q 1 \
+grep -q 1 <<<"$(runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='homepage'")" \
   || runuser -u postgres -- createuser homepage
-runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datname='homepage'" | grep -q 1 \
+grep -q 1 <<<"$(runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datname='homepage'")" \
   || runuser -u postgres -- createdb -O homepage homepage
 if dpkg -s "timescaledb-2-postgresql-$PG_VER" >/dev/null 2>&1; then
   runuser -u postgres -- psql -d homepage -qc "CREATE EXTENSION IF NOT EXISTS timescaledb" || true
@@ -708,7 +708,7 @@ set +a
 say "Database bijwerken"
 if [ -n "${HOMEPAGE_TERUGZETTEN:-}" ]; then
   echo "Terugzetten: de database is al teruggezet, geen nieuwe kopie."
-elif runuser -u postgres -- psql -d homepage -tAc "SELECT 1 FROM alembic_version" 2>/dev/null | grep -q 1; then
+elif grep -q 1 <<<"$(runuser -u postgres -- psql -d homepage -tAc "SELECT 1 FROM alembic_version" 2>/dev/null)"; then
   # Bestaande installatie: eerst een kopie, zodat een mislukte migratie terug te draaien is.
   # Dezelfde versie opnieuw (bv. na een fout na het bijwerken van de database): die staat al op deze versie en
   # verandert niet, dus geen kopie. Zo blijft de kopie van de echte update die waar homepage-terugzetten naartoe gaat.

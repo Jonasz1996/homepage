@@ -28,7 +28,7 @@
 
 <form class="web" role="search" onsubmit={go}>
   <input class="search" type="search" bind:value={term} placeholder={plug.zoeken ? t('dash.web.homepage') : t('dash.web.engine', { naam: engine.naam })}
-    aria-label="Webzoekbalk" autocomplete="off" enterkeyhint="search" />
+    aria-label={t('a11y.webzoek')} autocomplete="off" enterkeyhint="search" />
 </form>
 
 <style>

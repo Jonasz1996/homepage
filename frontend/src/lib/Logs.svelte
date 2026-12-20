@@ -5,6 +5,7 @@
   import LogRules from './LogRules.svelte'
   import LogSetup from './LogSetup.svelte'
   import Window from './Window.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Logviewer: alle syslog-regels van je machines, met zoeken, filters en live meekijken.
   let { open = false, initial = null, onclose } = $props()
@@ -85,7 +86,7 @@
       const h = await api('/logs/histogram?' + p)
       if (my === gen) { hist = h; histError = '' }
     } catch (e) {
-      if (my === gen) { hist = null; histError = e.status === 503 ? 'grafiek te traag voor deze periode' : `geen grafiek: ${e.message}` }
+      if (my === gen) { hist = null; histError = e.status === 503 ? t('logs.traag') : t('logs.geen_grafiek', { x: e.message }) }
     }
   }
 
@@ -93,7 +94,7 @@
   // stopt na 5 s), dan blijft de vorige lijst staan, maar niet stil: zonder lijst stond er anders "nog geen logs".
   const loadHosts = () => api('/logs/hosts')
     .then((h) => { hosts = h; hostsError = '' })
-    .catch((e) => { hostsError = e.status === 503 ? 'te traag' : `niet geladen: ${e.message}` })
+    .catch((e) => { hostsError = e.status === 503 ? t('logs.te_traag') : t('logs.niet_geladen', { x: e.message }) })
 
   async function loadMore() {
     const my = gen
@@ -164,8 +165,8 @@
 
   const fmt = (ts) => {
     const d = new Date(ts)
-    const time = d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-    return range === '1h' || range === '24h' ? time : `${d.toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit' })} ${time}`
+    const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    return range === '1h' || range === '24h' ? time : `${d.toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit' })} ${time}`
   }
   const sevClass = (s) => (s <= 3 ? 'e' : s === 4 ? 'w' : s >= 7 ? 'd' : '')
 
@@ -174,32 +175,32 @@
 
 <Window {open} title="tail -f /var/log/{host || '*'}" label="Logs" {onclose}>
   {#snippet actions()}
-    <button class="mini" onclick={() => (modal = 'rules')}>meldingsregels</button>
-    <button class="mini" onclick={() => (modal = 'setup')}>machines toevoegen</button>
+    <button class="mini" onclick={() => (modal = 'rules')}>{t('logs.regels')}</button>
+    <button class="mini" onclick={() => (modal = 'setup')}>{t('logs.toevoegen')}</button>
   {/snippet}
   <div class="cols">
     <aside>
       <button class="hb" class:on={!host} onclick={() => (host = null)}>
-        <b>alle machines</b><small>{hostsError && !hosts.length ? 'aantal onbekend' : `${hosts.reduce((a, h) => a + h.count, 0).toLocaleString('nl-BE')} regels / 24 u`}</small>
+        <b>{t('logs.alle')}</b><small>{hostsError && !hosts.length ? t('logs.onbekend') : t('logs.regels24', { n: hosts.reduce((a, h) => a + h.count, 0).toLocaleString(dateLocale()) })}</small>
       </button>
       {#each hosts as h (h.host)}
         <button class="hb" class:on={host === h.host} onclick={() => (host = host === h.host ? null : h.host)}>
-          <b>{#if h.docker}<span class="dk" title="Docker-container (Portainer)">▣</span> {/if}{h.host}</b>
-          <small>{h.count.toLocaleString('nl-BE')}{#if h.errors}&nbsp;·&nbsp;<span class="e">{h.errors} fouten</span>{/if}</small>
+          <b>{#if h.docker}<span class="dk" title={t('logs.docker')}>▣</span> {/if}{h.host}</b>
+          <small>{h.count.toLocaleString(dateLocale())}{#if h.errors}&nbsp;·&nbsp;<span class="e">{t('logs.fouten', { n: h.errors })}</span>{/if}</small>
         </button>
       {:else}
-        {#if !hostsError}<p class="hint">Nog geen logs ontvangen. Kies <b>machines toevoegen</b>.</p>{/if}
+        {#if !hostsError}<p class="hint">{@html t('logs.geen')}</p>{/if}
       {/each}
-      {#if hostsError}<p class="hint">Lijst met machines {hostsError}{hosts.length ? '; de aantallen zijn van daarnet' : ''}. Nieuwe poging over 30 s.</p>{/if}
+      {#if hostsError}<p class="hint">{t('logs.lijst', { x: hostsError })}{hosts.length ? `; ${t('logs.daarnet')}` : ''}. {t('logs.poging')}</p>{/if}
     </aside>
     <section>
       <div class="filters">
-        <input class="q" bind:value={q} placeholder="zoeken in berichten…" />
-        <select bind:value={sev} aria-label="Ernst">
-          <option value="">alle niveaus</option>
-          <option value="4">warning en erger</option>
-          <option value="3">err en erger</option>
-          <option value="2">crit en erger</option>
+        <input class="q" bind:value={q} placeholder={t('logs.zoeken')} />
+        <select bind:value={sev} aria-label={t('logs.ernst')}>
+          <option value="">{t('logs.alle_niveaus')}</option>
+          <option value="4">{t('logs.erger', { x: 'warning' })}</option>
+          <option value="3">{t('logs.erger', { x: 'err' })}</option>
+          <option value="2">{t('logs.erger', { x: 'crit' })}</option>
         </select>
         {#each RANGES as r}
           <button class="mini" class:on={range === r} onclick={() => (range = r)}>{r}</button>
@@ -220,7 +221,7 @@
       {:else if histError}
         <p class="hnote">{histError}</p>
       {:else if busy}
-        <p class="hnote">grafiek laden…</p>
+        <p class="hnote">{t('logs.grafiek_laden')}</p>
       {/if}
       {#if error}<p class="err">{error}</p>{/if}
       <div class="list">
@@ -233,9 +234,9 @@
             <span class="msg">{l.msg}</span>
           </div>
         {:else}
-          <p class="hint pad">{busy ? 'laden…' : 'Geen regels gevonden.'}</p>
+          <p class="hint pad">{busy ? t('alg.laden') : t('logs.geen_regels')}</p>
         {/each}
-        {#if more}<button class="mini more" onclick={loadMore}>meer laden</button>{/if}
+        {#if more}<button class="mini more" onclick={loadMore}>{t('logs.meer')}</button>{/if}
       </div>
     </section>
   </div>

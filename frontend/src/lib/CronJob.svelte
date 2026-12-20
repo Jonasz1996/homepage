@@ -4,6 +4,7 @@
   import Modal from './Modal.svelte'
   import { KIND, STATUS, STATUS_HINT, dur, full, rel, wsUrl } from './cronfmt.js'
   import { ask } from './dialog.svelte.js'
+  import { dateLocale, t } from './i18n.js'
 
   // Eén job: schema in gewone taal, de volgende keren, runs met uitvoer, nu uitvoeren met live uitvoer,
   // bewaken (wrapper) en meldingen aan/uit.
@@ -49,7 +50,7 @@
 
   const dec = new TextDecoder()
   async function runNow(retried = false) {
-    if (!(await ask(`${job.name} nu uitvoeren op ${job.target_name}?\n\n${job.command.slice(0, 300)}`, { ok: 'Uitvoeren' }))) return
+    if (!(await ask(`${t('cronjob.vraag', { naam: job.name, doel: job.target_name })}\n\n${job.command.slice(0, 300)}`, { ok: t('integ.uitvoeren') }))) return
     start(retried)
   }
   function start(retried) {
@@ -69,7 +70,7 @@
       else if (m.t === 'error') {
         live.running = false
         if (m.m === 'reauth_required' && !retried) {
-          try { await requestReauth(); start(true) } catch { live.out += 'Geannuleerd.\n' }
+          try { await requestReauth(); start(true) } catch { live.out += `${t('alg.geannuleerd')}.\n` }
         } else if (m.m.startsWith('buiten:')) {
           live.out += `\n${outsideMessage(m.m)}\n`
           signalOutside(m.m)
@@ -83,7 +84,7 @@
   // In de tijdzone van de machine, zoals het schema zelf.
   const tz = (ts) => {
     const o = { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
-    try { return new Date(ts).toLocaleString('nl-BE', { ...o, timeZone: job.tz || undefined }) } catch { return new Date(ts).toLocaleString('nl-BE', o) }
+    try { return new Date(ts).toLocaleString(dateLocale(), { ...o, timeZone: job.tz || undefined }) } catch { return new Date(ts).toLocaleString(dateLocale(), o) }
   }
 </script>
 
@@ -95,28 +96,28 @@
       <div class="ttl">
         <input class="alias" bind:value={alias} placeholder={job.auto_name} maxlength="120"
                onkeydown={(e) => e.key === 'Enter' && patch({ alias })} onblur={() => alias !== (job.alias || '') && patch({ alias })} />
-        <small>{KIND[job.kind] || job.kind} op <b>{job.target_name}</b>{job.user ? ` · als ${job.user}` : ''} · {job.source}</small>
+        <small>{KIND[job.kind] || job.kind} {t('cronjob.op')} <b>{job.target_name}</b>{job.user ? ` · ${t('cronjob.als', { x: job.user })}` : ''} · {job.source}</small>
       </div>
     </div>
 
     <div class="grid">
-      <span class="k">wanneer</span><span><b>{job.when}</b> <code>{job.schedule}</code>{job.tz && job.tz !== 'UTC' ? ` · ${job.tz}` : ''}</span>
-      <span class="k">volgende</span><span>{job.next.length ? job.next.map(tz).join(' · ') : job.next_run_at ? full(job.next_run_at) : '—'}</span>
-      <span class="k">laatste keer</span>
+      <span class="k">{t('cronjob.wanneer')}</span><span><b>{job.when}</b> <code>{job.schedule}</code>{job.tz && job.tz !== 'UTC' ? ` · ${job.tz}` : ''}</span>
+      <span class="k">{t('cronjob.volgende')}</span><span>{job.next.length ? job.next.map(tz).join(' · ') : job.next_run_at ? full(job.next_run_at) : '—'}</span>
+      <span class="k">{t('cronjob.laatste')}</span>
       <span>
-        <span class="s-{job.last_status || 'none'}">{STATUS[job.last_status] || 'nog niet gezien'}</span>
+        <span class="s-{job.last_status || 'none'}">{STATUS[job.last_status] || t('cronjob.niet_gezien')}</span>
         {job.last_run_at ? ` · ${rel(job.last_run_at)}` : ''}{job.last_duration ? ` · ${dur(job.last_duration)}` : ''}
         {job.last_exit != null && job.last_exit !== 0 ? ` · exitcode ${job.last_exit}` : ''}
         {#if STATUS_HINT[job.last_status]}<small class="d">{STATUS_HINT[job.last_status]}</small>{/if}
       </span>
       {#if job.stats.runs}
-        <span class="k">geschiedenis</span>
-        <span>{job.stats.ok} van {job.stats.runs} gelukt{job.stats.avg_s ? ` · gemiddeld ${dur(job.stats.avg_s)}` : ''}{job.runs_24h ? ` · ${job.runs_24h}× in 24 u` : ''}</span>
+        <span class="k">{t('cronjob.geschiedenis')}</span>
+        <span>{t('cronjob.gelukt', { ok: job.stats.ok, n: job.stats.runs })}{job.stats.avg_s ? ` · ${t('cronjob.gemiddeld', { x: dur(job.stats.avg_s) })}` : ''}{job.runs_24h ? ` · ${t('cronjob.in24', { n: job.runs_24h })}` : ''}</span>
       {/if}
-      {#if job.description}<span class="k">wat</span><span>{job.description}</span>{/if}
+      {#if job.description}<span class="k">{t('cronjob.wat')}</span><span>{job.description}</span>{/if}
       {#if job.targets.length}
-        <span class="k">raakt</span>
-        <span class="tg">{#each job.targets as t}<span class="to">{t.dir === 'in' ? '←' : '→'} {t.label} <small>({t.via})</small></span>{/each}</span>
+        <span class="k">{t('cronjob.raakt')}</span>
+        <span class="tg">{#each job.targets as tg}<span class="to">{tg.dir === 'in' ? '←' : '→'} {tg.label} <small>({tg.via})</small></span>{/each}</span>
       {/if}
     </div>
 
@@ -128,29 +129,28 @@
 
     <div class="row acts">
       {#if job.can_run}
-        <button class="btn" disabled={live?.running} onclick={() => runNow()}>▶ nu uitvoeren</button>
+        <button class="btn" disabled={live?.running} onclick={() => runNow()}>▶ {t('cronjob.nu')}</button>
       {/if}
       {#if job.can_monitor}
         <button class="btn alt" disabled={busy} onclick={() => monitor(!job.monitored)}
-                title="Laat de regel via /usr/local/bin/hp-cron lopen: exitcode, duur en uitvoer van elke run">
-          {busy ? 'bezig…' : job.monitored ? 'bewaken uit' : 'bewaken aan'}</button>
+                title={t('cronjob.bewaken_t')}>
+          {busy ? t('alg.bezig') : job.monitored ? t('cronjob.bewaken_uit') : t('cronjob.bewaken_aan')}</button>
       {/if}
-      <button class="btn alt" onclick={() => patch({ muted: !job.muted })}>{job.muted ? 'meldingen aan' : 'meldingen uit'}</button>
+      <button class="btn alt" onclick={() => patch({ muted: !job.muted })}>{job.muted ? t('cronjob.meldingen_aan') : t('cronjob.meldingen_uit')}</button>
       {#if job.host_id && job.vmid == null && onterminal}
         <button class="btn alt" onclick={() => onterminal(job.host_id)}>&gt;_ terminal</button>
       {/if}
     </div>
     {#if job.can_monitor && !job.monitored}
-      <p class="hint small">Bewaken past alleen deze regel aan (kopie in /var/backups/hp-cron) zodat elke run zijn exitcode,
-        duur en uitvoer meldt. Zonder bewaken ziet het dashboard alleen dát cron de job startte.
-        {#if /\/dev\/null/.test(job.command)}Deze regel stuurt zijn uitvoer naar /dev/null: je ziet dan wel de exitcode, niet de uitvoer.{/if}</p>
+      <p class="hint small">{t('cronjob.bewaken_uitleg')}
+        {#if /\/dev\/null/.test(job.command)}{t('cronjob.devnull')}{/if}</p>
     {/if}
 
     {#if live}
       <div class="live">
         <div class="lh">
-          <span>{live.running ? 'loopt…' : live.code === 0 ? `✓ klaar in ${dur(live.s)}` : live.code != null ? `✕ exitcode ${live.code} na ${dur(live.s)}` : 'gestopt'}</span>
-          {#if live.running}<button class="mini x" onclick={stop}>stoppen</button>{:else}<button class="mini" onclick={() => (live = null)}>sluiten</button>{/if}
+          <span>{live.running ? t('cronjob.loopt') : live.code === 0 ? `✓ ${t('cronjob.klaar', { x: dur(live.s) })}` : live.code != null ? `✕ ${t('cronjob.exit', { code: live.code, x: dur(live.s) })}` : t('cronjob.gestopt')}</span>
+          {#if live.running}<button class="mini x" onclick={stop}>{t('cronjob.stoppen')}</button>{:else}<button class="mini" onclick={() => (live = null)}>{t('alg.sluiten')}</button>{/if}
         </div>
         <pre bind:this={liveEl}>{live.out}</pre>
       </div>
@@ -163,15 +163,15 @@
         <span>{full(r.started_at)}</span>
         <span class="s-{r.status}">{STATUS[r.status] || r.status}{r.exit_code ? ` (${r.exit_code})` : ''}</span>
         <span class="d">{r.duration != null ? dur(r.duration) : ''}</span>
-        <span class="d">{r.trigger === 'manueel' ? 'zelf gestart' : ''}</span>
+        <span class="d">{r.trigger === 'manueel' ? t('cronjob.zelf') : ''}</span>
         <span class="ar">{r.output ? (openRun === r.id ? '▾' : '▸') : ''}</span>
       </button>
       {#if openRun === r.id}<pre class="out">{r.output}</pre>{/if}
     {:else}
-      <p class="hint small">Nog geen runs gezien.</p>
+      <p class="hint small">{t('cronjob.geen_runs')}</p>
     {/each}
   {:else if !error}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
 </Modal>
 

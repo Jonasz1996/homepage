@@ -9,8 +9,10 @@ x-app: &app
   environment: &env
     HOMEPAGE_DATABASE_URL: postgresql+asyncpg://homepage:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db/homepage
     HOMEPAGE_TAAL: ${HOMEPAGE_TAAL:-en}
-    HOMEPAGE_TIMEZONE: ${TZ:-Europe/Brussels}
+    HOMEPAGE_TIMEZONE: ${TZ:-UTC}
     HOMEPAGE_COOKIE_SECURE: ${HOMEPAGE_COOKIE_SECURE:-auto}
+    # Ook voor de API: verzoeken die als bezoeker het adres van de proxy dragen (geen X-Forwarded-For) tellen als buiten.
+    HOMEPAGE_NPM_IP: ${HOMEPAGE_NPM_IP:-}
   volumes:
     - config:/etc/homepage
     - backups:/var/backups/homepage
@@ -42,8 +44,13 @@ services:
   worker:
     <<: *app
     command: worker
+    # De hartslag van de worker in de database (app/health/beat.py): een vastgelopen worker wordt unhealthy.
     healthcheck:
-      disable: true
+      test: ["CMD", "python", "-m", "app.health.beat"]
+      interval: 60s
+      timeout: 30s
+      start_period: 180s
+      retries: 3
     depends_on:
       api:
         condition: service_healthy

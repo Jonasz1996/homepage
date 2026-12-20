@@ -1,7 +1,8 @@
 <script>
   import { onMount } from 'svelte'
-  import { api } from './api.js'
+  import { api, withReauth } from './api.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Plugin Blootstelling WAN (Jonas, 2026-12-08): wat Shodan InternetDB over je publieke IP weet (open poorten, CVE's,
   // tags). De worker kijkt één keer per dag; een nieuwe poort of CVE is een melding (ook via ntfy). Backend:
@@ -25,50 +26,50 @@
     try { d = await fn(); ok = done } catch (e) { error = e.message } finally { busy = false }
   }
   const vernieuw = () => run(() => api('/wan/vernieuwen', { method: 'POST' }))
-  const bewaar = () => run(() => api('/wan/settings', { method: 'PUT', body: { ip: ip.trim(), melden } }), 'Bewaard.')
-  const when = (iso) => iso ? new Date(iso).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const bewaar = () => run(() => withReauth(() => api('/wan/settings', { method: 'PUT', body: { ip: ip.trim(), melden } })),
+    t('alg.bewaard'))
+  const when = (iso) => iso ? new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 </script>
 
-<Modal title="blootstelling WAN" {onclose} guard={() => !!d && (ip.trim() !== (d.instellingen.ip || '') || melden !== d.instellingen.melden)}>
-  <p class="hint">Wat het internet over je publieke IP weet, volgens Shodan InternetDB (alleen lezen, zonder sleutel).
-    Eén keer per dag; een nieuwe open poort of CVE is een melding, ook via ntfy.</p>
+<Modal title={t('wan.titel')} {onclose} guard={() => !!d && (ip.trim() !== (d.instellingen.ip || '') || melden !== d.instellingen.melden)}>
+  <p class="hint">{t('wan.uitleg')}</p>
   {#if d}
     <p class="meta">
-      <b>{d.ip || 'IP onbekend'}</b> <span class="hint small">{d.ip_bron}</span>
-      {#if d.ts}<span class="hint small">· opgehaald {when(d.ts)}</span>{/if}
-      {#if d.verouderd}<span class="tag warn">verouderd</span>{/if}
-      <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? 'Bezig…' : 'Vernieuwen'}</button>
+      <b>{d.ip || t('wan.ip_onbekend')}</b> <span class="hint small">{d.ip_bron}</span>
+      {#if d.ts}<span class="hint small">· {t('alg.opgehaald', { tijd: when(d.ts) })}</span>{/if}
+      {#if d.verouderd}<span class="tag warn">{t('alg.verouderd')}</span>{/if}
+      <button class="mini" disabled={busy} onclick={vernieuw}>{busy ? t('alg.bezig') : t('alg.vernieuwen')}</button>
     </p>
-    {#if d.fout}<p class="err small">Laatste poging mislukt{d.fout_ts ? ` (${when(d.fout_ts)})` : ''}: {d.fout}</p>{/if}
+    {#if d.fout}<p class="err small">{t('alg.laatste_mislukt')}{d.fout_ts ? ` (${when(d.fout_ts)})` : ''}: {d.fout}</p>{/if}
     {#if d.data}
       {#if d.data.onbekend}
-        <p class="good">InternetDB weet niets over dit IP: geen open poorten of kwetsbaarheden gezien.</p>
+        <p class="good">{t('wan.onbekend')}</p>
       {:else}
-        <h3 class="h">Open poorten <span class="hint">({d.data.ports.length})</span></h3>
-        <p class="chips">{#each d.data.ports as p (p)}<span class="chip" class:new={d.data.wijziging?.poorten_nieuw?.includes(p)}>{p}</span>{:else}<span class="hint">geen</span>{/each}</p>
+        <h3 class="h">{t('wan.poorten')} <span class="hint">({d.data.ports.length})</span></h3>
+        <p class="chips">{#each d.data.ports as p (p)}<span class="chip" class:new={d.data.wijziging?.poorten_nieuw?.includes(p)}>{p}</span>{:else}<span class="hint">{t('alg.geen')}</span>{/each}</p>
         <h3 class="h">CVE's <span class="hint">({d.data.cves.length})</span></h3>
         <ul class="cves">
           {#each d.data.cves as c (c.id)}
-            <li><a href={c.url} target="_blank" rel="noopener noreferrer">{c.id}</a>{#if d.data.wijziging?.cves_nieuw?.includes(c.id)} <span class="tag warn">nieuw</span>{/if}</li>
-          {:else}<li class="hint">geen</li>{/each}
+            <li><a href={c.url} target="_blank" rel="noopener noreferrer">{c.id}</a>{#if d.data.wijziging?.cves_nieuw?.includes(c.id)} <span class="tag warn">{t('alg.nieuw')}</span>{/if}</li>
+          {:else}<li class="hint">{t('alg.geen')}</li>{/each}
         </ul>
         {#if d.data.tags.length || d.data.hostnames.length || d.data.cpes.length}
           <p class="hint small">
             {#if d.data.tags.length}Tags: {d.data.tags.join(', ')}. {/if}
-            {#if d.data.hostnames.length}Hostnamen: {d.data.hostnames.join(', ')}. {/if}
+            {#if d.data.hostnames.length}{t('wan.hostnamen')}: {d.data.hostnames.join(', ')}. {/if}
             {#if d.data.cpes.length}Software: {d.data.cpes.join(', ')}.{/if}
           </p>
         {/if}
       {/if}
     {/if}
-    <h3 class="h">Instellingen</h3>
-    <label class="lbl" for="wan-ip">WAN-IP (leeg = het publieke IP dat de homepage zelf ziet)</label>
-    <input id="wan-ip" bind:value={ip} placeholder={d.ip_bron === 'ingesteld' ? '' : d.ip || 'automatisch'} autocomplete="off" />
-    <label class="chk"><input type="checkbox" bind:checked={melden} /> melden bij een nieuwe poort of CVE</label>
-    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>Bewaren</button></div>
+    <h3 class="h">{t('alg.instellingen')}</h3>
+    <label class="lbl" for="wan-ip">{t('wan.ip_lbl')}</label>
+    <input id="wan-ip" bind:value={ip} placeholder={d.ip_bron === 'ingesteld' ? '' : d.ip || t('alg.automatisch')} autocomplete="off" />
+    <label class="chk"><input type="checkbox" bind:checked={melden} /> {t('wan.melden')}</label>
+    <div class="row"><button class="btn" disabled={busy} onclick={bewaar}>{t('alg.bewaren')}</button></div>
     {#if ok}<p class="good">{ok}</p>{/if}
   {:else if !error}
-    <p class="hint">Laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {#if error}<p class="err">{error}</p>{/if}
 </Modal>

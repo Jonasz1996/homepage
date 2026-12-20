@@ -31,6 +31,10 @@ EXPORT = 200
 # Een traceback kan lang zijn; de rest staat nog in journald.
 MAX_MSG = 4000
 FLUSH_EVERY = 60
+# Crashlog (Beheer → Crashlog): fouten met een traceback apart, tot ze in de database staan (app/crashlog.py).
+CRASH_KEEP = 50
+CRASH_TRACE = 8000
+CRASH_MSG = 500
 FORMAT = "%(levelname)s %(name)s: %(message)s"
 # Op INFO loggen deze elke aanvraag, met de url (en dus soms ?apikey=...) of de gebruiker waarmee SSH inlogt.
 QUIET = ("httpx", "asyncssh")
@@ -83,6 +87,19 @@ class RingHandler(logging.Handler):
         self.total = 0
         # Alleen de tekst, met de traceback erachter; tijd, niveau en naam staan apart.
         self.setFormatter(logging.Formatter("%(message)s"))
+        # Fouten met een traceback (log.exception, een 500 van uvicorn): voor de crashlog. crash_total telt ze ooit.
+        self.crashes: deque[dict] = deque(maxlen=CRASH_KEEP)
+        self.crash_total = 0
+
+    def _crash(self, record: logging.LogRecord, ts: str) -> None:
+        exc = record.exc_info
+        kind = exc[0].__name__ if exc and exc[0] else None
+        trace = logging.Formatter().formatException(exc) if exc else (record.stack_info or "")
+        msg = cut(mask(bound(record.getMessage().replace("\x00", ""), 3 * CRASH_MSG)), CRASH_MSG)
+        trace = cut(mask(bound(trace.replace("\x00", ""), 3 * CRASH_TRACE)), CRASH_TRACE)
+        self.crash_total += 1
+        self.crashes.append({"nr": self.crash_total, "ts": ts, "level": record.levelname, "name": record.name,
+                             "type": kind, "msg": msg, "trace": trace})
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
@@ -92,6 +109,8 @@ class RingHandler(logging.Handler):
             ts = datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec="milliseconds")
             self.lines.append({"ts": ts, "level": record.levelname, "name": record.name, "msg": msg})
             self.total += 1
+            if record.levelno >= logging.ERROR and (record.exc_info or record.stack_info):
+                self._crash(record, ts)
         except Exception:  # noqa: BLE001 - loggen mag nooit zelf een fout geven
             self.handleError(record)
 
@@ -154,11 +173,29 @@ def started() -> str | None:
     return _started
 
 
+_crash_saved = 0
+
+
+def pending_crashes() -> list[dict]:
+    """Crashes van dit proces die nog niet in de database staan (app/crashlog.py)."""
+    if _ring is None:
+        return []
+    return [dict(c) for c in _ring.crashes if c["nr"] > _crash_saved]
+
+
+def crashes_saved(upto: int) -> None:
+    global _crash_saved
+    _crash_saved = max(_crash_saved, upto)
+
+
 async def flush(db: AsyncSession, role: str) -> bool:
     """De laatste regels in AppState "logs:<rol>", alleen als er sinds de vorige keer iets bijkwam.
-    Geeft terug of er iets te bewaren was; de oproeper commit."""
+    Geeft terug of er iets te bewaren was; de oproeper commit. Nieuwe crashes gaan meteen mee naar de crashlog."""
+    from . import crashlog
+
+    crashed = await crashlog.persist(db, role)
     if _ring is None or _ring.total == _flushed.get(role, 0):
-        return False
+        return crashed
     value = {"at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "pid": os.getpid(),
              "started": _started, "lines": _ring.tail()}
     st = await db.get(AppState, state_key(role))

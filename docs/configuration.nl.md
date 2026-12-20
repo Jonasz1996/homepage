@@ -17,7 +17,7 @@ homepage-api homepage-worker homepage-syslog`, of `docker compose up -d`).
 | Variabele | Standaard | Betekenis |
 |---|---|---|
 | `HOMEPAGE_TAAL` | `en` | standaardtaal van de installatie |
-| `HOMEPAGE_TIMEZONE` | `Europe/Brussels` | tijdzone voor planningen en rapporten |
+| `HOMEPAGE_TIMEZONE` | `Europe/Brussels` (Docker: `TZ` uit `.env`, anders `UTC`) | tijdzone voor planningen en rapporten |
 | `HOMEPAGE_NPM_IP` | (leeg) | IP van je reverse proxy |
 | `HOMEPAGE_TRUSTED_PROXIES` | (leeg) | meer proxy's waarvan `X-Forwarded-For` telt (IP's of netwerken, met komma's) |
 | `HOMEPAGE_ALLEEN_VIA_PROXY` | `0` | `1`: de API antwoordt rechtstreeks alleen op `/api/healthz`, `/api/ping`, push en webhooks; de rest alleen via de proxy's hierboven (voor een API die zelf op het netwerk luistert, bv. ClusterForge; de nginx van de Debian-installer doet dit al) |
@@ -29,11 +29,12 @@ homepage-api homepage-worker homepage-syslog`, of `docker compose up -d`).
 | `HOMEPAGE_SESSION_DAYS` | `14` | hoe lang een login geldt |
 | `HOMEPAGE_REAUTH_MINUTES` | `15` | hoe lang een 2FA-bevestiging geldt voor gevoelige acties |
 | `HOMEPAGE_SYSLOG_ALLOW` | private netwerken | wie syslog mag sturen |
-| `HOMEPAGE_SYSLOG_KEEP_DAYS` | `30` | hoe lang logregels blijven |
+| `HOMEPAGE_SYSLOG_KEEP_DAYS` | `30` | hoe lang logregels blijven zonder TimescaleDB; met TimescaleDB (het Docker-image) geldt zijn eigen beleid van 30 dagen |
 | `HOMEPAGE_PUBLIC_IP_CHECK` | `true` | het publieke IP opzoeken (`false` = nooit) |
-| `HOMEPAGE_RELEASE_REPO` | de origin van de code | waar *Over & updates* releases zoekt |
+| `HOMEPAGE_RELEASE_REPO` | de origin van de code (Docker: de repository waaruit het image gebouwd is) | waar *Over & updates* releases zoekt |
 | `HOMEPAGE_DOCS_URL` | deze site | documentatielink in *Over & updates* |
-| `HOMEPAGE_KOFFIE_URL` | (leeg) | optionele link "Buy me a coffee" |
+| `HOMEPAGE_KOFFIE_URL` | de pagina van het project | knop "Buy me a coffee" in *Over & updates* (leeg = geen knop) |
+| `HOMEPAGE_SPONSOR_URL` | de pagina van het project | knop "Sponsor on GitHub" in *Over & updates* (leeg = geen knop) |
 | `HOMEPAGE_DB_POOL_API` / `_WORKER` / `_SYSLOG` | `20` / `40` / `5` | databaseverbindingen per dienst |
 
 ## Geheimen

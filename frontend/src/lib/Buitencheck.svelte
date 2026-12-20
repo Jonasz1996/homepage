@@ -6,6 +6,7 @@
   import { dash } from './dash.svelte.js'
   import CopyCmd from './CopyCmd.svelte'
   import ProefPlan from './ProefPlan.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // net → check van buitenaf: een gratis Cloudflare Worker bekijkt de gekozen tegels vanuit het netwerk van Cloudflare.
   // Het dashboard vraagt hem elke minuut om de tegels met het oudste resultaat; de Worker belt zelf nooit naar hier.
@@ -46,39 +47,39 @@
     return poll(load, 30000)
   })
 
-  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '')
+  const hhmm = (ts) => (ts ? new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '')
   const suffixes = () => domains.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
   const host = (url) => { try { return new URL(url).host } catch { return url || '' } }
 
   let tiles = $derived(data?.tiles || [])
-  let down = $derived(tiles.filter((t) => t.vanbuiten.status === 'down').length)
-  let waiting = $derived(tiles.filter((t) => t.vanbuiten.status === 'wacht').length)
+  let down = $derived(tiles.filter((x) => x.vanbuiten.status === 'down').length)
+  let waiting = $derived(tiles.filter((x) => x.vanbuiten.status === 'wacht').length)
   let withToken = $derived((data?.apis || []).filter((a) => a.workers_token))
   let paste = $derived(data?.how === 'plakken')
   let checked = $derived(Object.values(picked).filter(Boolean).length)
 
   // Waarom een tegel die van buitenaf stuk is geen eigen melding kreeg.
   const QUIET = {
-    groep: 'gemeld als groep', massa: 'gemeld als massastoring', dashboard: 'stil: thuis is bijna alles stuk',
-    onderhoud: 'stil: onderhoud', pauze: 'stil: check gepauzeerd', thuis: 'stil: thuis ook stuk',
-    ouder: 'stil: wat erboven hangt is stuk', npm: 'stil: NPM is stuk', tunnel: 'stil: tunnel al gemeld',
+    groep: t('bc.q_groep'), massa: t('bc.q_massa'), dashboard: t('bc.q_dashboard'),
+    onderhoud: t('bc.q_onderhoud'), pauze: t('bc.q_pauze'), thuis: t('bc.q_thuis'),
+    ouder: t('bc.q_ouder'), npm: t('bc.q_npm'), tunnel: t('bc.q_tunnel'),
   }
-  function line(t) {
-    const b = t.vanbuiten
-    if (b.status === 'wacht') return { text: b.at ? 'wacht op een nieuwe check' : 'wacht op de eerste check', cls: 'm' }
-    const home = t.inside === 'up' ? 'thuis ✓ · ' : t.inside === 'down' ? 'thuis ✕ · ' : ''
-    if (b.status === 'up') return { text: `${home}buiten ✓${b.ms != null ? ` ${b.ms} ms` : ''}`, cls: 'g' }
-    if (b.quiet) return { text: `buiten ✕ · ${QUIET[b.quiet] || `stil: ${b.quiet}`}`, cls: 'm' }
+  function line(x) {
+    const b = x.vanbuiten
+    if (b.status === 'wacht') return { text: b.at ? t('bc.wacht_nieuw') : t('bc.wacht_eerste'), cls: 'm' }
+    const home = x.inside === 'up' ? `${t('bc.thuis')} ✓ · ` : x.inside === 'down' ? `${t('bc.thuis')} ✕ · ` : ''
+    if (b.status === 'up') return { text: `${home}${t('bc.buiten')} ✓${b.ms != null ? ` ${b.ms} ms` : ''}`, cls: 'g' }
+    if (b.quiet) return { text: `${t('bc.buiten')} ✕ · ${QUIET[b.quiet] || t('bc.stil', { x: b.quiet })}`, cls: 'm' }
     // Thuis ook stuk: die melding kwam al van de check van binnenuit.
-    if (t.inside === 'down') return { text: 'thuis ✕ · buiten ✕', cls: 'm' }
-    return { text: `${home}buiten ✕`, cls: 'e' }
+    if (x.inside === 'down') return { text: `${t('bc.thuis')} ✕ · ${t('bc.buiten')} ✕`, cls: 'm' }
+    return { text: `${home}${t('bc.buiten')} ✕`, cls: 'e' }
   }
   function testLine(r) {
     if (r.error) return `✕ ${r.error}`
-    const extra = r.promoted ? ' · nieuw geheim in gebruik' : ''
-    if (!r.service) return `✓ De Worker antwoordt${r.colo ? ` vanuit ${r.colo}` : ''}${extra}`
+    const extra = r.promoted ? ` · ${t('bc.nieuw_in_gebruik')}` : ''
+    if (!r.service) return `✓ ${t('bc.antwoordt')}${r.colo ? ` ${t('sd.vanuit', { x: r.colo })}` : ''}${extra}`
     if (!r.ok) return `✕ ${r.service}: ${r.why || `HTTP ${r.code}`}${extra}`
-    return `✓ ${r.service}: ${r.code} in ${r.ms} ms${r.colo ? ` vanuit ${r.colo}` : ''}${r.note ? ` · ${r.note}` : ''}${extra}`
+    return `✓ ${r.service}: ${r.code} in ${r.ms} ms${r.colo ? ` ${t('sd.vanuit', { x: r.colo })}` : ''}${r.note ? ` · ${r.note}` : ''}${extra}`
   }
 
   async function run(what, fn) {
@@ -93,19 +94,19 @@
     plan = (await api('/buitencheck/deploy/proef', { method: 'POST', body: deployBody(rotate) })).plan
   })
   async function deploy(rotate = false) {
-    const q = !data.ready ? ['De Worker in je Cloudflare-account zetten?', 'Zetten']
-      : rotate ? ['Een nieuw geheim maken en de Worker opnieuw zetten? Het oude blijft gelden tot dat lukt.', 'Opnieuw zetten']
-      : ['De Worker opnieuw in Cloudflare zetten, met hetzelfde geheim?', 'Opnieuw zetten']
+    const q = !data.ready ? [t('bc.d1'), t('bc.zetten')]
+      : rotate ? [t('bc.d2'), t('bc.opnieuw_zetten')]
+      : [t('bc.d3'), t('bc.opnieuw_zetten')]
     if (!(await ask(q[0], { ok: q[1] }))) return
     await run('deploy', async () => {
       const r = await withReauth(() => api('/buitencheck/deploy', { method: 'POST', body: deployBody(rotate) }))
       plan = null
       await load()
-      msg = `Gezet. Test: ${testLine(r.test)}`
+      msg = `${t('bc.gezet')} ${testLine(r.test)}`
     })
   }
   async function removeToken() {
-    if (!(await ask('Het Workers-token uit API-beheer weghalen? Opnieuw zetten kan pas als je het terugzet.', { ok: 'Weghalen' }))) return
+    if (!(await ask(t('bc.token_weg_vraag'), { ok: t('sp.weghalen') }))) return
     await run('token', async () => {
       data = await api(`/buitencheck/workers-token${data.api ? `?api_id=${data.api.id}` : ''}`, { method: 'DELETE' })
     })
@@ -157,7 +158,7 @@
     msg = testLine(await api('/buitencheck/test', { method: 'POST', body: {} }))
   })
   async function toggle() {
-    if (data.enabled && !(await ask('De check van buitenaf uitzetten? Dan merkt het dashboard niet meer als iets alleen van buitenaf stuk is.', { ok: 'Uitzetten', danger: true }))) return
+    if (data.enabled && !(await ask(t('bc.uit_vraag'), { ok: t('bc.uitzetten'), danger: true }))) return
     await run('toggle', async () => {
       data = await withReauth(() => api('/buitencheck/settings', { method: 'PUT', body: { enabled: !data.enabled } }))
     })
@@ -184,10 +185,10 @@
     view = 'gecheckt'
     await load()
   })
-  async function removeTile(t) {
-    if (!(await ask(`${t.name} niet meer van buitenaf checken? Dan merkt het dashboard het niet als dit van buitenaf uitvalt.`, { ok: 'Weghalen', danger: true }))) return
+  async function removeTile(tl) {
+    if (!(await ask(t('bc.tegel_weg_vraag', { naam: tl.name }), { ok: t('sp.weghalen'), danger: true }))) return
     await run('tiles', async () => {
-      await withReauth(() => api('/buitencheck/tiles', { method: 'PUT', body: { remove: [t.id] } }))
+      await withReauth(() => api('/buitencheck/tiles', { method: 'PUT', body: { remove: [tl.id] } }))
       voorstel = null
       await load()
     })
@@ -196,58 +197,54 @@
 
 {#if error}<p class="err">{error}</p>{/if}
 {#if !data}
-  {#if !error}<p class="hint">laden…</p>{/if}
+  {#if !error}<p class="hint">{t('alg.laden')}</p>{/if}
 {:else}
   {#if !data.ready}
-    <p class="hint">Alle checks lopen nu van binnenuit, rechtstreeks naar de server. Een gratis Cloudflare Worker kan je
-      tegels ook van buitenaf bekijken, zoals een bezoeker op het internet. Zo zie je een tunnel, NPM of DNS die van
-      buitenaf stuk is terwijl thuis alles werkt.</p>
+    <p class="hint">{t('bc.intro')}</p>
     <div class="ways">
       <section class="box">
-        <b>Via Cloudflare zetten (aanbevolen)</b>
+        <b>{t('bc.via_cf')}</b>
         {#if data.apis.length}
           <label class="lbl" for="bc-api">Cloudflare-API</label>
           <select id="bc-api" bind:value={apiId}>
-            {#each data.apis as a (a.id)}<option value={a.id}>{a.name}{a.workers_token ? '' : ' (zonder workers_token)'}</option>{/each}
+            {#each data.apis as a (a.id)}<option value={a.id}>{a.name}{a.workers_token ? '' : ` (${t('bc.zonder_token')})`}</option>{/each}
           </select>
         {/if}
         {#if !withToken.length}
-          <p class="hint small">Nog geen Cloudflare-API met workers_token. Voeg het geheim workers_token toe in API-beheer
-            (soort Cloudflare Tunnel, met je account-id).
-            <button class="mini" onclick={() => dash.open('apis')}>API-beheer openen</button></p>
+          <p class="hint small">{t('bc.geen_token')}
+            <button class="mini" onclick={() => dash.open('apis')}>{t('exp.apis_open')}</button></p>
         {/if}
-        <label class="lbl" for="bc-dom">Domeinen</label>
+        <label class="lbl" for="bc-dom">{t('bc.domeinen')}</label>
         <input id="bc-dom" type="text" bind:value={domains} placeholder="example.com" autocomplete="off" />
         <div class="btns">
-          <button class="mini" disabled={!!busy} onclick={() => proef()}>{busy === 'proef' ? 'bezig…' : 'proef'}</button>
-          <button class="mini" disabled={!!busy || !withToken.length} onclick={() => deploy()}>{busy === 'deploy' ? 'bezig…' : 'In Cloudflare zetten'}</button>
+          <button class="mini" disabled={!!busy} onclick={() => proef()}>{busy === 'proef' ? t('alg.bezig') : t('proef.tag')}</button>
+          <button class="mini" disabled={!!busy || !withToken.length} onclick={() => deploy()}>{busy === 'deploy' ? t('alg.bezig') : t('bc.in_cf')}</button>
         </div>
       </section>
       <section class="box">
-        <b>Zelf plakken</b>
+        <b>{t('bc.zelf')}</b>
         <ol class="steps">
-          <li>Klik op geheim maken. Je ziet het één keer: laat dit venster open tot stap 4.
-            <div class="btns"><button class="mini" disabled={!!busy} onclick={makeSecret}>geheim maken</button></div>
+          <li>{t('bc.s1')}
+            <div class="btns"><button class="mini" disabled={!!busy} onclick={makeSecret}>{t('bc.geheim_maken')}</button></div>
             {#if secret}
               <CopyCmd cmd={secret} />
-              <small class="w">Plak dit als HOMEPAGE_TOKEN in Cloudflare. Je ziet het hier niet meer terug.</small>
+              <small class="w">{t('bc.plak')}</small>
             {/if}
           </li>
-          <li>Cloudflare → Workers &amp; Pages → Create → Start with Hello World. Naam: <b>{data.name || 'homepage-buitencheck-… (na stap 1)'}</b>. Deploy.</li>
-          <li>Edit code: vervang alles door het script (script kopiëren) en klik Deploy.
-            <div class="btns"><button class="mini" disabled={!!busy} onclick={copyScript}>{copied ? '✓ gekopieerd' : 'script kopiëren'}</button></div>
+          <li>Cloudflare → Workers &amp; Pages → Create → Start with Hello World. {t('rb.naam')}: <b>{data.name || t('bc.naam_na')}</b>. Deploy.</li>
+          <li>{t('bc.s3')}
+            <div class="btns"><button class="mini" disabled={!!busy} onclick={copyScript}>{copied ? `✓ ${t('bc.gekopieerd')}` : t('bc.script_kopieren')}</button></div>
             <details ontoggle={showScript}>
-              <summary>script bekijken</summary>
-              {#if script}<pre class="script">{script.script}</pre>{:else}<p class="hint small">laden…</p>{/if}
+              <summary>{t('bc.script_bekijken')}</summary>
+              {#if script}<pre class="script">{script.script}</pre>{:else}<p class="hint small">{t('alg.laden')}</p>{/if}
             </details>
           </li>
-          <li>Settings → Variables and Secrets: voeg HOMEPAGE_TOKEN toe als Secret (het geheim van stap 1) en
-            ALLOWED_SUFFIXES als Text (<b>{data.suffixes.join(',') || 'example.com'}</b>).</li>
-          <li>Kopieer het adres van de Worker (…workers.dev), plak het hieronder en klik testen en aanzetten.
-            <label class="lbl" for="bc-url">Adres van je Worker</label>
+          <li>{t('bc.s4')} (<b>{data.suffixes.join(',') || 'example.com'}</b>).</li>
+          <li>{t('bc.s5')}
+            <label class="lbl" for="bc-url">{t('bc.adres')}</label>
             <input id="bc-url" type="url" bind:value={workerUrl} autocomplete="off"
-                   placeholder={`https://${data.name || 'homepage-buitencheck-…'}.<naam>.workers.dev`} />
-            <div class="btns"><button class="mini" disabled={!!busy || !workerUrl.trim()} onclick={testAndEnable}>{busy === 'test' ? 'bezig…' : 'testen en aanzetten'}</button></div>
+                   placeholder={`https://${data.name || 'homepage-buitencheck-…'}.<${t('bc.naam_k')}>.workers.dev`} />
+            <div class="btns"><button class="mini" disabled={!!busy || !workerUrl.trim()} onclick={testAndEnable}>{busy === 'test' ? t('alg.bezig') : t('bc.testen')}</button></div>
           </li>
         </ol>
       </section>
@@ -255,53 +252,53 @@
   {:else}
     <div class="head">
       {#if !data.enabled}
-        <b class="m">Uit</b>
+        <b class="m">{t('bc.uit')}</b>
       {:else if data.worker.error && data.worker.fail}
-        <b class="e">Worker antwoordt niet: {data.worker.error}</b>
+        <b class="e">{t('bc.antwoordt_niet', { x: data.worker.error })}</b>
       {:else if data.worker.ok_at}
-        <b class="g">Worker in orde · laatst {hhmm(data.worker.ok_at)} vanuit {data.worker.colo || '?'}</b>
+        <b class="g">{t('bc.in_orde', { tijd: hhmm(data.worker.ok_at), x: data.worker.colo || '?' })}</b>
       {:else}
-        <b class="m">Wacht op de eerste ronde</b>
+        <b class="m">{t('bc.eerste_ronde')}</b>
       {/if}
-      <small>{tiles.length} tegels · {down} down · {waiting} wachten</small>
+      <small>{t('bc.telling', { n: tiles.length, d: down, w: waiting })}</small>
     </div>
     {#if data.mass}
-      <p class="banner e">Van buitenaf is bijna niets bereikbaar sinds {hhmm(data.mass.since)}: {data.mass.why}</p>
+      <p class="banner e">{t('bc.massa', { tijd: hhmm(data.mass.since) })}: {data.mass.why}</p>
     {/if}
     {#each data.groups as g (g.cause)}
-      <p class="banner e">{g.count} tegels van buitenaf onbereikbaar sinds {hhmm(g.since)}: {g.why}</p>
+      <p class="banner e">{t('bc.groep', { n: g.count, tijd: hhmm(g.since) })}: {g.why}</p>
     {/each}
     {#if data.token_next_at}
       <div class="banner w">
-        <span>Er wacht een nieuw geheim sinds {hhmm(data.token_next_at)}. Het vorige werkt nog tot de Worker het nieuwe kent.</span>
-        {#if secret}<CopyCmd cmd={secret} /><small>Plak dit als HOMEPAGE_TOKEN in Cloudflare. Je ziet het hier niet meer terug.</small>{/if}
+        <span>{t('bc.wacht_geheim', { tijd: hhmm(data.token_next_at) })}</span>
+        {#if secret}<CopyCmd cmd={secret} /><small>{t('bc.plak')}</small>{/if}
         <div class="btns">
-          <button class="mini" disabled={!!busy} onclick={pasted}>ik heb het geplakt</button>
-          <button class="mini" disabled={!!busy} onclick={cancelNext}>annuleren</button>
+          <button class="mini" disabled={!!busy} onclick={pasted}>{t('bc.geplakt')}</button>
+          <button class="mini" disabled={!!busy} onclick={cancelNext}>{t('alg.annuleren_k')}</button>
         </div>
       </div>
     {/if}
     {#if data.deployed && data.api?.workers_token}
       <div class="banner">
-        <span>Het token met Workers Scripts → Edit is alleen nodig om de Worker opnieuw te zetten.</span>
-        <button class="mini" disabled={!!busy} onclick={removeToken}>token weghalen</button>
+        <span>{t('bc.token_nodig')}</span>
+        <button class="mini" disabled={!!busy} onclick={removeToken}>{t('bc.token_weg')}</button>
       </div>
     {/if}
     {#if data.worker.script != null && data.worker.script < data.script_version}
       <div class="banner w">
-        <span>Er is een nieuwe versie van de Worker: zet hem opnieuw.</span>
-        {#if !paste}<button class="mini" disabled={!!busy} onclick={() => proef()}>proef</button>{/if}
+        <span>{t('bc.nieuwe_versie')}</span>
+        {#if !paste}<button class="mini" disabled={!!busy} onclick={() => proef()}>{t('proef.tag')}</button>{/if}
       </div>
     {/if}
     <div class="btns">
-      <button class="mini" disabled={!!busy} onclick={testNow}>{busy === 'test' ? 'bezig…' : 'test nu'}</button>
-      <button class="mini" disabled={!!busy} onclick={toggle}>{data.enabled ? 'uitzetten' : 'aanzetten'}</button>
-      <button class="mini" disabled={!!busy} onclick={rotate}>nieuw geheim</button>
+      <button class="mini" disabled={!!busy} onclick={testNow}>{busy === 'test' ? t('alg.bezig') : t('bc.test_nu')}</button>
+      <button class="mini" disabled={!!busy} onclick={toggle}>{data.enabled ? t('cfb.uitzetten_k') : t('heal.aanzetten')}</button>
+      <button class="mini" disabled={!!busy} onclick={rotate}>{t('bc.nieuw_geheim')}</button>
       {#if paste}
-        <button class="mini" disabled={!!busy} onclick={copyScript}>{copied ? '✓ gekopieerd' : 'script kopiëren'}</button>
+        <button class="mini" disabled={!!busy} onclick={copyScript}>{copied ? `✓ ${t('bc.gekopieerd')}` : t('bc.script_kopieren')}</button>
       {:else}
-        <button class="mini" disabled={!!busy} onclick={() => proef()}>proef</button>
-        <button class="mini" disabled={!!busy} onclick={() => deploy()}>opnieuw zetten</button>
+        <button class="mini" disabled={!!busy} onclick={() => proef()}>{t('proef.tag')}</button>
+        <button class="mini" disabled={!!busy} onclick={() => deploy()}>{t('bc.opnieuw_zetten_k')}</button>
       {/if}
     </div>
   {/if}
@@ -309,55 +306,53 @@
   {#if msg}<p class="small" class:e={msg.startsWith('✕') || msg.includes(' ✕ ')} class:g={!msg.startsWith('✕') && !msg.includes(' ✕ ')}>{msg}</p>{/if}
   {#if plan}<ProefPlan {plan} onclose={() => (plan = null)} />{/if}
 
-  <div class="seg" role="group" aria-label="Tegels">
-    <button class="mini" class:on={view === 'gecheckt'} aria-pressed={view === 'gecheckt'} onclick={() => (view = 'gecheckt')}>gecheckt ({tiles.length})</button>
-    <button class="mini" class:on={view === 'voorstel'} aria-pressed={view === 'voorstel'} onclick={() => openVoorstel('voorstel')}>voorstel{voorstel ? ` (${voorstel.suggest.length})` : ''}</button>
-    <button class="mini" class:on={view === 'rest'} aria-pressed={view === 'rest'} onclick={() => openVoorstel('rest')}>rest{voorstel ? ` (${voorstel.other.length})` : ''}</button>
+  <div class="seg" role="group" aria-label={t('bc.tegels')}>
+    <button class="mini" class:on={view === 'gecheckt'} aria-pressed={view === 'gecheckt'} onclick={() => (view = 'gecheckt')}>{t('bc.gecheckt')} ({tiles.length})</button>
+    <button class="mini" class:on={view === 'voorstel'} aria-pressed={view === 'voorstel'} onclick={() => openVoorstel('voorstel')}>{t('bc.voorstel')}{voorstel ? ` (${voorstel.suggest.length})` : ''}</button>
+    <button class="mini" class:on={view === 'rest'} aria-pressed={view === 'rest'} onclick={() => openVoorstel('rest')}>{t('bc.rest')}{voorstel ? ` (${voorstel.other.length})` : ''}</button>
   </div>
 
   {#if view === 'gecheckt'}
-    {#each tiles as t (t.id)}
-      {@const l = line(t)}
+    {#each tiles as tl (tl.id)}
+      {@const l = line(tl)}
       <div class="tile">
         <div class="tw">
-          <div class="l1"><b>{t.name}</b><span class={l.cls}>{l.text}</span></div>
-          <small>{host(t.url)}{#if t.problem} · <span class="e">{t.problem}</span>{/if}{#if t.vanbuiten.why} · {t.vanbuiten.why}{:else if t.vanbuiten.note} · {t.vanbuiten.note}{/if}{#if t.vanbuiten.since && t.vanbuiten.status !== 'wacht'} · sinds {hhmm(t.vanbuiten.since)}{/if}</small>
+          <div class="l1"><b>{tl.name}</b><span class={l.cls}>{l.text}</span></div>
+          <small>{host(tl.url)}{#if tl.problem} · <span class="e">{tl.problem}</span>{/if}{#if tl.vanbuiten.why} · {tl.vanbuiten.why}{:else if tl.vanbuiten.note} · {tl.vanbuiten.note}{/if}{#if tl.vanbuiten.since && tl.vanbuiten.status !== 'wacht'} · {t('devices.sinds', { datum: hhmm(tl.vanbuiten.since) })}{/if}</small>
         </div>
-        <button class="mini x del" disabled={!!busy} aria-label="{t.name} niet meer van buitenaf checken"
-                title="niet meer van buitenaf checken" onclick={() => removeTile(t)}>✕</button>
+        <button class="mini x del" disabled={!!busy} aria-label={t('bc.niet_meer_lbl', { naam: tl.name })}
+                title={t('bc.niet_meer')} onclick={() => removeTile(tl)}>✕</button>
       </div>
     {:else}
-      <p class="hint">Nog geen tegels: kies ze onder voorstel.</p>
+      <p class="hint">{t('bc.geen_tegels')}</p>
     {/each}
   {:else if !voorstel}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {:else if view === 'voorstel'}
     {#each voorstel.suggest as s (s.id)}
       <label class="tile pick">
         <input type="checkbox" bind:checked={picked[s.id]} />
         <span class="tw">
           <span class="l1"><b>{s.name}</b></span>
-          <small>{host(s.url)}{#if s.npm} · {s.npm === 'toegangslijst in NPM' ? 'toegangslijst in NPM: misschien alleen thuis' : s.npm}{/if}</small>
+          <small>{host(s.url)}{#if s.npm} · {s.npm === 'toegangslijst in NPM' ? t('bc.al_thuis') : s.npm}{/if}</small>
         </span>
       </label>
     {:else}
-      <p class="hint">Geen tegels meer om toe te voegen.</p>
+      <p class="hint">{t('bc.geen_meer')}</p>
     {/each}
     {#if voorstel.suggest.length}
-      <div class="btns"><button class="mini" disabled={!!busy || !checked} onclick={addTiles}>Toevoegen ({checked})</button></div>
+      <div class="btns"><button class="mini" disabled={!!busy || !checked} onclick={addTiles}>{t('bc.toevoegen')} ({checked})</button></div>
     {/if}
   {:else}
     {#each voorstel.other as o (o.id)}
       <div class="tile"><div class="tw"><div class="l1"><b>{o.name}</b><span class="m">{o.why}</span></div>
-        <small>{o.url || 'geen adres'}</small></div></div>
+        <small>{o.url || t('bc.geen_adres')}</small></div></div>
     {:else}
-      <p class="hint">Niets: elke tegel met een adres kan van buitenaf gecheckt worden.</p>
+      <p class="hint">{t('bc.niets')}</p>
     {/each}
   {/if}
 
-  <p class="hint small">Gratis plan van Cloudflare: één verzoek per minuut (1.440 van de 100.000 per dag), hoogstens 45
-    adressen per verzoek. Elke tegel om de 5 minuten, tot 225 tegels. Een tegel gaat down na 2 mislukte checks na
-    elkaar; vallen er 3 of meer om dezelfde reden uit, dan krijg je één melding.</p>
+  <p class="hint small">{t('bc.gratis')}</p>
 {/if}
 
 <style>

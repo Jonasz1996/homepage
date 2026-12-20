@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { api } from './api.js'
   import { STATUS } from './cronfmt.js'
+  import { t } from './i18n.js'
 
   // Verbanden: welke job brengt data van welke machine naar welke andere (back-ups naar PBS, rsync naar de NAS,
   // replicatie tussen nodes, PBS-syncs). Links de bronnen, rechts de doelen.
@@ -80,11 +81,10 @@
   {#if error}<p class="err">{error}</p>{/if}
   {#if layout}
     {#if !data.edges.length}
-      <p class="hint">Nog geen verbanden gevonden. Ze komen uit Proxmox-back-ups en -replicatie, PBS-syncs en commando's
-        als rsync, rclone, scp, borg, restic en proxmox-backup-client (ook in de scripts die een job aanroept).</p>
+      <p class="hint">{t('crongraph.geen')}</p>
     {:else}
       <div class="canvas">
-        <svg viewBox="0 0 {layout.w} {layout.h}" style="min-width:{Math.min(layout.w, 1400)}px" role="img" aria-label="Verbanden tussen machines">
+        <svg viewBox="0 0 {layout.w} {layout.h}" style="min-width:{Math.min(layout.w, 1400)}px" role="img" aria-label={t('crongraph.label')}>
           <defs>
             <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" fill="context-stroke" />
@@ -103,7 +103,7 @@
             <g class="node {n.kind}">
               <rect {x} {y} width={BW} height={BH} rx="9" />
               <text x={x + 12} y={y + 18} class="t">{short(n.label, 28)}</text>
-              <text x={x + 12} y={y + 34} class="s">{n.kind === 'external' ? (n.type === 'ping' ? 'heartbeat' : 'buiten het dashboard') : n.kind === 'ct' ? `container op ${n.node}` : n.kind === 'cluster' ? 'Proxmox-cluster' : 'machine'}</text>
+              <text x={x + 12} y={y + 34} class="s">{n.kind === 'external' ? (n.type === 'ping' ? 'heartbeat' : t('crongraph.buiten')) : n.kind === 'ct' ? t('crongraph.container_op', { node: n.node }) : n.kind === 'cluster' ? 'Proxmox-cluster' : 'machine'}</text>
               {#each (data.badges[n.id] || []).slice(0, 3) as b, i}
                 <text x={x + 12} y={y + BH + 13 + i * 12} class="b">{short(`${b.name} · ${b.when}`, 34)}</text>
               {/each}
@@ -111,10 +111,10 @@
           {/each}
         </svg>
       </div>
-      <p class="hint small">Klik op een pijl voor de jobs erachter. Groen: laatste run gelukt, rood: mislukt of niet gelopen.</p>
+      <p class="hint small">{t('crongraph.klik')}</p>
     {/if}
 
-    <span class="lbl">wat gaat waarheen</span>
+    <span class="lbl">{t('crongraph.waarheen')}</span>
     <div class="tbl">
       {#each (sel ? sel.items : data.edges) as e, i (i)}
         <button class="ln" onclick={() => onjob(e.job)}>
@@ -122,14 +122,14 @@
           <span class="ar">→</span>
           <span class="f">{name[e.to] || e.to}</span>
           <span><b>{e.name}</b> <small>{e.via}{e.label ? ` · ${e.label}` : ''}</small></span>
-          <span class="w">{e.when}{e.enabled ? '' : ' (uit)'}</span>
+          <span class="w">{e.when}{e.enabled ? '' : ` (${t('cron.uit')})`}</span>
           <span class="s-{e.status || 'none'}">{STATUS[e.status] || '—'}</span>
         </button>
       {/each}
-      {#if sel}<button class="mini" onclick={() => (sel = null)}>alle verbanden tonen</button>{/if}
+      {#if sel}<button class="mini" onclick={() => (sel = null)}>{t('crongraph.alle')}</button>{/if}
     </div>
   {:else if !error}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
 </div>
 

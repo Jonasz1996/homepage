@@ -1,5 +1,6 @@
 // Kleine wrapper rond fetch. De X-Requested-With-header is de CSRF-bescherming van de API.
 import { apiFailed } from './errorring.js'
+import { lang, t } from './i18n.js'
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -10,7 +11,8 @@ export class ApiError extends Error {
 
 // Een Blob als body gaat zoals hij is (een stuk van een upload), al de rest als JSON. signal: afbreken.
 export async function api(path, { method = 'GET', body, signal } = {}) {
-  const headers = { 'X-Requested-With': 'homepage' }
+  // X-Taal: de backend antwoordt in de taal van de pagina (backend/app/i18n.py).
+  const headers = { 'X-Requested-With': 'homepage', 'X-Taal': lang() }
   const raw = typeof Blob !== 'undefined' && body instanceof Blob
   if (body !== undefined) headers['Content-Type'] = raw ? 'application/octet-stream' : 'application/json'
   let r
@@ -34,7 +36,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     const d = data?.detail
     // Zonder uitleg van de API (bv. een 502/504 van een proxy ertussen) en zonder statusText (leeg over HTTP/2,
     // zoals via NPM of Cloudflare): dan toch iets leesbaars, met de code.
-    const msg = typeof d === 'string' ? d : Array.isArray(d) ? d.map((x) => String(x.msg).replace(/^Value error, /, '')).join(', ') : r.statusText || `Mislukt (fout ${r.status})`
+    const msg = typeof d === 'string' ? d : Array.isArray(d) ? d.map((x) => String(x.msg).replace(/^Value error, /, '')).join(', ') : r.statusText || t('api.mislukt', { status: r.status })
     apiFailed(method, '/api' + path, r.status, msg)
     if (r.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('hp:unauth'))
     if (r.status === 403 && msg.startsWith('buiten:')) {
@@ -75,8 +77,9 @@ export async function withReauth(fn) {
 
 // Buitenmodus: van buitenaf (via Cloudflare of een publiek IP) staan sommige functies uit. De server antwoordt dan
 // "buiten:<functie>"; het dashboard toont een venster om ze voor één uur aan te zetten.
-export const OUTSIDE = { terminal: 'de terminal', updates: 'updates installeren', acties: 'acties', downloads: 'configuraties, diagnose en noodplan downloaden' }
-export const outsideMessage = (detail) => `Van buitenaf gaat ${OUTSIDE[detail.slice(7)] || detail.slice(7)} nu niet.`
+const OUTSIDE_KEYS = ['terminal', 'updates', 'acties', 'downloads']
+export const outsideName = (f) => (OUTSIDE_KEYS.includes(f) ? t(`buiten.functie.${f}`) : f)
+export const outsideMessage = (detail) => t('buiten.gaat_niet', { functie: outsideName(detail.slice(7)) })
 export function signalOutside(detail) {
   window.dispatchEvent(new CustomEvent('hp:outside', { detail: { feature: detail.slice(7) } }))
 }

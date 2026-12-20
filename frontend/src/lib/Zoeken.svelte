@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { api } from './api.js'
   import Modal from './Modal.svelte'
+  import { t } from './i18n.js'
 
   // Plugin Zoeken (Jonas, 2026-12-07): Whoogle in de homepage. De homepage vraagt DuckDuckGo, Brave, je SearXNG en
   // (optioneel) Google; hier komen de resultaten, zonder tracking of advertenties. Een link opent zonder referrer.
@@ -49,7 +50,7 @@
       if (key.trim()) body.brave_key = key.trim()
       cfg = await api('/zoeken/settings', { method: 'PUT', body })
       key = ''
-      msg = 'Opgeslagen.'
+      msg = t('alg.bewaard')
       if (shown) search(page)
     } catch (e) { error = e.message }
   }
@@ -58,6 +59,7 @@
       cfg = await api('/zoeken/settings', { method: 'PUT', body: { ...cfg, bronnen: cfg.bronnen.filter((b) => b !== 'brave'), brave_key: '' } })
     } catch (e) { error = e.message }
   }
+  const fout = (f) => (f === 'niet bereikbaar' ? t('zbx.onbereikbaar') : f)
   const NAAM = { duckduckgo: 'DuckDuckGo', brave: 'Brave', searxng: 'SearXNG', google: 'Google', bing: 'Bing', mojeek: 'Mojeek' }
 
   // Waarom er niets is: een zoekmachine die de server weigert (botcontrole) is iets anders dan geen verbinding.
@@ -65,43 +67,40 @@
     const bad = d.bronnen.filter((b) => !b.ok)
     if (!bad.length || bad.length < d.bronnen.length) return '.'
     if (bad.some((b) => b.geblokkeerd)) {
-      return ': de zoekmachines weigeren zoekopdrachten van deze server (botcontrole). De homepage is wel bereikbaar. ' +
-        'Zet een bron met eigen sleutel of eigen server aan via ⚙ (Brave, SearXNG).'
+      return `: ${t('zoek.bot')}`
     }
-    if (bad.every((b) => b.fout === 'niet bereikbaar')) return ': geen enkele bron antwoordde. Kan de homepage naar buiten (firewall)?'
-    return ': geen enkele bron gaf resultaten.'
+    if (bad.every((b) => b.fout === 'niet bereikbaar')) return `: ${t('zoek.geen_antwoord')}`
+    return `: ${t('zoek.geen_resultaat')}`
   }
 </script>
 
-<Modal title="zoeken" {onclose} wide guard={false}>
+<Modal title={t('zoek.titel')} {onclose} wide guard={false}>
   <form class="bar" role="search" onsubmit={(e) => { e.preventDefault(); search(1) }}>
-    <input type="search" bind:value={term} placeholder="Zoek op het web" aria-label="Zoekterm" autocomplete="off" enterkeyhint="search" />
-    <button class="btn" disabled={busy || !term.trim()}>{busy ? 'Bezig…' : 'Zoeken'}</button>
-    <button type="button" class="mini" onclick={toggleCfg} aria-expanded={open} title="Bronnen">⚙</button>
+    <input type="search" bind:value={term} placeholder={t('zoek.ph')} aria-label={t('zoek.term')} autocomplete="off" enterkeyhint="search" />
+    <button class="btn" disabled={busy || !term.trim()}>{busy ? t('alg.bezig') : t('zoek.zoeken')}</button>
+    <button type="button" class="mini" onclick={toggleCfg} aria-expanded={open} title={t('zoek.bronnen')}>⚙</button>
   </form>
 
   {#if open && cfg}
-    <div class="cfg" role="group" aria-label="Bronnen">
+    <div class="cfg" role="group" aria-label={t('zoek.bronnen')}>
       {#each cfg.keuzes as k (k.key)}
-        <label class="chk"><input type="checkbox" checked={cfg.bronnen.includes(k.key)} onchange={() => flip(k.key)} aria-label="Bron {k.naam}" /> {k.naam}</label>
+        <label class="chk"><input type="checkbox" checked={cfg.bronnen.includes(k.key)} onchange={() => flip(k.key)} aria-label={t('ipr.bron', { naam: k.naam })} /> {k.naam}</label>
       {/each}
-      <label class="chk"><input type="checkbox" bind:checked={cfg.veilig} /> veilig zoeken</label>
-      <label class="chk" title="Leveren de gekozen bronnen niets op omdat er een weigert, dan Bing en daarna Mojeek"><input type="checkbox" bind:checked={cfg.terugval} /> terugvallen op Bing/Mojeek</label>
+      <label class="chk"><input type="checkbox" bind:checked={cfg.veilig} /> {t('zoek.veilig')}</label>
+      <label class="chk" title={t('zoek.terugval_t')}><input type="checkbox" bind:checked={cfg.terugval} /> {t('zoek.terugval')}</label>
       {#if cfg.bronnen.includes('brave')}
-        <label class="lbl" for="zk-brave">sleutel van Brave Search {cfg.brave ? '(ingesteld)' : ''}</label>
+        <label class="lbl" for="zk-brave">{t('zoek.brave')} {cfg.brave ? `(${t('zoek.ingesteld')})` : ''}</label>
         <div class="row">
-          <input id="zk-brave" type="password" bind:value={key} placeholder={cfg.brave ? 'ongewijzigd' : 'BSA…'} autocomplete="new-password" />
-          {#if cfg.brave}<button class="mini" onclick={forgetKey}>wissen</button>{/if}
+          <input id="zk-brave" type="password" bind:value={key} placeholder={cfg.brave ? t('zoek.ongewijzigd') : 'BSA…'} autocomplete="new-password" />
+          {#if cfg.brave}<button class="mini" onclick={forgetKey}>{t('dreiging.wissen')}</button>{/if}
         </div>
       {/if}
       {#if cfg.bronnen.includes('searxng')}
-        <label class="lbl" for="zk-sx">adres van je SearXNG (met format=json aan)</label>
+        <label class="lbl" for="zk-sx">{t('zoek.searxng')}</label>
         <input id="zk-sx" type="url" bind:value={cfg.searxng} placeholder="https://zoek.example.com" />
       {/if}
-      <p class="hint small">De homepage vraagt de bronnen tegelijk en voegt de resultaten samen. DuckDuckGo stuurt een
-        server soms een botcontrole: dan valt de homepage terug op Bing en Mojeek. Google weigert vaak zoekopdrachten zonder
-        JavaScript; zet het aan als extra. Brave: gratis sleutel op api-dashboard.search.brave.com.</p>
-      <button class="btn alt" onclick={save}>Opslaan</button>
+      <p class="hint small">{t('zoek.uitleg')}</p>
+      <button class="btn alt" onclick={save}>{t('alg.bewaren')}</button>
     </div>
   {/if}
 
@@ -111,14 +110,14 @@
   {#if data}
     <p class="meta">
       {#each data.bronnen as b (b.bron)}
-        <span class="src" class:bad={!b.ok} title={b.ok ? `${b.n} resultaten in ${b.ms} ms` : b.fout}>{b.naam}{b.reserve ? ' (reserve)' : ''}{b.ok ? ` ${b.n}` : ': ' + b.fout}</span>
+        <span class="src" class:bad={!b.ok} title={b.ok ? t('zoek.res_ms', { n: b.n, ms: b.ms }) : fout(b.fout)}>{b.naam}{b.reserve ? ` (${t('zoek.reserve')})` : ''}{b.ok ? ` ${b.n}` : ': ' + fout(b.fout)}</span>
       {/each}
-      <span class="hint small">{data.results.length} resultaten{data.cache ? ' (bewaard)' : ` in ${data.ms} ms`}</span>
+      <span class="hint small">{t('zoek.resultaten', { n: data.results.length })}{data.cache ? ` (${t('zoek.bewaard')})` : ` ${t('zoek.in_ms', { ms: data.ms })}`}</span>
     </p>
     {#if !data.results.length}
-      <p class="hint">Niets gevonden{why(data)}</p>
+      <p class="hint">{t('zoek.niets')}{why(data)}</p>
     {/if}
-    <ol class="res" aria-label="Resultaten">
+    <ol class="res" aria-label={t('zoek.resultaten_k')}>
       {#each data.results as r (r.url)}
         <li>
           <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer">
@@ -132,9 +131,9 @@
     </ol>
     {#if data.results.length}
       <div class="row pages">
-        {#if page > 1}<button class="mini" disabled={busy} onclick={() => search(page - 1)}>← vorige</button>{/if}
-        <span class="hint small">pagina {page}</span>
-        {#if page < 10}<button class="mini" disabled={busy} onclick={() => search(page + 1)}>volgende →</button>{/if}
+        {#if page > 1}<button class="mini" disabled={busy} onclick={() => search(page - 1)}>← {t('zoek.vorige')}</button>{/if}
+        <span class="hint small">{t('zoek.pagina', { n: page })}</span>
+        {#if page < 10}<button class="mini" disabled={busy} onclick={() => search(page + 1)}>{t('zoek.volgende')} →</button>{/if}
       </div>
     {/if}
   {/if}

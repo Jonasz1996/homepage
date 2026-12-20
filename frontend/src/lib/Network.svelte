@@ -11,6 +11,7 @@
   import Firewall from './Firewall.svelte'
   import Exposure from './Exposure.svelte'
   import NetMap from './NetMap.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Internet: publiek IP, WAN-gateways (OPNsense), Cloudflare-tunnels en Wake-on-LAN; wat publiek is (welke namen van
   // buitenaf bereikbaar zijn); en de apparaten op het LAN.
@@ -20,11 +21,11 @@
   let outsideDot = $derived(Object.values(dash.status).some((s) => s?.vanbuiten?.status === 'down' && !s.vanbuiten.quiet) ? 'err' : null)
   let TABS = $derived([
     { key: 'internet', label: 'internet' },
-    { key: 'publiek', label: 'publiek', count: data?.exposure?.err, level: 'err' },
-    { key: 'apparaten', label: 'apparaten' },
-    { key: 'kaart', label: 'kaart' },
+    { key: 'publiek', label: t('area.publiek'), count: data?.exposure?.err, level: 'err' },
+    { key: 'apparaten', label: t('area.apparaten') },
+    { key: 'kaart', label: t('net.kaart') },
     { key: 'firewall', label: 'firewall' },
-    { key: 'buitencheck', label: 'check van buitenaf', dot: outsideDot },
+    { key: 'buitencheck', label: t('net.buitencheck'), dot: outsideDot },
   ])
 
   let data = $state(null)
@@ -43,7 +44,7 @@
   onMount(load)
 
   async function wake(w) {
-    if (!(await ask(`${w.name} wekken met Wake-on-LAN?`, { ok: 'Wekken' }))) return
+    if (!(await ask(t('net.wekken_vraag', { naam: w.name }), { ok: t('net.wekken') }))) return
     try {
       const r = await withReauth(() => api(`/services/${w.service_id}/wol`, { method: 'POST' }))
       msg = `✓ ${r.message}`
@@ -51,16 +52,16 @@
     } catch (e) { msg = `✕ ${e.message}` }
   }
 
-  const when = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+  const when = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '—')
   function ago(ts) {
     if (!ts) return ''
     const m = Math.round((Date.now() - new Date(ts).getTime()) / 60000)
     if (m < 60) return `${Math.max(m, 0)} min`
-    if (m < 48 * 60) return `${Math.floor(m / 60)} u`
-    return `${Math.floor(m / 1440)} dagen`
+    if (m < 48 * 60) return t('alg.n_u', { n: Math.floor(m / 60) })
+    return t('alg.n_dagen', { n: Math.floor(m / 1440) })
   }
   const TUN = { healthy: 'ok', degraded: 'w', down: 'e', inactive: 'e' }
-  const STATE = { up: 'aan', down: 'uit / onbereikbaar', unknown: 'geen check' }
+  const STATE = { up: t('cfb.aan'), down: t('net.uit'), unknown: t('net.geen_check') }
   let empty = $derived(data && !data.public_ip.ip && !data.gateways.length && !data.tunnels.length && !data.wol.length)
 </script>
 
@@ -81,16 +82,16 @@
   {#if data}
     <div class="top">
       <div class="ip">
-        <small>publiek IP</small>
+        <small>{t('net.publiek_ip')}</small>
         <b>{data.public_ip.ip || '—'}</b>
         <small>{#if data.public_ip.error}<span class="e">{data.public_ip.error}</span>
-          {:else if data.public_ip.since}sinds {when(data.public_ip.since)} ({ago(data.public_ip.since)}){/if}</small>
+          {:else if data.public_ip.since}{t('devices.sinds', { datum: when(data.public_ip.since) })} ({ago(data.public_ip.since)}){/if}</small>
       </div>
-      <button class="mini" disabled={busy} onclick={refresh}>{busy ? 'bezig…' : 'vernieuwen'}</button>
+      <button class="mini" disabled={busy} onclick={refresh}>{busy ? t('alg.bezig') : t('net.vernieuwen')}</button>
     </div>
     {#if data.public_ip.history?.length}
       <details class="hist">
-        <summary>vorige IP's ({data.public_ip.history.length})</summary>
+        <summary>{t('net.vorige', { n: data.public_ip.history.length })}</summary>
         {#each data.public_ip.history as h}
           <div class="ln"><span>{h.ip}</span><small>{when(h.since)} – {when(h.until)}</small></div>
         {/each}
@@ -105,21 +106,21 @@
           <div class="c {gw.level === 'ok' ? 'ok-b' : gw.level === 'err' ? 'e-b' : 'w-b'}">
             <b>{gw.name}</b>
             <span class:e={gw.level === 'err'} class:w={gw.level === 'warn'} class:g={gw.level === 'ok'}>{gw.label}</span>
-            <small>{gw.delay_ms != null ? `${gw.delay_ms.toFixed(1)} ms` : '—'}{gw.loss_pct ? ` · ${gw.loss_pct.toFixed(0)}% verlies` : ''}{gw.monitor ? ` · naar ${gw.monitor}` : ''}</small>
+            <small>{gw.delay_ms != null ? `${gw.delay_ms.toFixed(1)} ms` : '—'}{gw.loss_pct ? ` · ${t('net.verlies', { n: gw.loss_pct.toFixed(0) })}` : ''}{gw.monitor ? ` · ${t('net.naar', { x: gw.monitor })}` : ''}</small>
           </div>
         {/each}
       </div>
     {/each}
 
-    {#each data.tunnels as t (t.service_id)}
-      <span class="lbl">Cloudflare-tunnels · {t.service}</span>
-      {#if t.error}<p class="e small">{t.error}</p>{/if}
+    {#each data.tunnels as tn (tn.service_id)}
+      <span class="lbl">{t('net.tunnels')} · {tn.service}</span>
+      {#if tn.error}<p class="e small">{tn.error}</p>{/if}
       <div class="cards">
-        {#each t.items as tu}
+        {#each tn.items as tu}
           <div class="c {TUN[tu.status] === 'ok' ? 'ok-b' : TUN[tu.status] === 'w' ? 'w-b' : 'e-b'}">
             <b>{tu.name}</b>
             <span class={TUN[tu.status] === 'ok' ? 'g' : TUN[tu.status]}>{tu.status}</span>
-            <small>{tu.connections} verbinding{tu.connections === 1 ? '' : 'en'}{tu.colos.length ? ` · ${tu.colos.join(', ')}` : ''}{tu.version ? ` · ${tu.version}` : ''}</small>
+            <small>{t(tu.connections === 1 ? 'net.verbinding' : 'net.verbindingen', { n: tu.connections })}{tu.colos.length ? ` · ${tu.colos.join(', ')}` : ''}{tu.version ? ` · ${tu.version}` : ''}</small>
           </div>
         {/each}
       </div>
@@ -131,20 +132,18 @@
         <div class="ln wl">
           <span>{w.name} <small>{w.mac}</small></span>
           <small class:e={w.status === 'down'} class:g={w.status === 'up'}>{STATE[w.status] || w.status}</small>
-          <button class="mini" onclick={() => wake(w)}>wekken</button>
+          <button class="mini" onclick={() => wake(w)}>{t('net.wekken_k')}</button>
         </div>
       {/each}
       {#if msg}<p class="small" class:e={msg.startsWith('✕')} class:g={!msg.startsWith('✕')}>{msg}</p>{/if}
     {/if}
 
     {#if empty}
-      <p class="hint">Nog niets te tonen. Voeg een tegel van type <b>opnsense</b> (WAN-status) of <b>cloudflared</b>
-        (tunnels) toe, en zet bij een node onder bewerken een <b>MAC-adres</b> voor Wake-on-LAN.</p>
+      <p class="hint">{@html t('net.leeg')}</p>
     {/if}
-    <p class="hint small">WAN en tunnels elke 2 minuten, het publieke IP elke 5 minuten. Een melding komt pas als een
-      nieuwe toestand twee keer na elkaar gezien wordt.</p>
+    <p class="hint small">{t('net.uitleg')}</p>
   {:else}
-    <p class="hint">laden…</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
   {/if}
 </Modal>

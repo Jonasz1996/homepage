@@ -5,6 +5,7 @@
   import { inZone, nsDomain } from './nieuweservice.js'
   import ProefPlan from './ProefPlan.svelte'
   import RunSteps from './RunSteps.svelte'
+  import { t } from './i18n.js'
 
   // Tabblad "opruimen": alles van één naam weghalen, DNS eerst en de tegel als laatste. Alleen <naam>.<domein>, en
   // alleen records die naar NPM wijzen of van dit dashboard komen: wat blijft staan, zegt de proef.
@@ -42,7 +43,7 @@
   async function proef(again = false) {
     const b = body()
     if (!b.service_id && !label.trim()) {
-      error = 'Kies een tegel of geef een naam.'
+      error = t('cleanup.kies')
       return
     }
     busy = true
@@ -56,7 +57,7 @@
   }
 
   async function go() {
-    if (!(await ask(`Alles van ${plan.fqdn} verwijderen? ${plan.steps.length} stappen. Dit kan niet ongedaan gemaakt worden.`,
+    if (!(await ask(t('cleanup.vraag', { naam: plan.fqdn, n: plan.steps.length }),
                     { ok: 'Opruimen', danger: true }))) return
     busy = true
     error = ''
@@ -66,9 +67,9 @@
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.message === 'plan_veranderd') {
         await proef(true)
-        note = 'Het plan is intussen veranderd: hier is het nieuwe.'
+        note = t('cleanup.plan_veranderd')
       } else if (e instanceof ApiError && e.status === 409 && e.message === 'bezig') {
-        error = 'Er loopt al iets: wacht tot het klaar is.'
+        error = t('cleanup.loopt_al')
       } else error = e.message
     } finally { busy = false }
   }
@@ -90,21 +91,21 @@
   {/key}
   {#if run.status !== 'bezig'}
     <div class="btns">
-      {#if run.status !== 'klaar'}<button class="mini" onclick={retry}>opnieuw opruimen</button>{/if}
-      <button class="mini" onclick={() => { run = null; plan = null }}>nog iets opruimen</button>
+      {#if run.status !== 'klaar'}<button class="mini" onclick={retry}>{t('cleanup.opnieuw')}</button>{/if}
+      <button class="mini" onclick={() => { run = null; plan = null }}>{t('cleanup.nog_iets')}</button>
     </div>
   {/if}
 {:else}
   <!-- Alleen een naam om op te zoeken: geen wijzigingen die je bij sluiten kwijt kan. -->
   <div class="grid" data-nodirty>
-    <label>Tegel
+    <label>{t('cleanup.tegel')}
       <select id="nc-tile" bind:value={tile}>
-        <option value="">— een naam typen —</option>
+        <option value="">{t('cleanup.naam_typen')}</option>
         {#each tiles as s (s.id)}<option value={String(s.id)}>{s.name} ({s.url})</option>{/each}
       </select>
     </label>
     {#if !tile}
-      <label>Naam
+      <label>{t('alg.naam')}
         <span class="suffix">
           <input id="nc-fqdn" bind:value={label} placeholder="jellyfin" autocomplete="off" spellcheck="false" />
           <span class="sfx">.{domain || '?'}</span>
@@ -112,34 +113,31 @@
       </label>
     {/if}
     {#if !tile && domain === null && loaded}
-      <p class="hint small full">Nog geen domein: maak in API-beheer een API van soort cloudflare (Cloudflare DNS) met je
-        zone, of een wildcardcertificaat in NPM.</p>
+      <p class="hint small full">{t('cleanup.geen_domein')}</p>
     {/if}
-    <label class="chk full"><input id="nc-backup" type="checkbox" bind:checked={backup} /> ook uit de back-up halen (één CT
-      draait vaak meer dan één service)</label>
+    <label class="chk full"><input id="nc-backup" type="checkbox" bind:checked={backup} /> {t('cleanup.backup')}</label>
   </div>
 
   {#if error}<p class="err">{error}</p>{/if}
   {#if note}<p class="hint small w">{note}</p>{/if}
-  {#if plan && changed}<p class="hint small w">Gewijzigd na de proef: doe de proef opnieuw.</p>{/if}
+  {#if plan && changed}<p class="hint small w">{t('cleanup.gewijzigd')}</p>{/if}
   <div class="btns">
-    <button class="mini" disabled={busy} onclick={() => proef()}>proef</button>
-    {#if echt}<button class="mini x" disabled={busy || changed || !plan?.kan || !plan?.steps?.length} onclick={go}>opruimen</button>{/if}
+    <button class="mini" disabled={busy} onclick={() => proef()}>{t('proef.tag')}</button>
+    {#if echt}<button class="mini x" disabled={busy || changed || !plan?.kan || !plan?.steps?.length} onclick={go}>{t('ns.k_opruimen')}</button>{/if}
   </div>
-  {#if !echt}<p class="hint small">Echt uitvoeren staat uit: opruimen kan alleen als proef. Zet het bovenaan aan om
-    echt op te ruimen.</p>{/if}
+  {#if !echt}<p class="hint small">{t('cleanup.echt_uit')}</p>{/if}
   {#if plan && !plan.kan && plan.waarom?.length}
-    <div class="no">Kan niet:<ul>{#each plan.waarom as w, i (i)}<li>{w}</li>{/each}</ul></div>
+    <div class="no">{t('cleanup.kan_niet')}<ul>{#each plan.waarom as w, i (i)}<li>{w}</li>{/each}</ul></div>
   {/if}
   {#if plan}<ProefPlan {plan} onclose={() => (plan = null)} />{/if}
 
   {#if orphans?.error || orphans?.items?.length}
-    <div class="sec">Records van dit dashboard zonder NPM-host</div>
+    <div class="sec">{t('cleanup.wezen')}</div>
     {#if orphans.error}<p class="err">{orphans.error}</p>{/if}
     <ul class="orph">
       {#each orphans.items as o (o.name + o.type)}
         <li><span>{o.name} <small>{o.type} → {o.content}</small></span>
-          <button class="mini" onclick={() => pick(o.name)}>opruimen</button></li>
+          <button class="mini" onclick={() => pick(o.name)}>{t('ns.k_opruimen')}</button></li>
       {/each}
     </ul>
   {/if}

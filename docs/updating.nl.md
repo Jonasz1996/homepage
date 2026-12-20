@@ -24,11 +24,11 @@ terug naar de vorige versie, met de database van vlak voor die update.
 ## Docker
 
 ```bash
-cd ~/homepage
+cd /opt/homepage    # Windows: cd $env:USERPROFILE\homepage (of je HOMEPAGE_DIR)
 docker compose pull && docker compose up -d
 ```
 
-De database migreert bij het starten. Op een vaste versie blijven: zet `HOMEPAGE_VERSION=v0.9.0` in `.env`. Het
+De database migreert bij het starten. Op een vaste versie blijven: zet `HOMEPAGE_VERSION=v0.10.1` in `.env` (met of zonder `v`). Het
 dashboard toont dit commando in plaats van de knop.
 
 ## Beheerd door ClusterForge

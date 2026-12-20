@@ -1,6 +1,7 @@
 // Plugin Live status (Jonas, 2026-12-07): groen of rood op elke tegel via Zabbix of ClusterForge, ook op tegels zonder
 // eigen check. Zabbix: de hosts achter de tegel (dash.zbx). ClusterForge: het veld "status" van de tegel (cluster, node
 // of app), zoals de API van ClusterForge het geeft.
+import { t } from './i18n.js'
 
 /** {level: 'ok'|'err', bron: 'Zabbix'|'ClusterForge', why} of null als geen van beide iets over de tegel weet. */
 export function liveLevel(service, zbx, widget) {
@@ -8,7 +9,7 @@ export function liveLevel(service, zbx, widget) {
   if (zbx?.level) {
     const bad = (zbx.hosts || []).filter((h) => h.level === 'err')
     out.push({ level: zbx.level === 'err' ? 'err' : 'ok', bron: 'Zabbix',
-      why: bad.map((h) => (h.down ? `${h.name} onbereikbaar` : `${h.name}: ${(h.problems || []).map((p) => p.name).join(', ')}`)).join(' · ') })
+      why: bad.map((h) => (h.down ? t('live.onbereikbaar', { naam: h.name }) : `${h.name}: ${(h.problems || []).map((p) => p.name).join(', ')}`)).join(' · ') })
   }
   if (service?.type === 'clusterforge') {
     const f = (widget?.fields || []).find((x) => String(x.label).toLowerCase() === 'status' && x.level)

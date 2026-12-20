@@ -7,6 +7,7 @@
   import NewServiceForm from './NewServiceForm.svelte'
   import RunSteps from './RunSteps.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Nieuwe service in één keer: proxy host en certificaat in NPM, DNS in Cloudflare (of een tunnelregel), de naam in
   // AdGuard, een tegel met check en de CT/VM in de back-up. En het omgekeerde: een service opruimen.
@@ -39,8 +40,7 @@
   async function setEcht(e) {
     const on = e.currentTarget.checked
     e.currentTarget.checked = real   // pas omzetten als de server het bevestigt
-    if (on && !(await ask('Echt uitvoeren aanzetten? Maken, opruimen en ongedaan maken veranderen dan echt NPM, ' +
-      'Cloudflare, AdGuard, Proxmox en de tegels. Doe het pas als een proef op je echte systemen klopte.', { ok: 'Aanzetten' }))) return
+    if (on && !(await ask(t('ns.echt_vraag'), { ok: t('ns.aanzetten') }))) return
     echtBusy = true
     echtErr = ''
     try {
@@ -51,9 +51,9 @@
 
   const half = (r) => (r.status === 'gestopt' || r.status === 'onderbroken') && !r.undone_by
   let tabs = $derived([
-    { key: 'maken', label: 'maken' },
-    { key: 'opruimen', label: 'opruimen' },
-    { key: 'geschiedenis', label: 'geschiedenis', dot: runs?.some(half) ? 'err' : undefined },
+    { key: 'maken', label: t('ns.k_maken') },
+    { key: 'opruimen', label: t('ns.k_opruimen') },
+    { key: 'geschiedenis', label: t('ns.geschiedenis'), dot: runs?.some(half) ? 'err' : undefined },
   ])
 
   async function show(id) {
@@ -63,21 +63,20 @@
     loadRuns()
     ondone?.()
   }
-  const KIND = { maken: 'maken', opruimen: 'opruimen', ongedaan: 'ongedaan maken' }
-  const STATUS = { bezig: 'bezig', klaar: 'klaar', gestopt: 'gestopt', onderbroken: 'onderbroken', ongedaan: 'ongedaan gemaakt' }
+  const KIND = { maken: t('ns.k_maken'), opruimen: t('ns.k_opruimen'), ongedaan: t('ns.k_ongedaan') }
+  const STATUS = { bezig: t('ns.s_bezig'), klaar: t('ns.s_klaar'), gestopt: t('ns.s_gestopt'), onderbroken: t('ns.s_onderbroken'), ongedaan: t('ns.s_ongedaan') }
   const when = (ts) => {
     const d = new Date(ts)
-    return isNaN(d) ? '' : d.toLocaleString('nl-BE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    return isNaN(d) ? '' : d.toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   }
 </script>
 
 <Modal title="service new" {onclose} wide>
-  <Tabs items={tabs} bind:value={current} label="Nieuwe service" />
+  <Tabs items={tabs} bind:value={current} label={t('ns.titel')} />
   <div class="echt">
     <label class="chk" data-nodirty><input id="ns-echt" type="checkbox" checked={real} disabled={!echt || echtBusy} onchange={setEcht} />
-      echt uitvoeren</label>
-    <span class="hint small">{real ? 'Aan: maken, opruimen en ongedaan maken veranderen echt iets (met je 2FA-code).'
-      : 'Uit: alleen de proef. Klopt een proef op je echte systemen, zet het dan aan (vraagt je 2FA-code).'}</span>
+      {t('ns.echt')}</label>
+    <span class="hint small">{real ? t('ns.echt_aan') : t('ns.echt_uit')}</span>
   </div>
   {#if echtErr}<p class="err">{echtErr}</p>{/if}
   {#if optErr}<p class="err">{optErr}</p>{/if}
@@ -95,7 +94,7 @@
     <CleanupForm {service} {services} echt={real} ondone={changed} />
   {:else}
     {#if runsErr}<p class="err">{runsErr}</p>{/if}
-    {#if runs && !runs.length}<p class="hint small">Nog niets gemaakt of opgeruimd.</p>{/if}
+    {#if runs && !runs.length}<p class="hint small">{t('ns.nog_niets')}</p>{/if}
     <ul class="hist">
       {#each runs || [] as r (r.id)}
         <li>

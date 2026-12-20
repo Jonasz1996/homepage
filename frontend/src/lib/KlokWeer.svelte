@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { api } from './api.js'
+  import { dateLocale, t } from './i18n.js'
 
   // Klok en weer bovenaan (ronde 3 nr. 8): één regel, alleen als het aan staat (Instellingen → Weergave).
   let cfg = $state(null)
@@ -18,18 +19,18 @@
     return () => { clearInterval(tick); clearInterval(weer); window.removeEventListener('hp:klokweer', changed) }
   })
 
-  const time = $derived(now.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }))
-  const date = $derived(now.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }))
+  const time = $derived(now.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }))
+  const date = $derived(now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }))
   const nu = $derived(cfg?.weer ? cfg.nu : null)
 </script>
 
 {#if cfg && (cfg.klok || cfg.weer)}
-  <div class="kw" aria-label="klok en weer">
+  <div class="kw" aria-label={t('klokweer.label')}>
     {#if cfg.klok}<span class="t">{time}</span><span class="d">{date}</span>{/if}
     {#if nu && !nu.error}
-      <span class="w" title="Open-Meteo{nu.at ? `, ${nu.at.replace('T', ' ')}` : ''}">{cfg.plaats ? `${cfg.plaats}: ` : ''}{Math.round(nu.temp)}°C, {nu.tekst}{nu.min != null && nu.max != null ? ` · ${Math.round(nu.min)}–${Math.round(nu.max)}°` : ''}{nu.regen != null ? ` · ${nu.regen}% regen` : ''}{nu.wind != null ? ` · wind ${Math.round(nu.wind)} km/u` : ''}</span>
+      <span class="w" title="Open-Meteo{nu.at ? `, ${nu.at.replace('T', ' ')}` : ''}">{cfg.plaats ? `${cfg.plaats}: ` : ''}{Math.round(nu.temp)}°C, {nu.tekst}{nu.min != null && nu.max != null ? ` · ${Math.round(nu.min)}–${Math.round(nu.max)}°` : ''}{nu.regen != null ? ` · ${t('klokweer.regen', { n: nu.regen })}` : ''}{nu.wind != null ? ` · ${t('klokweer.wind', { n: Math.round(nu.wind) })}` : ''}</span>
     {:else if nu?.error}
-      <span class="w dim" title={nu.error}>weer niet bereikbaar</span>
+      <span class="w dim" title={nu.error}>{t('klokweer.niet_bereikbaar')}</span>
     {/if}
   </div>
 {/if}

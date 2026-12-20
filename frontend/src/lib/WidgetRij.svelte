@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import { dash } from './dash.svelte.js'
+  import { t } from './i18n.js'
 
   // Plugin Widgets (Jonas, 2026-12-07): een rij kaartjes bovenaan met lopende ClusterForge-taken, open Zabbix-alarmen,
   // back-ups, de schijf van de NAS, het weer en de agenda. De backend is backend/app/routers/widgets.py; staat de
@@ -45,7 +46,7 @@
         {/if}
       </div>
     {/each}
-    {#if !dash.viewer}<button class="mini gear" onclick={() => dash.open('widgets')} title="Widgets kiezen" aria-label="Widgets kiezen">⚙</button>{/if}
+    {#if !dash.viewer}<button class="mini gear" onclick={() => dash.open('widgets')} title={t('widgets.kiezen')} aria-label={t('widgets.kiezen')}>⚙</button>{/if}
   </div>
 {/if}
 

@@ -5,6 +5,7 @@
   import { ask } from './dialog.svelte.js'
   import { iconIsMono, iconUrl } from './icons.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // service = bestaande service, of null voor een nieuwe in groupId.
   let { service = null, groupId, groups, services = [], onclose, onsaved } = $props()
@@ -49,43 +50,43 @@
     steam: ['gameserver (Steam/Source)', 27015], snmp: ['SNMP', 161], minecraft: ['Minecraft-server', 25565], websocket: ['websocket', null] }
   const LOCAL = ['http', 'tcp', 'ping', 'dns', ...Object.keys(PROTOCOLS)]
   // Ronde 19 nr. 6: de soorten in groepen, de lijst is lang geworden.
-  const CHECK_LABELS = { http: 'HTTP(S)', ping: 'ping', tcp: 'TCP-poort', dns: 'DNS', push: 'push (een script meldt zich)',
-    container: 'Docker-container (via Portainer)', api: 'API van de tegel' }
+  const CHECK_LABELS = { http: 'HTTP(S)', ping: 'ping', tcp: t('sf.tcp'), dns: 'DNS', push: t('sf.push'),
+    container: t('sf.container'), api: t('sf.api') }
   const CHECK_GROUPS = [
     ['web', ['http', 'websocket', 'api']],
-    ['netwerk', ['ping', 'tcp', 'dns']],
+    [t('hist.k_netwerk'), ['ping', 'tcp', 'dns']],
     ['databases', ['postgres', 'mysql', 'mongodb', 'sqlserver', 'redis']],
-    ['berichten', ['mqtt', 'rabbitmq', 'kafka']],
-    ['spellen en toestellen', ['minecraft', 'steam', 'snmp']],
-    ['overig', ['push', 'container']],
+    [t('sf.berichten'), ['mqtt', 'rabbitmq', 'kafka']],
+    [t('sf.spellen'), ['minecraft', 'steam', 'snmp']],
+    [t('hist.ks_overig'), ['push', 'container']],
   ]
   // Ronde 18 nr. 9: wat telt als bereikbaar, per protocol. Geen wachtwoorden: een login-vraag betekent dat het draait.
-  const LOGIN = ' Vraagt de server een login, dan draait hij wel en is de tegel gezond (met een kanttekening).'
+  const LOGIN = ` ${t('sf.login')}`
   const PROTOCOL_HELP = {
-    redis: 'Redis: stuurt PING en verwacht PONG.' + LOGIN,
-    postgres: 'PostgreSQL: vraagt of de server TLS spreekt; elk geldig antwoord (ja of nee) telt als bereikbaar.',
-    mysql: 'MySQL / MariaDB: de server stuurt zijn begroeting. Een host die niet mag aanmelden, draait wel.',
-    mqtt: 'MQTT: meldt zich aan zonder gebruiker en verwacht CONNACK.' + LOGIN,
-    mongodb: 'MongoDB: vraagt hello; bij een replicaset staat primary of secondary op de tegel.' + LOGIN,
-    rabbitmq: 'RabbitMQ: stuurt de AMQP-kop en verwacht Connection.Start; product en versie staan op de tegel.',
-    sqlserver: 'SQL Server: stuurt PRELOGIN en verwacht het antwoord met de versie (bv. SQL Server 2022).',
-    kafka: 'Kafka: vraagt de broker welke API-versies hij kent; elk antwoord telt als bereikbaar.',
-    minecraft: 'Minecraft (Java-editie): vraagt de status; het aantal spelers en de versie staan op de tegel.',
-    steam: 'Gameserver (Steam/Source, UDP): vraagt A2S_INFO; spelers en map staan op de tegel.',
-    snmp: 'SNMP v2c (UDP): vraagt sysUpTime of je eigen OID. Een verkeerde community krijgt geen antwoord: dan een time-out.',
-    websocket: 'Websocket: gezond als de server de verbinding omzet naar een websocket (101).',
+    redis: t('sf.p_redis') + LOGIN,
+    postgres: t('sf.p_postgres'),
+    mysql: t('sf.p_mysql'),
+    mqtt: t('sf.p_mqtt') + LOGIN,
+    mongodb: t('sf.p_mongodb') + LOGIN,
+    rabbitmq: t('sf.p_rabbitmq'),
+    sqlserver: t('sf.p_sqlserver'),
+    kafka: t('sf.p_kafka'),
+    minecraft: t('sf.p_minecraft'),
+    steam: t('sf.p_steam'),
+    snmp: t('sf.p_snmp'),
+    websocket: t('sf.p_websocket'),
   }
-  const targetHint = (t) => t === 'tcp' ? 'leeg = host en poort uit de URL, of 192.168.40.10:22'
-    : t === 'ping' ? 'leeg = host uit de URL, of 192.168.40.10'
-    : t === 'dns' ? 'leeg = naam uit de URL'
-    : t === 'websocket' ? 'leeg = de URL als ws(s)://, of wss://ha.example.com/api/websocket'
-    : PROTOCOLS[t] ? `leeg = host uit de URL op ${PROTOCOLS[t][1]}, of 192.168.40.30:${PROTOCOLS[t][1]}`
-    : 'leeg = de URL hierboven'
+  const targetHint = (ct) => ct === 'tcp' ? t('sf.th_tcp')
+    : ct === 'ping' ? t('sf.th_ping')
+    : ct === 'dns' ? t('sf.th_dns')
+    : ct === 'websocket' ? t('sf.th_ws')
+    : PROTOCOLS[ct] ? t('sf.th_proto', { p: PROTOCOLS[ct][1] })
+    : t('sf.th_url')
   // Ronde 9 nr. 3: wat je bij elk soort record als verwacht antwoord invult.
   const DNS_HINT = { AAAA: 'fd00::245', CNAME: 'example.com', MX: 'mail.example.com', TXT: 'v=spf1', NS: 'ns1.cloudflare.com',
     SRV: '5060 pbx.example.com', CAA: 'letsencrypt.org', PTR: 'npm.example.com', SOA: 'ns1.cloudflare.com' }
   // Wanneer down, hoe melden, en de HTTP-opties (wat Uptime Kuma ook kon).
-  const baseDown = (t) => (t === 'push' ? 1 : 3)
+  const baseDown = (ct) => (ct === 'push' ? 1 : 3)
   let downAfter = $state(c0.down_after || baseDown(c0.type))
   let retryInterval = $state(c0.retry_interval || '')
   let remindHours = $state(c0.remind_hours || 0)
@@ -176,7 +177,7 @@
     for (const line of headersText.split('\n')) {
       if (!line.trim()) continue
       const i = line.indexOf(':')
-      if (i < 1) throw new Error(`Header "${line.trim()}" is geen Naam: waarde`)
+      if (i < 1) throw new Error(t('sf.header_fout', { x: line.trim() }))
       out[line.slice(0, i).trim()] = line.slice(i + 1).trim()
     }
     return out
@@ -191,8 +192,8 @@
     } catch (e) { proef = { ok: false, error: e.message } }
   }
   const proefText = (p) => p.ok
-    ? `✓ werkt${p.latency_ms != null ? ` (${Math.round(p.latency_ms)} ms)` : ''}${p.status_code ? ` · HTTP ${p.status_code}` : ''}${p.cert_expires ? ` · certificaat tot ${new Date(p.cert_expires).toLocaleDateString('nl-BE')}` : ''}${p.note ? ` · ${p.note}` : ''}`
-    : `✕ ${p.error || 'mislukt'}`
+    ? `✓ werkt${p.latency_ms != null ? ` (${Math.round(p.latency_ms)} ms)` : ''}${p.status_code ? ` · HTTP ${p.status_code}` : ''}${p.cert_expires ? ` · certificaat tot ${new Date(p.cert_expires).toLocaleDateString(dateLocale())}` : ''}${p.note ? ` · ${p.note}` : ''}`
+    : `✕ ${p.error || t('rb.mislukt')}`
 
   let hookTest = $state(null)
   async function testWebhook() {
@@ -203,30 +204,30 @@
   }
 
   function buildCheck() {
-    const t = checkType
-    const withTarget = LOCAL.includes(t)
-    const json = (t === 'http' || t === 'api') && jsonPath.trim()
+    const ct = checkType
+    const withTarget = LOCAL.includes(ct)
+    const json = (ct === 'http' || ct === 'api') && jsonPath.trim()
     const secs = Number(checkTimeout)
     const c = {
-      type: t,
+      type: ct,
       interval: Math.max(checkType === 'push' ? 60 : 15, Number(checkInterval) || 60),
       ...(withTarget && checkTarget.trim() ? { target: checkTarget.trim() } : {}),
-      ...(Number(downAfter) !== baseDown(t) ? { down_after: Number(downAfter) } : {}),
+      ...(Number(downAfter) !== baseDown(ct) ? { down_after: Number(downAfter) } : {}),
       ...(Number(retryInterval) ? { retry_interval: Number(retryInterval) } : {}),
       ...(Number(remindHours) ? { remind_hours: Number(remindHours) } : {}),
       ...(notifyMode !== 'push' ? { notify: notifyMode } : {}),
       ...(paused ? { paused: true } : {}),
-      ...(['http', 'tcp', 'ping'].includes(t) && !direct ? { direct: false } : {}),
+      ...(['http', 'tcp', 'ping'].includes(ct) && !direct ? { direct: false } : {}),
       ...(json ? { json_path: jsonPath.trim(), json_value: String(jsonValue).trim() || null } : {}),
-      ...((t === 'http' || t === 'api' || PROTOCOLS[t]) && secs ? { timeout: secs } : {}),
-      ...(LOCAL.includes(t) && invert ? { invert: true } : {}),
+      ...((ct === 'http' || ct === 'api' || PROTOCOLS[ct]) && secs ? { timeout: secs } : {}),
+      ...(LOCAL.includes(ct) && invert ? { invert: true } : {}),
       ...(webhook.trim() ? { webhook: webhook.trim() } : {}),
-      ...(LOCAL.includes(t) && Number(slowMs) > 0 ? { slow_ms: Math.round(Number(slowMs)) } : {}),
-      ...(t === 'ping' && Number(pingCount) !== 3 ? { ping_count: Math.min(10, Math.max(1, Math.round(Number(pingCount)) || 3)) } : {}),
-      ...(t === 'ping' && Number(lossPct) > 0 ? { loss_pct: Math.min(100, Math.round(Number(lossPct))) } : {}),
-      ...(t === 'ping' && Number(pingSize) > 0 && Math.round(Number(pingSize)) !== 56 ? { ping_size: Math.min(65500, Math.round(Number(pingSize))) } : {}),
+      ...(LOCAL.includes(ct) && Number(slowMs) > 0 ? { slow_ms: Math.round(Number(slowMs)) } : {}),
+      ...(ct === 'ping' && Number(pingCount) !== 3 ? { ping_count: Math.min(10, Math.max(1, Math.round(Number(pingCount)) || 3)) } : {}),
+      ...(ct === 'ping' && Number(lossPct) > 0 ? { loss_pct: Math.min(100, Math.round(Number(lossPct))) } : {}),
+      ...(ct === 'ping' && Number(pingSize) > 0 && Math.round(Number(pingSize)) !== 56 ? { ping_size: Math.min(65500, Math.round(Number(pingSize))) } : {}),
     }
-    if (t === 'http') {
+    if (ct === 'http') {
       const headers = headersObj()
       Object.assign(c, {
         ...(checkInsecure ? { insecure: true } : {}),
@@ -242,7 +243,7 @@
         ...(BODY_METHODS.includes(method) && reqBody.trim() ? { body: reqBody, body_type: bodyType } : {}),
         ...(Object.keys(headers).length ? { headers } : {}),
       })
-    } else if ((t === 'redis' || t === 'mqtt') && tcpTls) {
+    } else if ((ct === 'redis' || ct === 'mqtt') && tcpTls) {
       Object.assign(c, {
         tls: true,
         ...(tlsName.trim() ? { tls_name: tlsName.trim() } : {}),
@@ -250,9 +251,9 @@
         ...(!certNotify ? { cert_notify: false } : {}),
         ...(certNotify && +certDays ? { cert_days: +certDays } : {}),
       })
-    } else if (t === 'websocket' && checkInsecure) {
+    } else if (ct === 'websocket' && checkInsecure) {
       c.insecure = true
-    } else if (t === 'tcp' && tcpTls) {
+    } else if (ct === 'tcp' && tcpTls) {
       Object.assign(c, {
         tls: true,
         ...(tlsName.trim() ? { tls_name: tlsName.trim() } : {}),
@@ -261,25 +262,25 @@
         ...(!certNotify ? { cert_notify: false } : {}),
         ...(certNotify && +certDays ? { cert_days: +certDays } : {}),
       })
-    } else if (t === 'snmp') {
+    } else if (ct === 'snmp') {
       Object.assign(c, {
         ...(snmpCommunity.trim() ? { community: snmpCommunity.trim() } : {}),
         ...(snmpOid.trim() ? { oid: snmpOid.trim() } : {}),
         ...(snmpV1 ? { snmp_version: '1' } : {}),
         ...(snmpExpect.trim() ? { expect: snmpExpect.trim() } : {}),
       })
-    } else if (t === 'dns') {
+    } else if (ct === 'dns') {
       Object.assign(c, {
         ...(dnsServer.trim() ? { dns_server: dnsServer.trim() } : {}),
         ...(dnsExpect.trim() ? { expect: dnsExpect.trim() } : {}),
         ...(dnsRecord !== 'A' ? { record: dnsRecord } : {}),
         ...(c0.dns_port ? { dns_port: c0.dns_port } : {}),
       })
-    } else if (t === 'container') {
-      if (!portainerId || !containerName.trim()) throw new Error('Kies een Portainer-tegel en een container')
+    } else if (ct === 'container') {
+      if (!portainerId || !containerName.trim()) throw new Error(t('sf.kies_portainer'))
       Object.assign(c, { portainer_id: portainerId, container: containerName.trim(),
         ...(c0.env != null && c0.portainer_id === portainerId ? { env: c0.env } : {}) })
-    } else if (t === 'api') {
+    } else if (ct === 'api') {
       if (apiPath.trim()) c.path = apiPath.trim()
     }
     return c
@@ -288,13 +289,13 @@
   function buildBody() {
     let config = {}
     if (configText.trim()) {
-      try { config = JSON.parse(configText) } catch { throw new Error('Instellingen zijn geen geldige JSON') }
+      try { config = JSON.parse(configText) } catch { throw new Error(t('sf.json_fout')) }
     }
     delete config.mac
     delete config.zabbix
     if (zabbixHosts.trim()) config.zabbix = zabbixHosts.trim()
     if (mac.trim()) {
-      if (!/^([0-9a-f]{2}[:-]?){5}[0-9a-f]{2}$/i.test(mac.trim())) throw new Error('MAC-adres klopt niet (bv. aa:bb:cc:dd:ee:ff)')
+      if (!/^([0-9a-f]{2}[:-]?){5}[0-9a-f]{2}$/i.test(mac.trim())) throw new Error(t('sf.mac_fout'))
       config.mac = mac.trim()
     }
     const check = checkType ? buildCheck() : {}
@@ -306,7 +307,7 @@
       type: apiId ? (apiSel?.kind || type) : type === 'rest' || !type ? 'link' : type, api_id: apiId,
       check, config, parent_id: parentId || null,
       secrets: Object.keys(secrets).length ? secrets : null,
-      tags: tagsText.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
+      tags: tagsText.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean),
     }
   }
 
@@ -330,7 +331,7 @@
   }
 
   async function del() {
-    if (!(await ask(`'${service.name}' verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('logrules.verwijderen', { naam: service.name }), { ok: t('alg.verwijderen'), danger: true }))) return
     error = ''
     try {
       // Een tegel met een lopende check verwijderen vraagt een recente 2FA (zoals pauzeren).
@@ -349,12 +350,12 @@
   <form onsubmit={save}>
     <div class="grid">
       <div>
-        <label class="lbl" for="sf-name">Naam</label>
+        <label class="lbl" for="sf-name">{t('rb.naam')}</label>
         <!-- svelte-ignore a11y_autofocus -->
         <input id="sf-name" bind:value={name} maxlength="80" required autofocus />
       </div>
       <div>
-        <label class="lbl" for="sf-group">Groep</label>
+        <label class="lbl" for="sf-group">{t('nsf.groep')}</label>
         <select id="sf-group" bind:value={group_id}>
           {#each groups as g (g.id)}<option value={g.id}>{g.label}</option>{/each}
         </select>
@@ -364,27 +365,26 @@
         <input id="sf-url" type="url" bind:value={url} placeholder="https://proxmox50.example.com" />
       </div>
       <div class="full">
-        <label class="lbl" for="sf-desc">Omschrijving</label>
+        <label class="lbl" for="sf-desc">{t('sf.omschrijving')}</label>
         <input id="sf-desc" bind:value={description} maxlength="255" />
       </div>
       <div class="full">
         <label class="lbl" for="sf-tags">Tags</label>
-        <input id="sf-tags" bind:value={tagsText} placeholder="media, kritiek, kelder" />
-        <p class="hint">Met komma's. Zoek erop met <code>#media</code> in het zoekveld of met Ctrl+K (een spatie typ je als _: <code>#media_server</code>).</p>
+        <input id="sf-tags" bind:value={tagsText} placeholder={t('sf.tags_ph')} />
+        <p class="hint">{@html t('sf.tags_hint')}</p>
       </div>
       <div class="full">
-        <label class="lbl" for="sf-icon">Icoon</label>
+        <label class="lbl" for="sf-icon">{t('sf.icoon')}</label>
         <div class="row nowrap">
           <span class="prev">
             {#if preview && !iconBroken}
               <img src={preview} alt="" class:mono={iconIsMono(icon)} onerror={() => (iconBroken = true)} />
             {:else}?{/if}
           </span>
-          <input id="sf-icon" bind:value={icon} placeholder="proxmox.png, sh-adguard-home, mdi-server of een URL" />
+          <input id="sf-icon" bind:value={icon} placeholder={t('sf.icoon_ph')} />
         </div>
         <p class="help">
-          Namen uit <a href="https://dashboardicons.com" target="_blank" rel="noopener">dashboardicons.com</a>,
-          <code>sh-</code> voor selfh.st, <code>mdi-</code> of <code>si-</code> voor Material en Simple Icons.
+          {@html t('sf.icoon_hint')}
         </p>
       </div>
     </div>
@@ -395,7 +395,7 @@
         <div>
           <label class="lbl" for="sf-ct">Check</label>
           <select id="sf-ct" bind:value={checkType} onchange={() => { if (!c0.down_after) downAfter = baseDown(checkType) }}>
-            <option value="">geen</option>
+            <option value="">{t('alg.geen')}</option>
             {#each CHECK_GROUPS as [label, kinds]}
               <optgroup {label}>
                 {#each kinds as k}<option value={k}>{CHECK_LABELS[k] || PROTOCOLS[k][0]}</option>{/each}
@@ -404,12 +404,12 @@
           </select>
         </div>
         <div>
-          <label class="lbl" for="sf-ci">{checkType === 'push' ? 'Verwacht een signaal elke (seconden, min. 60)' : 'Interval (seconden)'}</label>
+          <label class="lbl" for="sf-ci">{checkType === 'push' ? t('sf.push_interval') : t('sf.interval')}</label>
           <input id="sf-ci" type="text" inputmode="numeric" bind:value={checkInterval} disabled={!checkType} />
         </div>
         {#if !['push', 'container', 'api'].includes(checkType)}
           <div class="full">
-            <label class="lbl" for="sf-target">Doel</label>
+            <label class="lbl" for="sf-target">{t('sf.doel')}</label>
             <input id="sf-target" bind:value={checkTarget} disabled={!checkType}
                    placeholder={targetHint(checkType)} />
           </div>
@@ -417,48 +417,48 @@
       </div>
       {#if LOCAL.includes(checkType)}
         <div class="proef">
-          <button type="button" class="mini" onclick={testCheck} disabled={proef?.busy}>{proef?.busy ? 'bezig...' : 'nu testen'}</button>
+          <button type="button" class="mini" onclick={testCheck} disabled={proef?.busy}>{proef?.busy ? t('alg.bezig') : t('sf.nu_testen')}</button>
           {#if proef && !proef.busy}<span class:ok={proef.ok} class:bad={!proef.ok} role="status">{proefText(proef)}</span>{/if}
         </div>
       {/if}
       {#if ['http', 'tcp', 'ping'].includes(checkType)}
-        <label class="chk"><input type="checkbox" bind:checked={direct} /> zonder DNS: naar de server achter NPM, of naar het IP van NPM (de link blijft de naam)</label>
+        <label class="chk"><input type="checkbox" bind:checked={direct} /> {t('sf.direct')}</label>
       {/if}
       {#if checkType === 'tcp'}
-        <label class="chk"><input type="checkbox" bind:checked={tcpTls} /> TLS (LDAPS op 636, SMTPS op 465, IMAPS op 993, ...): ook de handshake en het certificaat</label>
+        <label class="chk"><input type="checkbox" bind:checked={tcpTls} /> {t('sf.tcp_tls')}</label>
         {#if tcpTls}
           <div class="grid">
             <div>
-              <label class="lbl" for="sf-tlsname">Naam op het certificaat (optioneel)</label>
-              <input id="sf-tlsname" bind:value={tlsName} placeholder="leeg = de host van het doel, bv. ldap.example.com" />
+              <label class="lbl" for="sf-tlsname">{t('sf.tlsname')}</label>
+              <input id="sf-tlsname" bind:value={tlsName} placeholder={t('sf.tlsname_ph')} />
             </div>
             <div>
-              <label class="lbl" for="sf-starttls">Eerst STARTTLS</label>
+              <label class="lbl" for="sf-starttls">{t('sf.starttls')}</label>
               <select id="sf-starttls" bind:value={starttls}>
-                <option value="">nee, meteen TLS (636, 465, 993)</option>
+                <option value="">{t('sf.meteen_tls')}</option>
                 <option value="smtp">SMTP (587, 25)</option>
                 <option value="imap">IMAP (143)</option>
                 <option value="pop3">POP3 (110)</option>
               </select>
             </div>
           </div>
-          <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend)</label>
-          <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt{#if certNotify}, vanaf <input class="certdays" type="number" min="4" max="90" placeholder="14" aria-label="dagen voor het verloopt" bind:value={certDays} /> dagen ervoor{/if}</label>
+          <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> {t('sf.insecure')}</label>
+          <label class="chk"><input type="checkbox" bind:checked={certNotify} /> {t('sf.cert_melding')}{#if certNotify}, {t('sf.vanaf')} <input class="certdays" type="number" min="4" max="90" placeholder="14" aria-label={t('sf.dagen_voor')} bind:value={certDays} /> {t('sf.dagen_ervoor')}{/if}</label>
         {/if}
       {/if}
       {#if checkType === 'redis' || checkType === 'mqtt'}
-        <label class="chk"><input type="checkbox" bind:checked={tcpTls} /> TLS{checkType === 'mqtt' ? ' (MQTTS, standaard op 8883)' : ''}: ook de handshake en het certificaat</label>
+        <label class="chk"><input type="checkbox" bind:checked={tcpTls} /> TLS{checkType === 'mqtt' ? ` (${t('sf.mqtts')})` : ''}: {t('sf.handshake')}</label>
         {#if tcpTls}
-          <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend)</label>
+          <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> {t('sf.insecure')}</label>
         {/if}
       {:else if checkType === 'websocket'}
-        <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (wss:// met een zelfondertekend certificaat)</label>
+        <label class="chk"><input type="checkbox" bind:checked={checkInsecure} /> {t('sf.insecure_wss')}</label>
       {/if}
       {#if PROTOCOLS[checkType]}
         <p class="help">{PROTOCOL_HELP[checkType]}</p>
         <div class="grid">
           <div>
-            <label class="lbl" for="sf-to3">Time-out (seconden)</label>
+            <label class="lbl" for="sf-to3">{t('sf.timeout')}</label>
             <input id="sf-to3" type="text" inputmode="numeric" bind:value={checkTimeout} placeholder="10" />
           </div>
         </div>
@@ -466,58 +466,58 @@
           <div class="grid">
             <div>
               <label class="lbl" for="sf-comm">Community</label>
-              <input id="sf-comm" type="password" autocomplete="off" bind:value={snmpCommunity} placeholder="leeg = public" />
+              <input id="sf-comm" type="password" autocomplete="off" bind:value={snmpCommunity} placeholder={t('sf.community_ph')} />
             </div>
             <div>
-              <label class="lbl" for="sf-oid">OID (optioneel)</label>
-              <input id="sf-oid" bind:value={snmpOid} placeholder="leeg = sysUpTime (1.3.6.1.2.1.1.3.0)" />
+              <label class="lbl" for="sf-oid">{t('sf.oid')}</label>
+              <input id="sf-oid" bind:value={snmpOid} placeholder={t('sf.oid_ph')} />
             </div>
             <div>
-              <label class="lbl" for="sf-sexp">Verwachte waarde (bevat, optioneel)</label>
-              <input id="sf-sexp" bind:value={snmpExpect} placeholder="bv. Linux" />
+              <label class="lbl" for="sf-sexp">{t('sf.verwacht_bevat')}</label>
+              <input id="sf-sexp" bind:value={snmpExpect} placeholder={t('sf.bv', { x: 'Linux' })} />
             </div>
           </div>
-          <label class="chk"><input type="checkbox" bind:checked={snmpV1} /> SNMP v1 (oude printers en UPS'en; standaard v2c)</label>
+          <label class="chk"><input type="checkbox" bind:checked={snmpV1} /> {t('sf.snmpv1')}</label>
         {/if}
       {/if}
       {#if checkType === 'http'}
-        <label class="chk tls"><input type="checkbox" bind:checked={checkInsecure} /> certificaatfouten negeren (zelfondertekend, bv. Proxmox op :8006)</label>
+        <label class="chk tls"><input type="checkbox" bind:checked={checkInsecure} /> {t('sf.insecure_http')}</label>
         <div class="grid">
           <div>
-            <label class="lbl" for="sf-kw">Woord op de pagina (optioneel)</label>
-            <input id="sf-kw" bind:value={keyword} placeholder="bv. Jellyfin" />
-            <label class="chk"><input type="checkbox" bind:checked={keywordAbsent} disabled={!keyword.trim()} /> mag er juist niet staan</label>
-            <label class="chk"><input type="checkbox" bind:checked={keywordCase} disabled={!keyword.trim()} /> hoofdletters tellen</label>
+            <label class="lbl" for="sf-kw">{t('sf.woord')}</label>
+            <input id="sf-kw" bind:value={keyword} placeholder={t('sf.bv', { x: 'Jellyfin' })} />
+            <label class="chk"><input type="checkbox" bind:checked={keywordAbsent} disabled={!keyword.trim()} /> {t('sf.niet_staan')}</label>
+            <label class="chk"><input type="checkbox" bind:checked={keywordCase} disabled={!keyword.trim()} /> {t('sf.hoofdletters')}</label>
           </div>
           <div>
-            <label class="lbl" for="sf-jp">JSON-veld (optioneel)</label>
+            <label class="lbl" for="sf-jp">{t('sf.jsonveld')}</label>
             <div class="row nowrap">
-              <input id="sf-jp" bind:value={jsonPath} placeholder="status.health of $.items[0].naam" />
-              <input bind:value={jsonValue} placeholder="= ok" aria-label="Verwachte waarde" disabled={!jsonPath.trim()} />
+              <input id="sf-jp" bind:value={jsonPath} placeholder={t('sf.jsonveld_ph')} />
+              <input bind:value={jsonValue} placeholder="= ok" aria-label={t('sf.verwacht')} disabled={!jsonPath.trim()} />
             </div>
           </div>
           <div>
-            <label class="lbl" for="sf-hn">Header in het antwoord (optioneel)</label>
+            <label class="lbl" for="sf-hn">{t('sf.header_antw')}</label>
             <div class="row nowrap">
               <input id="sf-hn" bind:value={headerName} placeholder="server" />
-              <input id="sf-hv" bind:value={headerValue} placeholder="bevat, bv. nginx" aria-label="Header bevat" disabled={!headerName.trim()} />
+              <input id="sf-hv" bind:value={headerValue} placeholder={t('sf.header_ph')} aria-label={t('sf.header_bevat')} disabled={!headerName.trim()} />
             </div>
           </div>
           <div>
-            <label class="lbl" for="sf-acc">Goede statuscodes</label>
-            <input id="sf-acc" bind:value={accept} placeholder="leeg = alles onder 400, of 200-299,401" />
+            <label class="lbl" for="sf-acc">{t('sf.statuscodes')}</label>
+            <input id="sf-acc" bind:value={accept} placeholder={t('sf.statuscodes_ph')} />
           </div>
           <div>
-            <label class="lbl" for="sf-to">Time-out (seconden)</label>
+            <label class="lbl" for="sf-to">{t('sf.timeout')}</label>
             <input id="sf-to" type="text" inputmode="numeric" bind:value={checkTimeout} placeholder="10" />
           </div>
         </div>
-        <label class="chk"><input type="checkbox" bind:checked={followRedirects} /> doorverwijzingen volgen</label>
-        <label class="chk"><input type="checkbox" bind:checked={redirectOk} /> doorverwijzing naar een andere host is gezond (standaard down: dan zie je de loginpagina, niet de app)</label>
-        <label class="chk"><input type="checkbox" bind:checked={certNotify} /> melding als het certificaat bijna verloopt{#if certNotify}, vanaf <input class="certdays" type="number" min="4" max="90" placeholder="14" aria-label="dagen voor het verloopt" bind:value={certDays} /> dagen ervoor{/if}</label>
-        <label class="chk"><input type="checkbox" bind:checked={cacheBust} /> cache omzeilen (een willekeurige <code>?_cb=</code> achter het adres, tegen Cloudflare of een proxy die een oude pagina geeft)</label>
+        <label class="chk"><input type="checkbox" bind:checked={followRedirects} /> {t('sf.volgen')}</label>
+        <label class="chk"><input type="checkbox" bind:checked={redirectOk} /> {t('sf.redirect_ok')}</label>
+        <label class="chk"><input type="checkbox" bind:checked={certNotify} /> {t('sf.cert_melding')}{#if certNotify}, {t('sf.vanaf')} <input class="certdays" type="number" min="4" max="90" placeholder="14" aria-label={t('sf.dagen_voor')} bind:value={certDays} /> {t('sf.dagen_ervoor')}{/if}</label>
+        <label class="chk"><input type="checkbox" bind:checked={cacheBust} /> {@html t('sf.cachebust')}</label>
         <details class="req" bind:open={reqOpen}>
-          <summary>verzoek: methode, body, headers</summary>
+          <summary>{t('sf.verzoek')}</summary>
           <div class="grid">
             <div>
               <label class="lbl" for="sf-m">Methode</label>
@@ -525,7 +525,7 @@
             </div>
             {#if BODY_METHODS.includes(method)}
               <div>
-                <label class="lbl" for="sf-bt">Body als</label>
+                <label class="lbl" for="sf-bt">{t('sf.body_als')}</label>
                 <select id="sf-bt" bind:value={bodyType}><option value="json">JSON</option><option value="form">formulier</option><option value="text">tekst</option></select>
               </div>
               <div class="full">
@@ -534,20 +534,20 @@
               </div>
             {/if}
             <div class="full">
-              <label class="lbl" for="sf-h">Headers (één per regel)</label>
+              <label class="lbl" for="sf-h">{t('sf.headers')}</label>
               <textarea id="sf-h" bind:value={headersText} rows="2" placeholder="Accept: application/json"></textarea>
-              <p class="help">Geen wachtwoorden of tokens hier: die komen in de export en de versies. Gebruik daarvoor de check "API van de tegel", met de versleutelde sleutels.</p>
+              <p class="help">{t('sf.geen_ww')}</p>
             </div>
           </div>
         </details>
       {:else if checkType === 'dns'}
         <div class="grid">
           <div>
-            <label class="lbl" for="sf-dns">DNS-server (IP)</label>
-            <input id="sf-dns" bind:value={dnsServer} placeholder="leeg = systeem, bv. IP van AdGuard" />
+            <label class="lbl" for="sf-dns">{t('sf.dns_server')}</label>
+            <input id="sf-dns" bind:value={dnsServer} placeholder={t('sf.dns_ph')} />
           </div>
           <div>
-            <label class="lbl" for="sf-exp">Verwacht antwoord (optioneel)</label>
+            <label class="lbl" for="sf-exp">{t('sf.verwacht_antw')}</label>
             <input id="sf-exp" bind:value={dnsExpect} placeholder={DNS_HINT[dnsRecord] || '192.168.40.245'} />
           </div>
           <div>
@@ -555,9 +555,9 @@
             <select id="sf-rec" bind:value={dnsRecord}>
               <option value="A">A (IPv4)</option><option value="AAAA">AAAA (IPv6)</option>
               <option value="CNAME">CNAME (alias)</option><option value="MX">MX (mail)</option>
-              <option value="TXT">TXT (bevat, bv. v=spf1)</option><option value="NS">NS (naamservers)</option>
-              <option value="SRV">SRV (dienst, bv. _sip._tcp)</option><option value="CAA">CAA (wie certificaten mag maken)</option>
-              <option value="PTR">PTR (omgekeerd, IP → naam)</option><option value="SOA">SOA (zone)</option>
+              <option value="TXT">{t('sf.txt')}</option><option value="NS">NS (nameservers)</option>
+              <option value="SRV">{t('sf.srv')}</option><option value="CAA">{t('sf.caa')}</option>
+              <option value="PTR">{t('sf.ptr')}</option><option value="SOA">SOA (zone)</option>
             </select>
           </div>
         </div>
@@ -566,147 +566,146 @@
           <div>
             <label class="lbl" for="sf-pt">Portainer-tegel</label>
             <select id="sf-pt" bind:value={portainerId} onchange={pickPortainer}>
-              <option value={null}>kies…</option>
+              <option value={null}>{t('sf.kies')}</option>
               {#each portainers as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
             </select>
           </div>
           <div>
             <label class="lbl" for="sf-cn">Container</label>
-            <input id="sf-cn" bind:value={containerName} list="sf-containers" placeholder="bv. jellyfin" autocomplete="off" />
+            <input id="sf-cn" bind:value={containerName} list="sf-containers" placeholder={t('sf.bv', { x: 'jellyfin' })} autocomplete="off" />
             <datalist id="sf-containers">{#each containers as c}<option value={c.name}>{c.state}</option>{/each}</datalist>
           </div>
         </div>
-        {#if !portainers.length}<p class="help">Nog geen tegel van type portainer: maak die eerst (Integratie en API).</p>{/if}
-        {#if containersError}<p class="help">Containers ophalen lukt niet: {containersError}</p>{/if}
-        <p class="help">Down als de container stopt of unhealthy is. Hij hangt af van zijn Portainer-tegel, dus valt Portainer uit, dan krijg je één melding.</p>
+        {#if !portainers.length}<p class="help">{t('sf.geen_portainer')}</p>{/if}
+        {#if containersError}<p class="help">{t('sf.containers_fout', { x: containersError })}</p>{/if}
+        <p class="help">{t('sf.container_help')}</p>
       {:else if checkType === 'api'}
         <div class="grid">
           <div class="full">
-            <label class="lbl" for="sf-ap">Pad (optioneel)</label>
-            <input id="sf-ap" bind:value={apiPath} placeholder="leeg = de standaardcall van de integratie, of bv. /api/v3/system/status" />
+            <label class="lbl" for="sf-ap">{t('sf.pad')}</label>
+            <input id="sf-ap" bind:value={apiPath} placeholder={t('sf.pad_ph')} />
           </div>
           <div>
-            <label class="lbl" for="sf-jp2">JSON-veld (optioneel)</label>
+            <label class="lbl" for="sf-jp2">{t('sf.jsonveld')}</label>
             <div class="row nowrap">
               <input id="sf-jp2" bind:value={jsonPath} placeholder="status" />
-              <input bind:value={jsonValue} placeholder="= ok" aria-label="Verwachte waarde" disabled={!jsonPath.trim()} />
+              <input bind:value={jsonValue} placeholder="= ok" aria-label={t('sf.verwacht')} disabled={!jsonPath.trim()} />
             </div>
           </div>
           <div>
-            <label class="lbl" for="sf-to2">Time-out (seconden)</label>
+            <label class="lbl" for="sf-to2">{t('sf.timeout')}</label>
             <input id="sf-to2" type="text" inputmode="numeric" bind:value={checkTimeout} placeholder="8" />
           </div>
         </div>
-        <p class="help">Roept de API van deze tegel aan met zijn eigen versleutelde sleutels (Integratie en API hieronder): zo kan je ook achter een login checken.{#if !apiId && !integ} Deze tegel heeft nog geen integratie of API.{/if}</p>
+        <p class="help">{t('sf.api_help')}{#if !apiId && !integ} {t('sf.api_geen')}{/if}</p>
       {:else if checkType === 'push'}
-        <p class="help">Een script, cronjob of automatisering roept een adres van het dashboard aan. Blijft dat uit, of meldt het <code>status=down</code>, dan gaat de tegel down. {service ? 'Het adres maak je in het mini dashboard (klik de tegel open).' : 'Sla de tegel eerst op; het adres maak je daarna in het mini dashboard (klik de tegel open).'}</p>
+        <p class="help">{@html t('sf.push_help')} {service ? t('sf.push_adres') : t('sf.push_eerst')}</p>
       {/if}
       {#if checkType}
         <div class="grid">
           <div>
-            <label class="lbl" for="sf-da">Down na</label>
+            <label class="lbl" for="sf-da">{t('sf.down_na')}</label>
             <select id="sf-da" bind:value={downAfter}>
-              {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as n}<option value={n}>{n} mislukte check{n === 1 ? '' : 's'} op rij</option>{/each}
+              {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as n}<option value={n}>{t('sf.op_rij', { n })}</option>{/each}
             </select>
           </div>
           <div>
-            <label class="lbl" for="sf-ri">Bij twijfel opnieuw na (s)</label>
-            <input id="sf-ri" type="text" inputmode="numeric" bind:value={retryInterval} placeholder="leeg = gewoon interval" disabled={checkType === 'push'} />
+            <label class="lbl" for="sf-ri">{t('sf.retry')}</label>
+            <input id="sf-ri" type="text" inputmode="numeric" bind:value={retryInterval} placeholder={t('sf.retry_ph')} disabled={checkType === 'push'} />
           </div>
           <div>
-            <label class="lbl" for="sf-nm">Melden</label>
+            <label class="lbl" for="sf-nm">{t('sf.melden')}</label>
             <select id="sf-nm" bind:value={notifyMode}>
-              <option value="push">hier en op je gsm</option>
-              {#if notifyMode === 'ntfy'}<option value="ntfy">hier en op je gsm (ntfy: nu via ClusterForge)</option>{/if}
-              <option value="centrum">alleen hier (🔔)</option>
-              <option value="uit">niet (alleen de tijdlijn)</option>
+              <option value="push">{t('sf.m_push')}</option>
+              {#if notifyMode === 'ntfy'}<option value="ntfy">{t('sf.m_ntfy')}</option>{/if}
+              <option value="centrum">{t('sf.m_centrum')}</option>
+              <option value="uit">{t('sf.m_uit')}</option>
             </select>
           </div>
           <div>
-            <label class="lbl" for="sf-rh">Zolang down, herinneren</label>
+            <label class="lbl" for="sf-rh">{t('sf.herinneren')}</label>
             <select id="sf-rh" bind:value={remindHours}>
-              <option value={0}>nooit</option><option value={1}>elk uur</option>
-              <option value={4}>elke 4 uur</option><option value={24}>elke dag</option>
+              <option value={0}>{t('bk.nooit')}</option><option value={1}>{t('sf.elk_uur')}</option>
+              <option value={4}>{t('sf.elke_4')}</option><option value={24}>{t('sf.elke_dag')}</option>
             </select>
           </div>
           {#if LOCAL.includes(checkType)}
             <div>
-              <label class="lbl" for="sf-slow">Traag boven (ms)</label>
-              <input id="sf-slow" type="text" inputmode="numeric" bind:value={slowMs} placeholder="leeg = nooit" />
+              <label class="lbl" for="sf-slow">{t('sf.traag')}</label>
+              <input id="sf-slow" type="text" inputmode="numeric" bind:value={slowMs} placeholder={t('sf.leeg_nooit')} />
             </div>
           {/if}
           {#if checkType === 'ping'}
             <div>
-              <label class="lbl" for="sf-pings">Pakketten per ping</label>
+              <label class="lbl" for="sf-pings">{t('sf.pakketten')}</label>
               <input id="sf-pings" type="number" min="1" max="10" bind:value={pingCount} />
             </div>
             <div>
-              <label class="lbl" for="sf-loss">Verlies vanaf (%)</label>
-              <input id="sf-loss" type="text" inputmode="numeric" bind:value={lossPct} placeholder="leeg = 50" />
+              <label class="lbl" for="sf-loss">{t('sf.verlies')}</label>
+              <input id="sf-loss" type="text" inputmode="numeric" bind:value={lossPct} placeholder={t('sf.leeg_x', { x: 50 })} />
             </div>
             <div>
-              <label class="lbl" for="sf-psize">Pakketgrootte (bytes)</label>
-              <input id="sf-psize" type="text" inputmode="numeric" bind:value={pingSize} placeholder="leeg = 56"
-                     title="Zoals ping -s: groter om een MTU-probleem (VPN, tunnel) te zien" />
+              <label class="lbl" for="sf-psize">{t('sf.pakketgrootte')}</label>
+              <input id="sf-psize" type="text" inputmode="numeric" bind:value={pingSize} placeholder={t('sf.leeg_x', { x: 56 })}
+                     title={t('sf.mtu')} />
             </div>
           {/if}
         </div>
         <div class="full hook">
-          <label class="lbl" for="sf-hook">Webhook bij een melding (optioneel)</label>
+          <label class="lbl" for="sf-hook">{t('sf.webhook')}</label>
           <div class="row">
-            <input id="sf-hook" bind:value={webhook} placeholder="https://discord.com/api/webhooks/... of http://192.168.40.50:8123/api/webhook/..." autocomplete="off" />
-            <button type="button" class="mini" onclick={testWebhook} disabled={!webhook.trim() || hookTest?.busy}>{hookTest?.busy ? 'bezig...' : 'test'}</button>
+            <input id="sf-hook" bind:value={webhook} placeholder={t('sf.webhook_ph')} autocomplete="off" />
+            <button type="button" class="mini" onclick={testWebhook} disabled={!webhook.trim() || hookTest?.busy}>{hookTest?.busy ? t('alg.bezig') : 'test'}</button>
           </div>
           {#if hookTest && !hookTest.busy}<span class:ok={hookTest.ok} class:bad={!hookTest.ok} role="status">{hookTest.ok ? '✓ aangekomen' : `✕ ${hookTest.error || 'mislukt'}`}</span>{/if}
-          <p class="help">Down, nog down en weer bereikbaar gaan als JSON naar dit adres (Discord, Slack, Home Assistant, n8n). Niet bij "Melden: niet". Het adres gaat niet mee in een export.</p>
+          <p class="help">{t('sf.webhook_help')}</p>
         </div>
         {#if LOCAL.includes(checkType)}
-          <label class="chk"><input type="checkbox" bind:checked={invert} /> omgekeerd: gezond als het <b>niet</b> lukt (een poort die dicht moet blijven, een oude server die uit moet staan)</label>
+          <label class="chk"><input type="checkbox" bind:checked={invert} /> {@html t('sf.invert')}</label>
         {/if}
-        <label class="chk"><input type="checkbox" bind:checked={paused} /> check gepauzeerd (stilzetten of meldingen uitzetten vraagt je 2FA)</label>
+        <label class="chk"><input type="checkbox" bind:checked={paused} /> {t('sf.paused')}</label>
       {/if}
       <div class="dep">
-        <label class="lbl" for="sf-parent">Hangt af van (draait op)</label>
+        <label class="lbl" for="sf-parent">{t('sf.parent')}</label>
         <select id="sf-parent" bind:value={parentId}>
           <option value={null}>niets</option>
           {#each parents as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
         </select>
-        <p class="help">Valt dit uit, dan krijg je één melding voor alles wat ervan afhangt, en onderhoud geldt voor allemaal.</p>
+        <p class="help">{t('sf.parent_help')}</p>
       </div>
       <div class="dep">
-        <label class="lbl" for="sf-mac">MAC-adres voor Wake-on-LAN (optioneel)</label>
+        <label class="lbl" for="sf-mac">{t('sf.mac')}</label>
         <input id="sf-mac" bind:value={mac} placeholder="aa:bb:cc:dd:ee:ff" autocomplete="off" />
-        <p class="help">Dan kan je de machine wekken vanuit het mini dashboard, het netwerkoverzicht (<code>net</code>) of met <code>Ctrl+K</code> → "wekken".</p>
+        <p class="help">{@html t('sf.wol_help')}</p>
       </div>
       {#if (zabbix?.configured || zabbixHosts) && type !== 'zabbix'}
         <div class="dep">
           <label class="lbl" for="sf-zabbix">Zabbix-hosts</label>
-          <input id="sf-zabbix" bind:value={zabbixHosts} list="sf-zabbix-hosts" placeholder="automatisch (op IP, DNS-naam of naam)" autocomplete="off" />
+          <input id="sf-zabbix" bind:value={zabbixHosts} list="sf-zabbix-hosts" placeholder={t('sf.zbx_ph')} autocomplete="off" />
           <datalist id="sf-zabbix-hosts">{#each zabbix?.hosts || [] as h}<option value={h}></option>{/each}</datalist>
-          <p class="help">Leeg = automatisch. Of zelf kiezen met de naam in Zabbix, meerdere met komma's (<code>pve50, plex</code>), of <code>-</code> om Zabbix bij deze tegel uit te zetten.</p>
+          <p class="help">{@html t('sf.zbx_help')}</p>
         </div>
       {/if}
       {#if checkType}
-        <p class="help">Down na {downAfter} mislukte check{Number(downAfter) === 1 ? '' : 's'} op rij{Number(retryInterval) ? `; na een eerste fout opnieuw na ${retryInterval} s` : ''}. Bij HTTPS wordt ook het certificaat gevolgd (melding 14 en 3 dagen vooraf).</p>
+        <p class="help">{t('sf.down_na_x', { n: downAfter })}{Number(retryInterval) ? `; ${t('sf.retry_x', { n: retryInterval })}` : ''}. {t('sf.https_cert')}</p>
       {/if}
     </details>
 
     <details class="adv" open={type !== 'link' || secretKeys.length > 0 || !!apiId}>
-      <summary>Integratie en API</summary>
+      <summary>{t('sf.integratie')}</summary>
       <div class="grid">
         <div class="full">
-          <label class="lbl" for="sf-api">API (uit API-beheer)</label>
+          <label class="lbl" for="sf-api">{t('sf.api_lbl')}</label>
           <select id="sf-api" bind:value={apiId}>
-            <option value={null}>geen: eigen instellingen hieronder</option>
+            <option value={null}>{t('sf.api_geen_opt')}</option>
             {#each apiCats as [cat, list] (cat)}
               <optgroup label={cat}>{#each list as a (a.id)}<option value={a.id}>{a.name} · {a.kind_label}</option>{/each}</optgroup>
             {/each}
           </select>
           {#if apiSel}
-            <p class="help">Adres, sleutels en calls komen van <b>{apiSel.name}</b> ({apiSel.url}). Instellingen hieronder, zoals
-              <code>node</code>, vullen aan; aanpassen doe je in <code>api</code> in de titelbalk.</p>
+            <p class="help">{t('sf.api_van')} <b>{apiSel.name}</b> ({apiSel.url}). {@html t('sf.api_aanvullen')}</p>
           {:else}
-            <p class="help">Stel API's één keer in via <code>api</code> in de titelbalk en kies ze hier. Of vul hieronder een type en sleutels in voor alleen deze tegel.</p>
+            <p class="help">{@html t('sf.api_stel')}</p>
           {/if}
         </div>
         {#if !apiId}
@@ -714,54 +713,54 @@
           <label class="lbl" for="sf-type">Type</label>
           <input id="sf-type" bind:value={type} list="sf-types" />
           <datalist id="sf-types">
-            <option value="link">gewone snelkoppeling</option>
+            <option value="link">{t('sf.link')}</option>
             {#each integrations as i}<option value={i.name}>{i.label}</option>{/each}
           </datalist>
           {#if integ}
             <div class="help ihelp">
-              <b>{integ.label}</b>, instellingen:
+              <b>{integ.label}</b>, {t('sf.instellingen_k')}:
               {#each Object.entries(integ.config) as [k, v]}<div><code>{k}</code> {v}</div>{/each}
-              geheimen:
+              {t('sf.geheimen_k')}:
               {#each Object.entries(integ.secrets) as [k, v]}<div><code>{k}</code> {v}</div>{/each}
             </div>
           {:else if type && type !== 'link'}
-            <p class="help">Voor dit type is er nog geen integratie; de tegel werkt als gewone snelkoppeling.</p>
+            <p class="help">{t('sf.geen_integ')}</p>
           {/if}
         </div>
         {/if}
         <div class="full">
-          <label class="lbl" for="sf-config">Instellingen (JSON, niet geheim)</label>
+          <label class="lbl" for="sf-config">{t('sf.config')}</label>
           <textarea id="sf-config" bind:value={configText} placeholder={'{\n  "url": "https://192.168.40.50:8006",\n  "node": "pve50"\n}'}></textarea>
         </div>
       </div>
       {#if !apiId}
-      <span class="lbl">Geheimen (versleuteld bewaard, nooit zichtbaar in de browser)</span>
+      <span class="lbl">{t('sf.geheimen')}</span>
       {#each secretKeys as k (k)}
         <div class="row secret">
           <code class:gone={removed.includes(k)}>{k} = ••••••</code>
           {#if removed.includes(k)}
-            <button type="button" class="mini" onclick={() => (removed = removed.filter((x) => x !== k))}>Herstel</button>
+            <button type="button" class="mini" onclick={() => (removed = removed.filter((x) => x !== k))}>{t('sf.herstel')}</button>
           {:else}
-            <button type="button" class="mini x" onclick={() => (removed = [...removed, k])}>Wis</button>
+            <button type="button" class="mini x" onclick={() => (removed = [...removed, k])}>{t('sf.wis')}</button>
           {/if}
         </div>
       {/each}
       {#each newSecrets as row, i}
         <div class="row nowrap secret">
-          <input bind:value={row.key} placeholder="naam, bv. password" />
-          <input type="password" bind:value={row.value} placeholder="waarde" autocomplete="new-password" />
+          <input bind:value={row.key} placeholder={t('sf.geheim_naam_ph')} />
+          <input type="password" bind:value={row.value} placeholder={t('sf.waarde')} autocomplete="new-password" />
           <button type="button" class="mini x" onclick={() => newSecrets.splice(i, 1)}>✕</button>
         </div>
       {/each}
-      <button type="button" class="mini" onclick={() => newSecrets.push({ key: '', value: '' })}>+ geheim</button>
+      <button type="button" class="mini" onclick={() => newSecrets.push({ key: '', value: '' })}>+ {t('sf.geheim')}</button>
       {/if}
     </details>
 
     <p class="err">{error}</p>
     <div class="row">
-      <button class="btn" disabled={busy}>Opslaan</button>
-      <button type="button" class="btn alt" onclick={onclose}>Annuleren</button>
-      {#if service}<button type="button" class="btn alt danger right" onclick={del}>Verwijderen</button>{/if}
+      <button class="btn" disabled={busy}>{t('wg.opslaan')}</button>
+      <button type="button" class="btn alt" onclick={onclose}>{t('ace.annuleren')}</button>
+      {#if service}<button type="button" class="btn alt danger right" onclick={del}>{t('alg.verwijderen')}</button>{/if}
     </div>
   </form>
 </Modal>

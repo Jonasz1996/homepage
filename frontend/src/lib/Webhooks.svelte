@@ -3,38 +3,39 @@
   import { api, withReauth } from './api.js'
   import { ask, askText } from './dialog.svelte.js'
   import Modal from './Modal.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Webhooks: Proxmox, PBS, Uptime Kuma, Home Assistant en andere tools sturen hun meldingen naar het meldingencentrum.
   let { onclose, services = [] } = $props()
 
   const KINDS = { proxmox: 'Proxmox VE', pbs: 'Proxmox Backup Server', uptimekuma: 'Uptime Kuma',
-                  homeassistant: 'Home Assistant', generic: 'ander (JSON of tekst)' }
+                  homeassistant: 'Home Assistant', generic: t('hooks.generic') }
   const BODY = '{"title": "{{ title }}", "message": "{{ escape message }}", "severity": "{{ severity }}"}'
   const HELP = {
     proxmox: [
-      'Datacenter → Notifications → Add → Webhook (Proxmox VE 8.3 of nieuwer).',
-      'Method POST, URL hieronder, header Content-Type = application/json, body:',
+      t('hooks.pve1'),
+      t('hooks.method'),
       BODY,
-      'Voeg daarna onder Notification Matchers een matcher toe (of pas default-matcher aan) die naar dit doel stuurt.',
+      t('hooks.pve3'),
     ],
     pbs: [
-      'Configuration → Notifications → Add → Webhook (PBS 3.3 of nieuwer).',
-      'Method POST, URL hieronder, header Content-Type = application/json, body:',
+      t('hooks.pbs1'),
+      t('hooks.method'),
       BODY,
-      'Voeg daarna een matcher toe die naar dit doel stuurt.',
+      t('hooks.pbs3'),
     ],
     uptimekuma: [
       'Settings → Notifications → Setup Notification → type Webhook.',
-      'Post URL hieronder, Request Body "application/json". Zet de melding aan bij je monitors (of "Default enabled").',
+      t('hooks.kuma2'),
     ],
     homeassistant: [
       'In configuration.yaml:',
       'rest_command:\n  homepage:\n    url: "URL"\n    method: POST\n    content_type: "application/json"\n    payload: \'{"title": "{{ title }}", "message": "{{ message }}", "severity": "{{ severity | default(\'\'info\'\') }}"}\'',
-      'en in een automatisering: actie rest_command.homepage met title, message en severity (info, warning of error).',
+      t('hooks.ha2'),
     ],
     generic: [
-      'POST naar de URL met JSON (title, message, severity: info / warning / error) of gewone tekst (eerste regel = titel):',
-      'curl -X POST URL -H "Content-Type: application/json" -d \'{"title": "Back-up mislukt", "message": "...", "severity": "error"}\'',
+      t('hooks.gen1'),
+      'curl -X POST URL -H "Content-Type: application/json" -d \'{"title": "Backup failed", "message": "...", "severity": "error"}\'',
     ],
   }
 
@@ -62,17 +63,17 @@
     } catch (e) { error = e.message }
   }
   async function rotate(w) {
-    if (!(await ask(`Nieuw adres voor ${w.name}? Het oude werkt meteen niet meer; pas het aan in ${KINDS[w.kind]}.`, { ok: 'Vernieuwen', danger: true }))) return
+    if (!(await ask(t('hooks.nieuw_vraag', { naam: w.name, waar: KINDS[w.kind] }), { ok: t('alg.vernieuwen'), danger: true }))) return
     try { await withReauth(() => api(`/webhooks/${w.id}/rotate`, { method: 'POST' })); await load() } catch (e) { error = e.message }
   }
   async function remove(w) {
-    if (!(await ask(`Webhook ${w.name} verwijderen?`, { ok: 'Verwijderen', danger: true }))) return
+    if (!(await ask(t('hooks.verwijderen', { naam: w.name }), { ok: t('alg.verwijderen'), danger: true }))) return
     try { await withReauth(() => api(`/webhooks/${w.id}`, { method: 'DELETE' })); await load() } catch (e) { error = e.message }
   }
   async function test(w) {
     try {
       const r = await fetch(`/api/hooks/${w.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'testmelding', message: 'Als je dit ziet, werkt de webhook.', severity: 'info' }) })
+        body: JSON.stringify({ title: t('hooks.test_titel'), message: t('hooks.test_tekst'), severity: 'info' }) })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       await load()
     } catch (e) { error = e.message }
@@ -87,55 +88,54 @@
         document.removeEventListener('focusin', pick)
       }
       document.addEventListener('focusin', pick)
-      await askText('Kopieer:', { value: text, ok: 'Klaar' })
+      await askText(t('hooks.kopieer'), { value: text, ok: t('ns.s_klaar') })
       document.removeEventListener('focusin', pick)
     }
   }
-  const ago = (ts) => (ts ? new Date(ts).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : 'nog nooit')
+  const ago = (ts) => (ts ? new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : t('hooks.nooit'))
 </script>
 
 <Modal title="curl -X POST /api/hooks" {onclose} wide>
-  <p class="hint">Elke tool krijgt een eigen geheim adres. Wat daar binnenkomt (een mislukte back-up, een schijffout, een
-    monitor die down gaat) komt in je meldingencentrum, met de juiste ernst en eventueel gekoppeld aan een service.</p>
+  <p class="hint">{t('hooks.uitleg')}</p>
   {#if error}<p class="err">{error}</p>{/if}
   {#each items as w (w.id)}
     <div class="src" class:off={!w.enabled}>
       <div class="hh">
         <button class="link" onclick={() => (open = open === w.id ? null : w.id)}><b>{w.name}</b></button>
-        <small>{KINDS[w.kind]} · {w.count} ontvangen · laatst {ago(w.last_at)}</small>
+        <small>{KINDS[w.kind]} · {t('hooks.ontvangen', { n: w.count })} · {t('hooks.laatst', { tijd: ago(w.last_at) })}</small>
         <span class="sp"></span>
         <button class="mini" onclick={() => test(w)}>test</button>
-        <button class="mini" onclick={() => (form = { ...w, service_id: w.service_id || '' })} aria-label="Bewerken">✎</button>
-        <button class="mini x" onclick={() => remove(w)} aria-label="Verwijderen">✕</button>
+        <button class="mini" onclick={() => (form = { ...w, service_id: w.service_id || '' })} aria-label={t('fix.edit')}>✎</button>
+        <button class="mini x" onclick={() => remove(w)} aria-label={t('alg.verwijderen')}>✕</button>
       </div>
       {#if open === w.id}
         <div class="url"><code>{url(w)}</code>
-          <button class="mini" onclick={() => copy(url(w), w.id)}>{copied === w.id ? '✓ gekopieerd' : 'kopiëren'}</button>
-          <button class="mini" onclick={() => rotate(w)}>nieuw adres</button>
+          <button class="mini" onclick={() => copy(url(w), w.id)}>{copied === w.id ? `✓ ${t('logsetup.gekopieerd')}` : t('hooks.kopieren')}</button>
+          <button class="mini" onclick={() => rotate(w)}>{t('push.nieuw_adres')}</button>
         </div>
         {#each HELP[w.kind] as h, i}
           {#if h.includes('{') || h.includes('\n')}
-            <div class="code"><pre>{h.replace('URL', url(w))}</pre><button class="mini" onclick={() => copy(h.replace('URL', url(w)), `${w.id}-${i}`)}>{copied === `${w.id}-${i}` ? '✓' : 'kopiëren'}</button></div>
+            <div class="code"><pre>{h.replace('URL', url(w))}</pre><button class="mini" onclick={() => copy(h.replace('URL', url(w)), `${w.id}-${i}`)}>{copied === `${w.id}-${i}` ? '✓' : t('hooks.kopieren')}</button></div>
           {:else}<p class="small">{h}</p>{/if}
         {/each}
       {/if}
     </div>
   {:else}
-    {#if !form}<p class="hint">Nog geen webhooks.</p>{/if}
+    {#if !form}<p class="hint">{t('hooks.geen')}</p>{/if}
   {/each}
 
   {#if form}
     <div class="form">
-      <input bind:value={form.name} placeholder="naam, bv. Proxmox cluster" maxlength="80" />
-      <select bind:value={form.kind} aria-label="Soort">{#each Object.entries(KINDS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
+      <input bind:value={form.name} placeholder={t('hooks.naam_ph')} maxlength="80" />
+      <select bind:value={form.kind} aria-label={t('hooks.soort')}>{#each Object.entries(KINDS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
       <select bind:value={form.service_id} aria-label="Service">
-        <option value="">niet aan een service koppelen</option>
+        <option value="">{t('hooks.geen_service')}</option>
         {#each services as s}<option value={s.id}>{s.name}</option>{/each}
       </select>
-      <label class="chk"><input type="checkbox" bind:checked={form.enabled} /> aan</label>
+      <label class="chk"><input type="checkbox" bind:checked={form.enabled} /> {t('cfb.aan')}</label>
       <div class="line">
-        <button class="mini" disabled={!form.name.trim()} onclick={save}>bewaren</button>
-        <button class="mini" onclick={() => (form = null)}>annuleren</button>
+        <button class="mini" disabled={!form.name.trim()} onclick={save}>{t('alg.bewaren_k')}</button>
+        <button class="mini" onclick={() => (form = null)}>{t('alg.annuleren_k')}</button>
       </div>
     </div>
   {:else}

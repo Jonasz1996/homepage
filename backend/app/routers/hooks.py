@@ -53,7 +53,7 @@ def parse(kind: str, raw: bytes, content_type: str) -> tuple[str, str | None, st
     if "json" in content_type or text.lstrip().startswith(("{", "[")):
         try:
             data = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):  # RecursionError: diep geneste JSON ([[[[...), anders een 500
             data = None
     elif "form" in content_type:
         data = {k: v[0] for k, v in parse_qs(text).items()}
@@ -61,10 +61,15 @@ def parse(kind: str, raw: bytes, content_type: str) -> tuple[str, str | None, st
         first, _, rest = text.strip().partition("\n")
         return (first[:200] or "(lege melding)", rest.strip() or None, "info")
     if kind == "uptimekuma" or "heartbeat" in data:
-        hb, mon = data.get("heartbeat") or {}, data.get("monitor") or {}
+        # Alleen objecten en een getal of tekst als status: een vreemde body mag geen 500 geven (dan ging de melding
+        # verloren).
+        hb, mon = data.get("heartbeat"), data.get("monitor")
+        hb = hb if isinstance(hb, dict) else {}
+        mon = mon if isinstance(mon, dict) else {}
         st = hb.get("status")
+        st = st if isinstance(st, (int, str)) and not isinstance(st, bool) else None
         level = {0: "err", 1: "ok", 2: "warn", 3: "info"}.get(st, "info")
-        name = mon.get("name") or "Uptime Kuma"
+        name = _text(mon.get("name")) or "Uptime Kuma"
         state = {0: "down", 1: "weer up", 2: "wacht", 3: "in onderhoud"}.get(st)
         title = f"{name} {state}" if state else _text(data.get("msg")) or "testbericht"
         return title, _text(hb.get("msg")) or _text(data.get("msg")), level
@@ -95,7 +100,7 @@ async def receive(token: str, request: Request, db: AsyncSession = Depends(get_d
     async for chunk in request.stream():
         raw += chunk
         if len(raw) > MAX_BODY:
-            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Te groot")
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Te groot")
     title, body, level = parse(src.kind, raw, request.headers.get("content-type", ""))
     notify(db, f"{src.name}: {title}"[:200], (body or "")[:4000] or None, level=level, source="webhook",
            service_id=src.service_id)

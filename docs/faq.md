@@ -35,8 +35,7 @@ in when Authentik is down.
 
 ## Which languages are there?
 
-English and Dutch. A new language is one file in `frontend/src/lib/i18n/`; pull requests are welcome. Not every
-window is translated yet.
+English and Dutch. A new language is one file in `frontend/src/lib/i18n/`; pull requests are welcome.
 
 ## How do I report a security problem?
 

@@ -42,7 +42,6 @@
       </select>
     </div>
   {/if}
-  {#if d.taal !== 'nl'}<p class="hint small">{t('taal.niet_alles')}</p>{/if}
   {#if busy}<p class="hint small">{t('taal.herladen')}</p>{/if}
 {/if}
 {#if error}<p class="err">{error}</p>{/if}

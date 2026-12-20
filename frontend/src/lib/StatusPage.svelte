@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import Card from './Card.svelte'
+  import { dateLocale, lang, t } from './i18n.js'
 
   // De openbare statuspagina op /status (BACKLOG ronde 1 nr. 2): zonder login, alleen wat je in ⚙ → Statuspagina koos.
   let data = $state(null)
@@ -8,31 +9,31 @@
 
   async function load() {
     try {
-      const r = await fetch('/api/openbaar/status', { headers: { 'X-Requested-With': 'homepage' } })
-      if (r.status === 404) { error = 'Er is hier geen statuspagina.'; data = null; return }
-      if (!r.ok) throw new Error(`fout ${r.status}`)
+      const r = await fetch('/api/openbaar/status', { headers: { 'X-Requested-With': 'homepage', 'X-Taal': lang() } })
+      if (r.status === 404) { error = t('status.geen'); data = null; return }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
       data = await r.json()
       document.title = pageTitle(data)
       error = ''
-    } catch (e) { error = `Status ophalen lukte niet (${e.message}).` }
+    } catch (e) { error = t('status.mislukt', { x: e.message }) }
   }
   onMount(() => {
     load()
-    const t = setInterval(() => { if (!document.hidden) load() }, 60000)
-    return () => clearInterval(t)
+    const iv = setInterval(() => { if (!document.hidden) load() }, 60000)
+    return () => clearInterval(iv)
   })
 
   // Ronde 25 nr. 5: een storing of onderhoud staat ook in de titel van het tabblad, zodat je het ziet zonder te kijken.
   function pageTitle(d) {
-    if (d.overall === 'storing') return `(${d.down} ${d.down === 1 ? 'storing' : 'storingen'}) ${d.title}`
-    if (d.overall === 'onderhoud') return `(onderhoud) ${d.title}`
+    if (d.overall === 'storing') return `(${t(d.down === 1 ? 'status.storing_n' : 'status.storingen_n', { n: d.down })}) ${d.title}`
+    if (d.overall === 'onderhoud') return `(${t('status.onderhoud')}) ${d.title}`
     return d.title
   }
   const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(v >= 0.9995 ? 0 : 2)}%`)
-  const OVERALL = { ok: 'Alles werkt', storing: 'Storing', onderhoud: 'Onderhoud bezig' }
-  const STATE = { up: 'werkt', down: 'storing', onderhoud: 'onderhoud', onbekend: 'onbekend' }
+  const OVERALL = { ok: t('status.o_ok'), storing: t('status.o_storing'), onderhoud: t('status.o_onderhoud') }
+  const STATE = { up: t('att.s_ok'), down: t('status.storing'), onderhoud: t('status.onderhoud'), onbekend: t('runsteps.w_onbekend') }
   const dayClass = (d) => (d == null ? 'none' : d >= 0.999 ? 'g' : d >= 0.95 ? 'o' : 'r')
-  const dayLabel = (back) => (back === 0 ? 'vandaag' : new Date(Date.now() - back * 86400000).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }))
+  const dayLabel = (back) => (back === 0 ? t('status.vandaag') : new Date(Date.now() - back * 86400000).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }))
   // Secties (ronde 5 nr. 6): tegels met dezelfde sectie samen, in de volgorde waarin ze eerst voorkomen.
   const secties = $derived.by(() => {
     const out = []
@@ -43,18 +44,18 @@
     }
     return out
   })
-  const at = (t) => new Date(t).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })
+  const at = (ts) => new Date(ts).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })
   // Gepland onderhoud (ronde 7 nr. 1): "zo 6/12 03:00 – 04:00", met de datum van het einde als het een andere dag is.
-  const day = (t) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' })
-  const hm = (t) => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const day = (ts) => new Date(ts).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'numeric' })
+  const hm = (ts) => new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   const span = (x) => `${day(x.van)} ${hm(x.van)} – ${day(x.tot) === day(x.van) ? '' : `${day(x.tot)} `}${hm(x.tot)}`
-  const dur = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 360) / 10} u` : `${Math.round(s / 86400)} dagen`)
+  const dur = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? t('alg.n_u', { n: Math.round(s / 360) / 10 }) : t('alg.n_dagen', { n: Math.round(s / 86400) }))
 </script>
 
 <svelte:head>
   <meta name="color-scheme" content="light dark" />
   {#if !data?.indexeren}<meta name="robots" content="noindex, nofollow" />{/if}
-  <link rel="alternate" type="application/atom+xml" title="Storingen" href="/api/openbaar/status.atom" />
+  <link rel="alternate" type="application/atom+xml" title={t('status.storingen')} href="/api/openbaar/status.atom" />
 </svelte:head>
 
 <main class="sp">
@@ -73,22 +74,22 @@
             <li class={s.status}>
               <i></i>
               <span class="n">{s.name}</span>
-              <span class="st">{STATE[s.status]}{s.onderhoud_tot ? ` tot ${at(s.onderhoud_tot)}` : ''}</span>
-              <span class="up" title="uptime 24 uur · 7 dagen · 30 dagen">{pct(s.uptime_24h)} · {pct(s.uptime_7d)}{s.uptime_30d !== undefined ? ` · ${pct(s.uptime_30d)}` : ''}</span>
-              {#if s.ms_24h != null}<span class="ms" title="gemiddelde responstijd, 24 uur">{s.ms_24h} ms</span>{/if}
+              <span class="st">{STATE[s.status]}{s.onderhoud_tot ? ` ${t('status.tot', { tijd: at(s.onderhoud_tot) })}` : ''}</span>
+              <span class="up" title={t('status.uptime_t')}>{pct(s.uptime_24h)} · {pct(s.uptime_7d)}{s.uptime_30d !== undefined ? ` · ${pct(s.uptime_30d)}` : ''}</span>
+              {#if s.ms_24h != null}<span class="ms" title={t('status.ms_t')}>{s.ms_24h} ms</span>{/if}
               {#if s.days}
-                <span class="days" aria-label="laatste 30 dagen">
-                  {#each s.days as d, i}<i class={dayClass(d)} title="{dayLabel(s.days.length - 1 - i)}: {d == null ? 'geen checks' : pct(d)}"></i>{/each}
+                <span class="days" aria-label={t('status.dertig')}>
+                  {#each s.days as d, i}<i class={dayClass(d)} title="{dayLabel(s.days.length - 1 - i)}: {d == null ? t('status.geen_checks') : pct(d)}"></i>{/each}
                 </span>
               {/if}
             </li>
           {/each}
         </ul>
         {:else}
-        <ul><li class="onbekend"><span class="n">Nog geen services gekozen.</span></li></ul>
+        <ul><li class="onbekend"><span class="n">{t('status.geen_services')}</span></li></ul>
         {/each}
         {#if data.gepland?.length}
-          <h2>Gepland onderhoud</h2>
+          <h2>{t('status.gepland')}</h2>
           <ul class="inc plan">
             {#each data.gepland as x}
               <li><span class="st">{span(x)}</span><span class="n">{x.names.join(', ')}</span></li>
@@ -96,23 +97,23 @@
           </ul>
         {/if}
         {#if data.storingen?.length}
-          <h2>Storingen, laatste 7 dagen</h2>
+          <h2>{t('status.zeven')}</h2>
           <ul class="inc">
             {#each data.storingen as x}
               <li class:open={!x.tot}><span class="n">{x.name}</span>
-                <span class="st">{at(x.van)} – {x.tot ? at(x.tot) : 'nu'} · {dur(x.duur_s)}{x.tot ? '' : ', loopt nog'}</span>
+                <span class="st">{at(x.van)} – {x.tot ? at(x.tot) : t('status.nu')} · {dur(x.duur_s)}{x.tot ? '' : `, ${t('status.loopt')}`}</span>
                 {#if x.uitleg}<span class="why">{x.uitleg}</span>{/if}</li>
             {/each}
           </ul>
         {:else if data.storingen}
-          <p class="hint">Geen storingen in de laatste 7 dagen.</p>
+          <p class="hint">{t('status.geen_storingen')}</p>
         {/if}
-        <p class="hint">Bijgewerkt {at(data.at)} · uptime over 24 uur · 7 dagen · 30 dagen ·
-          <a href="/api/openbaar/status.atom" type="application/atom+xml">volgen (feed)</a></p>
+        <p class="hint">{t('status.bijgewerkt', { tijd: at(data.at) })} ·
+          <a href="/api/openbaar/status.atom" type="application/atom+xml">{t('status.volgen')}</a></p>
       </div>
     </Card>
   {:else}
-    <p class="hint">Laden...</p>
+    <p class="hint">{t('alg.laden')}</p>
   {/if}
 </main>
 

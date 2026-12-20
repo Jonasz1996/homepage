@@ -1,6 +1,7 @@
 // Hulp voor het bestandenvenster (FileSession.svelte): paden, sorteren, rechten, uploaden in stukken, en api() voor
 // één venster. Zonder Svelte of DOM, zodat npm test (node --test) het kan nakijken.
 import { ApiError } from './api.js'
+import { t } from './i18n.js'
 
 export const join = (dir, name) => (dir === '/' ? '' : dir) + '/' + name
 export const parent = (path) => (path === '/' ? null : path.slice(0, path.lastIndexOf('/')) || '/')
@@ -148,7 +149,7 @@ export function fileCaller(api, win) {
   let reopening = null
   return async function call(sub, opts = {}) {
     const info = win.info()
-    if (!info) throw new ApiError('Niet verbonden', 0)
+    if (!info) throw new ApiError(t('files.niet_verbonden'), 0)
     const { id, user } = info
     try {
       return await api(`/ssh/files/${id}${sub}`, opts)
@@ -163,7 +164,7 @@ export function fileCaller(api, win) {
       const now = win.info()
       if (!now || win.gone()) throw e
       if (now.user !== user) {
-        const msg = `${win.name()} opende opnieuw als ${now.user} (was ${user}): er is niets gedaan. Verbind opnieuw als dat goed is`
+        const msg = t('files.ander_user', { naam: win.name(), nu: now.user, was: user })
         win.closed(msg, now.id)
         throw new ApiError(msg, 412)
       }

@@ -6,6 +6,7 @@
   import CopyCmd from './CopyCmd.svelte'
   import { ask } from './dialog.svelte.js'
   import ProefPlan from './ProefPlan.svelte'
+  import { t, tHtml } from './i18n.js'
 
   // Back-updekking per VM/CT (job, kopieën per PBS, nieuwste, hersteltest) en een sync tussen twee PBS'en.
   let { onfix } = $props()
@@ -31,7 +32,7 @@
     } catch (e) { error = e.message } finally { busy = '' }
   }
 
-  const LV = { err: 'probleem', warn: 'let op', ok: 'dubbel' }
+  const LV = { err: t('bk.probleem'), warn: t('bk.let_op'), ok: t('bk.dubbel') }
   let rows = $derived((data?.clusters || []).map((c) => ({ ...c, shown: only ? c.rows.filter((r) => r.level !== 'ok') : c.rows })))
   let total = $derived(data?.counts || { err: 0, warn: 0, ok: 0, total: 0 })
 
@@ -65,7 +66,7 @@
     if (side === 'src') plan.host = pbs.find((p) => p.service_id === id)?.host || ''
   }
   async function create() {
-    if (!(await ask(`Op ${checked.source} een sync-gebruiker met leesrecht maken, en op ${checked.target} een sync-job die elke dag om ${plan.schedule} ophaalt?`, { ok: 'Aanmaken' }))) return
+    if (!(await ask(t('bk.vraag', { bron: checked.source, doel: checked.target, uur: plan.schedule }), { ok: t('bk.aanmaken') }))) return
     busy = 'create'
     steps = null
     proef = null
@@ -89,45 +90,42 @@
 </script>
 
 <div class="head">
-  <span class="hint">Per VM/CT: in welke back-upjob van Proxmox hij zit, op hoeveel PBS'en een kopie staat, hoe oud de nieuwste
-    is en wanneer hij voor het laatst hersteld getest is. Rood: geen back-upjob of geen kopie. Oranje: maar op één PBS.
-    Elk half uur.</span>
-  <span class="when">{busy === 'refresh' ? 'bezig…' : data?.at ? `bekeken ${rel(data.at)}` : ''}</span>
-  <button class="mini" disabled={busy === 'refresh'} onclick={refresh}>⟳ nu</button>
+  <span class="hint">{t('bk.uitleg')}</span>
+  <span class="when">{busy === 'refresh' ? t('alg.bezig') : data?.at ? t('cluster.bekeken', { x: rel(data.at) }) : ''}</span>
+  <button class="mini" disabled={busy === 'refresh'} onclick={refresh}>⟳ {t('cluster.nu')}</button>
 </div>
 {#if error}<p class="err">{error}</p>{/if}
 
 {#if data && !data.clusters.length}
-  <p class="hint">Nog geen gegevens. Daarvoor is een tegel van type <b>proxmox</b> nodig (het token heeft genoeg aan PVEAuditor),
-    en voor de kopieën een tegel per PBS. {data.at ? '' : 'Druk op ⟳ nu.'}</p>
+  <p class="hint">{@html t('bk.geen')} {data.at ? '' : t('bk.druk')}</p>
 {:else if data}
   <div class="sum">
-    <span class="c e">{total.err} zonder back-up of job</span>
-    <span class="c w">{total.warn} maar op één PBS of uitgeschakeld</span>
-    <span class="c g">{total.ok} dubbel</span>
-    <label class="chk"><input type="checkbox" bind:checked={only} /> alleen wat niet dubbel is</label>
+    <span class="c e">{t('bk.sum_err', { n: total.err })}</span>
+    <span class="c w">{t('bk.sum_warn', { n: total.warn })}</span>
+    <span class="c g">{total.ok} {t('bk.dubbel')}</span>
+    <label class="chk"><input type="checkbox" bind:checked={only} /> {t('bk.alleen')}</label>
   </div>
   {#each rows as c (c.service_id)}
     {#if c.error}<p class="err">{c.service}: {c.error}</p>{/if}
     {#if c.shown.length}
       <div class="wrap">
         <table class="tbl">
-          <thead><tr><th></th><th>VM/CT</th><th>job</th><th>kopieën</th><th>nieuwste</th><th>hersteltest</th></tr></thead>
+          <thead><tr><th></th><th>VM/CT</th><th>job</th><th>{t('bk.kopieen')}</th><th>{t('bk.nieuwste')}</th><th>{t('bk.hersteltest')}</th></tr></thead>
           <tbody>
             {#each c.shown as r (r.vmid)}
               <tr class="lv-{r.level}">
                 <td><span class="dot" title={LV[r.level]}></span></td>
-                <td><b>{r.name}</b> <small>{r.type.toUpperCase()} {r.vmid} · {r.node}{r.stopped ? ' · uit' : ''}</small>
+                <td><b>{r.name}</b> <small>{r.type.toUpperCase()} {r.vmid} · {r.node}{r.stopped ? ` · ${t('sl.uit')}` : ''}</small>
                   <div class="why">{r.why}</div></td>
-                <td>{#if r.jobs.length}{r.jobs.join(', ')}{:else}<span class="e">geen</span>{/if}</td>
+                <td>{#if r.jobs.length}{r.jobs.join(', ')}{:else}<span class="e">{t('alg.geen')}</span>{/if}</td>
                 <td>
-                  {#each r.copies as k (k.pbs)}<span class="pbs" title={`${k.store}${k.ns ? ` / ${k.ns}` : ''} · ${k.count ?? '?'} back-ups`}>{k.pbs}</span>{/each}
+                  {#each r.copies as k (k.pbs)}<span class="pbs" title={`${k.store}${k.ns ? ` / ${k.ns}` : ''} · ${k.count ?? '?'} ${t('bk.backups')}`}>{k.pbs}</span>{/each}
                   {#if !r.copies.length}<span class="m">—</span>{/if}
                 </td>
                 <td class:w={r.newest > 26 * 3600} class:e={r.newest > 3 * 86400}>{r.newest != null ? duration(r.newest) : '—'}</td>
                 <td>
                   {#if r.restore}<span class:g={r.restore.ok} class:e={!r.restore.ok}>{r.restore.ok ? '✓' : '✗'} {rel(r.restore.at)}</span>
-                  {:else if r.type === 'ct'}<span class="m">nooit</span>{:else}<span class="m" title="De hersteltest doet alleen containers">—</span>{/if}
+                  {:else if r.type === 'ct'}<span class="m">{t('bk.nooit')}</span>{:else}<span class="m" title={t('bk.alleen_ct')}>—</span>{/if}
                 </td>
               </tr>
             {/each}
@@ -135,60 +133,57 @@
         </table>
       </div>
     {:else if !c.error}
-      <p class="hint ok">Alle {c.rows.length} VM's en CT's staan op minstens twee PBS'en.</p>
+      <p class="hint ok">{t('bk.alle_ok', { n: c.rows.length })}</p>
     {/if}
   {/each}
   {#if total.total && !data.clusters.some((c) => c.rows.some((r) => r.restore))}
-    <p class="hint">Nog geen hersteltest gedaan: <button class="link" onclick={() => onfix?.({ window: 'restoretest' })}>hersteltest instellen</button>.</p>
+    <p class="hint">{t('bk.geen_test')} <button class="link" onclick={() => onfix?.({ window: 'restoretest' })}>{t('bk.test_instellen')}</button>.</p>
   {/if}
 
-  <h3>PBS-sync: elke back-up op twee machines</h3>
+  <h3>{t('bk.sync_titel')}</h3>
   {#each data.sync.links as l (l.on + l.job)}
     <div class="link-row">
-      <b>{l.from} → {l.to}</b> <small>sync-job {l.job} op {l.on} · {l.remote_store} → {l.store} · {l.schedule || 'geen uur'}</small>
-      {#if l.last_state}<span class:g={l.last_state === 'OK'} class:e={l.last_state !== 'OK'}>laatste: {l.last_state}</span>{/if}
+      <b>{l.from} → {l.to}</b> <small>{t('bk.sync_job', { job: l.job, op: l.on })} · {l.remote_store} → {l.store} · {l.schedule || t('bk.geen_uur')}</small>
+      {#if l.last_state}<span class:g={l.last_state === 'OK'} class:e={l.last_state !== 'OK'}>{t('bk.laatste')}: {l.last_state}</span>{/if}
     </div>
   {/each}
   {#if data.sync.state === 'te-weinig'}
-    <p class="hint">Daarvoor zijn twee PBS-tegels nodig (type proxmoxbackupserver).
-      {data.sync.pbs.length ? `Nu werkt alleen ${data.sync.pbs.join(', ')}.` : 'Er is er nog geen.'}</p>
+    <p class="hint">{t('bk.twee_nodig')}
+      {data.sync.pbs.length ? t('bk.nu_alleen', { x: data.sync.pbs.join(', ') }) : t('bk.nog_geen')}</p>
   {:else if data.sync.state === 'bestaat'}
-    <p class="hint ok">De sync die het dashboard zou voorstellen, bestaat al.{total.warn ? ' Na de eerste run staan de VM\'s en CT\'s hierboven op twee PBS\'en.' : ''}</p>
+    <p class="hint ok">{t('bk.bestaat')}{total.warn ? ` ${t('bk.na_run')}` : ''}</p>
   {:else if plan}
-    <p class="hint">Voorstel: {checked?.target || 'de tweede PBS'} haalt elke nacht een kopie op van {checked?.source || 'de PBS'} waar
-      Proxmox naartoe schrijft. Pas aan wat niet klopt; de commando's volgen mee.</p>
+    <p class="hint">{t('bk.voorstel', { doel: checked?.target || t('bk.tweede_pbs'), bron: checked?.source || t('bk.de_pbs') })}</p>
     <div class="form">
-      <label>van <select value={plan.source_id} onchange={(e) => pick('src', +e.target.value)}>
+      <label>{t('bk.van')} <select value={plan.source_id} onchange={(e) => pick('src', +e.target.value)}>
         {#each pbs as p (p.service_id)}<option value={p.service_id}>{p.name}</option>{/each}</select></label>
       <label>datastore <select bind:value={plan.src_store}>{#each storesOf(plan.source_id) as s (s)}<option>{s}</option>{/each}</select></label>
-      <label>naar <select value={plan.target_id} onchange={(e) => pick('dst', +e.target.value)}>
+      <label>{t('bk.naar')} <select value={plan.target_id} onchange={(e) => pick('dst', +e.target.value)}>
         {#each pbs as p (p.service_id)}<option value={p.service_id}>{p.name}</option>{/each}</select></label>
       <label>datastore <select bind:value={plan.dst_store}>{#each storesOf(plan.target_id) as s (s)}<option>{s}</option>{/each}</select></label>
-      <label>adres van de bron <input bind:value={plan.host} placeholder="192.168.40.70" /></label>
-      <label>poort <input bind:value={plan.port} inputmode="numeric" maxlength="5" /></label>
-      <label>elke dag om <input bind:value={plan.schedule} placeholder="06:00" maxlength="5" /></label>
-      <label class="wide">vingerafdruk van de bron <input bind:value={plan.fingerprint} placeholder="AB:CD:…" /></label>
+      <label>{t('bk.adres')} <input bind:value={plan.host} placeholder="192.168.40.70" /></label>
+      <label>{t('bk.poort')} <input bind:value={plan.port} inputmode="numeric" maxlength="5" /></label>
+      <label>{t('bk.elke_dag')} <input bind:value={plan.schedule} placeholder="06:00" maxlength="5" /></label>
+      <label class="wide">{t('bk.vingerafdruk')} <input bind:value={plan.fingerprint} placeholder="AB:CD:…" /></label>
     </div>
     {#if planErr}<p class="err">{planErr}</p>{/if}
     {#if checked}
       {#each checked.notes as n}<p class="note" class:w={checked.level === 'warn'} class:e={checked.level === 'err'}>{n}</p>{/each}
       <ol class="steps">
-        <li>Op <b>{checked.source}</b>: een gebruiker die alleen mag lezen, met een token. Het tweede commando toont het
-          geheim (value); bewaar het voor stap 2.
+        <li>{@html tHtml('bk.stap1', { bron: checked.source })}
           {#each checked.commands.source as cmd}<CopyCmd {cmd} />{/each}</li>
-        <li>Op <b>{checked.target}</b>: {checked.source} als remote, en de sync-job. Vul het geheim uit stap 1 in.
+        <li>{@html tHtml('bk.stap2', { doel: checked.target, bron: checked.source })}
           {#each checked.commands.target as cmd}<CopyCmd {cmd} />{/each}</li>
-        <li>Zet op {checked.target} ook een prune-job (Datastore → Prune &amp; GC), anders blijft de kopie groeien.</li>
+        <li>{t('bk.stap3', { doel: checked.target })}</li>
       </ol>
       <div class="go">
         <button class="btn alt" disabled={busy === 'proef' || busy === 'create'} onclick={runProef}
-                title="Toont per PBS wat er zou gebeuren en kijkt via SSH (alleen lezen) wat er al bestaat. Er verandert niets.">
-          {busy === 'proef' ? 'proef loopt…' : 'proef'}</button>
+                title={t('bk.proef_t')}>
+          {busy === 'proef' ? t('bk.proef_loopt') : t('proef.tag')}</button>
         <button class="btn" disabled={busy === 'proef' || busy === 'create' || !checked.ssh.source || !checked.ssh.target || checked.level === 'err'}
-                onclick={create}>{busy === 'create' ? 'bezig…' : 'stap 1 en 2 zelf uitvoeren via SSH'}</button>
-        <span class="hint">{#if checked.ssh.source && checked.ssh.target}Via de SSH-hosts {checked.ssh.source} en {checked.ssh.target}
-          (als root). Vraagt je 2FA-code.{:else}Voor deze knop moeten {[!checked.ssh.source && checked.source, !checked.ssh.target && checked.target].filter(Boolean).join(' en ')}
-          als SSH-host in de terminal staan. <button class="link" onclick={() => onfix?.({ window: 'terminal' })}>terminal openen</button>{/if}</span>
+                onclick={create}>{busy === 'create' ? t('alg.bezig') : t('bk.zelf')}</button>
+        <span class="hint">{#if checked.ssh.source && checked.ssh.target}{t('bk.via_ssh', { a: checked.ssh.source, b: checked.ssh.target })}{:else}{t('bk.moeten', { x: [!checked.ssh.source && checked.source, !checked.ssh.target && checked.target].filter(Boolean).join(` ${t('bk.en')} `) })}
+          <button class="link" onclick={() => onfix?.({ window: 'terminal' })}>{t('bk.terminal')}</button>{/if}</span>
       </div>
       {#if proef}
         <ProefPlan plan={proef.plan} onclose={() => (proef = null)} />
@@ -197,8 +192,7 @@
       {#if steps}<pre class="log">{steps.join('\n')}</pre>{/if}
     {/if}
   {/if}
-  <p class="hint small">Zie je een sync die al bestaat hier niet? Geef het token van de PBS-tegel ook de rol RemoteAudit op /remote;
-    zonder dat recht houdt PBS de sync-jobs verborgen.</p>
+  <p class="hint small">{t('bk.remoteaudit')}</p>
   {#if data.pbs.some((p) => p.error)}
     {#each data.pbs.filter((p) => p.error) as p (p.service_id)}<p class="err">{p.name}: {p.error}</p>{/each}
   {/if}

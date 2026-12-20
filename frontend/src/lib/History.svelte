@@ -3,12 +3,13 @@
   import { api } from './api.js'
   import Modal from './Modal.svelte'
   import Tabs from './Tabs.svelte'
+  import { dateLocale, t } from './i18n.js'
 
   // Tijdlijn (storingen, herstarts, back-ups, updates, wijzigingen) en het weekrapport.
   let { onclose, tab: startTab = 'timeline' } = $props()
 
   let tab = $state(untrack(() => startTab))
-  const TABS = [{ key: 'timeline', label: 'tijdlijn' }, { key: 'report', label: 'weekrapport' }]
+  const TABS = [{ key: 'timeline', label: t('hist.tijdlijn') }, { key: 'report', label: t('hist.rapport') }]
   let error = $state('')
 
   // Incidentnotitie bij een storing.
@@ -23,12 +24,12 @@
   }
 
   const ONE = {
-    storing: 'storing', herstart: 'herstart', backup: 'back-up', updates: 'updates', wijziging: 'wijziging', actie: 'actie',
-    capaciteit: 'capaciteit', netwerk: 'netwerk', toegang: 'toegang', log: 'log', cron: 'cron', gezondheid: 'gezondheid', melding: 'melding',
+    storing: t('hist.k_storing'), herstart: t('hist.k_herstart'), backup: 'back-up', updates: 'updates', wijziging: t('hist.k_wijziging'), actie: t('hist.k_actie'),
+    capaciteit: t('hist.k_capaciteit'), netwerk: t('hist.k_netwerk'), toegang: t('hist.k_toegang'), log: 'log', cron: 'cron', gezondheid: t('hist.k_gezondheid'), melding: t('hist.k_melding'),
   }
   const KINDS = {
-    storing: 'storingen', herstart: 'herstarts', backup: "back-ups", updates: 'updates', wijziging: 'wijzigingen',
-    actie: 'acties', capaciteit: 'capaciteit', netwerk: 'netwerk', toegang: 'toegang', log: 'logs', cron: 'cronjobs', gezondheid: 'gezondheid', melding: 'overig',
+    storing: t('hist.ks_storing'), herstart: t('hist.ks_herstart'), backup: t('bk.backups'), updates: 'updates', wijziging: t('hist.ks_wijziging'),
+    actie: t('hist.ks_actie'), capaciteit: t('hist.k_capaciteit'), netwerk: t('hist.k_netwerk'), toegang: t('hist.k_toegang'), log: 'logs', cron: 'cronjobs', gezondheid: t('hist.k_gezondheid'), melding: t('hist.ks_overig'),
   }
 
   // --- Tijdlijn ---
@@ -54,8 +55,8 @@
     }
   }
 
-  const day = (ts) => new Date(ts).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })
-  const time = (ts) => new Date(ts).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })
+  const day = (ts) => new Date(ts).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
+  const time = (ts) => new Date(ts).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
   let days = $derived.by(() => {
     const out = []
     for (const it of items) {
@@ -89,13 +90,13 @@
     if (s == null) return '—'
     const m = Math.round(s / 60)
     if (m < 60) return `${Math.max(m, 1)} min`
-    if (m < 48 * 60) return `${Math.floor(m / 60)} u ${m % 60} min`
-    return `${Math.floor(m / 1440)} dagen`
+    if (m < 48 * 60) return t('hist.u_min', { u: Math.floor(m / 60), m: m % 60 })
+    return t('hist.dagen', { n: Math.floor(m / 1440) })
   }
   const pct = (v) => (v == null ? '—' : v >= 99.995 ? '100%' : `${v.toFixed(2)}%`)
   const lvl = (v) => (v == null ? '' : v < 99 ? 'e' : v < 99.9 ? 'w' : 'g')
   const range = (r) => {
-    const f = (d) => new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })
+    const f = (d) => new Date(d).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
     return `${f(r.start)} – ${f(r.end)}`
   }
 </script>
@@ -104,15 +105,15 @@
   <Tabs items={TABS} bind:value={tab}>
     {#snippet extra()}
       {#if tab === 'timeline'}
-        <select bind:value={kind} aria-label="Soort">
-          <option value="">alles</option>
+        <select bind:value={kind} aria-label={t('hooks.soort')}>
+          <option value="">{t('cve.alles')}</option>
           {#each Object.entries(KINDS) as [k, label]}<option value={k}>{label}</option>{/each}
         </select>
       {:else}
-        <select bind:value={period} aria-label="Periode">
-          <option value="7">laatste 7 dagen</option>
-          <option value="week">vorige week (ma–zo)</option>
-          <option value="30">laatste 30 dagen</option>
+        <select bind:value={period} aria-label={t('hist.periode')}>
+          <option value="7">{t('hist.p7')}</option>
+          <option value="week">{t('hist.pweek')}</option>
+          <option value="30">{t('hist.p30')}</option>
         </select>
       {/if}
     {/snippet}
@@ -134,11 +135,11 @@
               {#if it.note && noteFor !== it.event_id}<p class="note">{it.note}</p>{/if}
               {#if it.kind === 'storing' && it.level === 'err' && it.event_id}
                 {#if noteFor === it.event_id}
-                  <textarea bind:value={noteText} rows="3" maxlength="4000" placeholder="Oorzaak en hoe je het oploste"></textarea>
-                  <span class="nb"><button class="mini" onclick={() => saveNote(it)}>bewaren</button>
-                    <button class="mini" onclick={() => (noteFor = null)}>annuleren</button></span>
+                  <textarea bind:value={noteText} rows="3" maxlength="4000" placeholder={t('hist.notitie_ph')}></textarea>
+                  <span class="nb"><button class="mini" onclick={() => saveNote(it)}>{t('alg.bewaren_k')}</button>
+                    <button class="mini" onclick={() => (noteFor = null)}>{t('alg.annuleren_k')}</button></span>
                 {:else}
-                  <button class="mini nb" onclick={() => { noteFor = it.event_id; noteText = it.note || '' }}>{it.note ? '✎ notitie' : '+ notitie'}</button>
+                  <button class="mini nb" onclick={() => { noteFor = it.event_id; noteText = it.note || '' }}>{it.note ? `✎ ${t('hist.notitie')}` : `+ ${t('hist.notitie')}`}</button>
                 {/if}
               {/if}
             </div>
@@ -146,76 +147,76 @@
         {/each}
       </ol>
     {:else}
-      {#if !busy}<p class="hint">Nog niets op de tijdlijn. Storingen, herstarts, back-ups, updates en wijzigingen komen hier vanzelf.</p>{/if}
+      {#if !busy}<p class="hint">{t('hist.leeg')}</p>{/if}
     {/each}
-    {#if more}<button class="mini" disabled={busy} onclick={() => loadTimeline(true)}>meer laden</button>{/if}
+    {#if more}<button class="mini" disabled={busy} onclick={() => loadTimeline(true)}>{t('logs.meer')}</button>{/if}
   {:else if report}
     <p class="hint per">{range(report)}</p>
     <div class="stats">
       <div class="stat {lvl(report.uptime)}"><b>{pct(report.uptime)}</b><small>uptime</small></div>
-      <div class="stat" class:e={report.outages.count}><b>{report.outages.count}</b><small>storingen</small></div>
+      <div class="stat" class:e={report.outages.count}><b>{report.outages.count}</b><small>{t('hist.ks_storing')}</small></div>
       <div class="stat"><b>{dur(report.outages.longest?.seconds)}</b>
-        <small>langste{report.outages.longest ? `: ${report.outages.longest.name}` : ''}{report.outages.longest?.ongoing ? ' (nog bezig)' : ''}</small></div>
+        <small>{t('hist.langste')}{report.outages.longest ? `: ${report.outages.longest.name}` : ''}{report.outages.longest?.ongoing ? ` (${t('hist.nog_bezig')})` : ''}</small></div>
       <div class="stat" class:e={report.backups.open.length}><b>{report.backups.made}</b>
-        <small>back-ups{report.backups.open.length ? `, ${report.backups.open.length} met probleem` : ''}</small></div>
-      <div class="stat"><b>{report.restarts.length}</b><small>herstarts</small></div>
+        <small>{t('bk.backups')}{report.backups.open.length ? `, ${t('hist.met_probleem', { n: report.backups.open.length })}` : ''}</small></div>
+      <div class="stat"><b>{report.restarts.length}</b><small>{t('hist.ks_herstart')}</small></div>
       <div class="stat" class:w={report.updates.security}><b>{report.updates.pending}</b>
-        <small>updates open{report.updates.security ? `, ${report.updates.security} beveiliging` : ''}</small></div>
+        <small>{t('hist.updates_open')}{report.updates.security ? `, ${t('upd.beveiliging', { n: report.updates.security })}` : ''}</small></div>
     </div>
 
     <div class="cols">
       <section>
-        <span class="lbl">Minst bereikbaar</span>
+        <span class="lbl">{t('hist.minst')}</span>
         {#each report.services.filter((s) => s.uptime < 100).slice(0, 12) as s (s.service_id)}
           <div class="ln"><span>{s.name}</span><b class={lvl(s.uptime)}>{pct(s.uptime)}</b></div>
         {:else}
-          <p class="hint">Alles was de hele periode bereikbaar.</p>
+          <p class="hint">{t('hist.alles_ok')}</p>
         {/each}
       </section>
       <section>
-        <span class="lbl">Traagst (gemiddeld)</span>
+        <span class="lbl">{t('hist.traagst')}</span>
         {#each report.slowest as s (s.service_id)}
           <div class="ln"><span>{s.name}</span><b>{Math.round(s.avg_ms)} ms <small>max {Math.round(s.max_ms)}</small></b></div>
         {:else}
-          <p class="hint">Nog geen metingen.</p>
+          <p class="hint">{t('hist.geen_metingen')}</p>
         {/each}
       </section>
       {#if report.outages.per_service.length}
         <section>
-          <span class="lbl">Storingen per service</span>
+          <span class="lbl">{t('hist.per_service')}</span>
           {#each report.outages.per_service as s (s.service_id)}
             <div class="ln"><span>{s.name}</span><b>{s.count}×</b></div>
           {/each}
         </section>
       {/if}
       <section>
-        <span class="lbl">Back-ups met een probleem</span>
+        <span class="lbl">{t('hist.bk_probleem')}</span>
         {#each report.backups.open as b}
           <div class="ln"><span>{b.group} <small>{b.service} · {b.store}</small></span><b class="e">{b.problem}</b></div>
         {:else}
-          <p class="hint">Geen gemiste of mislukte back-ups.</p>
+          <p class="hint">{t('hist.bk_ok')}</p>
         {/each}
       </section>
       {#if report.updates.machines.length}
         <section>
-          <span class="lbl">Meeste updates open</span>
+          <span class="lbl">{t('hist.meeste_updates')}</span>
           {#each report.updates.machines as m}
-            <div class="ln"><span>{m.name}</span><b class:w={m.security}>{m.count}{m.security ? ` (${m.security} beveiliging)` : ''}</b></div>
+            <div class="ln"><span>{m.name}</span><b class:w={m.security}>{m.count}{m.security ? ` (${t('upd.beveiliging', { n: m.security })})` : ''}</b></div>
           {/each}
         </section>
       {/if}
       {#if report.disks.length}
         <section>
-          <span class="lbl">Opslag die vol loopt</span>
+          <span class="lbl">{t('hist.opslag')}</span>
           {#each report.disks as d}
-            <div class="ln"><span>{d.name}</span><b class:e={d.days_left <= 3} class:w={d.days_left > 3}>over {Math.max(0, Math.round(d.days_left))} dagen</b></div>
+            <div class="ln"><span>{d.name}</span><b class:e={d.days_left <= 3} class:w={d.days_left > 3}>{t('hist.over', { n: Math.max(0, Math.round(d.days_left)) })}</b></div>
           {/each}
         </section>
       {/if}
     </div>
-    <p class="hint small">Uptime zonder onderhoudsvensters. Elke maandagochtend komt de samenvatting van de vorige week in je meldingen.</p>
+    <p class="hint small">{t('hist.uitleg')}</p>
   {:else}
-    <p class="hint">rapport berekenen…</p>
+    <p class="hint">{t('hist.berekenen')}</p>
   {/if}
 </Modal>
 

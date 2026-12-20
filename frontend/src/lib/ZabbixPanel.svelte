@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { api } from './api.js'
   import { duration } from './format.js'
+  import { t } from './i18n.js'
 
   // Zabbix in het mini dashboard: de hosts van deze service (en de node waarop ze draait), met CPU, RAM, schijf,
   // uptime en ping, een grafiek van 24 u en de open problemen.
@@ -13,14 +14,14 @@
     try { data = await api(`/services/${service.id}/zabbix`) } catch (e) { error = e.message }
   })
 
-  const SEV = ['niet ingedeeld', 'info', 'waarschuwing', 'gemiddeld', 'hoog', 'ramp']
+  const SEV = [t('zbx.s0'), t('zbx.s1'), t('zbx.s2'), t('zbx.s3'), t('zbx.s4'), t('zbx.s5')]
   const show = (m) => (m.format === 'percent' ? `${Math.round(m.value)}%` : m.format === 'uptime' ? duration(m.value)
-    : m.format === 'ms' ? `${(m.value * 1000).toFixed(1)} ms` : m.format === 'bool' ? (m.value ? 'ja' : 'nee') : m.value)
+    : m.format === 'ms' ? `${(m.value * 1000).toFixed(1)} ms` : m.format === 'bool' ? (m.value ? t('alg.ja') : t('alg.nee')) : m.value)
   const mlevel = (m) => (m.format === 'percent' ? (m.value >= 90 ? 'err' : m.value >= 80 ? 'warn' : '') : m.format === 'bool' && !m.value ? 'err' : '')
   function line(points) {
     if (!points?.length || points.length < 2) return ''
     const t0 = points[0][0], t1 = points.at(-1)[0] || t0 + 1
-    return points.map(([t, v], i) => `${i ? 'L' : 'M'}${(((t - t0) / (t1 - t0 || 1)) * 100).toFixed(1)},${(22 - (Math.min(100, v) / 100) * 20).toFixed(1)}`).join('')
+    return points.map(([ts, v], i) => `${i ? 'L' : 'M'}${(((ts - t0) / (t1 - t0 || 1)) * 100).toFixed(1)},${(22 - (Math.min(100, v) / 100) * 20).toFixed(1)}`).join('')
   }
   const since = (ts) => (ts ? duration(Date.now() / 1000 - ts) : '')
   const link = (h) => `${data.url}/zabbix.php?action=problem.view&filter_set=1&hostids%5B%5D=${h.id}`
@@ -28,7 +29,7 @@
 
 {#if data?.hosts?.length || error}
   <section class="zbx">
-    <div class="hd"><span class="lbl">zabbix</span>{#if data?.error}<span class="e">{data.error} (laatste stand)</span>{/if}</div>
+    <div class="hd"><span class="lbl">zabbix</span>{#if data?.error}<span class="e">{data.error} ({t('zbx.laatste')})</span>{/if}</div>
     {#if error}<p class="e">{error}</p>{/if}
     {#each data?.hosts || [] as h (h.id)}
       <div class="host" class:bad={h.level === 'err'}>
@@ -36,8 +37,8 @@
           <i class="dot" class:bad={h.level === 'err'}></i>
           <b>{h.name}</b>
           {#if h.role === 'node'}<small class="tag">node</small>{/if}
-          <small>{h.down ? 'onbereikbaar' : h.ips.join(', ')}</small>
-          {#if data.url}<a class="mini" href={link(h)} target="_blank" rel="noopener">open in Zabbix</a>{/if}
+          <small>{h.down ? t('zbx.onbereikbaar') : h.ips.join(', ')}</small>
+          {#if data.url}<a class="mini" href={link(h)} target="_blank" rel="noopener">{t('zbx.open')}</a>{/if}
         </div>
         {#if h.metrics.length}
           <div class="ms">
@@ -45,7 +46,7 @@
               <div class="m lv-{mlevel(m)}">
                 <small>{m.label}</small><b>{show(m)}</b>
                 {#if m.points?.length > 1}
-                  <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-label="{m.label} over 24 uur"><path d={line(m.points)} /></svg>
+                  <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-label={t('zbx.over24', { naam: m.label })}><path d={line(m.points)} /></svg>
                 {/if}
               </div>
             {/each}
@@ -54,14 +55,13 @@
         {#each h.problems as p}
           <div class="p sev{p.severity}"><span class="sv">{SEV[p.severity] || '?'}</span>{p.name}<small>{since(p.since)}</small></div>
         {:else}
-          {#if !h.down}<p class="okp">Geen open problemen.</p>{/if}
+          {#if !h.down}<p class="okp">{t('zbx.geen')}</p>{/if}
         {/each}
       </div>
     {/each}
   </section>
 {:else if data?.configured}
-  <p class="hint">Zabbix: geen host gevonden voor deze service. Kies er zelf een via <b>✎ bewerken</b> → Monitoring → Zabbix-hosts,
-    of zet daar <code>-</code> om Zabbix bij deze tegel uit te zetten.</p>
+  <p class="hint">{@html t('zbx.geen_host')}</p>
 {/if}
 
 <style>

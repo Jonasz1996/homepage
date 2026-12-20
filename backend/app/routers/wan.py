@@ -17,8 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import plugins, secapi
 from ..db import get_db
-from ..deps import audit, current_user, notify
-from ..models import AppState, User
+from ..deps import audit, confirm_silence, current_session, current_user, notify
+from ..models import AppState, Session, User
 
 router = APIRouter(prefix="/api/wan", tags=["wan"], dependencies=[plugins.guard("wan")])
 
@@ -170,11 +170,21 @@ class SettingsIn(BaseModel):
 
 
 @router.put("/settings")
-async def write_settings(data: SettingsIn, request: Request, user: User = Depends(current_user),
-                         db: AsyncSession = Depends(get_db)):
+async def write_settings(data: SettingsIn, request: Request, sess: Session = Depends(current_session),
+                         user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     ip = valid_ip(data.ip) if data.ip.strip() else ""
+    old = await secapi.load_cfg(db, PLUGIN, DEFAULT)
+    # Melden uitzetten, of een ander IP laten bekijken terwijl melden aan staat, legt de meldingen over je eigen
+    # publieke IP stil: net als ntfy of een webhook uitzetten vraagt dat een recente 2FA. Vóór de wijziging.
+    if old.get("melden") and not data.melden:
+        await confirm_silence(db, request, sess, user, "WAN: meldingen uitgezet", "wan", ip=ip or "automatisch",
+                              melden=False)
+    elif old.get("melden") and ip != (old.get("ip") or ""):
+        await confirm_silence(db, request, sess, user, f"WAN: bekijkt nu {ip or 'het automatische IP'}", "wan",
+                              ip=ip or "automatisch", melden=data.melden)
+    else:
+        await audit(db, request, user, "wan", ip=ip or "automatisch", melden=data.melden)
     await secapi.save_cfg(db, PLUGIN, {"ip": ip, "melden": data.melden}, {})
-    await audit(db, request, user, "wan", ip=ip or "automatisch", melden=data.melden)
     await db.commit()
     return await _out(db)
 

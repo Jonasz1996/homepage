@@ -2,6 +2,7 @@
   import { onMount, tick, untrack } from 'svelte'
   import { requestReauth } from './api.js'
   import { wsUrl } from './cronfmt.js'
+  import { t } from './i18n.js'
 
   // Live meekijken in de cronlog van één machine: wanneer cron iets start, de uitvoer van bewaakte jobs
   // (hp-cron) en de diensten achter je eigen systemd-timers.
@@ -25,10 +26,10 @@
       try {
         const r = JSON.parse(m[1])
         const s = r.end - r.start
-        return { cls: r.rc === 0 ? 'ok' : 'bad', text: `${line.slice(0, line.indexOf('@@RUN'))}${r.rc === 0 ? '✓' : '✕'} run klaar: exitcode ${r.rc}, ${s} s` }
+        return { cls: r.rc === 0 ? 'ok' : 'bad', text: `${line.slice(0, line.indexOf('@@RUN'))}${r.rc === 0 ? '✓' : '✕'} ${t('cronlive.klaar', { rc: r.rc, s })}` }
       } catch { /* gewone regel */ }
     }
-    if (/@@START/.test(line)) return { cls: 'dim', text: line.replace(/@@START \{.*\}/, '▶ job gestart (bewaakt)') }
+    if (/@@START/.test(line)) return { cls: 'dim', text: line.replace(/@@START \{.*\}/, `▶ ${t('cronlive.gestart')}`) }
     if (/ CMD \(/.test(line)) return { cls: 'cmd', text: line }
     if (/\bhp-cron\[\d+\]: \[[0-9a-f]+\]/.test(line)) return { cls: 'out', text: line }
     return { cls: /error|fail|fout/i.test(line) ? 'bad' : '', text: line }
@@ -39,7 +40,7 @@
     lines = []
     rest = ''
     if (!target) return
-    state = 'verbinden…'
+    state = t('cronlive.verbinden')
     const sock = ws = new WebSocket(wsUrl(`/cron/ws/tail/${encodeURIComponent(target)}`))
     ws.binaryType = 'arraybuffer'
     ws.onmessage = async (e) => {
@@ -62,7 +63,7 @@
       await tick()
       if (el && !paused) el.scrollTop = el.scrollHeight
     }
-    ws.onclose = () => { if (sock === ws && (state === 'live' || state === 'verbinden…')) state = 'verbinding gesloten' }
+    ws.onclose = () => { if (sock === ws && (state === 'live' || state === t('cronlive.verbinden'))) state = t('cronlive.gesloten') }
   }
 
   $effect(() => {
@@ -77,21 +78,21 @@
 
 <div class="wrap">
   <div class="filters">
-    <select bind:value={target} aria-label="Machine">
-      {#each targets as t (t.key)}<option value={t.key}>{t.name}</option>{/each}
+    <select bind:value={target} aria-label={t('alg.machine')}>
+      {#each targets as tg (tg.key)}<option value={tg.key}>{tg.name}</option>{/each}
     </select>
-    <input class="q" bind:value={filter} placeholder="filter…" />
-    <label class="chk"><input type="checkbox" bind:checked={paused} /> pauze</label>
-    <button class="mini" onclick={() => (lines = [])}>⌫ leegmaken</button>
-    <button class="mini" onclick={connect}>⟳ opnieuw</button>
+    <input class="q" bind:value={filter} placeholder={t('alg.filter')} />
+    <label class="chk"><input type="checkbox" bind:checked={paused} /> {t('alg.pauze')}</label>
+    <button class="mini" onclick={() => (lines = [])}>⌫ {t('alg.leegmaken')}</button>
+    <button class="mini" onclick={connect}>⟳ {t('alg.opnieuw')}</button>
     <span class="st" class:on={state === 'live'}>{state}</span>
   </div>
   <div class="log" bind:this={el}>
     {#each shown as l, i (i)}<div class="l {l.cls}">{withName(l.text)}</div>{:else}
-      <p class="hint">{targets.length ? 'Wachten op cronregels… (de laatste 150 staan er meteen)' : 'Nog geen machines gescand.'}</p>
+      <p class="hint">{targets.length ? t('cronlive.wachten') : t('cronlive.geen')}</p>
     {/each}
   </div>
-  <p class="hint small">Uitvoer van een job zie je hier live als hij bewaakt wordt. Zelf iets starten kan bij een job met ▶ nu uitvoeren.</p>
+  <p class="hint small">{t('cronlive.uitleg')}</p>
 </div>
 
 <style>
