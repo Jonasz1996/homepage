@@ -80,7 +80,7 @@ if ! [[ $TAG =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]{1,30})?$ ]]; then
   exit 1
 fi
 [ -d "$APP_DIR/.git" ] || { status mislukt start "$APP_DIR is geen git-repository."; exit 1; }
-git config --global --get-all safe.directory 2>/dev/null | grep -qxF "$APP_DIR" || git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+grep -qxF "$APP_DIR" <<<"$(git config --global --get-all safe.directory 2>/dev/null)" || git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
 PREV=$(git -C "$APP_DIR" rev-parse HEAD)
 
 say "Zelfupdate naar $TAG (nu ${VAN:-${PREV:0:7}}, gevraagd door ${DOOR:-?})"
@@ -112,7 +112,7 @@ config_terug() {
 gezond() {
   local t=$((SECONDS + HEALTH_SEC))
   while [ "$SECONDS" -lt "$t" ]; do
-    if curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null | grep -q '"ok": *true'; then return 0; fi
+    if grep -q '"ok": *true' <<<"$(curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null)"; then return 0; fi
     sleep 5
   done
   return 1

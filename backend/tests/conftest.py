@@ -20,6 +20,9 @@ os.environ.update(
     HOMEPAGE_COOKIE_SECURE="false",
     # Niet in /var/lib/homepage-syslog (ook niet vanuit de syslog-ontvanger die een test als proces start).
     HOMEPAGE_SYSLOG_STATE_FILE=str(_tmp / "syslog-verlies.json"),
+    # De tests controleren de brontekst (Nederlands); sinds 0.10.0 vertaalt de backend naar de standaardtaal (en).
+    # tests/test_vertaling_backend.py controleert de Engelse kant apart.
+    HOMEPAGE_TAAL="nl",
 )
 
 from app.db import get_db

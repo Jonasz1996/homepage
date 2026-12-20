@@ -236,7 +236,7 @@
           {#each zm.keuzes as k (k.soort)}<option value={k.soort}>{k.naam}</option>{/each}
         </select>
         {#if zm.soort === 'searxng'}
-          <input aria-label={t('wg.searx')} placeholder="https://zoek.voorbeeld.be" bind:value={zm.adres} maxlength="300" />
+          <input aria-label={t('wg.searx')} placeholder="https://search.example.com" bind:value={zm.adres} maxlength="300" />
           <button class="btn">{t('wg.opslaan')}</button>
         {/if}
       </div>
@@ -261,7 +261,7 @@
 
     <label class="lbl" for="wg-thema">{t('wg.thema_adres')}</label>
     <form class="row" onsubmit={(e) => { e.preventDefault(); if (adres.trim()) zetThema(true) }}>
-      <input id="wg-thema" type="url" placeholder="https://css.jouwdomein.be/host/homepage.jouwdomein.be.css" bind:value={adres} />
+      <input id="wg-thema" type="url" placeholder="https://css.example.com/host/homepage.example.com.css" bind:value={adres} />
       <button class="btn" disabled={tBusy || !adres.trim()}>{thema.aan ? t('wg.toepassen') : t('wg.aanzetten')}</button>
     </form>
     {#if origin}

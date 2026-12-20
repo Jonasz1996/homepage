@@ -666,10 +666,10 @@
     <div class="bar">
       <span class="grp">
         <button class="mini" onclick={goBack} disabled={!back.length} title={`${t('alg.terug')} (Alt+←)`}>←</button>
-        <button class="mini" onclick={goForward} disabled={!fwd.length} title="Vooruit (Alt+→)">→</button>
+        <button class="mini" onclick={goForward} disabled={!fwd.length} title={t('a11y.vooruit')}>→</button>
         <button class="mini" onclick={up} disabled={path === '/'} title={t('fs.hoger')}>↑</button>
         <button class="mini" onclick={() => go(info.home)} title={t('fs.thuismap', { u: info.user, h: info.home })}>⌂</button>
-        <button class="mini" onclick={() => refresh()} title="Vernieuwen (F5)">⟳</button>
+        <button class="mini" onclick={() => refresh()} title={t('a11y.vernieuwen')}>⟳</button>
       </span>
       <span class="grp">
         <button class="mini" onclick={newDir} title={t('fs.nieuwe_map_t')}>+ {t('fs.map')}</button>

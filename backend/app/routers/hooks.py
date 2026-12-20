@@ -53,7 +53,7 @@ def parse(kind: str, raw: bytes, content_type: str) -> tuple[str, str | None, st
     if "json" in content_type or text.lstrip().startswith(("{", "[")):
         try:
             data = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):  # RecursionError: diep geneste JSON ([[[[...), anders een 500
             data = None
     elif "form" in content_type:
         data = {k: v[0] for k, v in parse_qs(text).items()}
@@ -100,7 +100,7 @@ async def receive(token: str, request: Request, db: AsyncSession = Depends(get_d
     async for chunk in request.stream():
         raw += chunk
         if len(raw) > MAX_BODY:
-            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Te groot")
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Te groot")
     title, body, level = parse(src.kind, raw, request.headers.get("content-type", ""))
     notify(db, f"{src.name}: {title}"[:200], (body or "")[:4000] or None, level=level, source="webhook",
            service_id=src.service_id)

@@ -67,14 +67,14 @@ async def _body(request: Request) -> dict:
     async for chunk in request.stream():
         raw += chunk
         if len(raw) > MAX_BODY:
-            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Te groot")
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Te groot")
     text = raw.decode("utf-8", "replace").strip()
     if not text:
         return {}
     if "json" in request.headers.get("content-type", "") or text.startswith("{"):
         try:
             data = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):  # RecursionError: diep geneste JSON, anders een 500
             return {}
         return data if isinstance(data, dict) else {}
     return {k: v[0] for k, v in parse_qs(text).items()}

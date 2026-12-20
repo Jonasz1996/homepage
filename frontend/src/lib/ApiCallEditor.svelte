@@ -187,11 +187,11 @@
               <input class="fl" bind:value={f.label} placeholder="label" maxlength="30" aria-label="Label" />
               <input class="fp" bind:value={f.path} placeholder={t('ace.pad_ph')} aria-label={t('ace.pad_antw')} />
               {#if /(^|\.)\d+(\.|$)/.test(f.path)}<button class="mini" title={t('ace.alle_t')} onclick={() => { f.path = starred(f.path); if (!['count', 'sum', 'avg', 'min', 'max'].includes(f.format)) f.format = typeof pv?.v === 'number' ? 'sum' : 'count' }}>* {t('ace.alle')}</button>{/if}
-              <button class="mini" onclick={() => i && move(fields, i, -1)} disabled={!i} aria-label="Hoger">↑</button>
+              <button class="mini" onclick={() => i && move(fields, i, -1)} disabled={!i} aria-label={t('a11y.hoger')}>↑</button>
               <button class="mini x" onclick={() => fields.splice(i, 1)} aria-label={t('ace.veld_weg')}>✕</button>
             </div>
             <div class="fr small">
-              <select bind:value={f.format} aria-label="Formaat">{#each Object.entries(FORMATS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
+              <select bind:value={f.format} aria-label={t('a11y.formaat')}>{#each Object.entries(FORMATS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
               {#if f.format === 'count'}<input class="sm" bind:value={f.equals} placeholder={t('ace.gelijk')} title={t('ace.gelijk_t')} />{/if}
               <input class="xs" bind:value={f.suffix} placeholder={t('ace.eenheid')} title={t('ace.eenheid_t')} maxlength="12" />
               <input class="xs" bind:value={f.warn} placeholder={t('ace.geel')} title={t('ace.geel_t')} inputmode="decimal" />

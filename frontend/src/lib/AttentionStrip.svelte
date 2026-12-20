@@ -23,7 +23,7 @@
 </script>
 
 {#if urgent.length && hidden !== stripId}
-  <div class="attn" role="region" aria-label="Aandacht">
+  <div class="attn" role="region" aria-label={t('a11y.aandacht')}>
     {#each urgent.slice(0, 4) as i (i.key)}
       <button class="ai lv-{i.level}" onclick={() => dash.openFix(i.fix)}>
         <i></i><b>{i.title}</b><span class="area">{AREA[i.area] || i.area}</span>{#if i.text}<small>{i.text}</small>{/if}
@@ -31,7 +31,7 @@
     {/each}
     <div class="aend">
       <button class="mini" onclick={() => dash.open('attention')}>{urgent.length > 3 ? t('dash.aandacht_alle', { n: urgent.length }) : t('dash.aandacht')}</button>
-      <button class="mini x" onclick={hide} title="Verbergen tot er iets verandert" aria-label="Verbergen">✕</button>
+      <button class="mini x" onclick={hide} title={t('a11y.verbergen_tot')} aria-label={t('a11y.verbergen')}>✕</button>
     </div>
   </div>
 {/if}

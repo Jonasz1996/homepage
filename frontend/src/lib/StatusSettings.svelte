@@ -123,7 +123,7 @@
             {/if}
             {#if badgeFor === s.id}
               <div class="badge">
-                <img src="/api/openbaar/badge/{s.id}.svg" alt="status" /> <img src="/api/openbaar/badge/{s.id}/uptime.svg" alt="uptime" /> <img src="/api/openbaar/badge/{s.id}/ping.svg" alt="ping" /> <img src="/api/openbaar/badge/{s.id}/certificaat.svg" alt="certificaat" />
+                <img src="/api/openbaar/badge/{s.id}.svg" alt="status" /> <img src="/api/openbaar/badge/{s.id}/uptime.svg" alt="uptime" /> <img src="/api/openbaar/badge/{s.id}/ping.svg" alt="ping" /> <img src="/api/openbaar/badge/{s.id}/certificaat.svg" alt={t('a11y.certificaat')} />
                 <CopyCmd cmd={`![status](${origin}/api/openbaar/badge/${s.id}.svg) ![uptime](${origin}/api/openbaar/badge/${s.id}/uptime.svg) ![ping](${origin}/api/openbaar/badge/${s.id}/ping.svg) ![certificaat](${origin}/api/openbaar/badge/${s.id}/certificaat.svg)`} />
                 <p class="help">{@html t('ss.badge_help')}</p>
               </div>

@@ -43,7 +43,14 @@ EIGEN = frozenset({
     "gebruiker", "description", "beschrijving", "tags", "group", "groep", "page", "pagina", "command", "commando",
     "cmd", "path", "pad", "line", "lines", "regel", "message_raw", "raw", "value", "waarde", "config", "inhoud",
     "content", "script", "token", "key", "id", "icon", "icoon", "slug", "email", "markdown", "query", "filter",
+    # Zelf getypte tekst die de frontend weer opslaat of publiek toont: de statuspagina (bericht, intro, uitleg per
+    # storing, secties), de titel van Huisstijl, de alias van een cronjob, het patroon van een logregel, de
+    # API-sjabloon, titels van pull requests en de SOC-stand van ClusterForge. Vertaald kwam die tekst bij het opslaan
+    # in het Engels terug ("Plex: storing" werd "Plex: outage").
+    "bericht", "intro", "uitleg", "sectie", "titel", "alias", "pattern", "template", "kritiek",
 })
+# Velden waarvan ook een object of lijst helemaal van de gebruiker is (de uitleg per storing: {sleutel: tekst}).
+EIGEN_GEHEEL = frozenset({"uitleg"})
 # Lange antwoorden met vooral logregels of meetpunten: niet doorlopen (daar staat geen tekst van de backend in).
 OVERSLAAN = ("/api/logs", "/api/metrics", "/api/monitoring/history", "/api/bestanden", "/api/files")
 # Sjablonen alleen proberen op tekst tot zo lang. Een sjabloon met meerdere (.*?) na elkaar probeert bij een tekst die
@@ -181,6 +188,8 @@ def tr_diep(obj, taal: str | None = None, *, alles: bool = False):
         return obj
 
     def walk(o, veld=None):
+        if veld in EIGEN_GEHEEL and not alles:
+            return o
         if isinstance(o, str):
             if veld in EIGEN and not alles:
                 return o

@@ -250,7 +250,7 @@
 {/snippet}
 
 {#if part === 'tabs' && dash.pages.length > 0}
-  <nav class="tabs" aria-label="Pagina's">
+  <nav class="tabs" aria-label={t('a11y.paginas')}>
     {#each dash.pages as p (p.id)}
       <button
         class="mini"
@@ -331,7 +331,7 @@
         <Card prompt="~#" title={`ls ${g.name.toLowerCase()}/`}>
           {#snippet right()}
             {#if dash.editing}
-              <span class="handle" draggable="true" ondragstart={(e) => startDrag(e, 'group', g.id)} title="Sleep groep" role="button" tabindex="-1">⠿</span>
+              <span class="handle" draggable="true" ondragstart={(e) => startDrag(e, 'group', g.id)} title={t('a11y.sleep_groep')} role="button" tabindex="-1">⠿</span>
               <button class="mini" onclick={() => dash.open('service', { service: null, groupId: g.id })} aria-label={t('pv.toevoegen', { naam: g.name })}>+</button>
               <button class="mini" onclick={() => (v.form = { kind: 'group', group: g })} aria-label={t('pv.groep_bewerken', { naam: g.name })}>✎</button>
               <button class="mini" onclick={() => groupMaintenance(g)} title={t('pv.onderhoud_t')} aria-label={t('pv.onderhoud_lbl', { naam: g.name })}>⏸</button>

@@ -16,7 +16,8 @@ def test_notes_voor_elke_versie_in_de_changelog():
         notes = ROOT / "docs" / "releases" / f"v{v}.md"
         assert notes.is_file(), notes.name
         tekst = notes.read_text()
-        assert "## Install" in tekst and "192.168." not in tekst
+        # Sinds 0.10.0 een sectie "Updating" in plaats van "Install" (de installatie staat in de docs).
+        assert ("## Install" in tekst or "## Updating" in tekst) and "192.168." not in tekst
 
 
 def test_release_workflow():

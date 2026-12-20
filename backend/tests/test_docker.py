@@ -14,7 +14,9 @@ def test_compose_diensten():
     c = yaml.safe_load((ROOT / "compose.yaml").read_text())
     assert set(c["services"]) == {"db", "api", "worker", "syslog", "web"}
     assert c["services"]["db"]["environment"]["TIMESCALEDB_TELEMETRY"] == "off"
-    assert c["services"]["worker"]["command"] == "worker" and c["services"]["worker"]["healthcheck"]["disable"]
+    assert c["services"]["worker"]["command"] == "worker"
+    # Sinds 0.11.0 een healthcheck op de hartslag van de worker (app/health/beat.py).
+    assert c["services"]["worker"]["healthcheck"]["test"] == ["CMD", "python", "-m", "app.health.beat"]
     assert "ghcr.io/" in c["services"]["api"]["image"] and "ghcr.io/" in c["services"]["web"]["image"]
     # Geen standaardwachtwoord: zonder POSTGRES_PASSWORD start compose niet.
     assert ":?" in c["services"]["db"]["environment"]["POSTGRES_PASSWORD"]
@@ -39,9 +41,10 @@ def test_installer_een_regel():
     sh = (ROOT / "docs" / "install.sh").read_text()
     assert sh.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in sh
     for need in ("get.docker.com", "/dev/tty", "NONINTERACTIVE", "compose version", "compose.yaml",
-                 "/opt/${REPO}", "install -m 600", "compose pull", "compose up -d", "jbogaert-labs"):
+                 "HOMEPAGE_DIR:-/opt/homepage", "install -m 600", "compose pull", "compose up -d", "jbogaert-labs"):
         assert need in sh, need
-    assert "if [ -f .env ]" in sh  # een bestaande .env nooit overschrijven
+    # Een bestaande .env nooit overschrijven: alleen bij een nieuwe installatie (geen .env) schrijft hij er een.
+    assert 'as_root test -e "$dir/.env" || new_install=1' in sh and "Keeping the existing $dir/.env" in sh
     ps = (ROOT / "docs" / "install.ps1").read_text()
     for need in ("RandomNumberGenerator", "winget install -e --id Docker.DockerDesktop", "Test-Path $envFile",
                  "USERPROFILE", "compose.yaml", "docker compose pull", "Start-Process"):
@@ -59,7 +62,10 @@ def test_vereisten_zelfde_waarden():
     sh = (ROOT / "docs" / "install.sh").read_text()
     ps = (ROOT / "docs" / "install.ps1").read_text()
     waarden = {k: int(re.search(rf"^{k}=(\d+)", sh, re.M).group(1))
-               for k in ("MIN_RAM_MB", "REC_RAM_MB", "MIN_DISK_GB", "REC_DISK_GB")}
+               for k in ("MIN_RAM_MB", "REC_RAM_MB", "MIN_DISK_MB", "REC_DISK_MB")}
+    # install.sh rekent sinds 0.10.0 in MB (df -m), install.ps1 en de tabellen in GB.
+    assert waarden["MIN_DISK_MB"] % 1024 == 0 and waarden["REC_DISK_MB"] % 1024 == 0
+    waarden["MIN_DISK_GB"], waarden["REC_DISK_GB"] = waarden["MIN_DISK_MB"] // 1024, waarden["REC_DISK_MB"] // 1024
     assert f"$MinRamMB = {waarden['MIN_RAM_MB']}; $RecRamMB = {waarden['REC_RAM_MB']}" in ps
     assert f"$MinDiskGB = {waarden['MIN_DISK_GB']}; $RecDiskGB = {waarden['REC_DISK_GB']}" in ps
     def mb(n: int) -> str:

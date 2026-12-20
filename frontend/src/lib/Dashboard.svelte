@@ -282,7 +282,7 @@
       {#if zoekFocus && !query.trim() && recent.length}
         <!-- Zwevend onder het zoekveld: de tegels verschuiven niet als het verschijnt of verdwijnt.
              mousedown: anders verliest het zoekveld de focus en verdwijnt de rij vóór de klik. -->
-        <div class="recent" role="group" aria-label="recente zoekopdrachten">
+        <div class="recent" role="group" aria-label={t('a11y.recent')}>
           <span class="lbl">{t('dash.recent')}</span>
           {#each recent as r (r)}<button class="mini" onmousedown={(e) => e.preventDefault()} onclick={() => (query = r)}>{r}</button>{/each}
           <button class="mini wis" title={t('dash.recent_wissen')} onmousedown={(e) => e.preventDefault()} onclick={() => (recent = clearRecent())}>{t('dash.wis')}</button>

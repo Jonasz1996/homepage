@@ -3102,5 +3102,17 @@
  "over.log_auto": "volgen",
  "news.terugzetten_docker": "Iets stuk na een update? Zet HOMEPAGE_VERSION in .env (naast compose.yaml) op de vorige versie, voer docker compose pull && docker compose up -d uit, en zet de back-up van voor de update terug als de database veranderde (zie Back-up in de docs). Beheer → Crashlog toont wat er misliep.",
  "push.ha_automatisering": "in een automatisering",
- "dash.geen_antwoord": "geen antwoord"
+ "dash.geen_antwoord": "geen antwoord",
+ "a11y.hoger": "Hoger",
+ "a11y.formaat": "Formaat",
+ "a11y.aandacht": "Aandacht",
+ "a11y.verbergen": "Verbergen",
+ "a11y.verbergen_tot": "Verbergen tot er iets verandert",
+ "a11y.recent": "recente zoekopdrachten",
+ "a11y.vooruit": "Vooruit (Alt+→)",
+ "a11y.vernieuwen": "Vernieuwen (F5)",
+ "a11y.paginas": "Pagina's",
+ "a11y.sleep_groep": "Sleep groep",
+ "a11y.webzoek": "Webzoekbalk",
+ "a11y.certificaat": "certificaat"
 }
