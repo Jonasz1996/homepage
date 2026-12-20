@@ -5,27 +5,27 @@ license = "AGPL-3.0-only"
 description = "Eigen homelab-dashboard"
 requires-python = ">=3.11"
 dependencies = [
-  "fastapi>=0.115",
-  "uvicorn[standard]>=0.30",
-  "sqlalchemy[asyncio]>=2.0.30",
-  "asyncpg>=0.29",
-  "alembic>=1.13",
-  "pydantic-settings>=2.3",
-  "argon2-cffi>=23.1",
-  "pyotp>=2.9",
-  "cryptography>=42",
-  "segno>=1.6",
-  "pyyaml>=6.0",
-  "httpx>=0.27",
-  "asyncssh>=2.17",
-  "dnspython>=2.6",
+  "fastapi>=0.168.1",
+  "uvicorn[standard]>=0.58.0",
+  "sqlalchemy[asyncio]>=2.1.10",
+  "asyncpg>=0.32.0",
+  "alembic>=1.20.1",
+  "pydantic-settings>=2.16.4",
+  "argon2-cffi>=25.1.0",
+  "pyotp>=2.12.5",
+  "cryptography>=51.0.1",
+  "segno>=1.6.6",
+  "pyyaml>=6.0.5",
+  "httpx>=0.29.0",
+  "asyncssh>=2.24.2",
+  "dnspython>=2.9.2",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "aiosqlite>=0.20", "ruff>=0.16", "time-machine>=3"]
+dev = ["pytest>=9.2.0", "pytest-asyncio>=1.5.0", "aiosqlite>=0.22.1", "ruff>=0.17.7", "time-machine>=3.6.0"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
