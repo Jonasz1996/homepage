@@ -262,7 +262,10 @@ async def test_update_met_gegevens():
                 # 0040: een installatie met accounts zonder eigen keuze houdt "thuis zonder login".
                 assert (await conn.execute(text("SELECT value FROM app_state WHERE key = 'aanmelden'"))
                         ).scalar() == {"mode": "thuis"}
-                after["app_state"] -= 3
+                # 0041: een installatie met accounts houdt "je eigen publieke IP telt als thuis" aan.
+                assert (await conn.execute(text("SELECT value FROM app_state WHERE key = 'outside'"))
+                        ).scalar() == {"home_ip": True}
+                after["app_state"] -= 4
                 # Andere tabellen van na VAN zijn nieuw (en leeg); wat er al was, is er nog, rij voor rij geteld.
                 assert {t: after[t] for t in before} == before
                 # 0019: oude meldingen gaan nooit meer naar de gsm.
