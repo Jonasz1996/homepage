@@ -44,8 +44,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       # Dezelfde vaste versies als install.sh in productie, plus pytest; de backend zelf wordt niet geïnstalleerd.
@@ -108,8 +108,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
@@ -141,11 +141,11 @@ jobs:
       # De browsertests zoeken op de Nederlandse teksten; de standaard voor een nieuwe installatie is Engels.
       HOMEPAGE_TAAL: nl
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
@@ -178,7 +178,7 @@ jobs:
       - name: Log van de API
         if: failure()
         run: cat /tmp/hp/api.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -189,8 +189,8 @@ jobs:
     # mkdocs build --strict (broken links fail). Publishing happens centrally via the organisation's workflow.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -203,7 +203,7 @@ jobs:
   install-script:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: shellcheck deploy/*.sh
       # De nginx-configuratie zoals install.sh ze invult (dezelfde sed), in een eigen map op poort 8080 (https: 8443,
       # met het certificaat van certificaat uit install.sh) met een nep-API op 18000. Afzenders op lo: NPM (een adres dat niet privé is: mag dus alleen als NPM), een toestel op het LAN,
