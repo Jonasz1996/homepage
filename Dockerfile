@@ -9,7 +9,7 @@ RUN npm ci --no-audit --no-fund --loglevel=error
 COPY frontend/ ./
 RUN npm run build --silent
 
-FROM python:3.13-slim-trixie AS app
+FROM python:3.15-slim-trixie AS app
 ARG VERSION=dev
 ARG COMMIT=""
 ARG BUILD_DATE=""
